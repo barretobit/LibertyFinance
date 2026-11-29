@@ -64,6 +64,8 @@ const GamePage = {
   // Day of the last market data sync (Randata), null when there is no data.
   marketDate: null,
   chart: null,
+  // The RETURNS card's chart of the holdings' return day by day.
+  returnsChart: null,
   buyTab: 'market',
   buyCategory: { market: 'STOCKS', tangible: 'PRECIOUS METALS' },
   buyMode: 'amount',
@@ -433,6 +435,13 @@ function gameRenderStart() {
   });
 }
 
+// One figure of a stat card: its label, its value and an optional line under the value (note).
+function gameStat(label, value, extraClass, title, note) {
+  return '<div class="game-stat"' + (title ? ' title="' + escapeHtml(title) + '"' : '') + '>' +
+    '<span class="game-stat-label">' + label + '</span><span class="game-stat-value ' + (extraClass || '') + '">' + value + '</span>' +
+    (note ? '<span class="game-stat-note">' + note + '</span>' : '') + '</div>';
+}
+
 function gameRenderStats(state, today) {
   const days = state.days;
   const last = days[days.length - 1];
@@ -447,9 +456,6 @@ function gameRenderStats(state, today) {
   const traderText = { private: 'PRIVATE INVESTOR', review: 'UNDER REVIEW', risk: 'PRO TRADER RISK' }[state.trader.status];
   const traderTitle = 'This year: ' + state.trader.shortSales + ' sale(s) held under 6 months, trade volume ' +
     state.trader.volumeMultiple.toFixed(1) + 'x your wealth at the start of the year (limit 5x).';
-  const stat = (label, value, extraClass, title) =>
-    '<div class="game-stat"' + (title ? ' title="' + escapeHtml(title) + '"' : '') + '>' +
-    '<span class="game-stat-label">' + label + '</span><span class="game-stat-value ' + (extraClass || '') + '">' + value + '</span></div>';
   const group = (label, stats) =>
     '<div class="stat-card game-stat-group"><span class="stat-label">' + label + '</span>' +
     '<div class="game-stat-grid">' + stats.join('') + '</div></div>';
@@ -458,27 +464,27 @@ function gameRenderStats(state, today) {
     '<div class="stat-card game-hero">' +
       '<div><span class="stat-label">NET WORTH</span><span class="stat-value game-hero-value">' + gameMoney(last.netWorth, today) + '</span></div>' +
       '<div class="game-stat-grid game-hero-side">' + [
-        stat('TODAY', gameSignedMoney(dayChange, today), gameSignClass(dayChange)),
-        stat('TOTAL RETURN', totalChange == null ? '—' : gamePercent(totalChange), totalChange == null ? '' : gameSignClass(totalChange, 4),
+        gameStat('TODAY', gameSignedMoney(dayChange, today), gameSignClass(dayChange)),
+        gameStat('TOTAL RETURN', totalChange == null ? '—' : gamePercent(totalChange), totalChange == null ? '' : gameSignClass(totalChange, 4),
           'Net worth against the money put in: your start cash plus what you saved from your salary.'),
-        stat('VS SMI', benchmarkChange == null || totalChange == null ? '—' : gamePercent(totalChange - benchmarkChange) + ' PTS',
+        gameStat('VS SMI', benchmarkChange == null || totalChange == null ? '—' : gamePercent(totalChange - benchmarkChange) + ' PTS',
           benchmarkChange == null || totalChange == null ? '' : gameSignClass(totalChange - benchmarkChange, 4), 'Your return minus the return of the same money put into the SMI on the same days.'),
-        stat('CASH', gameMoney(state.cash, today), state.cash < 0 ? 'game-neg' : ''),
+        gameStat('CASH', gameMoney(state.cash, today), state.cash < 0 ? 'game-neg' : ''),
       ].join('') + '</div>' +
     '</div>';
   document.getElementById('game-money').innerHTML = group('MONEY', [
-    stat('INVESTED', gameMoney(invested, today)),
-    stat('MORTGAGES', state.mortgageChf > 0 ? '-' + gameMoney(state.mortgageChf, today) : gameMoney(0, today), state.mortgageChf > 0 ? 'game-neg' : ''),
-    stat('LOMBARD LOAN', state.loanChf > 0 ? '-' + gameMoney(state.loanChf, today) : gameMoney(0, today), state.loanChf > 0 ? 'game-neg' : ''),
-    stat('MONEY PUT IN', gameMoney(last.moneyIn, today), '', 'Your start cash plus what you saved from your salary after expenses.'),
+    gameStat('INVESTED', gameMoney(invested, today)),
+    gameStat('MORTGAGES', state.mortgageChf > 0 ? '-' + gameMoney(state.mortgageChf, today) : gameMoney(0, today), state.mortgageChf > 0 ? 'game-neg' : ''),
+    gameStat('LOMBARD LOAN', state.loanChf > 0 ? '-' + gameMoney(state.loanChf, today) : gameMoney(0, today), state.loanChf > 0 ? 'game-neg' : ''),
+    gameStat('MONEY PUT IN', gameMoney(last.moneyIn, today), '', 'Your start cash plus what you saved from your salary after expenses.'),
   ]);
   // Saved per month is in the budget table beside this card.
   document.getElementById('game-costs').innerHTML = group('SINCE YOU STARTED', [
-    stat('DIVIDENDS', gameMoney(state.dividendsReceived, today), '', 'Dividends paid to you before income tax. The tax on them is in the taxes paid.'),
-    stat('TAXES &amp; FEES PAID', gameMoney(state.taxesPaid + state.feesPaid, today), '',
+    gameStat('DIVIDENDS', gameMoney(state.dividendsReceived, today), '', 'Dividends paid to you before income tax. The tax on them is in the taxes paid.'),
+    gameStat('TAXES &amp; FEES PAID', gameMoney(state.taxesPaid + state.feesPaid, today), '',
       'Wealth tax, income tax on dividends, property gains tax, stamp duty, purchase costs, dealer cuts and Lombard interest.'),
-    stat('EXPENSES PAID', gameMoney(state.expensesPaid, today)),
-    stat('TAX STATUS THIS YEAR', traderText, 'game-trader-' + state.trader.status, traderTitle),
+    gameStat('EXPENSES PAID', gameMoney(state.expensesPaid, today)),
+    gameStat('TAX STATUS THIS YEAR', traderText, 'game-trader-' + state.trader.status, traderTitle),
   ]);
 }
 
@@ -631,7 +637,7 @@ function gameMeterList(rows) {
   }).join('') + '</div>';
 }
 
-// Allocation of cash and holdings, the weight of each holding and each holding's return.
+// Allocation of cash and holdings, and the weight of each holding.
 function gameRenderPortfolioCharts(state, today) {
   const sum = (positions) => positions.reduce((total, position) => total + position.valueChf, 0);
   const share = (part, whole) => (whole > 0 ? part / whole : 0);
@@ -657,16 +663,106 @@ function gameRenderPortfolioCharts(state, today) {
   document.getElementById('game-weights').innerHTML = !weights.length ? empty : gameMeterList(weights.map((weight) => ({
     name: weight.name, figure: percentText(share(weight.valueChf, holdingsChf)), share: share(weight.valueChf, holdingsChf),
   })));
+}
+
+// The RETURNS card: what the holdings made and how they did day by day (GameReturns), then each holding's return.
+function gameRenderReturns(state, today) {
+  const performance = GameReturns.performance(state.days);
+  gameRenderReturnsChart(performance);
+  const stats = document.getElementById('game-returns-stats');
+  if (!performance) {
+    stats.innerHTML = '<div class="game-dim game-returns-empty">NO HOLDINGS YET: YOUR RETURNS START WITH YOUR FIRST BUY.</div>';
+  } else {
+    const money = (amountChf) => gameSignedMoney(amountChf, today);
+    const best = performance.bestDay;
+    const worst = performance.worstDay;
+    const versusSmi = performance.benchmarkReturn == null ? null : performance.timeWeightedReturn - performance.benchmarkReturn;
+    stats.innerHTML = [
+      gameStat('TOTAL GAIN', money(performance.gainChf), gameSignClass(performance.gainChf),
+        'What your holdings made: their value over what they cost, the gains of what you sold and the dividends after tax. Fees and taxes are taken off.'),
+      gameStat('UNREALIZED', money(performance.unrealizedChf), gameSignClass(performance.unrealizedChf), 'What you hold now against what it cost, fees included.',
+        performance.unrealizedReturn == null ? 'NOTHING HELD' : gamePercent(performance.unrealizedReturn) + ' ON COST'),
+      gameStat('REALIZED', money(performance.realizedChf), gameSignClass(performance.realizedChf),
+        'What you sold against what it cost, after stamp duty, dealer fees and property gains tax.'),
+      gameStat('DIVIDENDS', gameMoney(performance.incomeChf, today), '', 'Dividends of your holdings after income tax.', 'AFTER TAX'),
+      gameStat('RETURN', gamePercent(performance.timeWeightedReturn), gameSignClass(performance.timeWeightedReturn, 4),
+        'Time-weighted: worked out day by day, so how much you buy or sell does not move it. Prices, wear, dividends, fees and taxes do.',
+        'SINCE ' + formatDate(performance.since)),
+      gameStat('VS SMI', versusSmi == null ? '—' : gamePercent(versusSmi) + ' PTS', versusSmi == null ? '' : gameSignClass(versusSmi, 4),
+        'Your return minus the return of the SMI with its dividends, from the close of your first buy.',
+        performance.benchmarkReturn == null ? '' : 'SMI ' + gamePercent(performance.benchmarkReturn)),
+      gameStat('BEST DAY', best ? gamePercent(best.value) : '—', best ? 'game-pos' : '', 'The biggest rise of your holdings in one day.',
+        best ? formatDate(best.date) : 'NO DAY UP YET'),
+      gameStat('WORST DAY', worst ? gamePercent(worst.value) : '—', worst ? 'game-neg' : '', 'The biggest fall of your holdings in one day.',
+        worst ? formatDate(worst.date) : 'NO DAY DOWN YET'),
+      gameStat('MAX DRAWDOWN', gamePercent(performance.maxDrawdown), gameSignClass(performance.maxDrawdown, 4),
+        'The biggest fall of your return from a high to a later low.'),
+      gameStat('VOLATILITY', performance.volatility == null ? '—' : (performance.volatility * 100).toFixed(1) + '%', '',
+        'How much the daily moves swing, scaled to a year. The higher, the bumpier.', performance.volatility == null ? 'AFTER TWO DAYS HELD' : 'A YEAR'),
+    ].join('');
+  }
 
   const returns = state.positions.map((position) => ({ position: position, change: position.costChf ? position.valueChf / position.costChf - 1 : 0 }))
     .sort((first, second) => second.change - first.change);
+  const inProfit = returns.filter((item) => item.change > 0).length;
+  document.getElementById('game-returns-holdings-note').textContent = returns.length ? inProfit + ' OF ' + returns.length + ' IN PROFIT' : '';
   // Bars scale to the biggest move, so small returns still show.
   const biggestMove = Math.max(...returns.map((item) => Math.abs(item.change)), 0);
-  document.getElementById('game-returns').innerHTML = !returns.length ? empty : gameMeterList(returns.map((item) => ({
-    name: escapeHtml(item.position.name), figure: gamePercent(item.change), figureClass: gameSignClass(item.change, 4),
-    change: biggestMove > 0 ? item.change / biggestMove : 0,
-    title: 'P&L ' + gameSignedMoney(item.position.valueChf - item.position.costChf, today),
+  document.getElementById('game-returns').innerHTML = !returns.length ? '<div class="game-dim">NO HOLDINGS NOW.</div>' : gameMeterList(returns.map((item) => ({
+    name: escapeHtml(item.position.name), figure: gamePercent(item.change) + ' · ' + gameSignedMoney(item.position.valueChf - item.position.costChf, today),
+    figureClass: gameSignClass(item.change, 4), change: biggestMove > 0 ? item.change / biggestMove : 0,
+    title: 'VALUE ' + gameMoney(item.position.valueChf, today) + ' · COST ' + gameMoney(item.position.costChf, today),
   })));
+}
+
+// The holdings' return day by day against the SMI over the same days; the tooltip adds the day's move and the gain.
+function gameRenderReturnsChart(performance) {
+  if (GamePage.returnsChart) GamePage.returnsChart.destroy();
+  GamePage.returnsChart = null;
+  // One day is a single dot in an empty frame: show a note until there is a line to draw.
+  const enoughDays = performance != null && performance.series.length > 1;
+  document.getElementById('game-returns-chart-empty').style.display = enoughDays ? 'none' : '';
+  document.querySelector('.game-returns-chart-wrap').style.display = enoughDays ? '' : 'none';
+  if (!enoughDays) return;
+  const accent = readAccent();
+  const series = performance.series;
+  const byDate = new Map(series.map((point) => [point.date, point]));
+  const percentPoints = (key) => series.filter((point) => point[key] != null).map((point) => ({ x: point.date, y: point[key] * 100 }));
+  GamePage.returnsChart = new Chart(document.getElementById('game-returns-chart'), {
+    type: 'line',
+    data: {
+      datasets: [
+        { label: 'YOUR HOLDINGS', data: percentPoints('cumulativeReturn'), borderColor: accent, backgroundColor: accent, pointRadius: series.length < 3 ? 3 : 0, borderWidth: 2 },
+        { label: 'SMI', data: percentPoints('benchmarkReturn'), borderColor: '#4da6ff', backgroundColor: '#4da6ff', borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { type: 'time', time: { unit: series.length > 90 ? 'month' : 'day', tooltipFormat: 'dd LLL yyyy' }, grid: { color: '#1f1f1f' }, ticks: { color: '#888' } },
+        // The zero line stands out: above it the holdings are up.
+        y: {
+          grid: { color: (context) => (context.tick && context.tick.value === 0 ? '#555555' : '#1f1f1f') },
+          ticks: { color: '#888', callback: (value) => Number(value.toFixed(2)) + '%' },
+        },
+      },
+      plugins: {
+        legend: { labels: { color: '#d0d0d0' } },
+        tooltip: {
+          callbacks: {
+            label: (item) => item.dataset.label + ': ' + gamePercent(item.parsed.y / 100),
+            footer: (items) => {
+              const point = items.length ? byDate.get(items[0].raw.x) : null;
+              return point ? ['THAT DAY: ' + gamePercent(point.dayReturn), 'GAIN SO FAR: ' + gameSignedMoney(point.gainChf, point.date)] : [];
+            },
+          },
+        },
+      },
+    },
+  });
 }
 
 // The Lombard loan card: what the holdings let you borrow, what is owed and its interest.
@@ -1051,6 +1147,7 @@ function gameRender() {
   gameRenderHoldings(state, today);
   gameRenderShorts(state, today);
   gameRenderPortfolioCharts(state, today);
+  gameRenderReturns(state, today);
   gameRenderLoan(state, today);
   gameRenderBudget(state, today);
   gameRenderHistory(state);

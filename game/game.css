@@ -418,3 +418,28 @@
   font-size: 12px;
   letter-spacing: 1px;
 }
+
+/* The RETURNS card: its figures five to a row on wide screens, then the chart beside each holding's return. */
+@media (min-width: 1200px) {
+  .game-returns-stats { grid-template-columns: repeat(5, 1fr); }
+}
+.game-returns-empty {
+  grid-column: 1 / -1;
+}
+.game-stat-note {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+.game-returns-title {
+  font-family: var(--font-title);
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.game-returns-chart-wrap {
+  position: relative;
+  height: 300px;
+}

@@ -475,7 +475,8 @@ const GameEngine = (() => {
   }
 
   // Applies a trade's units to the positions map. Sales go first in, first out;
-  // returns the mortgage paid back and how many lots were held under six months.
+  // returns the mortgage paid back, how many lots were held under six months and
+  // the cost of the units sold (costSoldChf), fees included.
   function applyTrade(positions, trade) {
     const position = positions[trade.symbol] || (positions[trade.symbol] = {
       symbol: trade.symbol, class: trade.class, name: trade.name, quantity: 0, costChf: 0, lots: [], lastPriceChf: trade.priceChf,
@@ -488,12 +489,13 @@ const GameEngine = (() => {
         date: trade.date, quantity: trade.quantity, priceChf: trade.priceChf, wearFactor: 1,
         mortgageChf: trade.mortgageChf || 0, amortizationChf: trade.amortizationChf || 0, amortizationDueChf: 0,
       });
-      return { mortgageRepaidChf: 0, shortSales: 0 };
+      return { mortgageRepaidChf: 0, shortSales: 0, costSoldChf: 0 };
     }
     let mortgageRepaidChf = 0;
     let shortSales = 0;
     const soldShare = Math.min(1, trade.quantity / position.quantity);
-    position.costChf -= position.costChf * soldShare;
+    const costSoldChf = position.costChf * soldShare;
+    position.costChf -= costSoldChf;
     position.quantity -= trade.quantity;
     let toSell = trade.quantity;
     while (toSell > EMPTY_QUANTITY && position.lots.length) {
@@ -509,7 +511,7 @@ const GameEngine = (() => {
       if (lot.quantity <= EMPTY_QUANTITY) position.lots.shift();
     }
     if (position.quantity <= EMPTY_QUANTITY) delete positions[trade.symbol];
-    return { mortgageRepaidChf: mortgageRepaidChf, shortSales: shortSales };
+    return { mortgageRepaidChf: mortgageRepaidChf, shortSales: shortSales, costSoldChf: costSoldChf };
   }
 
   // The standard normal distribution, from the Abramowitz-Stegun approximation of erf (error under 1.5e-7).
@@ -569,7 +571,9 @@ const GameEngine = (() => {
   }
 
   // Cash, holdings, taxes and the budget as of the end of `untilDate`, plus one
-  // entry per calendar day from the start date for the net worth chart.
+  // entry per calendar day from the start date for the net worth chart. Each day
+  // also carries the holdings' figures their returns are worked out from (see
+  // game/returns.js) and the SMI with its dividends, 1 on the start date.
   // moneyIn is the start cash plus what the player saved from the salary; the
   // benchmark puts the same money into the SMI on the same days.
   // `now` (optional ISO time) reverts the day trades of `untilDate` whose market
@@ -599,6 +603,13 @@ const GameEngine = (() => {
     let tradeIndex = 0;
     const benchmarkStart = market.benchmark(game.startDate);
     let benchmarkUnits = benchmarkStart ? game.startCash / benchmarkStart : null;
+    // The SMI with its dividends after tax but without the money put in: 1 on the start date.
+    let benchmarkIndexUnits = benchmarkStart ? 1 / benchmarkStart : null;
+    // The holdings' own figures: what is bought today at its full cost with the fees, and since the start the gains of
+    // sales after their fees and taxes, and the dividends after income tax.
+    let holdingsBoughtChf = 0;
+    let realizedChf = 0;
+    let holdingsIncomeChf = 0;
     const yearStartWealth = {};
     const yearVolume = {};
     const yearShortSales = {};
@@ -636,7 +647,8 @@ const GameEngine = (() => {
       const priceChf = quote ? optionPrice(option.kind, quote.priceChf, option.strike, optionYears(date, option.expiry), option.volatility) : option.premiumChf;
       return sum + (option.written ? -priceChf : priceChf) * option.quantity + option.heldChf;
     }, 0);
-    const netWorthOn = (date) => cash + positionList().reduce((sum, position) => sum + positionValue(market, position, date), 0) + openDayAmountChf() +
+    const holdingsValueOn = (date) => positionList().reduce((sum, position) => sum + positionValue(market, position, date), 0);
+    const netWorthOn = (date) => cash + holdingsValueOn(date) + openDayAmountChf() +
       shortsWorthOn(date) + optionsWorthOn(date) - mortgageBalance() - loanChf;
 
     const applyDayTrade = (trade, year) => {
@@ -696,8 +708,14 @@ const GameEngine = (() => {
         yearVolume[year] = (yearVolume[year] || 0) + trade.amountChf;
         yearShortSales[year] = (yearShortSales[year] || 0) + result.shortSales;
       }
-      if (trade.side === 'buy') cash -= trade.amountChf - mortgageChf + trade.stampDutyChf + purchaseCostsChf;
-      else cash += trade.amountChf - trade.stampDutyChf - dealerFeeChf - gainsTaxChf - result.mortgageRepaidChf;
+      // A mortgage pays part of a house, so it is in the cost of the holding but not in the cash paid.
+      if (trade.side === 'buy') {
+        cash -= trade.amountChf - mortgageChf + trade.stampDutyChf + purchaseCostsChf;
+        holdingsBoughtChf += trade.amountChf + trade.stampDutyChf + purchaseCostsChf;
+      } else {
+        cash += trade.amountChf - trade.stampDutyChf - dealerFeeChf - gainsTaxChf - result.mortgageRepaidChf;
+        realizedChf += trade.amountChf - trade.stampDutyChf - dealerFeeChf - gainsTaxChf - result.costSoldChf;
+      }
       events.push(Object.assign({ type: trade.side }, trade, {
         dealerFeeChf: dealerFeeChf, gainsTaxChf: gainsTaxChf, purchaseCostsChf: purchaseCostsChf, mortgageChf: mortgageChf,
         mortgageRepaidChf: result.mortgageRepaidChf,
@@ -895,7 +913,11 @@ const GameEngine = (() => {
       if (date !== game.startDate) {
         applyWear(positions, market);
         if (benchmarkUnits != null) benchmarkUnits *= benchmarkDailyGrowth;
+        if (benchmarkIndexUnits != null) benchmarkIndexUnits *= benchmarkDailyGrowth;
       }
+      // Yesterday's holdings at today's prices, before today's dividends and trades.
+      const holdingsOpenChf = holdingsValueOn(date);
+      holdingsBoughtChf = 0;
       const year = Number(date.slice(0, 4));
       if (yearStartWealth[year] == null) yearStartWealth[year] = date === game.startDate ? game.startCash : netWorthOn(date);
 
@@ -910,6 +932,7 @@ const GameEngine = (() => {
           cash += amountChf - taxChf;
           taxesPaid += taxChf;
           dividendsReceived += amountChf;
+          holdingsIncomeChf += amountChf - taxChf;
           events.push({
             type: 'dividend', date: date, symbol: position.symbol, class: position.class, name: position.name,
             quantity: position.quantity, perUnitChf: perUnitChf, amountChf: amountChf, taxChf: taxChf,
@@ -927,6 +950,7 @@ const GameEngine = (() => {
           applyTrade(positions, trade);
           cash -= amountChf - taxChf;
           feesPaid += trade.stampDutyChf;
+          holdingsBoughtChf += trade.amountChf + trade.stampDutyChf;
           yearVolume[year] = (yearVolume[year] || 0) + reinvestedChf;
           events.push(Object.assign({ type: 'buy' }, trade, { dealerFeeChf: 0, gainsTaxChf: 0, purchaseCostsChf: 0, mortgageChf: 0, mortgageRepaidChf: 0 }));
         });
@@ -1013,6 +1037,15 @@ const GameEngine = (() => {
         netWorth: netWorth,
         moneyIn: moneyIn,
         benchmark: benchmarkUnits != null && benchmarkNow ? benchmarkUnits * benchmarkNow : null,
+        benchmarkIndex: benchmarkIndexUnits != null && benchmarkNow ? benchmarkIndexUnits * benchmarkNow : null,
+        // The holdings at the end of the day and before its dividends and trades (holdingsOpenChf), what they cost
+        // with their fees, what was bought today with its fees, and the realized gains and dividends so far.
+        holdingsChf: holdingsValueOn(date),
+        holdingsOpenChf: holdingsOpenChf,
+        holdingsCostChf: positionList().reduce((sum, position) => sum + position.costChf, 0),
+        holdingsBoughtChf: holdingsBoughtChf,
+        realizedChf: realizedChf,
+        holdingsIncomeChf: holdingsIncomeChf,
       });
     }
 
