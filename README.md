@@ -89,12 +89,12 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 
 ### 📈 Wall Street (Market Overview)
 
-- Live market overview for **Indexes** (S&P 500, SMI, DAX, Nikkei…), **ETFs**, **Stocks** and **Cryptos**, plus precious **Metals**
-- Normalized **performance charts** (1M / 1Y / YTD / 5Y) with a clickable legend on the right, one legend row per asset
-- **Candlestick + volume** chart per stock, with clean price tooltips in your main currency
-- **Outlook stats** per range: market change, breadth, max drawdown, volatility, expected next move and win rate
-- Search + **sort** the stock list by performance, name, symbol, price or region
-- Crypto **log/linear scale toggle**, per-asset currency conversion and color coding
+- One **period** (1W to 10Y, YTD) and one **currency** drive the whole page; the currency opens in your local one (CHF in Switzerland, EUR in Europe, USD in the Americas…) until you pick another
+- **Pulse strip**: the main benchmarks at a glance, with the VIX shown as a fear gauge
+- **Screener** with one tab per asset class (**Indexes**, **ETFs**, **Stocks**, **Commodities**, **Crypto**, **FX**): search, sort by any column, filter stocks by listing region, metal prices per oz, g or kg
+- **Focus panel** for the selected asset: line or **candlestick + volume** chart, period high/low, max drawdown, volatility, 52-week range and returns over every horizon
+- **Compare** up to 4 assets on one % change chart, with a one-click benchmark
+- **Movers**, **market breadth** per asset class and a **stock heatmap** by listing region
 - Every asset class is synced into its own local `Resources/` cache file (Randata API) and kept fully **offline afterwards**
 
 ### 💱 Exchange Rates
@@ -146,7 +146,7 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 - `js/utils.js`: currency formatting, **date based FX conversion**, asset depreciation math
 - `js/valuation.js`: the shared rules for what an account and the whole profile are worth on a date, and which transactions count as new capital, so every page shows the same numbers
 - `js/app.js`: router, modals and CRUD orchestration
-- `js/pages-*.js`: page renderers, split by area: `pages-shared` (helpers + `Pages`), `pages-dashboard`, `pages-portfolios`, `pages-accounts`, `pages-money` (custodians, incomes, expenses, debts), `pages-goals`, `pages-market` (exchange rates, metals), `pages-wallstreet` (market overview)
+- `js/pages-*.js`: page renderers, split by area: `pages-shared` (helpers + `Pages`), `pages-dashboard`, `pages-portfolios`, `pages-accounts`, `pages-money` (custodians, incomes, expenses, debts), `pages-goals`, `pages-market` (exchange rates, metals), `pages-wallstreet` (shared market helpers); `js/market-view.js` renders the Wall Street page (in the app and in `market.html`)
 - `js/randata.js`: the **market data client**: fetches 10-year market history from the public Randata API (indexes, ETFs, stocks, metals, cryptos, FX) — one full load plus small daily incremental pulls — and caches each class as its own file inside `Resources/`, so the app serves cached data when offline
 - `randata.html`: the **Randata console** (not linked from the app): server and database health, "is this symbol registered", 10-year coverage per symbol (same rule as Randata's own backfill check), and, once unlocked with Randata's `X-Admin-Key`, registering new symbols, re-running backfills and reading the ingestion logs. The key is checked by Randata, kept only in the tab (memory or session storage), and the page loads no third-party scripts
 - `server.js`: **local preview only** (static files; GitHub Pages serves the same files in production)
@@ -254,7 +254,9 @@ LibertyFinance/
 ├── index.html              # profile picker (landing page)
 ├── app.html                # main dashboard SPA
 ├── randata.html            # Randata console: server health, 10-year coverage, register symbols (admin key)
+├── market.html             # Wall Street without a profile
 ├── css/style.css           # retro theme
+├── css/market-view.css     # Wall Street page
 ├── js/
 │   ├── storage.js          # storage layer (folder + file adapters)
 │   ├── db.js               # data layer (DB.* API on top of storage)
@@ -268,11 +270,13 @@ LibertyFinance/
 │   ├── pages-money.js      # custodians, incomes, expenses, debts
 │   ├── pages-goals.js      # goals
 │   ├── pages-market.js     # exchange rates + metal prices
-│   ├── pages-wallstreet.js # market overview (Wall Street)
+│   ├── pages-wallstreet.js # market helpers shared with the game
+│   ├── market-view.js      # Wall Street page
 │   ├── randata.js          # Randata API client + Resources/ cache
 │   └── randata-health.js   # 10-year coverage rule used by randata.html
 ├── tests/                  # checks for the money math and data loading (node tests/run.js)
 ├── flags/                  # region flag SVGs (used across pages)
+├── icons/                  # commodity and crypto icons
 ├── logo.png
 ├── version.txt             # web UI version tag
 ├── server.js               # static dev server (local preview only)
