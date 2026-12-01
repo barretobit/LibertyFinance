@@ -155,11 +155,24 @@
         },
       };
 
-      // Guest prefs are session-only: nothing is persisted, so the main app's
-      // settings and profile are never touched.
+      // Guest prefs never touch the main app's settings or profile. Only the
+      // chosen currency is kept, in this browser's localStorage, so the page
+      // reopens in the last currency picked.
+      const WALL_STREET_CURRENCY_KEY = "liberty-finance-wall-street-currency";
       const DB = {
-        async getSettings() { return {}; },
-        async saveSettings() { /* no-op */ },
+        async getSettings() {
+          try {
+            const currency = localStorage.getItem(WALL_STREET_CURRENCY_KEY);
+            return currency ? { wallStreetCurrency: currency } : {};
+          } catch (error) {
+            return {};
+          }
+        },
+        async saveSettings(settings) {
+          try {
+            if (settings && settings.wallStreetCurrency) localStorage.setItem(WALL_STREET_CURRENCY_KEY, settings.wallStreetCurrency);
+          } catch (error) { /* only a convenience */ }
+        },
       };
 
       // Default corner radius on every new profile is 10px; the main app applies
