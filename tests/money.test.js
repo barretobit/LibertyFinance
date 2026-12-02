@@ -1,36 +1,10 @@
-// Exchange rates and asset valuation: js/utils.js
+// Asset valuation and small helpers: js/utils.js
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
 const utils = loadScripts(['js/utils.js'], [
-  'chfPerUnit', 'currencyRateTo', 'currenciesWithoutRate', 'assetFullValue', 'assetCurrentValue', 'assetOwnedCost',
+  'assetFullValue', 'assetCurrentValue', 'assetOwnedCost',
   'assetRealizedProfitLoss', 'assetAccountMetrics', 'isIsoDate', 'escapeHtml', 'signedCurrency', 'signedPercent', 'pluralize',
 ]);
-
-// Rates are stored as "1 unit = rate CHF"
-const rates = [
-  { date: '2026-01-01', rates: { EUR: 0.95, USD: 0.90 } },
-  { date: '2026-06-01', rates: { EUR: 0.93, USD: 0.80 } },
-];
-
-test('CHF value of a currency on a date', () => {
-  assertNear(utils.chfPerUnit(rates, 'CHF', '2026-03-01'), 1, 'CHF is the base');
-  assertNear(utils.chfPerUnit(rates, 'EUR', '2026-03-01'), 0.95, 'latest rate on or before the date');
-  assertNear(utils.chfPerUnit(rates, 'EUR', '2025-01-01'), 0.95, 'before every rate: the earliest one');
-  assertNear(utils.chfPerUnit(rates, 'EUR', '2026-07-01'), 0.93, 'after every rate: the latest one');
-  assert.strictEqual(utils.chfPerUnit(rates, 'JPY', '2026-03-01'), null);
-});
-
-test('conversions go through CHF, whatever the main currency', () => {
-  assertNear(utils.currencyRateTo(rates, 'EUR', 'CHF', '2026-06-01'), 0.93, 'EUR into CHF');
-  assertNear(utils.currencyRateTo(rates, 'CHF', 'EUR', '2026-06-01'), 1 / 0.93, 'CHF into EUR');
-  assertNear(utils.currencyRateTo(rates, 'USD', 'EUR', '2026-06-01'), 0.80 / 0.93, 'USD into EUR');
-  assertNear(utils.currencyRateTo(rates, 'EUR', 'EUR', '2026-06-01'), 1, 'same currency');
-});
-
-test('a currency without any rate counts 1:1 and is reported', () => {
-  assertNear(utils.currencyRateTo(rates, 'JPY', 'CHF', '2026-06-01'), 1, 'missing rate');
-  assert.deepStrictEqual(utils.currenciesWithoutRate(rates, ['JPY', 'EUR', 'CHF', 'GBP', 'JPY', null]), ['GBP', 'JPY']);
-});
 
 const car = { purchaseValue: 20000, purchaseDate: '2026-01-01', depreciationPct: 0, ownershipPct: 50, accountType: 'Tangible Asset', debt: 999 };
 

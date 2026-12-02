@@ -1724,19 +1724,6 @@ body {
   background: rgba(51, 255, 51, 0.08);
 }
 
-/* ===== RATE BADGES ===== */
-.badge-rate {
-  font-family: var(--font-title);
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  padding: 2px 8px;
-  margin: 0 4px 4px 0;
-  display: inline-block;
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  border-radius: 0;
-}
-
 /* ===== TYPE BADGE ===== */
 .type-badge {
   font-family: var(--font-title);
@@ -1792,22 +1779,6 @@ body {
 }
 .ta-pl.neg {
   color: var(--danger);
-}
-
-/* ===== EXCHANGE RATES ===== */
-.rate-main-label {
-  font-family: var(--font-title);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent);
-  letter-spacing: 2px;
-}
-.rate-code {
-  font-family: var(--font-title);
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--accent);
-  letter-spacing: 1px;
 }
 
 /* ===== FORECAST ===== */

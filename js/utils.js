@@ -45,43 +45,7 @@ function formatCurrency(amount, currencyCode = 'CHF') {
   return currencyInfo.symbol + ' ' + amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/* ===== Exchange Rates =====
- *
- * market.json stores every rate against CHF ("1 unit of the currency = rate CHF"),
- * whatever a profile's main currency is, so profiles can safely share the file.
- */
-
-const RATE_BASE_CURRENCY = 'CHF';
-
-// CHF value of one unit of `currency` on `date`: the latest stored rate on or
-// before that date, else the earliest stored one. Null when the currency has no rate at all.
-function chfPerUnit(rateEntries, currency, date) {
-  if (currency === RATE_BASE_CURRENCY) return 1;
-  let latestOnOrBefore = null;
-  let earliest = null;
-  (rateEntries || []).forEach(entry => {
-    if (!entry || !entry.date || !entry.rates || entry.rates[currency] == null) return;
-    if (!earliest || entry.date < earliest.date) earliest = entry;
-    if (entry.date <= (date || '') && (!latestOnOrBefore || entry.date > latestOnOrBefore.date)) latestOnOrBefore = entry;
-  });
-  const best = latestOnOrBefore || earliest;
-  return best ? best.rates[currency] : null;
-}
-
-// Factor that converts an amount in `fromCurrency` into `toCurrency` on `date`.
-// A currency without any stored rate counts 1:1; currenciesWithoutRate() lets pages warn about it.
-function currencyRateTo(rateEntries, fromCurrency, toCurrency, date) {
-  if (!fromCurrency || !toCurrency || fromCurrency === toCurrency) return 1;
-  const fromInChf = chfPerUnit(rateEntries, fromCurrency, date);
-  const toInChf = chfPerUnit(rateEntries, toCurrency, date);
-  if (fromInChf == null || toInChf == null) return 1;
-  return fromInChf / toInChf;
-}
-
-// The given currencies that have no stored rate at all, sorted
-function currenciesWithoutRate(rateEntries, currencies) {
-  return [...new Set(currencies)].filter(currency => currency && chfPerUnit(rateEntries, currency, todayIsoDate()) == null).sort();
-}
+// Exchange rates and metal prices: js/market-rates.js (Randata market cache).
 
 // True for a calendar date in the app's storage format, YYYY-MM-DD
 function isIsoDate(text) {
@@ -244,24 +208,4 @@ function assetAccountMetrics(assets, date, rateFor) {
     cost += assetOwnedCost(asset, date) * rate;
   });
   return { value, cost, count, soldCount, realized, profitLoss: value - cost };
-}
-
-/* ===== Precious Metals ===== */
-
-const METAL_SYMBOLS = { Gold: 'XAU', Silver: 'XAG', Platinum: 'XPT', Palladium: 'XPD' };
-
-// Live spot price per gram for a metal type, expressed in `toCurrency`, or null when no snapshot / rate available
-function metalSpotPerGram(metalEntry, metalType, toCurrency, rateEntries, date) {
-  const symbol = METAL_SYMBOLS[metalType];
-  const price = symbol && metalEntry && metalEntry.prices ? metalEntry.prices[symbol] : null;
-  if (!price || price.chfPerGram == null) return null;
-  const rate = currencyRateTo(rateEntries || [], 'CHF', toCurrency || 'CHF', date || todayIsoDate());
-  return price.chfPerGram * rate;
-}
-
-// Current value of a precious-metal account: quantity x live spot (market.json), fallback to last trade price
-function metalAccountValue(account, metalEntry, rateEntries, date) {
-  const spot = metalSpotPerGram(metalEntry, account.metalType, account.currency || 'CHF', rateEntries, date);
-  const price = spot != null ? spot : (account.pricePerGram || 0);
-  return (account.quantity || 0) * price;
 }

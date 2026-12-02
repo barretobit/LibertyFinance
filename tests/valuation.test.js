@@ -1,10 +1,25 @@
 // Shared valuation rules: js/valuation.js on top of js/utils.js
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
-const valuation = loadScripts(['js/utils.js', 'js/valuation.js'], [
+const valuation = loadScripts(['js/utils.js', 'js/market-rates.js', 'js/valuation.js'], [
   'todayIsoDate', 'capitalFlow', 'isCapitalFlow', 'netDeposit', 'savedAmount', 'latestBalance', 'costBasis', 'createValuationContext', 'valueBreakdown',
+  'createMarketRates',
 ]);
 const today = valuation.todayIsoDate();
+
+// Market rates from CHF values per date, { '2026-01-01': { EUR: 0.9 } }, shaped like
+// Randata's fx class: CHF stays at 1 USD, so a currency's USD close is its CHF value.
+function marketRatesFromChf(chfValuesByDate) {
+  const data = { 'CHFUSD=X': [] };
+  Object.keys(chfValuesByDate).sort().forEach(date => {
+    data['CHFUSD=X'].push({ date, close: 1 });
+    Object.keys(chfValuesByDate[date]).forEach(currency => {
+      const symbol = currency + 'USD=X';
+      (data[symbol] || (data[symbol] = [])).push({ date, close: chfValuesByDate[date][currency] });
+    });
+  });
+  return valuation.createMarketRates({ data }, { data: {} });
+}
 
 const deposit = (accountId, date, amount, extra) => ({ accountId, type: 'deposit', date, amount, balanceAfter: 0, ...extra });
 
@@ -72,8 +87,7 @@ function sampleContext(overrides) {
       deposit(4, '2026-01-01', 700, { balanceAfter: 700 }),
     ],
     assets: [{ id: 1, accountId: 5, purchaseValue: 20000, depreciationPct: 0, purchaseDate: '2026-02-01', currency: 'CHF', accountType: 'Tangible Asset' }],
-    rateEntries: [{ date: '2026-01-01', rates: { EUR: 0.9 } }, { date: '2026-02-15', rates: { EUR: 1.0 } }],
-    todaysMetalPrices: null,
+    marketRates: marketRatesFromChf({ '2026-01-01': { EUR: 0.9 }, '2026-02-15': { EUR: 1.0 } }),
     mainCurrency: 'CHF',
     ...overrides,
   });
@@ -150,8 +164,7 @@ test('monthly values: a property counts its owned share net of the mortgage, rep
       mortgageBalances: [{ date: '2025-03-10', amount: 700000 }],
       valuations: [{ date: '2025-05-20', value: 1100000 }],
     }],
-    rateEntries: [],
-    todaysMetalPrices: null,
+    marketRates: marketRatesFromChf({}),
     mainCurrency: 'CHF',
   });
   const { totals, results } = context.monthlyValues(new Set([7]));
@@ -188,8 +201,7 @@ test('buying or selling a property moves only the owned equity as capital', () =
       { id: 2, accountId: 6, purchaseValue: 900000, debt: 600000, ownershipPct: 50, purchaseDate: '2024-06-01', currency: 'CHF', accountType: 'Real Estate' },
       { id: 3, accountId: 6, purchaseValue: 100000, debt: 0, ownershipPct: 100, purchaseDate: '2024-07-01', currency: 'EUR', accountType: 'Real Estate' },
     ],
-    rateEntries: [{ date: '2024-01-01', rates: { EUR: 0.9 } }],
-    todaysMetalPrices: null,
+    marketRates: marketRatesFromChf({ '2024-01-01': { EUR: 0.9 } }),
     mainCurrency: 'CHF',
   });
   const returns = context.monthlyReturns(new Set([6]), { includeAssetEvents: true });

@@ -13,7 +13,6 @@ const DB = (() => {
     return { ...DEFAULT_SETTINGS, ...(settings || {}) };
   }
   let data = EMPTY();
-  let market = { exchangeRates: [], metalPrices: [] };
   let adapter = null;
   let loaded = false;
   let loadPromise = null;
@@ -44,14 +43,6 @@ const DB = (() => {
     return parsed;
   }
 
-  async function loadMarket() {
-    const storageAdapter = await getAdapter();
-    const content = await storageAdapter.read('market.json');
-    market = content ? parseDataFile('market.json', content) : { exchangeRates: [], metalPrices: [] };
-    market.exchangeRates = market.exchangeRates || [];
-    market.metalPrices = market.metalPrices || [];
-  }
-
   // Every file write goes through one queue, so an older snapshot can never
   // land after a newer one. The content is captured when the write is queued.
   // A failed write must not block the writes queued behind it.
@@ -62,10 +53,6 @@ const DB = (() => {
     });
     writeQueue = write;
     return write;
-  }
-
-  function saveMarket() {
-    return queueWrite('market.json', JSON.stringify(market));
   }
 
   async function doLoad() {
@@ -109,19 +96,6 @@ const DB = (() => {
       if (account && account.accountType) asset.accountType = account.accountType;
     });
 
-    await loadMarket();
-
-    // One-time migration: move legacy rates stored in the profile file into the shared market file
-    if (Array.isArray(data.exchangeRates) && data.exchangeRates.length) {
-      const ratesByDate = {};
-      [...market.exchangeRates, ...data.exchangeRates].forEach(rateEntry => {
-        if (rateEntry && rateEntry.date) ratesByDate[rateEntry.date] = rateEntry.rates;
-      });
-      market.exchangeRates = Object.keys(ratesByDate).sort().map(date => ({ date, rates: ratesByDate[date] }));
-      await saveMarket();
-    }
-    delete data.exchangeRates;
-
     // Light auto-backup once per session.
     if (DATA_FILE && !backedUp) {
       backedUp = true;
@@ -131,7 +105,7 @@ const DB = (() => {
     loaded = true;
   }
 
-  // Guarded load: concurrent callers share a single in-flight load, so `market` is never reassigned mid-use.
+  // Guarded load: concurrent callers share a single in-flight load, so `data` is never reassigned mid-use.
   // On failure the guard resets so a later call can retry.
   function load() {
     if (!loadPromise) {
@@ -184,7 +158,6 @@ const DB = (() => {
 
   async function getAll(store) {
     if (!loaded) await load();
-    if (store === 'exchangeRates' || store === 'metalPrices') return [...(market[store] || [])];
     return [...(getStore(store))];
   }
 
@@ -234,32 +207,6 @@ const DB = (() => {
     await persist();
   }
 
-  async function getRatesForDate(date) {
-    if (!loaded) await load();
-    return market.exchangeRates.find(entry => entry.date === date) || null;
-  }
-
-  async function saveRatesForDate(date, rates) {
-    if (!loaded) await load();
-    const index = market.exchangeRates.findIndex(entry => entry.date === date);
-    if (index >= 0) market.exchangeRates[index] = { date, rates };
-    else market.exchangeRates.push({ date, rates });
-    await saveMarket();
-  }
-
-  async function getMetalPricesForDate(date) {
-    if (!loaded) await load();
-    return market.metalPrices.find(entry => entry.date === date) || null;
-  }
-
-  async function saveMetalPricesForDate(date, prices) {
-    if (!loaded) await load();
-    const index = market.metalPrices.findIndex(entry => entry.date === date);
-    if (index >= 0) market.metalPrices[index] = { date, prices };
-    else market.metalPrices.push({ date, prices });
-    await saveMarket();
-  }
-
   async function exportAll() {
     if (!loaded) await load();
     return { ...data, exportedAt: new Date().toISOString() };
@@ -293,5 +240,5 @@ const DB = (() => {
     return 'dir';
   }
 
-  return { open, batch, getAll, getById, getByIndex, add, put, remove, exportAll, importAll, getSettings, saveSettings, getRatesForDate, saveRatesForDate, getMetalPricesForDate, saveMetalPricesForDate, saveFile, get currentFile() { return DATA_FILE || ''; } };
+  return { open, batch, getAll, getById, getByIndex, add, put, remove, exportAll, importAll, getSettings, saveSettings, saveFile, get currentFile() { return DATA_FILE || ''; } };
 })();

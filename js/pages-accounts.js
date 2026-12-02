@@ -135,7 +135,7 @@ Object.assign(Pages, {
     show('std-actions', !isPreciousMetal && !hasAssets, 'flex');
 
     if (isPreciousMetal) {
-      const spotPrice = metalSpotPerGram(context.todaysMetalPrices, account.metalType, account.currency || 'CHF', context.rateEntries, context.today);
+      const spotPrice = metalSpotPerGram(context.marketRates, account.metalType, account.currency || 'CHF', context.today);
       document.getElementById('acc-stat-qty').textContent = (account.quantity || 0) + 'g';
       document.getElementById('acc-stat-price').textContent = formatCurrency(spotPrice != null ? spotPrice : (account.pricePerGram || 0), account.currency) + '/g';
     }

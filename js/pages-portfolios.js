@@ -189,7 +189,7 @@ Object.assign(Pages, {
       const accountId = Number(account.id);
       let metaExtra = '';
       if (account.accountType === ACCOUNT_TYPE.preciousMetal && account.quantity) {
-        const spotPrice = metalSpotPerGram(context.todaysMetalPrices, account.metalType, account.currency || 'CHF', context.rateEntries, context.today);
+        const spotPrice = metalSpotPerGram(context.marketRates, account.metalType, account.currency || 'CHF', context.today);
         const shownPrice = spotPrice != null ? spotPrice : (account.pricePerGram || 0);
         metaExtra = ' &middot; ' + escapeHtml(account.quantity) + 'g ' + escapeHtml(account.metalType || '') + ' @ ' + formatCurrency(shownPrice, account.currency) + '/g';
       } else if (isAssetAccount(account)) {

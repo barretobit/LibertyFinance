@@ -39,11 +39,6 @@ const App = {
     }
 
     (async () => {
-      await Pages.fetchMetalPrices(true).catch(() => {});
-      await Pages.fetchRatesLatest(true).catch(() => {});
-    })();
-
-    (async () => {
       const toastElement = document.getElementById("toast-msg");
       const toastBodyElement = document.getElementById("toast-body");
       const status = (message) => {
@@ -52,6 +47,7 @@ const App = {
         if (!toastElement.classList.contains("show")) bootstrap.Toast.getOrCreateInstance(toastElement).show();
       };
       status("SYNCING MARKET DATA...");
+      const versionBefore = Randata.dataVersion();
       const result = await Randata.sync();
       if (result.status === "offline") {
         status("MARKET DATA OFFLINE");
@@ -60,6 +56,10 @@ const App = {
       } else if (result.status === "synced") {
         status("MARKET DATA SYNCED (" + result.symbols + " SYMBOLS, " + result.rows + " ROWS)");
       }
+      // New market data changes exchange rates and metal prices: draw the open
+      // page again with them. Wall Street redraws itself.
+      const page = (window.location.hash.slice(1) || "dashboard").split("?")[0];
+      if (Randata.dataVersion() !== versionBefore && page !== "wall-street") this.route();
     })();
 
     this._modals = {
@@ -145,12 +145,6 @@ const App = {
           break;
         case "goals":
           Pages.goals();
-          break;
-        case "exchange-rates":
-          Pages.exchangeRates();
-          break;
-        case "metal-prices":
-          Pages.metalPrices();
           break;
         case "wall-street":
           Pages.wallStreet();
@@ -467,10 +461,8 @@ const App = {
         pricePerGramGroup.style.display = "block";
         const quantity = account.quantity || 0;
         if (account.pricePerGram) pricePerGramField.value = account.pricePerGram;
-        const todaysMetalPrices = await DB.getMetalPricesForDate(todayIsoDate());
-        const rateEntries = await DB.getAll("exchangeRates");
-        const spotPrice = metalSpotPerGram(todaysMetalPrices, account.metalType, currency, rateEntries, todayIsoDate());
-        if (spotPrice != null) pricePerGramField.value = spotPrice;
+        const spotPrice = metalSpotPerGram(await loadMarketRates(), account.metalType, currency, todayIsoDate());
+        if (spotPrice != null) pricePerGramField.value = spotPrice.toFixed(2);
         if (quantity > 0 && parseFloat(pricePerGramField.value) > 0) {
           amountField.value = (quantity * parseFloat(pricePerGramField.value)).toFixed(2);
         } else if (account.currentValue) {
@@ -529,10 +521,8 @@ const App = {
       if (account.pricePerGram) priceField.value = account.pricePerGram;
       if (direction === "sell") quantityField.value = account.quantity || 0;
       if (!priceField.value && account.metalType) {
-        const todaysMetalPrices = await DB.getMetalPricesForDate(todayIsoDate());
-        const rateEntries = await DB.getAll("exchangeRates");
-        const spotPrice = metalSpotPerGram(todaysMetalPrices, account.metalType, this._metalCurrency, rateEntries, todayIsoDate());
-        if (spotPrice != null) priceField.value = spotPrice;
+        const spotPrice = metalSpotPerGram(await loadMarketRates(), account.metalType, this._metalCurrency, todayIsoDate());
+        if (spotPrice != null) priceField.value = spotPrice.toFixed(2);
       }
       this._updateMetalTotal();
     });
@@ -687,8 +677,8 @@ const App = {
     // Both the edit and the add paths need the account: its type is stamped on
     // the asset and its value is refreshed after the save.
     const account = await DB.getById("accounts", accountId);
-    const rateEntries = await DB.getAll("exchangeRates");
-    const rateToAccountCurrency = (assetCurrency, date) => currencyRateTo(rateEntries, assetCurrency || "CHF", (account && account.currency) || "CHF", date);
+    const marketRates = await loadMarketRates();
+    const rateToAccountCurrency = (assetCurrency, date) => currencyRateTo(marketRates, assetCurrency || "CHF", (account && account.currency) || "CHF", date);
 
     if (assetId) {
       const asset = await DB.getById("assets", assetId);
@@ -809,8 +799,8 @@ const App = {
     const account = await DB.getById("accounts", asset.accountId);
     if (account) {
       const accountAssets = await DB.getByIndex("assets", "accountId", asset.accountId);
-      const rateEntries = await DB.getAll("exchangeRates");
-      const rateToAccountCurrency = (assetCurrency, date) => currencyRateTo(rateEntries, assetCurrency || "CHF", account.currency || "CHF", date);
+      const marketRates = await loadMarketRates();
+      const rateToAccountCurrency = (assetCurrency, date) => currencyRateTo(marketRates, assetCurrency || "CHF", account.currency || "CHF", date);
       await DB.add("transactions", {
         accountId: asset.accountId,
         assetId,
@@ -855,8 +845,8 @@ const App = {
     const account = await DB.getById("accounts", accountId);
     if (!account) return;
     const accountAssets = await DB.getByIndex("assets", "accountId", accountId);
-    const rateEntries = await DB.getAll("exchangeRates");
-    const rateToAccountCurrency = (assetCurrency, date) => currencyRateTo(rateEntries, assetCurrency || "CHF", account.currency || "CHF", date);
+    const marketRates = await loadMarketRates();
+    const rateToAccountCurrency = (assetCurrency, date) => currencyRateTo(marketRates, assetCurrency || "CHF", account.currency || "CHF", date);
     account.currentValue = assetAccountMetrics(accountAssets, todayIsoDate(), rateToAccountCurrency).value;
     await DB.put("accounts", account);
   },

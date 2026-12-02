@@ -52,7 +52,7 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 - Buy / Sell metal with **price per gram**, auto calculated totals
 - **Average cost basis** accounting across buys and sells
 - Quantity, current price and unrealized P&L shown per metal account
-- **Live spot prices** page: one click fetch of today's XAU/XAG/XPT/XPD prices (CHF/oz & CHF/g), stored per date 📈
+- **Market prices** from the Randata cache (gold, silver, platinum and palladium futures in USD/oz, converted to your account's currency per gram), so metal accounts stay valued offline 📈
 
 ### 💎 Tangible Assets
 
@@ -99,13 +99,11 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 
 ### 💱 Exchange Rates
 
-- Fully **date based**: rates are stored per day, so historical values convert correctly 🗓️
+- Every rate comes from the **Randata FX history** in `Resources/fx.json`: ten years of daily closes, kept offline, nothing to type in 🔄
+- Fully **date based**: each amount converts at the close of its own day, so historical values convert correctly 🗓️
 - Currency conversion for all amounts into your **main currency** (CHF/EUR/USD/GBP/JPY)
-- Every rate is stored against **CHF** (1 unit = x CHF), whatever your main currency is, so all profiles share the same rates safely
 - The dashboard warns when a currency in use has **no rate at all** (those amounts would otherwise count 1:1)
-- **Autofill** from the free **Frankfurter API** with one click (only foreign currencies actually used are fetched) 🔄
-- **Startup sync**: today's FX snapshot is silently refreshed for the currencies your accounts actually use
-- Manual save of rates for any date
+- New market data redraws the open page with the new rates and metal prices
 
 ---
 
@@ -146,12 +144,13 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 - `js/utils.js`: currency formatting, **date based FX conversion**, asset depreciation math
 - `js/valuation.js`: the shared rules for what an account and the whole profile are worth on a date, and which transactions count as new capital, so every page shows the same numbers
 - `js/app.js`: router, modals and CRUD orchestration
-- `js/pages-*.js`: page renderers, split by area: `pages-shared` (helpers + `Pages`), `pages-dashboard`, `pages-portfolios`, `pages-accounts`, `pages-money` (custodians, incomes, expenses, debts), `pages-goals`, `pages-market` (exchange rates, metals), `pages-wallstreet` (shared market helpers); `js/market-view.js` renders the Wall Street page (in the app and in `market.html`)
+- `js/pages-*.js`: page renderers, split by area: `pages-shared` (helpers + `Pages`), `pages-dashboard`, `pages-portfolios`, `pages-accounts`, `pages-money` (custodians, incomes, expenses, debts), `pages-goals`, `pages-wallstreet` (shared market helpers); `js/market-view.js` renders the Wall Street page (in the app and in `market.html`)
+- `js/market-rates.js`: **exchange rates and metal prices** for the app, read from the Randata FX and metals cache (latest daily close on or before each date)
 - `js/randata.js`: the **market data client**: fetches 10-year market history from the public Randata API (indexes, ETFs, stocks, metals, cryptos, FX) — one full load plus small daily incremental pulls — and caches each class as its own file inside `Resources/`, so the app serves cached data when offline
 - `randata.html`: the **Randata console** (not linked from the app): server and database health, "is this symbol registered", 10-year coverage per symbol (same rule as Randata's own backfill check), and, once unlocked with Randata's `X-Admin-Key`, registering new symbols, re-running backfills and reading the ingestion logs. The key is checked by Randata, kept only in the tab (memory or session storage), and the page loads no third-party scripts
 - `server.js`: **local preview only** (static files; GitHub Pages serves the same files in production)
 
-**Data storage**: plain JSON, one file per profile (plus a shared `market.json` for FX rates & metal prices, and a `Resources/` folder holding the market data cache — one file per asset class). Zero SQL, zero cloud. 📄
+**Data storage**: plain JSON, one file per profile (plus a `Resources/` folder holding the market data cache — one file per asset class — which also supplies the exchange rates and metal prices). Zero SQL, zero cloud. 📄
 
 ---
 
@@ -166,7 +165,7 @@ Your data always lives in **plain JSON files**. _How_ those files are read and w
 - Profiles are listed from that folder; **every save writes directly to the real `.json` file** on disk.
 - A `Backups/` subfolder is created next to your data; every time you open a profile, a timestamped snapshot is saved. Backups are never deleted by the app.
 - A `Resources/` subfolder caches the market data fetched from the Randata API — one file per asset class (`indexes.json`, `stocks.json`, `etfs.json`, `metals.json`, `cryptos.json`, `fx.json`), `dividends.json` with the cash dividends per share, plus a small `randata-meta.json` with sync bookkeeping. Each page reads only the resources it needs.
-- FX rates & metal prices are stored in `market.json` in the same folder, shared by all profiles.
+- Exchange rates and metal prices come from that cache (`fx.json`, `metals.json`). A `market.json` left by older versions is no longer read; it can be deleted.
 - **Your files are just files**: copy them, back them up, open them in another device, anything.
 
 ### File mode (Firefox, Safari, and any other browser)
@@ -189,7 +188,6 @@ Your data always lives in **plain JSON files**. _How_ those files are read and w
 | Opening       | Pick a **folder** once → all profiles listed   | Open **one `.json` file** at a time    |
 | Saving        | Silent write back into that folder             | **SAVE FILE** downloads the profile    |
 | Backups       | Real `Backups/` folder next to your data       | Inside browser storage (invisible)     |
-| Market data   | `market.json` in your folder                   | Inside browser storage                 |
 | Randata cache | `Resources/` folder (one file per asset class) | Inside browser storage (`Resources/…`) |
 | Next visit    | Autoreconnects to your folder                  | Reopens profile from browser storage   |
 | Moving data   | Copy the files directly                        | Use EXPORT / IMPORT                    |
@@ -207,12 +205,10 @@ The **only** online activities are a few one click market data refreshes, and no
 
 | Activity           | What it does                                   | Your data?                                 |
 | ------------------ | ---------------------------------------------- | ------------------------------------------ |
-| 💱 Exchange rates  | Downloads public FX rates from Frankfurter     | ❌ Only currency codes (e.g. EUR, USD)     |
-| 🥇 Metal prices    | Downloads public spot prices from gold-api.com | ❌ Only metal symbols (XAU, XAG, XPT, XPD) |
-| 📈 Market overview | Downloads public quotes from the Randata API   | ❌ Only asset symbols (^GSPC, NVDA, …)     |
+| 📈 Market data     | Downloads public quotes, FX rates and metal prices from the Randata API | ❌ Nothing is sent; the app asks for whole years or date ranges |
 | 🎨 UI styling      | Bootstrap / Chart.js / Luxon loaded from CDNs  | ❌ Never sent                              |
 
-> 🔒 **Not critical data:** The requests that fetch **gold prices**, **FX rates** and **market quotes** only transmit public, non sensitive identifiers: **currency codes** (e.g. `EUR`, `USD`), **metal symbols** (e.g. `XAU`, `XAG`) and **asset symbols** (e.g. `^GSPC`, `NVDA`). No account balances, transaction amounts or personal data are ever sent.
+> 🔒 **Not critical data:** The requests that fetch **market quotes**, **FX rates** and **metal prices** only transmit dates and year numbers. No account balances, transaction amounts, currencies in use or personal data are ever sent.
 
 Delete your data folder (or clear browser storage) and nobody can ever recover it. **What's yours stays yours.** 🔐
 
@@ -240,9 +236,7 @@ Open the link, choose a data folder or file, and you're in. Bookmark it.
 | 🎨 Frontend      | HTML5 · CSS3 · Vanilla JavaScript                                           |
 | 📦 UI Library    | Bootstrap 5 · Chart.js · Luxon (+ chartjs-chart-financial for candlesticks) |
 | 📂 Storage       | File System Access API + IndexedDB / plain JSON files                       |
-| 💱 FX Data       | Frankfurter API (optional, userinitiated)                                   |
-| 🥇 Metal Data    | gold-api.com (optional, user initiated)                                     |
-| 📈 Market Data   | Randata API (optional, one click sync into `Resources/`)                    |
+| 📈 Market Data   | Randata API: quotes, FX rates and metal prices, synced into `Resources/`    |
 | 🧪 Local preview | `server.js` (static only) or any static file server                         |
 
 ---
@@ -260,7 +254,8 @@ LibertyFinance/
 ├── js/
 │   ├── storage.js          # storage layer (folder + file adapters)
 │   ├── db.js               # data layer (DB.* API on top of storage)
-│   ├── utils.js            # FX conversion, formatting, depreciation
+│   ├── utils.js            # formatting, depreciation
+│   ├── market-rates.js     # exchange rates + metal prices from the Randata cache
 │   ├── valuation.js        # account values, net worth and performance rules shared by every page
 │   ├── app.js              # router, modals, CRUD orchestration
 │   ├── pages-shared.js     # renderer helpers + Pages namespace
@@ -269,7 +264,6 @@ LibertyFinance/
 │   ├── pages-accounts.js   # account detail
 │   ├── pages-money.js      # custodians, incomes, expenses, debts
 │   ├── pages-goals.js      # goals
-│   ├── pages-market.js     # exchange rates + metal prices
 │   ├── pages-wallstreet.js # market helpers shared with the game
 │   ├── market-view.js      # Wall Street page
 │   ├── randata.js          # Randata API client + Resources/ cache

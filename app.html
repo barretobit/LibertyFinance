@@ -40,8 +40,6 @@
             <li><a class="dropdown-item" href="#" onclick="App.showSettingsModal(); return false;">SETTINGS</a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="#custodians">CUSTODIANS</a></li>
-            <li><a class="dropdown-item" href="#exchange-rates">EXCHANGE RATES</a></li>
-            <li><a class="dropdown-item" href="#metal-prices">PRECIOUS METALS</a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="#" onclick="App.saveFile(); return false;">SAVE FILE</a></li>
             <li><a class="dropdown-item" href="#" onclick="App.exportData(); return false;">EXPORT</a></li>
@@ -739,124 +737,6 @@
           </section>
         </div>
       </div>
-
-      <!-- ===== EXCHANGE RATES ===== -->
-      <div id="page-exchange-rates" class="page">
-        <div class="container-fluid py-4">
-          <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-            <h2 class="page-title">EXCHANGE RATES</h2>
-            <div class="d-flex align-items-center gap-3">
-              <span class="rate-main-label" id="rates-main-label">MAIN CURRENCY: CHF</span>
-              <input type="date" class="form-control form-gta" id="rates-date" style="width: 160px" />
-            </div>
-          </div>
-          <div class="card-gta">
-            <div class="card-gta-header d-flex justify-content-between align-items-center">
-              <span>RATES FOR <span id="rates-date-label">—</span></span>
-            </div>
-            <div class="card-gta-body">
-              <div id="rates-empty" class="empty-state">NO CURRENCIES IN USE. ADD A CURRENCY TO AN ACCOUNT, INCOME OR EXPENSE FIRST.</div>
-              <div class="table-responsive">
-                <table class="table table-gta" id="rates-table">
-                  <thead>
-                    <tr>
-                      <th>CURRENCY</th>
-                      <th>NAME</th>
-                      <th>USED IN</th>
-                      <th>RATE</th>
-                    </tr>
-                  </thead>
-                  <tbody id="rates-body"></tbody>
-                </table>
-              </div>
-              <small class="text-muted">Rate = how many CHF one unit of this currency is worth (e.g. 1 EUR = 0.94 CHF). Every rate is stored against CHF, whatever your main currency is, so all profiles can share them. Rates are stored per date.</small>
-            </div>
-            <div class="card-gta-body" style="border-top: 1px solid var(--border-color)">
-              <button class="btn btn-gta me-2" onclick="Pages.saveRates()">SAVE RATES</button>
-              <button class="btn btn-gta" id="rates-fetch-btn" onclick="Pages.fetchRatesFromFrankfurter()">AUTO-FILL FROM FRANKFURTER</button>
-              <span class="ms-2 text-muted" id="rates-fetch-status"></span>
-            </div>
-          </div>
-          <div class="card-gta mt-4">
-            <div class="card-gta-header">
-              <span>ALL SAVED RATES</span>
-            </div>
-            <div class="card-gta-body">
-              <div id="rates-all-empty" class="empty-state">NO RATES SAVED YET.</div>
-              <div class="table-responsive">
-                <table class="table table-gta" id="rates-all-table">
-                  <thead>
-                    <tr>
-                      <th>DATE</th>
-                      <th>CURRENCIES</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody id="rates-all-body"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== PRECIOUS METALS PRICES ===== -->
-      <div id="page-metal-prices" class="page">
-        <div class="container-fluid py-4">
-          <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-            <h2 class="page-title">PRECIOUS METALS PRICES</h2>
-            <div class="d-flex align-items-center gap-3">
-              <span class="rate-main-label">SPOT PRICES (CHF)</span>
-              <input type="date" class="form-control form-gta" id="metals-date" style="width: 160px" />
-            </div>
-          </div>
-          <div class="card-gta">
-            <div class="card-gta-header d-flex justify-content-between align-items-center">
-              <span>PRICES FOR <span id="metals-date-label">—</span></span>
-            </div>
-            <div class="card-gta-body">
-              <div id="metals-empty" class="empty-state">NO METAL PRICES FETCHED YET.</div>
-              <div class="table-responsive">
-                <table class="table table-gta" id="metals-table">
-                  <thead>
-                    <tr>
-                      <th>METAL</th>
-                      <th>CHF/oz</th>
-                      <th>CHF/g</th>
-                    </tr>
-                  </thead>
-                  <tbody id="metals-body"></tbody>
-                </table>
-              </div>
-              <small class="text-muted">Live spot prices from gold-api.com, stored per date.</small>
-            </div>
-            <div class="card-gta-body" style="border-top: 1px solid var(--border-color)">
-              <button class="btn btn-gta" id="metals-fetch-btn" onclick="Pages.fetchMetalPrices()">FETCH FROM GOLD API</button>
-              <span class="ms-2 text-muted" id="metals-fetch-status"></span>
-            </div>
-          </div>
-          <div class="card-gta mt-4">
-            <div class="card-gta-header">
-              <span>ALL SAVED PRICES</span>
-            </div>
-            <div class="card-gta-body">
-              <div id="metals-all-empty" class="empty-state">NO METAL PRICES SAVED YET.</div>
-              <div class="table-responsive">
-                <table class="table table-gta" id="metals-all-table">
-                  <thead>
-                    <tr>
-                      <th>DATE</th>
-                      <th>PRICES</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody id="metals-all-body"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- ==================== MODALS ==================== -->
@@ -1436,17 +1316,17 @@
     </script>
     <script src="js/storage.js?v=8"></script>
     <script src="js/randata.js?v=10"></script>
-    <script src="js/db.js?v=30"></script>
-    <script src="js/utils.js?v=34"></script>
-    <script src="js/valuation.js?v=5"></script>
-    <script src="js/app.js?v=38"></script>
+    <script src="js/db.js?v=31"></script>
+    <script src="js/utils.js?v=35"></script>
+    <script src="js/market-rates.js?v=1"></script>
+    <script src="js/valuation.js?v=6"></script>
+    <script src="js/app.js?v=39"></script>
     <script src="js/pages-shared.js?v=28"></script>
-    <script src="js/pages-dashboard.js?v=35"></script>
-    <script src="js/pages-portfolios.js?v=33"></script>
-    <script src="js/pages-accounts.js?v=41"></script>
-    <script src="js/pages-money.js?v=30"></script>
+    <script src="js/pages-dashboard.js?v=36"></script>
+    <script src="js/pages-portfolios.js?v=34"></script>
+    <script src="js/pages-accounts.js?v=42"></script>
+    <script src="js/pages-money.js?v=31"></script>
     <script src="js/pages-goals.js?v=29"></script>
-    <script src="js/pages-market.js?v=30"></script>
     <script src="js/pages-wallstreet.js?v=46"></script>
     <script src="js/market-view.js?v=8"></script>
   </body>

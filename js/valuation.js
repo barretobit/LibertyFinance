@@ -169,7 +169,7 @@ function valueBreakdown(points, monthlyResults) {
   return { months, summary: { startValue, endValue, capitalAdded, ...periodResult(startValue, endValue, capitalAdded) } };
 }
 
-function createValuationContext({ accounts, transactions, assets, rateEntries, todaysMetalPrices, mainCurrency }) {
+function createValuationContext({ accounts, transactions, assets, marketRates, mainCurrency }) {
   const today = todayIsoDate();
   const accountsById = {};
   accounts.forEach(account => { accountsById[account.id] = account; });
@@ -195,10 +195,10 @@ function createValuationContext({ accounts, transactions, assets, rateEntries, t
     assetsById[asset.id] = asset;
   });
 
-  const rateToMain = (currency, date) => currencyRateTo(rateEntries, currency || 'CHF', mainCurrency, date);
+  const rateToMain = (currency, date) => currencyRateTo(marketRates, currency || 'CHF', mainCurrency, date);
   const toMain = (amount, currency, date) => amount * rateToMain(currency, date);
   // Converts an asset's currency into its account's currency
-  const assetRateToAccount = (account) => (assetCurrency, date) => currencyRateTo(rateEntries, assetCurrency || 'CHF', account.currency || 'CHF', date);
+  const assetRateToAccount = (account) => (assetCurrency, date) => currencyRateTo(marketRates, assetCurrency || 'CHF', account.currency || 'CHF', date);
 
   // The account's last balance transaction on or before `date` (strictly before
   // when `before` is set); no date: the last one of all. On a day with several,
@@ -213,13 +213,13 @@ function createValuationContext({ accounts, transactions, assets, rateEntries, t
   }
 
   // Value of the account in its own currency on `date`; no date: its current value.
-  // Asset accounts: their assets on that date. Precious metals: today's spot price
+  // Asset accounts: their assets on that date. Precious metals: today's market price
   // when it is about today. Everything else: the recorded balance.
   function accountValue(account, date) {
     const isCurrent = !date || date === today;
     if (isAssetAccount(account)) return assetAccountMetrics(assetsByAccount[account.id], date || today, assetRateToAccount(account)).value;
     if (account.accountType === ACCOUNT_TYPE.preciousMetal && isCurrent) {
-      return metalAccountValue(account, todaysMetalPrices, rateEntries, today);
+      return metalAccountValue(account, marketRates, today);
     }
     const last = lastBalanceTransaction(account.id, date);
     if (last) return last.balanceAfter || 0;
@@ -409,8 +409,7 @@ function createValuationContext({ accounts, transactions, assets, rateEntries, t
     balanceTransactions,
     assets,
     assetsByAccount,
-    rateEntries,
-    todaysMetalPrices,
+    marketRates,
     rateToMain,
     toMain,
     accountCurrency,
@@ -440,8 +439,7 @@ async function loadValuationContext() {
     accounts: await DB.getAll('accounts'),
     transactions: await DB.getAll('transactions'),
     assets: await DB.getAll('assets'),
-    rateEntries: await DB.getAll('exchangeRates'),
-    todaysMetalPrices: await DB.getMetalPricesForDate(todayIsoDate()),
+    marketRates: await loadMarketRates(),
     mainCurrency: settings.mainCurrency || 'CHF',
   });
 }

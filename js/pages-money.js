@@ -46,8 +46,8 @@ Object.assign(Pages, {
     const allIncomes = await DB.getAll('incomes');
     const settings = await DB.getSettings();
     const mainCurrency = settings.mainCurrency || 'CHF';
-    const rateEntries = await DB.getAll('exchangeRates');
-    const inMain = (income) => (income.amount || 0) * currencyRateTo(rateEntries, income.currency || 'CHF', mainCurrency, income.date || ((income.month || '') + '-01'));
+    const marketRates = await loadMarketRates();
+    const inMain = (income) => (income.amount || 0) * currencyRateTo(marketRates, income.currency || 'CHF', mainCurrency, income.date || ((income.month || '') + '-01'));
     const yearSelect = document.getElementById('income-year-select');
     if (!yearSelect) return;
 
@@ -104,8 +104,8 @@ Object.assign(Pages, {
     const allExpenses = await DB.getAll('expenses');
     const settings = await DB.getSettings();
     const mainCurrency = settings.mainCurrency || 'CHF';
-    const rateEntries = await DB.getAll('exchangeRates');
-    const rateOf = (expense) => currencyRateTo(rateEntries, expense.currency || 'CHF', mainCurrency, expense.date || ((expense.year || '') + '-01-01'));
+    const marketRates = await loadMarketRates();
+    const rateOf = (expense) => currencyRateTo(marketRates, expense.currency || 'CHF', mainCurrency, expense.date || ((expense.year || '') + '-01-01'));
     // Cost of an expense over a year, in its own currency: monthly ones count twelve times
     const annualCost = (expense) => (expense.amount || 0) * (expense.type === 'monthly' ? 12 : 1);
     const yearSelect = document.getElementById('expense-year-select');

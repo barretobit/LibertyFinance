@@ -15,8 +15,10 @@ async function openApp(profile) {
     window: { location: { search: '?file=profile.json' } },
     document: { addEventListener() {} },
     Storage: fakeStorage,
+    // No market data: every currency counts 1:1
+    Randata: { async readClass() { return { data: {} }; } },
   };
-  const { App, DB } = loadScripts(['js/utils.js', 'js/valuation.js', 'js/db.js', 'js/app.js'], ['App', 'DB'], fakeGlobals);
+  const { App, DB } = loadScripts(['js/utils.js', 'js/market-rates.js', 'js/valuation.js', 'js/db.js', 'js/app.js'], ['App', 'DB'], fakeGlobals);
   await DB.open();
   return { App, DB, savedProfile: () => JSON.parse(files['profile.json']) };
 }

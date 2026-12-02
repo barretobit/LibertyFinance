@@ -159,7 +159,7 @@ Object.assign(Pages, {
     document.getElementById('dash-liquid-value').textContent = formatCurrency(liquidNetWorth, mainCurrency);
   },
 
-  // Amounts in a currency without any stored exchange rate are counted 1:1: say so.
+  // Amounts in a currency without any Randata exchange rate are counted 1:1: say so.
   // Converting into the main currency also needs the main currency's own CHF rate.
   _renderDashboardRateWarning({ context, mainCurrency, incomes, expenses }) {
     const warning = document.getElementById('dash-rate-warning');
@@ -170,9 +170,9 @@ Object.assign(Pages, {
       ...incomes.map(income => income.currency),
       ...expenses.map(expense => expense.currency),
     ].filter(currency => currency && currency !== mainCurrency);
-    const currenciesMissingRate = currenciesWithoutRate(context.rateEntries, foreignCurrencies.length ? [...foreignCurrencies, mainCurrency] : []);
+    const currenciesMissingRate = currenciesWithoutRate(context.marketRates, foreignCurrencies.length ? [...foreignCurrencies, mainCurrency] : []);
     warning.style.display = currenciesMissingRate.length ? '' : 'none';
-    warning.textContent = 'NO EXCHANGE RATE FOR ' + currenciesMissingRate.join(', ') + ': THESE AMOUNTS ARE COUNTED 1:1. ADD RATES ON THE EXCHANGE RATES PAGE.';
+    warning.textContent = 'NO EXCHANGE RATE FOR ' + currenciesMissingRate.join(', ') + ': THESE AMOUNTS ARE COUNTED 1:1 UNTIL THE MARKET DATA HAS A RATE FOR THEM.';
   },
 
   // Investment performance card, with its YTD / 1Y / 2Y / 3Y / MAX selector

@@ -50,7 +50,7 @@ test('a picked file for another profile, or in folder mode, is ignored', async (
   assert.strictEqual(folderMode.files['profile.json'], profile('Disk'));
 });
 
-test('a damaged profile or market file is refused and left untouched', async () => {
+test('a damaged profile is refused and left untouched', async () => {
   const damagedPick = await openProfile({ browserCopy: profile('Old'), pending: { name: 'profile.json', content: '{"custodians": [' } });
   assert.strictEqual(damagedPick.error && damagedPick.error.name, 'DamagedFileError');
   assert.strictEqual(damagedPick.files['profile.json'], profile('Old'));
@@ -59,9 +59,15 @@ test('a damaged profile or market file is refused and left untouched', async () 
   const damagedProfile = await openProfile({ browserCopy: '[1, 2' });
   assert.strictEqual(damagedProfile.error && damagedProfile.error.name, 'DamagedFileError');
 
-  const damagedMarket = await openProfile({ browserCopy: profile('Old'), market: 'not json' });
-  assert.strictEqual(damagedMarket.error && damagedMarket.error.name, 'DamagedFileError');
-  assert.strictEqual(damagedMarket.files['market.json'], 'not json');
+});
+
+test('the old market.json is neither read nor written', async () => {
+  const result = await openProfile({ browserCopy: profile('Old'), market: 'not json' });
+  assert.strictEqual(result.error, null);
+  assert.strictEqual(result.custodians[0].name, 'Old');
+  await result.DB.put('custodians', { id: 1, name: 'Changed' });
+  assert.deepStrictEqual(result.writes, ['profile.json']);
+  assert.strictEqual(result.files['market.json'], 'not json');
 });
 
 test('overlapping saves land in call order: the last one wins', async () => {
