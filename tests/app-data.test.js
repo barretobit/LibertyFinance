@@ -1,8 +1,9 @@
 // Data rules in js/app.js: the balance replay run on every open, and deleting an account
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
-// Loads js/app.js on top of js/db.js with `profile` as the only file, and opens it
-async function openApp(profile) {
+// Loads js/app.js on top of js/db.js with `profile` as the only file, and opens it.
+// `market` holds the Randata classes ({ fx, metal }) the app reads prices from.
+async function openApp(profile, market = {}) {
   const files = { 'profile.json': JSON.stringify(profile) };
   const adapter = {
     kind: 'dir',
@@ -15,8 +16,8 @@ async function openApp(profile) {
     window: { location: { search: '?file=profile.json' } },
     document: { addEventListener() {} },
     Storage: fakeStorage,
-    // No market data: every currency counts 1:1
-    Randata: { async readClass() { return { data: {} }; } },
+    // Without market data every currency counts 1:1 and metals have no price
+    Randata: { async readClass(assetClass) { return market[assetClass] || { data: {} }; } },
   };
   const { App, DB } = loadScripts(['js/utils.js', 'js/market-rates.js', 'js/valuation.js', 'js/db.js', 'js/app.js'], ['App', 'DB'], fakeGlobals);
   await DB.open();
@@ -105,4 +106,39 @@ test('deleting an asset ADD row deletes the asset with all its rows', async () =
   assert.deepStrictEqual(profile.assets, []);
   assert.deepStrictEqual(profile.transactions, []);
   assert.strictEqual(profile.accounts[0].currentValue, 0);
+});
+
+test('metal accounts get one market value per ended month, kept in line with trades and prices', async () => {
+  const today = new Date().toISOString().substring(0, 10);
+  const monthEnd = (monthsBack) => {
+    const date = new Date(Date.UTC(Number(today.substring(0, 4)), Number(today.substring(5, 7)) - 1 - monthsBack + 1, 0));
+    return date.toISOString().substring(0, 10);
+  };
+  const threeMonthsAgo = monthEnd(3).substring(0, 8) + '05';
+  // Gold at 100 CHF a gram since well before the buy
+  const market = {
+    fx: { data: { 'CHFUSD=X': [{ date: '2020-01-02', close: 1 }] } },
+    metal: { data: { 'GC=F': [{ date: '2020-01-02', close: 3110.34768 }] } },
+  };
+  const { App, DB, savedProfile } = await openApp({
+    accounts: [account(1, 'Precious Metal', { metalType: 'Gold', quantity: 10, openingQuantity: 0, pricePerGram: 90 })],
+    transactions: [{ id: 1, accountId: 1, type: 'buy', amount: 900, quantity: 10, pricePerGram: 90, date: threeMonthsAgo, balanceAfter: 900 }],
+  }, market);
+  await DB.batch(() => App._recomputeAllBalances());
+  const autoEntries = () => savedProfile().transactions.filter((transaction) => transaction.auto).sort((first, second) => first.date.localeCompare(second.date));
+  assert.deepStrictEqual(autoEntries().map((entry) => [entry.date, entry.amount, entry.quantityAfter]),
+    [[monthEnd(3), 1000, 10], [monthEnd(2), 1000, 10], [monthEnd(1), 1000, 10]], 'three ended months at 10 g x 100');
+  assert.strictEqual(savedProfile().accounts[0].currentValue, 1000, 'the latest month-end price is the account price');
+
+  const before = JSON.stringify(savedProfile());
+  await DB.batch(() => App._recomputeAllBalances());
+  assert.strictEqual(JSON.stringify(savedProfile()), before, 'a second recompute changes nothing');
+
+  market.metal = { data: { 'GC=F': [{ date: '2020-01-02', close: 3110.34768 * 1.1 }] } };
+  await DB.batch(() => App._recomputeAllBalances());
+  assert.deepStrictEqual(autoEntries().map((entry) => entry.amount), [1100, 1100, 1100], 'a new price updates the entries');
+
+  await DB.remove('transactions', 1);
+  await DB.batch(() => App._recomputeAllBalances());
+  assert.deepStrictEqual(autoEntries(), [], 'without the buy there is nothing to value');
 });

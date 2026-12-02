@@ -984,11 +984,11 @@ Object.assign(Pages, {
     });
   },
 
-  // The 10 most recently entered transactions
+  // The 10 most recently entered transactions (month-end market values are made by the app, not entered)
   _renderDashboardRecentTransactions({ context }) {
     const tbody = document.getElementById('dash-tx-body');
     const emptyMessage = document.getElementById('dash-tx-empty');
-    const recent = [...context.transactions]
+    const recent = context.transactions.filter(transaction => !transaction.auto)
       .sort((first, second) => new Date(second.createdAt || second.date) - new Date(first.createdAt || first.date))
       .slice(0, 10);
     tbody.innerHTML = '';

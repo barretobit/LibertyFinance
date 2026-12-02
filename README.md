@@ -53,6 +53,7 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 - **Average cost basis** accounting across buys and sells
 - Quantity, current price and unrealized P&L shown per metal account
 - **Market prices** from the Randata cache (gold, silver, platinum and palladium futures in USD/oz, converted to your account's currency per gram), so metal accounts stay valued offline 📈
+- **Month-end values, recorded for you**: for every month that has ended, the app records the grams held on its last day × that day's market price (marked MONTH-END VALUE, AUTO). Net worth, the performance charts and monthly returns follow the metal price without a valuation typed in by hand. The entries are kept in line with your buys, sells and the latest prices, and a day with a valuation entered by hand is left alone 🗓️
 
 ### 💎 Tangible Assets
 

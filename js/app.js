@@ -56,10 +56,19 @@ const App = {
       } else if (result.status === "synced") {
         status("MARKET DATA SYNCED (" + result.symbols + " SYMBOLS, " + result.rows + " ROWS)");
       }
-      // New market data changes exchange rates and metal prices: draw the open
-      // page again with them. Wall Street redraws itself.
+      // New market data changes exchange rates and metal prices: the metal accounts'
+      // month-end valuations follow them (left for the next open while a save
+      // runs), then the open page is drawn again. Wall Street redraws itself.
+      if (Randata.dataVersion() === versionBefore) return;
+      if (!this._saveInProgress) {
+        try {
+          await this._recomputeAllBalances();
+        } catch (error) {
+          /* non-fatal */
+        }
+      }
       const page = (window.location.hash.slice(1) || "dashboard").split("?")[0];
-      if (Randata.dataVersion() !== versionBefore && page !== "wall-street") this.route();
+      if (page !== "wall-street") this.route();
     })();
 
     this._modals = {
@@ -2009,9 +2018,10 @@ const App = {
   // `openingQuantity`: the metal held before the first recorded trade (e.g. the
   // quantity typed in when the account was created).
   async _recomputeMetalAccount(account) {
-    const metalTransactions = (await DB.getByIndex("transactions", "accountId", account.id))
+    const metalTransactionsOf = async () => (await DB.getByIndex("transactions", "accountId", account.id))
       .filter((transaction) => transaction.type === "buy" || transaction.type === "sell" || transaction.type === "valuation")
       .sort((first, second) => (first.date || "").localeCompare(second.date || ""));
+    let metalTransactions = await metalTransactionsOf();
 
     const accountBefore = JSON.stringify(account);
     if (account.openingQuantity == null) {
@@ -2024,6 +2034,8 @@ const App = {
       }, 0);
       account.openingQuantity = Math.max(0, (account.quantity || 0) - netTraded);
     }
+
+    if (await this._syncMetalMonthEndValuations(account)) metalTransactions = await metalTransactionsOf();
 
     let quantity = account.openingQuantity;
     let latestPricePerGram = null;
@@ -2046,6 +2058,53 @@ const App = {
     if (latestPricePerGram != null) account.pricePerGram = latestPricePerGram;
     account.currentValue = quantity * (account.pricePerGram || 0);
     if (JSON.stringify(account) !== accountBefore) await DB.put("accounts", account);
+  },
+
+  // Brings the account's month-end market valuations (transactions marked `auto`)
+  // in line with metalMonthEndValuations(): one per ended month, so net worth and
+  // performance follow the metal price without valuations entered by hand.
+  // Missing ones are added, changed ones updated, the rest removed. True when anything changed.
+  async _syncMetalMonthEndValuations(account) {
+    const transactions = await DB.getByIndex("transactions", "accountId", account.id);
+    const wanted = metalMonthEndValuations(account, transactions, await loadMarketRates(), todayIsoDate());
+    let changed = false;
+    const existingByDate = {};
+    for (const transaction of transactions.filter((candidate) => candidate.auto)) {
+      if (existingByDate[transaction.date]) {
+        await DB.remove("transactions", transaction.id);
+        changed = true;
+      } else {
+        existingByDate[transaction.date] = transaction;
+      }
+    }
+    for (const entry of wanted) {
+      const existing = existingByDate[entry.date];
+      delete existingByDate[entry.date];
+      if (!existing) {
+        await DB.add("transactions", {
+          accountId: account.id,
+          type: "valuation",
+          auto: true,
+          amount: entry.amount,
+          date: entry.date,
+          notes: "MONTH-END MARKET VALUE",
+          pricePerGram: entry.pricePerGram,
+          quantityAfter: entry.quantity,
+          balanceAfter: entry.amount,
+          createdAt: nowISO(),
+        });
+        changed = true;
+      } else if (existing.amount !== entry.amount || existing.pricePerGram !== entry.pricePerGram || existing.quantityAfter !== entry.quantity) {
+        Object.assign(existing, { amount: entry.amount, balanceAfter: entry.amount, pricePerGram: entry.pricePerGram, quantityAfter: entry.quantity });
+        await DB.put("transactions", existing);
+        changed = true;
+      }
+    }
+    for (const leftover of Object.values(existingByDate)) {
+      await DB.remove("transactions", leftover.id);
+      changed = true;
+    }
+    return changed;
   },
 
   async _recomputeAllBalances() {

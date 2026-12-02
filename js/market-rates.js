@@ -74,7 +74,13 @@ function createMarketRates(fxClass, metalClass) {
     return usdPerOunce / MARKET_RATES_GRAMS_PER_TROY_OUNCE * chfPerDollar;
   }
 
-  return { chfPerUnit, metalChfPerGram };
+  // Date of the first price of a metal type; null when there is none.
+  function metalPricedFrom(metalType) {
+    const bars = usdPerOunceBars[metalType];
+    return bars && bars.length ? bars[0].date : null;
+  }
+
+  return { chfPerUnit, metalChfPerGram, metalPricedFrom };
 }
 
 // Factor that converts an amount in `fromCurrency` into `toCurrency` on `date`.

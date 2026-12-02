@@ -137,6 +137,44 @@ function costBasis(transactions) {
   return basis;
 }
 
+// Last day of the month of `date` ('2026-02-10' gives '2026-02-28')
+function monthEndOf(date) {
+  const [year, month] = date.substring(0, 7).split('-').map(Number);
+  return new Date(Date.UTC(year, month, 0)).toISOString().substring(0, 10);
+}
+
+// Month-end market valuations a precious-metal account should carry: for every
+// month that has ended since its first transaction, the grams held on the last
+// day times that day's market price, in the account's currency. Left out: months
+// with nothing held, months before the metal's market prices start, and days
+// that already have a valuation entered by hand. Entries made by this rule
+// (`auto`) are ignored as input. Returns [{ date, quantity, pricePerGram, amount }].
+function metalMonthEndValuations(account, transactions, marketRates, today) {
+  const pricedFrom = marketRates ? marketRates.metalPricedFrom(account.metalType) : null;
+  const entered = transactions.filter(transaction => !transaction.auto && transaction.date);
+  if (!pricedFrom || entered.length === 0) return [];
+  const trades = entered.filter(transaction => transaction.type === 'buy' || transaction.type === 'sell').sort(compareByDate);
+  const valuationDates = new Set(entered.filter(transaction => transaction.type === 'valuation').map(transaction => transaction.date));
+  const roundToCents = (value) => Math.round(value * 100) / 100;
+  const dayAfter = (date) => new Date(Date.parse(date + 'T00:00:00Z') + 86400000).toISOString().substring(0, 10);
+
+  const valuations = [];
+  let quantity = account.openingQuantity || 0;
+  let tradeIndex = 0;
+  for (let monthEnd = monthEndOf([...entered].sort(compareByDate)[0].date); monthEnd < today; monthEnd = monthEndOf(dayAfter(monthEnd))) {
+    for (; tradeIndex < trades.length && trades[tradeIndex].date <= monthEnd; tradeIndex++) {
+      const trade = trades[tradeIndex];
+      if (trade.type === 'buy') quantity += trade.quantity || 0;
+      else quantity = Math.max(0, quantity - (trade.quantity || 0));
+    }
+    if (quantity <= 0 || monthEnd < pricedFrom || valuationDates.has(monthEnd)) continue;
+    const pricePerGram = metalSpotPerGram(marketRates, account.metalType, account.currency || 'CHF', monthEnd);
+    if (pricePerGram == null) continue;
+    valuations.push({ date: monthEnd, quantity, pricePerGram: roundToCents(pricePerGram), amount: roundToCents(quantity * pricePerGram) });
+  }
+  return valuations;
+}
+
 // Profit or loss of a period: the end value minus the start value minus the
 // capital added in between, and that result relative to start value + capital.
 function periodResult(startValue, endValue, capitalAdded) {

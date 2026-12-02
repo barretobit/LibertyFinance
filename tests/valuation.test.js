@@ -3,7 +3,7 @@ const { loadScripts, assertNear, test, assert } = require('./helpers');
 
 const valuation = loadScripts(['js/utils.js', 'js/market-rates.js', 'js/valuation.js'], [
   'todayIsoDate', 'capitalFlow', 'isCapitalFlow', 'netDeposit', 'savedAmount', 'latestBalance', 'costBasis', 'createValuationContext', 'valueBreakdown',
-  'createMarketRates',
+  'createMarketRates', 'metalMonthEndValuations',
 ]);
 const today = valuation.todayIsoDate();
 
@@ -216,4 +216,36 @@ test('an account without transactions counts its stored value only today', () =>
   assert.strictEqual(context.accountValue(cash), 999);
   assert.strictEqual(context.accountValue(cash, today), 999);
   assert.strictEqual(context.accountValue(cash, '2020-01-01'), 0);
+});
+
+// Gold at 100 CHF a gram from 2026-01-02, then 110 from 2026-03-02; 1 EUR = 1.25 CHF
+const goldRates = valuation.createMarketRates(
+  { data: { 'CHFUSD=X': [{ date: '2026-01-02', close: 1 }], 'EURUSD=X': [{ date: '2026-01-02', close: 1.25 }] } },
+  { data: { 'GC=F': [{ date: '2026-01-02', close: 3110.34768 }, { date: '2026-03-02', close: 3421.382448 }] } },
+);
+const goldAccount = { id: 1, accountType: 'Precious Metal', metalType: 'Gold', currency: 'CHF', openingQuantity: 0 };
+
+test('metal month-end valuations: grams held on the last day times the price of that day', () => {
+  const transactions = [
+    { type: 'buy', date: '2026-01-15', quantity: 10, amount: 900 },
+    { type: 'buy', date: '2026-02-28', quantity: 5, amount: 480 },
+    { type: 'valuation', date: '2026-03-31', amount: 1600 },
+    { type: 'sell', date: '2026-04-10', quantity: 15, amount: -1650 },
+    { type: 'valuation', date: '2026-01-31', amount: 1, auto: true },
+  ];
+  assert.deepStrictEqual(valuation.metalMonthEndValuations(goldAccount, transactions, goldRates, '2026-06-15'), [
+    { date: '2026-01-31', quantity: 10, pricePerGram: 100, amount: 1000 },
+    { date: '2026-02-28', quantity: 15, pricePerGram: 100, amount: 1500 },
+  ], 'a buy on the last day counts; March has a valuation entered by hand; nothing held from April');
+});
+
+test('metal month-end valuations: only ended months with market prices, in the account currency', () => {
+  const opening = { ...goldAccount, openingQuantity: 2 };
+  const openingValuation = [{ type: 'valuation', date: '2025-11-05', amount: 150, opening: true }];
+  assert.deepStrictEqual(valuation.metalMonthEndValuations(opening, openingValuation, goldRates, '2026-02-28').map(entry => entry.date), ['2026-01-31'],
+    'none before the first gold price, none for the month still running');
+  const [inEuro] = valuation.metalMonthEndValuations({ ...opening, currency: 'EUR' }, openingValuation, goldRates, '2026-02-28');
+  assertNear(inEuro.amount, 2 * 80, '100 CHF a gram is 80 EUR');
+  assert.deepStrictEqual(valuation.metalMonthEndValuations(opening, [], goldRates, '2026-06-15'), [], 'no transaction: no start date');
+  assert.deepStrictEqual(valuation.metalMonthEndValuations(opening, openingValuation, null, '2026-06-15'), [], 'no market data');
 });

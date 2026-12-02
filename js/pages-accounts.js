@@ -206,7 +206,9 @@ Object.assign(Pages, {
         return;
       }
       capitalAdded += capitalFlow(transaction);
-      if (transaction.type === 'deposit' && !isOpeningContribution(transaction)) deposited += Math.abs(transaction.amount);
+      // INPUT: money deposited, or spent on metal bought
+      const isDeposit = transaction.type === 'deposit' && !isOpeningContribution(transaction);
+      if (isDeposit || transaction.type === 'buy') deposited += Math.abs(transaction.amount);
     });
     return { ...periodResult(startValue, currentValue, capitalAdded), startValue, deposited };
   },
@@ -458,13 +460,17 @@ Object.assign(Pages, {
           if (transaction.quantityAfter != null) metalLine += ' &middot; QTY ' + escapeHtml(transaction.quantityAfter) + 'g';
           notesHtml += '<br><small style="color:#888">' + metalLine + '</small>';
         } else if (transaction.pricePerGram) {
-          notesHtml += '<br><small style="color:#888">' + pricePerGramText(transaction) + '</small>';
+          // Month-end market values also say how much metal they valued
+          const heldText = transaction.auto && transaction.quantityAfter != null ? escapeHtml(transaction.quantityAfter) + 'g @ ' : '';
+          notesHtml += '<br><small style="color:#888">' + heldText + pricePerGramText(transaction) + '</small>';
         }
 
         const deleteLink = '<a class="tx-link" onclick="App.deleteTransaction(' + transactionId + ')">DELETE</a>';
         const isCashFlow = transaction.type === 'deposit' || transaction.type === 'withdrawal';
         const copyLink = isCashFlow ? '<a class="tx-link me-2" onclick="App.showCopyTransaction(' + transactionId + ')">COPY</a>' : '';
-        const actionsHtml = isAssetEvent ? deleteLink : copyLink + '<a class="tx-link me-2" onclick="App.showEditTransaction(' + transactionId + ')">EDIT</a>' + deleteLink;
+        // Month-end market values are kept in line by the app, so they cannot be edited or deleted
+        const actionsHtml = transaction.auto ? '<small class="text-muted">AUTO</small>'
+          : isAssetEvent ? deleteLink : copyLink + '<a class="tx-link me-2" onclick="App.showEditTransaction(' + transactionId + ')">EDIT</a>' + deleteLink;
         const row = document.createElement('tr');
         row.innerHTML = `<td>${formatDate(transaction.date)}</td>
           <td><span class="tx-badge ${transactionBadgeClass(transaction)}">${transactionTypeLabel(transaction)}</span></td>

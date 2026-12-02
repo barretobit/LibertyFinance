@@ -24,6 +24,7 @@ function transactionTypeLabel(transaction) {
   if (transaction.type === 'asset-add') return 'ASSET ADDED';
   if (transaction.type === 'asset-sell') return 'ASSET SOLD';
   if (isOpeningValuation(transaction)) return 'OPENING VALUATION';
+  if (transaction.auto) return 'MONTH-END VALUE';
   return escapeHtml(String(transaction.type || '').toUpperCase());
 }
 
