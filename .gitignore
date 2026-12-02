@@ -4,3 +4,6 @@
 
 # Node (local dev server only — no runtime deps)
 node_modules/
+
+# Local tool config
+.claude/
