@@ -3,7 +3,7 @@ const { loadScripts, assertNear, test, assert } = require('./helpers');
 
 const valuation = loadScripts(['js/utils.js', 'js/market-rates.js', 'js/valuation.js'], [
   'todayIsoDate', 'capitalFlow', 'isCapitalFlow', 'netDeposit', 'savedAmount', 'latestBalance', 'costBasis', 'createValuationContext', 'valueBreakdown',
-  'createMarketRates', 'metalMonthEndValuations',
+  'createMarketRates', 'metalMonthEndValuations', 'isValueOnlyAccount', 'isPerformanceAccount',
 ]);
 const today = valuation.todayIsoDate();
 
@@ -177,6 +177,63 @@ test('monthly values: a property counts its owned share net of the mortgage, rep
   assertNear(totals['2025-05'], 200000, 'valued at 1.1M: (1.1M - 700k) x 50%');
   assertNear(results['2025-05'].profitLoss, 50000, 'the new valuation is gain');
   assertNear(totals[today.substring(0, 7)], context.netWorth().netWorth, 'this month matches net worth');
+});
+
+// A broker the user pays into, and a pension fund fed by an employer (value only)
+function valueOnlyContext() {
+  return valuation.createValuationContext({
+    accounts: [
+      { id: 1, name: 'Broker', accountType: 'Investment Account', currency: 'CHF' },
+      { id: 2, name: '2nd Pillar', accountType: 'Retirement Fund', currency: 'CHF', valueOnly: true },
+    ],
+    transactions: [
+      deposit(1, '2025-01-10', 1000, { balanceAfter: 1000 }),
+      { accountId: 1, type: 'valuation', date: '2025-02-28', amount: 1100, balanceAfter: 1100 },
+      { accountId: 2, type: 'valuation', date: '2025-01-31', amount: 10000, balanceAfter: 10000 },
+      deposit(2, '2025-02-15', 500, { balanceAfter: 10500 }),
+      { accountId: 2, type: 'valuation', date: '2025-02-28', amount: 12000, balanceAfter: 12000 },
+    ],
+    assets: [],
+    marketRates: marketRatesFromChf({}),
+    mainCurrency: 'CHF',
+  });
+}
+
+test('value-only accounts: no input, never in performance', () => {
+  const context = valueOnlyContext();
+  const [broker, pension] = context.accounts;
+  assert.ok(valuation.isValueOnlyAccount(pension) && !valuation.isValueOnlyAccount(broker));
+  assert.ok(!valuation.isPerformanceAccount(pension), 'value only wins over Include in Performance');
+  assert.ok(valuation.isPerformanceAccount(broker));
+  assert.strictEqual(context.accountCostBasis(pension), null, 'no input');
+  assertNear(context.capitalAddedBetween(new Set([1, 2]), '2025-01-01', '2025-12-31'), 1000, 'only the broker deposit is money added');
+  assertNear(context.monthlyReturns(new Set([1, 2]))['2025-02'].profitLoss, 100, 'monthly returns leave the pension out');
+});
+
+test('value-only accounts count in the value, their change is neither money added nor gain', () => {
+  const context = valueOnlyContext();
+  const { totals, results } = context.monthlyValues(new Set([1, 2]));
+  assertNear(totals['2025-02'], 1100 + 12000, 'the total counts both values');
+  assertNear(results['2025-02'].capitalAdded, 0, 'the employer deposit is no money added');
+  assertNear(results['2025-02'].profitLoss, 100, 'gain: the broker only');
+  assertNear(results['2025-02'].percent, 10, 'percent of the broker value');
+  assertNear(results['2025-02'].valueOnlyChange, 2000, 'the pension change is kept apart');
+
+  // January to February: 0 to 13100 = 1000 added + 100 gain + 12000 value only
+  const points = ['2025-01', '2025-02'].map(month => ({ month, value: totals[month] }));
+  const whole = valuation.valueBreakdown(points, results);
+  assertNear(whole.summary.startValue, 0, 'starts before anything');
+  assertNear(whole.summary.capitalAdded, 1000, 'money added');
+  assertNear(whole.summary.profitLoss, 100, 'gain');
+  assertNear(whole.summary.valueOnlyChange, 12000, 'value only');
+  assertNear(whole.summary.percent, 10, 'gain on the money that is not value only');
+  assertNear(whole.months[1].moneyPutIn, 1000, 'the pension is never money put in');
+  assertNear(whole.months[1].change, 2100, 'February change: 100 gain + 2000 value only');
+
+  // February alone starts from both January values; the percent still ignores the pension
+  const february = valuation.valueBreakdown(points.slice(1), results);
+  assertNear(february.summary.startValue, 11000, 'January month-end: 1000 + 10000');
+  assertNear(february.summary.percent, 10, 'February return on the broker');
 });
 
 test('performance since a date and recorded totals', () => {

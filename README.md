@@ -252,6 +252,7 @@ LibertyFinance/
 ├── market.html             # Wall Street without a profile
 ├── css/style.css           # retro theme
 ├── css/market-view.css     # Wall Street page
+├── css/portfolios.css      # Portfolios + portfolio detail pages
 ├── js/
 │   ├── storage.js          # storage layer (folder + file adapters)
 │   ├── db.js               # data layer (DB.* API on top of storage)

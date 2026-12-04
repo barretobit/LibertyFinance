@@ -331,6 +331,7 @@ const App = {
     const currencyField = document.getElementById("account-currency");
     const notesField = document.getElementById("account-notes");
     const trackPerformanceField = document.getElementById("account-track-perf");
+    const valueOnlyField = document.getElementById("account-value-only");
     const includeInNetWorthField = document.getElementById("account-include-nw");
     const includeInLiquidField = document.getElementById("account-include-liq");
     const typeField = document.getElementById("account-type");
@@ -365,6 +366,12 @@ const App = {
     }
     currencyField.onchange = updateStartingSymbol;
 
+    // A value-only account is never in performance, whatever its own switch says
+    function toggleValueOnly() {
+      trackPerformanceField.disabled = valueOnlyField.checked;
+    }
+    valueOnlyField.onchange = toggleValueOnly;
+
     DB.getAll("custodians").then((custodians) => {
       custodianField.innerHTML = '<option value="">— SELECT —</option>' + custodians.map((custodian) => `<option value="${Number(custodian.id)}">${escapeHtml(custodian.name)}</option>`).join("");
     });
@@ -381,6 +388,8 @@ const App = {
         currencyField.value = account.currency || "CHF";
         notesField.value = account.notes || "";
         trackPerformanceField.checked = account.trackPerformance !== false;
+        valueOnlyField.checked = isValueOnlyAccount(account);
+        toggleValueOnly();
         includeInNetWorthField.checked = account.includeInNetWorth !== false;
         includeInLiquidField.checked = account.includeInLiquidNetWorth !== false;
         typeField.value = account.accountType || ACCOUNT_TYPE.cash;
@@ -400,6 +409,8 @@ const App = {
       currencyField.value = mainCurrency;
       notesField.value = "";
       trackPerformanceField.checked = true;
+      valueOnlyField.checked = false;
+      toggleValueOnly();
       includeInNetWorthField.checked = true;
       includeInLiquidField.checked = true;
       typeField.value = ACCOUNT_TYPE.cash;
@@ -1288,6 +1299,7 @@ const App = {
       currency: document.getElementById("account-currency").value || "CHF",
       notes: document.getElementById("account-notes").value.trim(),
       trackPerformance: document.getElementById("account-track-perf").checked,
+      valueOnly: document.getElementById("account-value-only").checked,
       includeInNetWorth: document.getElementById("account-include-nw").checked,
       includeInLiquidNetWorth: document.getElementById("account-include-liq").checked,
       accountType: document.getElementById("account-type").value || "Cash Account",

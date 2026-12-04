@@ -8,8 +8,9 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Share+Tech+Mono&family=Press+Start+2P&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css?v=49" />
+    <link rel="stylesheet" href="css/style.css?v=50" />
     <link rel="stylesheet" href="css/market-view.css?v=6" />
+    <link rel="stylesheet" href="css/portfolios.css?v=2" />
   </head>
   <body>
     <!-- ===== TOP NAV ===== -->
@@ -264,28 +265,16 @@
       <!-- ===== PORTFOLIOS ===== -->
       <div id="page-portfolios" class="page">
         <div class="container-fluid py-4">
-          <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
             <h2 class="page-title">PORTFOLIOS</h2>
             <button class="btn btn-gta" onclick="App.showModal('portfolio')">+ NEW PORTFOLIO</button>
           </div>
-          <div class="row">
-            <div class="col-lg-6">
-              <div class="row" id="portfolio-list"></div>
-              <div id="portfolio-empty" class="empty-state">NO PORTFOLIOS YET. CREATE ONE TO GET STARTED.</div>
-            </div>
-            <div class="col-lg-6 pf-chart-col">
-              <div class="card-gta pf-chart-card">
-                <div class="card-gta-header">NET WORTH ALLOCATION</div>
-                <div class="card-gta-body">
-                  <div class="pf-chart-wrap" id="portfolio-chart-wrap">
-                    <canvas id="chart-portfolio-nested"></canvas>
-                  </div>
-                  <div id="portfolio-chart-empty" class="empty-state pf-chart-empty">NO ACCOUNTS WITH VALUE YET.</div>
-                  <div class="pf-legend" id="portfolio-chart-legend"></div>
-                </div>
-              </div>
-            </div>
+          <div class="summary-strip" id="portfolios-strip"></div>
+          <div class="card-gta" id="portfolios-card">
+            <div class="card-gta-header">ALL PORTFOLIOS</div>
+            <div class="ledger-scroll"><table class="ledger" id="portfolios-ledger"></table></div>
           </div>
+          <div id="portfolios-empty" class="empty-state">NO PORTFOLIOS YET. CREATE ONE TO GET STARTED.</div>
         </div>
       </div>
 
@@ -293,29 +282,38 @@
       <div id="page-portfolio-detail" class="page">
         <div class="container-fluid py-4">
           <a class="back-link" href="#portfolios">&larr; BACK TO PORTFOLIOS</a>
-          <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
-            <h2 class="page-title" id="pf-detail-title">PORTFOLIO</h2>
+          <div class="d-flex justify-content-between align-items-center mb-4 mt-2 flex-wrap gap-2">
+            <h2 class="page-title" id="portfolio-detail-title">PORTFOLIO</h2>
             <div>
               <button class="btn btn-gta me-2" onclick="App.showModal('portfolio', App.currentPortfolioId)">EDIT</button>
               <button class="btn btn-gta" onclick="App.showModal('account', App.currentPortfolioId)">+ ADD ACCOUNT</button>
             </div>
           </div>
-          <div class="row mb-4">
-            <div class="col-md-3 mb-3">
-              <div class="stat-card"><span class="stat-label">TOTAL VALUE</span><span class="stat-value" id="pf-stat-value" style="color:var(--accent)">CHF 0.00</span></div>
+          <div class="summary-strip" id="portfolio-detail-strip"></div>
+          <div class="row" id="portfolio-detail-charts">
+            <div class="col-lg-8">
+              <div class="card-gta h-100">
+                <div class="card-gta-header d-flex justify-content-between align-items-center">
+                  <span>VALUE OVER TIME</span>
+                  <div class="d-flex gap-1" id="portfolio-detail-ranges"></div>
+                </div>
+                <div class="card-gta-body">
+                  <div class="value-chart-wrap"><canvas id="chart-portfolio-detail"></canvas></div>
+                </div>
+              </div>
             </div>
-            <div class="col-md-3 mb-3">
-              <div class="stat-card"><span class="stat-label">UNREALIZED P&amp;L</span><span class="stat-value" id="pf-stat-pl">CHF 0.00</span></div>
-            </div>
-            <div class="col-md-3 mb-3">
-              <div class="stat-card"><span class="stat-label">INPUT</span><span class="stat-value" id="pf-stat-cost">CHF 0.00</span></div>
-            </div>
-            <div class="col-md-3 mb-3">
-              <div class="stat-card"><span class="stat-label">ACCOUNTS</span><span class="stat-value" id="pf-stat-accounts">0</span></div>
+            <div class="col-lg-4">
+              <div class="card-gta h-100">
+                <div class="card-gta-header">YEAR BY YEAR</div>
+                <div class="card-gta-body year-by-year" id="portfolio-detail-years"></div>
+              </div>
             </div>
           </div>
-          <div class="row" id="account-list"></div>
-          <div id="account-empty" class="empty-state">NO ACCOUNTS IN THIS PORTFOLIO.</div>
+          <div class="card-gta" id="portfolio-detail-card">
+            <div class="card-gta-header">ACCOUNTS</div>
+            <div class="ledger-scroll"><table class="ledger" id="portfolio-detail-ledger"></table></div>
+          </div>
+          <div id="portfolio-detail-empty" class="empty-state">NO ACCOUNTS IN THIS PORTFOLIO.</div>
         </div>
       </div>
 
@@ -848,6 +846,11 @@
             </div>
             <div class="mb-3"><label class="form-label">NOTES</label><textarea class="form-control form-gta" id="account-notes" rows="2"></textarea></div>
             <div class="mb-3 form-check">
+              <input type="checkbox" class="form-check-input" id="account-value-only" />
+              <label class="form-check-label" for="account-value-only">VALUE ONLY: CONTRIBUTIONS AND PERFORMANCE NOT COUNTED</label>
+              <small class="text-muted d-block">FOR MONEY PAID IN BY OTHERS, E.G. A PENSION FUND FED BY YOUR EMPLOYER AND THE STATE. ITS VALUE COUNTS; ITS CHANGES ARE NEITHER YOUR MONEY ADDED NOR GAIN.</small>
+            </div>
+            <div class="mb-3 form-check">
               <input type="checkbox" class="form-check-input" id="account-track-perf" checked />
               <label class="form-check-label" for="account-track-perf">INCLUDE IN PERFORMANCE CHART</label>
             </div>
@@ -1319,12 +1322,12 @@
     <script src="js/db.js?v=31"></script>
     <script src="js/utils.js?v=35"></script>
     <script src="js/market-rates.js?v=2"></script>
-    <script src="js/valuation.js?v=7"></script>
-    <script src="js/app.js?v=40"></script>
+    <script src="js/valuation.js?v=8"></script>
+    <script src="js/app.js?v=43"></script>
     <script src="js/pages-shared.js?v=29"></script>
-    <script src="js/pages-dashboard.js?v=37"></script>
-    <script src="js/pages-portfolios.js?v=34"></script>
-    <script src="js/pages-accounts.js?v=44"></script>
+    <script src="js/pages-dashboard.js?v=38"></script>
+    <script src="js/pages-portfolios.js?v=37"></script>
+    <script src="js/pages-accounts.js?v=45"></script>
     <script src="js/pages-money.js?v=31"></script>
     <script src="js/pages-goals.js?v=29"></script>
     <script src="js/pages-wallstreet.js?v=46"></script>

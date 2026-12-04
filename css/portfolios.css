@@ -1,0 +1,227 @@
+/* ===== PORTFOLIOS AND PORTFOLIO DETAIL PAGES =====
+   Summary strip, ledger tables, value chart and year by year.
+   See js/pages-portfolios.js. */
+
+.value-positive {
+  color: var(--accent) !important;
+}
+.value-negative {
+  color: var(--danger) !important;
+}
+.value-chart-wrap {
+  position: relative;
+  height: 300px;
+}
+.sparkline {
+  display: block;
+}
+
+/* Summary strip: the page's key figures on one line; wraps into a grid */
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--border-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.summary-strip-item {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 16px 20px;
+  background: var(--bg-card);
+}
+.summary-strip-label {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.summary-strip-value {
+  display: block;
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 1px;
+}
+.summary-strip-note {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+/* Include flags as small chips: lit when on, click to switch */
+.flag-chips {
+  display: inline-flex;
+  gap: 4px;
+}
+.flag-chip {
+  font-family: var(--font-title);
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 1px 6px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: calc(var(--radius) / 2);
+  color: #555;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.flag-chip.on {
+  border-color: var(--accent-dim);
+  color: var(--accent);
+}
+.flag-chip:hover {
+  border-color: var(--accent);
+}
+.flag-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-color: var(--border-color);
+}
+
+/* ===== LEDGER TABLES ===== */
+.ledger-scroll {
+  overflow-x: auto;
+}
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ledger th {
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  text-align: right;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+.ledger td {
+  font-family: var(--font-title);
+  color: var(--text-primary);
+  text-align: right;
+  padding: 12px 14px;
+  border-bottom: 1px solid #1f1f1f;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ledger th:first-child,
+.ledger td:first-child {
+  text-align: left;
+}
+.ledger tbody tr.ledger-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.ledger tbody tr.ledger-row:hover {
+  background: var(--bg-card-hover);
+}
+.ledger-name-cell {
+  white-space: normal !important;
+  min-width: 200px;
+}
+/* Portfolio and account rows: a dot of the row's color before the name,
+   centered on the name and its subtext */
+.ledger-dotted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ledger-dot {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.ledger-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+.ledger-subtext {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.ledger-amount {
+  white-space: nowrap;
+}
+.ledger-percent {
+  font-size: 0.85em;
+  margin-left: 2px;
+  opacity: 0.85;
+}
+.ledger-dash {
+  color: var(--text-muted);
+}
+.ledger .type-badge {
+  font-size: 11px;
+  padding: 0 6px;
+}
+.ledger tfoot td {
+  background: #0d0d0d;
+  border-top: 1px solid var(--border-color);
+  border-bottom: none;
+  font-weight: 700;
+}
+.ledger-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ledger-share-track {
+  width: 80px;
+  height: 6px;
+  background: #222;
+  overflow: hidden;
+}
+.ledger-share-fill {
+  height: 100%;
+}
+.ledger-share-text {
+  min-width: 44px;
+}
+.ledger .sparkline {
+  width: 110px;
+  height: 28px;
+  margin-left: auto;
+}
+@media (max-width: 1199.98px) {
+  .ledger .hide-below-xl {
+    display: none;
+  }
+}
+@media (max-width: 991.98px) {
+  .ledger-share-track {
+    display: none;
+  }
+}
+@media (max-width: 767.98px) {
+  .ledger .hide-below-md {
+    display: none;
+  }
+}
+
+/* Year by year: a compact table in the side card, scrolling once it has many years */
+.year-by-year {
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+}
+.ledger-compact th,
+.ledger-compact td {
+  padding: 10px 8px;
+}

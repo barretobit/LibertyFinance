@@ -35,6 +35,19 @@ function isAssetAccount(account) {
   return account.accountType === ACCOUNT_TYPE.tangibleAsset || account.accountType === ACCOUNT_TYPE.realEstate;
 }
 
+// Value-only account: money paid in by others, e.g. a pension fund fed by an employer
+// and the state. Only its value counts: its changes are neither money the user put in
+// nor investment result, so it has no input and no profit or loss.
+function isValueOnlyAccount(account) {
+  return !!(account && account.valueOnly === true);
+}
+
+// Accounts whose result counts as investment performance: "Include in Performance" on,
+// not value-only, and not valued from assets (a home or a car is no investment)
+function isPerformanceAccount(account) {
+  return account.trackPerformance !== false && !isValueOnlyAccount(account) && !isAssetAccount(account);
+}
+
 function isBalanceTransaction(transaction) {
   return BALANCE_TRANSACTION_TYPES.includes(transaction.type);
 }
@@ -183,28 +196,42 @@ function periodResult(startValue, endValue, capitalAdded) {
   return { profitLoss, percent: base !== 0 ? (profitLoss / base) * 100 : 0 };
 }
 
-// Splits a value chart's month-end `points` (oldest first) with monthlyReturns():
-// per point the money put in so far and the month's change, split into capital
-// added and investment gain; `summary` covers the whole range, from the value
-// before its first month to its last value.
+// Splits a value chart's month-end `points` (oldest first) with monthlyReturns() or
+// monthlyValues(): per point the money put in so far and the month's change, split
+// into capital added, investment gain and the change of value-only accounts (neither);
+// `summary` covers the whole range, from the value before its first month to its last
+// value. Its percent is the gain on the value that is not value-only.
 function valueBreakdown(points, monthlyResults) {
-  const noResult = { profitLoss: 0, percent: 0, capitalAdded: 0 };
+  const noResult = { profitLoss: 0, percent: 0, capitalAdded: 0, valueOnlyChange: 0, valueOnlyValue: 0 };
   const firstMonth = points.length ? points[0].month : '';
   let moneyPutIn = Object.keys(monthlyResults)
     .filter(month => month < firstMonth)
     .reduce((sum, month) => sum + monthlyResults[month].capitalAdded, 0);
   let capitalAdded = 0;
   let gain = 0;
+  let valueOnlyChange = 0;
   const months = points.map(point => {
     const result = monthlyResults[point.month] || noResult;
+    const monthValueOnlyChange = result.valueOnlyChange || 0;
     moneyPutIn += result.capitalAdded;
     capitalAdded += result.capitalAdded;
     gain += result.profitLoss;
-    return { moneyPutIn, change: result.capitalAdded + result.profitLoss, capitalAdded: result.capitalAdded, gain: result.profitLoss, percent: result.percent };
+    valueOnlyChange += monthValueOnlyChange;
+    return {
+      moneyPutIn,
+      change: result.capitalAdded + result.profitLoss + monthValueOnlyChange,
+      capitalAdded: result.capitalAdded,
+      gain: result.profitLoss,
+      valueOnlyChange: monthValueOnlyChange,
+      percent: result.percent,
+    };
   });
   const endValue = points.length ? points[points.length - 1].value : 0;
-  const startValue = endValue - capitalAdded - gain;
-  return { months, summary: { startValue, endValue, capitalAdded, ...periodResult(startValue, endValue, capitalAdded) } };
+  const startValue = endValue - capitalAdded - gain - valueOnlyChange;
+  const lastResult = points.length ? monthlyResults[points[points.length - 1].month] : null;
+  const valueOnlyStartValue = ((lastResult && lastResult.valueOnlyValue) || 0) - valueOnlyChange;
+  const base = startValue - valueOnlyStartValue + capitalAdded;
+  return { months, summary: { startValue, endValue, capitalAdded, valueOnlyChange, profitLoss: gain, percent: base !== 0 ? (gain / base) * 100 : 0 } };
 }
 
 function createValuationContext({ accounts, transactions, assets, marketRates, mainCurrency }) {
@@ -212,6 +239,7 @@ function createValuationContext({ accounts, transactions, assets, marketRates, m
   const accountsById = {};
   accounts.forEach(account => { accountsById[account.id] = account; });
   const accountCurrency = (accountId) => (accountsById[accountId] && accountsById[accountId].currency) || 'CHF';
+  const isValueOnlyAccountId = (accountId) => isValueOnlyAccount(accountsById[accountId]);
 
   // Date order; same-day transactions keep their entry order
   const balanceTransactions = transactions.filter(isBalanceTransaction).sort(compareByDate);
@@ -264,8 +292,10 @@ function createValuationContext({ accounts, transactions, assets, marketRates, m
     return isCurrent ? account.currentValue || 0 : 0;
   }
 
-  // Cost basis of the account in its own currency; asset accounts: the owned cost of the assets held
+  // Cost basis of the account in its own currency; asset accounts: the owned cost of the
+  // assets held. Value-only accounts have none: null, nothing was put in by the user.
   function accountCostBasis(account) {
+    if (isValueOnlyAccount(account)) return null;
     if (isAssetAccount(account)) return assetAccountMetrics(assetsByAccount[account.id], today, assetRateToAccount(account)).cost;
     return costBasis(transactionsByAccount[account.id] || []);
   }
@@ -330,6 +360,8 @@ function createValuationContext({ accounts, transactions, assets, marketRates, m
   // net of the mortgage, in the asset's own currency. The full price would count
   // a 900k flat bought with a 600k mortgage at 50% as 900k put in for 150k of equity.
   function capitalInMain(transaction, flowOptions = {}) {
+    // Money moving in or out of a value-only account is never the user's capital
+    if (isValueOnlyAccountId(transaction.accountId)) return 0;
     const asset = assetsById[transaction.assetId];
     const isAssetEvent = transaction.type === 'asset-add' || transaction.type === 'asset-sell';
     if (isAssetEvent && flowOptions.includeAssetEvents && asset) {
@@ -339,8 +371,10 @@ function createValuationContext({ accounts, transactions, assets, marketRates, m
     return toMain(capitalFlow(transaction, flowOptions), accountCurrency(transaction.accountId), transaction.date);
   }
 
-  // Investment result per month of `accountIds`: { 'YYYY-MM': { profitLoss, percent, capitalAdded } }, see periodResult()
-  function monthlyReturns(accountIds, flowOptions) {
+  // Investment result per month of `accountIds`: { 'YYYY-MM': { profitLoss, percent, capitalAdded } }, see periodResult().
+  // Value-only accounts are left out: their changes are no investment result.
+  function monthlyReturns(allAccountIds, flowOptions) {
+    const accountIds = new Set([...allAccountIds].filter(id => !isValueOnlyAccountId(id)));
     const results = {};
     let month = null;
     let startTotal = 0;
@@ -362,26 +396,30 @@ function createValuationContext({ accounts, transactions, assets, marketRates, m
 
   // Month-end value of `accountIds` in the main currency for every month from
   // their first balance transaction to this month (this month: the current value), and each
-  // month's result: { totals: { 'YYYY-MM': value }, results: { 'YYYY-MM': { profitLoss, percent, capitalAdded } } }.
-  // Asset accounts are valued from their assets (owned share, net of the
-  // mortgage), so a new property valuation shows as gain and a mortgage
-  // repayment as capital put in, as in assetOwnedCost().
+  // month's result: { totals: { 'YYYY-MM': value }, results: { 'YYYY-MM': { profitLoss, percent, capitalAdded,
+  // valueOnlyChange, valueOnlyValue } } }. Asset accounts are valued from their assets (owned share,
+  // net of the mortgage), so a new property valuation shows as gain and a mortgage
+  // repayment as capital put in, as in assetOwnedCost(). Value-only accounts count in
+  // the totals; their change is kept apart (valueOnlyChange), never as capital or gain.
   function monthlyValues(accountIds) {
     const transactions = balanceTransactionsOf(accountIds).filter(transaction => transaction.date);
     if (transactions.length === 0) return { totals: {}, results: {} };
     const assetAccounts = [...accountIds].map(id => accountsById[id]).filter(account => account && isAssetAccount(account));
-    const otherAccountIds = new Set([...accountIds].filter(id => !assetAccounts.some(account => account.id === id)));
-    // No date: the current value, exactly as netWorth() counts it
-    const valueOn = date => (date
-      ? recordedTotal(otherAccountIds, date) + assetAccounts.reduce((sum, account) => sum + accountValueInMain(account, date), 0)
-      : [...accountIds].reduce((sum, id) => sum + (accountsById[id] ? accountValueInMain(accountsById[id]) : 0), 0));
+    const valueOnlyAccountIds = new Set([...accountIds].filter(isValueOnlyAccountId));
+    // Value of some of the accounts on a date; no date: the current value, exactly as netWorth() counts it
+    const valueOn = (ids, date) => {
+      if (!date) return [...ids].reduce((sum, id) => sum + (accountsById[id] ? accountValueInMain(accountsById[id]) : 0), 0);
+      const idsAssetAccounts = assetAccounts.filter(account => ids.has(account.id));
+      const recordedIds = new Set([...ids].filter(id => !idsAssetAccounts.some(account => account.id === id)));
+      return recordedTotal(recordedIds, date) + idsAssetAccounts.reduce((sum, account) => sum + accountValueInMain(account, date), 0);
+    };
 
     const capitalByMonth = {};
     const addCapital = (date, amount) => { capitalByMonth[date.substring(0, 7)] = (capitalByMonth[date.substring(0, 7)] || 0) + amount; };
     transactions.forEach(transaction => addCapital(transaction.date, capitalInMain(transaction, { includeAssetEvents: true })));
     // Mortgage repayments while the property is held; the purchase and the sale
     // already count the mortgage owed on their own date
-    assetAccounts.forEach(account => (assetsByAccount[account.id] || []).filter(isRealEstateAsset).forEach(asset => {
+    assetAccounts.filter(account => !isValueOnlyAccount(account)).forEach(account => (assetsByAccount[account.id] || []).filter(isRealEstateAsset).forEach(asset => {
       let owed = parseFloat(asset.debt) || 0;
       (asset.mortgageBalances || []).filter(entry => entry && entry.date).sort(compareByDate).forEach(entry => {
         const amount = parseFloat(entry.amount) || 0;
@@ -394,15 +432,25 @@ function createValuationContext({ accounts, transactions, assets, marketRates, m
     const totals = {};
     const results = {};
     const currentMonth = today.substring(0, 7);
-    let previousValue = 0;
+    let previousCountedValue = 0;
+    let previousValueOnlyValue = 0;
     for (let month = transactions[0].date.substring(0, 7); month <= currentMonth;) {
       const [year, monthNumber] = month.split('-').map(Number);
       const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-      const value = valueOn(month === currentMonth ? null : month + '-' + String(lastDay).padStart(2, '0'));
+      const date = month === currentMonth ? null : month + '-' + String(lastDay).padStart(2, '0');
+      const value = valueOn(accountIds, date);
+      const valueOnlyValue = valueOnlyAccountIds.size ? valueOn(valueOnlyAccountIds, date) : 0;
+      const countedValue = value - valueOnlyValue;
       const capitalAdded = capitalByMonth[month] || 0;
       totals[month] = value;
-      results[month] = { ...periodResult(previousValue, value, capitalAdded), capitalAdded };
-      previousValue = value;
+      results[month] = {
+        ...periodResult(previousCountedValue, countedValue, capitalAdded),
+        capitalAdded,
+        valueOnlyChange: valueOnlyValue - previousValueOnlyValue,
+        valueOnlyValue,
+      };
+      previousCountedValue = countedValue;
+      previousValueOnlyValue = valueOnlyValue;
       month = new Date(Date.UTC(year, monthNumber, 1)).toISOString().substring(0, 7);
     }
     return { totals, results };
@@ -451,6 +499,7 @@ function createValuationContext({ accounts, transactions, assets, marketRates, m
     rateToMain,
     toMain,
     accountCurrency,
+    isValueOnlyAccountId,
     transactionsOf: (accountId) => transactionsByAccount[accountId] || [],
     assetRateToAccount,
     accountValue,

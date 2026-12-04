@@ -134,8 +134,8 @@ Object.assign(Pages, {
       portfolios: await DB.getAll('portfolios'),
       incomes: await DB.getAll('incomes'),
       expenses: await DB.getAll('expenses'),
-      // Accounts flagged "Include in Performance"; asset accounts are never investments
-      performanceAccountIds: new Set(context.accounts.filter(account => account.trackPerformance !== false && !isAssetAccount(account)).map(account => account.id)),
+      // Accounts flagged "Include in Performance"; asset and value-only accounts are never investments
+      performanceAccountIds: new Set(context.accounts.filter(isPerformanceAccount).map(account => account.id)),
     };
 
     this._renderDashboardTotals(dashboard);
@@ -239,8 +239,9 @@ Object.assign(Pages, {
       const expenseTotal = monthExpenses(expenses, month, context.rateToMain);
       const netIncome = income - expenseTotal;
 
+      // Money paid into a value-only account is not the user's: it is not saved nor deployed
       const monthTransactions = context.transactions.filter(transaction =>
-        (transaction.date || '').startsWith(month) && ['deposit', 'withdrawal', 'buy', 'sell'].includes(transaction.type));
+        (transaction.date || '').startsWith(month) && ['deposit', 'withdrawal', 'buy', 'sell'].includes(transaction.type) && !context.isValueOnlyAccountId(transaction.accountId));
       const inMain = (transaction, amount) => context.toMain(amount, context.accountCurrency(transaction.accountId), transaction.date);
       const netDeposits = monthTransactions.reduce((sum, transaction) => sum + inMain(transaction, netDeposit(transaction)), 0);
       const totalSaved = monthTransactions.reduce((sum, transaction) => sum + inMain(transaction, savedAmount(transaction)), 0);
@@ -453,7 +454,7 @@ Object.assign(Pages, {
     const savedByYear = {};
     context.balanceTransactions.forEach(transaction => {
       const year = (transaction.date || '').substring(0, 4);
-      if (!year) return;
+      if (!year || context.isValueOnlyAccountId(transaction.accountId)) return;
       if (netDeposit(transaction) !== 0) netDepositsByYear[year] = (netDepositsByYear[year] || 0) + inMain(transaction, netDeposit(transaction));
       if (savedAmount(transaction) !== 0) savedByYear[year] = (savedByYear[year] || 0) + inMain(transaction, savedAmount(transaction));
     });
@@ -743,7 +744,8 @@ Object.assign(Pages, {
     }
 
     const formatValue = percent ? value => value.toFixed(2) + '%' : value => formatCurrency(value, mainCurrency);
-    // The month's change in value, split into money added and investment gain
+    // The month's change in value, split into money added, investment gain and
+    // the change of value-only accounts (shown only when there is one)
     const changeLines = items => {
       if (!valueSplit || !items.length) return [];
       const month = valueSplit.months[items[0].dataIndex];
@@ -752,7 +754,7 @@ Object.assign(Pages, {
         'CHANGE: ' + signedCurrency(month.change, mainCurrency),
         '  MONEY ADDED: ' + signedCurrency(month.capitalAdded, mainCurrency),
         '  GAIN: ' + signedCurrency(month.gain, mainCurrency) + ' (' + signedPercent(month.percent, 2) + ')',
-      ];
+      ].concat(month.valueOnlyChange ? ['  VALUE-ONLY ACCOUNTS: ' + signedCurrency(month.valueOnlyChange, mainCurrency)] : []);
     };
     App._charts[chartKey] = new Chart(canvas.getContext('2d'), {
       type: 'line',
@@ -781,7 +783,8 @@ Object.assign(Pages, {
     });
   },
 
-  // Start and end value of the chart range, and the change split into money added and gain
+  // Start and end value of the chart range, and the change split into money added and
+  // gain, plus the change of value-only accounts when the range has one (neither of both)
   _renderDashboardRangeSummary(summary, mainCurrency) {
     const element = document.getElementById('perf-summary');
     if (!element) return;
@@ -792,7 +795,8 @@ Object.assign(Pages, {
       item('START', formatCurrency(summary.startValue, mainCurrency)) +
       item('END', formatCurrency(summary.endValue, mainCurrency)) +
       item('MONEY ADDED', signedCurrency(summary.capitalAdded, mainCurrency)) +
-      item('GAIN', signedCurrency(summary.profitLoss, mainCurrency) + ' <span class="perf-pct">(' + signedPercent(summary.percent, 2) + ')</span>', profitLossColor(summary.profitLoss));
+      item('GAIN', signedCurrency(summary.profitLoss, mainCurrency) + ' <span class="perf-pct">(' + signedPercent(summary.percent, 2) + ')</span>', profitLossColor(summary.profitLoss)) +
+      (summary.valueOnlyChange ? item('VALUE-ONLY ACCOUNTS', signedCurrency(summary.valueOnlyChange, mainCurrency)) : '');
   },
 
   // Chart.js plugin: fills the area between the line and zero, green above and red below
@@ -861,7 +865,7 @@ Object.assign(Pages, {
       const income = monthIncome(incomes, month, context.rateToMain);
       if (!(income > 0)) return;
       const totalSaved = context.transactions
-        .filter(transaction => (transaction.date || '').startsWith(month) && (transaction.type === 'deposit' || transaction.type === 'withdrawal'))
+        .filter(transaction => (transaction.date || '').startsWith(month) && (transaction.type === 'deposit' || transaction.type === 'withdrawal') && !context.isValueOnlyAccountId(transaction.accountId))
         .reduce((sum, transaction) => sum + context.toMain(savedAmount(transaction), context.accountCurrency(transaction.accountId), transaction.date), 0);
       monthData.push({ key: month, label: shortMonthLabel(month), netIncome: income - monthExpenses(expenses, month, context.rateToMain), totalSaved });
     });

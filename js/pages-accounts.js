@@ -57,6 +57,8 @@ Object.assign(Pages, {
       isPreciousMetal: account.accountType === ACCOUNT_TYPE.preciousMetal,
       isAssetAccount: isAssetAccount(account),
       isRealEstate: account.accountType === ACCOUNT_TYPE.realEstate,
+      // Value only: no input, no profit or loss, no performance
+      isValueOnly: isValueOnlyAccount(account),
       assets: context.assetsByAccount[account.id] || [],
       transactions: context.transactionsOf(account.id),
       balanceTransactions,
@@ -84,9 +86,10 @@ Object.assign(Pages, {
   // Value, P&L, cost and custodian cards. Real Estate shows the full property
   // value, the owned share net of the mortgage, the mortgage, and the change in
   // the owned share's value (repayments are capital, not a gain) instead.
-  _renderAccountStats({ account, context, currentValue, costBasis, custodianName, isPreciousMetal, isRealEstate, assets }) {
+  _renderAccountStats({ account, context, currentValue, costBasis, custodianName, isPreciousMetal, isRealEstate, isValueOnly, assets }) {
     const currency = account.currency;
-    const profitLoss = currentValue - costBasis;
+    // Value-only accounts have no cost basis (null): their P&L and input show a dash
+    const profitLoss = isValueOnly ? 0 : currentValue - costBasis;
     const valueElement = document.getElementById('acc-stat-value');
     const profitLossElement = document.getElementById('acc-stat-pl');
     const costElement = document.getElementById('acc-stat-cost');
@@ -101,8 +104,8 @@ Object.assign(Pages, {
 
     if (isRealEstate) {
       const gainElement = document.getElementById('acc-stat-gain');
-      gainElement.textContent = signedCurrency(profitLoss, currency) + (costBasis !== 0 ? ' (' + signedPercent((profitLoss / costBasis) * 100, 2) + ')' : '');
-      gainElement.style.color = profitLossColor(profitLoss);
+      gainElement.textContent = isValueOnly ? '—' : signedCurrency(profitLoss, currency) + (costBasis !== 0 ? ' (' + signedPercent((profitLoss / costBasis) * 100, 2) + ')' : '');
+      gainElement.style.color = isValueOnly ? '' : profitLossColor(profitLoss);
       // Each property is stored in its own currency: convert into the account's
       const rateToAccount = context.assetRateToAccount(account);
       const inAccountCurrency = (asset, amount) => amount * rateToAccount(asset.currency || 'CHF', context.today);
@@ -113,9 +116,9 @@ Object.assign(Pages, {
       costElement.textContent = formatCurrency(heldAssets.reduce((sum, asset) => sum + inAccountCurrency(asset, assetMortgage(asset, context.today)), 0), currency);
     } else {
       valueElement.textContent = formatCurrency(currentValue, currency);
-      profitLossElement.textContent = signedCurrency(profitLoss, currency);
-      profitLossElement.style.color = profitLossColor(profitLoss);
-      costElement.textContent = formatCurrency(costBasis, currency);
+      profitLossElement.textContent = isValueOnly ? '—' : signedCurrency(profitLoss, currency);
+      profitLossElement.style.color = isValueOnly ? '' : profitLossColor(profitLoss);
+      costElement.textContent = isValueOnly ? '—' : formatCurrency(costBasis, currency);
     }
 
     document.getElementById('acc-stat-meta').textContent =
@@ -167,7 +170,7 @@ Object.assign(Pages, {
     // The section stays hidden until that comparison can be drawn.
     const section = document.getElementById('acc-index-compare-section');
     if (section) section.style.display = 'none';
-    if (!/investment/i.test(page.account.accountType || '')) return;
+    if (!/investment/i.test(page.account.accountType || '') || page.isValueOnly) return;
     (async () => {
       try {
         const indexes = await Randata.readClass('index');
@@ -221,6 +224,14 @@ Object.assign(Pages, {
     const result = this._accountPerformanceSince(page, page.periodStarts[period] || page.periodStarts.ytd);
     initialElement.textContent = formatCurrency(result.startValue, currency);
     actualElement.textContent = formatCurrency(page.currentValue, currency);
+    // Value only: the change between both amounts is neither input nor result
+    if (page.isValueOnly) {
+      [inputElement, profitLossElement, percentElement].forEach(element => {
+        element.textContent = '—';
+        element.style.color = '';
+      });
+      return;
+    }
     inputElement.textContent = formatCurrency(result.deposited, currency);
     profitLossElement.textContent = signedCurrency(result.profitLoss, currency);
     profitLossElement.style.color = profitLossColor(result.profitLoss);
@@ -253,6 +264,8 @@ Object.assign(Pages, {
     });
     if (currentValue > 0) valueByMonth[currentMonth] = currentValue;
 
+    // Value only: no capital line, nothing is put in by the user
+    if (page.isValueOnly) return Object.keys(valueByMonth).sort().map(month => ({ month, value: valueByMonth[month] }));
     let capitalSoFar = 0;
     return Object.keys(valueByMonth).sort().map(month => {
       capitalSoFar += capitalByMonth[month] || 0;
