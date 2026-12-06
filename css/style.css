@@ -1064,6 +1064,36 @@ body {
   color: var(--text-primary);
   font-weight: 700;
 }
+/* Heading of a group of lines inside a monthly or yearly card */
+.earning-month-section {
+  margin-top: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
+  font-family: var(--font-title);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  text-align: left;
+}
+.earning-month-label + .earning-month-section {
+  margin-top: 0;
+}
+/* Small change line under a value, such as "+4.1% VS 2024" */
+.earning-month-change {
+  font-family: var(--font-title);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-align: right;
+}
+/* Marks the current, still running, month or year */
+.earning-month-tag {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
 .earning-perf-carousel {
   display: flex;
   align-items: center;
@@ -1117,7 +1147,7 @@ body {
   border-color: var(--accent);
 }
 
-.sr-month-hint {
+.surplus-trend-hint {
   color: var(--text-muted);
   font-size: 11px;
   margin-top: 6px;

@@ -29,8 +29,9 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 - **Investment Performance**: computed over **YTD, 1Y, 2Y, 3Y and MAX** timeframes 📈
 - **Performance Over Time** chart with selectable date ranges 📉
 - **Portfolio Allocation** breakdown across your portfolios 🥧
-- **Earning Performance**: your last 12 months of income, savings and investment performance in a carousel 📊
-- **Yearly Performance**: net worth, liquid net worth, growth and management performance per year (last 5) 🗓️
+- **Earning Performance**: one card per month over the last 12 months, in a carousel 📊
+- **Yearly Performance**: the same card per year (last 5), with changes against the previous year and two returns: market (TWR) and yours (MWR) 🗓️
+  - Both cards share four groups: **Cash Flow** (income, expenses, surplus = income − expenses, surplus rate = surplus ÷ income), **Saving** (saved = deposits and metal buys minus withdrawals and metal sells; surplus saved = saved ÷ surplus), **Investing** (gain and return) and **Wealth** (net worth and liquid net worth with their change)
 - **Goals overview** with live waterfall allocation across funding accounts 🎯
 - **Forecast**: a 12 month projection based on historical monthly ROI, with pessimistic / neutral / optimistic scenarios (average monthly return, minus / plus one standard deviation) 🔮
 - **Recent Transactions** feed for quick review 🧾

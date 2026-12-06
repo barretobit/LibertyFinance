@@ -94,10 +94,106 @@ function infoIconHtml(title) {
   return '<span class="info-icon" title="' + title + '">i</span>';
 }
 
-// A change in money, green when up and red when down; N/A without a value
-function growthHtml(amount, currency) {
-  if (amount === null || amount === undefined) return cardValueHtml('N/A', MISSING_VALUE_COLOR);
-  return cardValueHtml(signedCurrency(amount, currency), profitLossColor(amount));
+// Heading of a group of lines in a monthly or yearly card
+function cardSectionHtml(title) {
+  return '<div class="earning-month-section">' + title + '</div>';
+}
+
+// "TO DATE" tag on the card of the current month or year: its numbers are not final
+function runningPeriodTagHtml() {
+  return '<span class="earning-month-tag" title="Still running: the numbers cover the period so far">TO DATE</span>';
+}
+
+// Small line under a card value with its change against an earlier period, such as
+// "+CHF 4,300.00 (+4.1%) VS 2024". Green when better (a drop when `lowerIsBetter`), red when worse.
+function cardChangeHtml(change, previousValue, comparedTo, currency, lowerIsBetter = false) {
+  if (change === null || change === undefined) return cardChangeLineHtml('N/A VS ' + comparedTo, MISSING_VALUE_COLOR);
+  const isBetter = lowerIsBetter ? change <= 0 : change >= 0;
+  let text = (change >= 0 ? '+' : '-') + formatCurrency(Math.abs(change), currency);
+  if (previousValue) text += ' (' + signedPercent((change / Math.abs(previousValue)) * 100, 1) + ')';
+  return cardChangeLineHtml(text + ' VS ' + comparedTo, isBetter ? POSITIVE_COLOR : NEGATIVE_COLOR);
+}
+
+function cardChangeLineHtml(text, color) {
+  return '<div class="earning-month-change" style="color:' + color + '">' + text + '</div>';
+}
+
+// An amount or a percent on a card: red when negative, N/A when missing
+function cardAmountHtml(amount, currency) {
+  return cardValueHtml(formatCurrency(amount, currency), amount < 0 ? NEGATIVE_COLOR : undefined);
+}
+function cardRateHtml(percent) {
+  if (percent === null || percent === undefined) return cardValueHtml('N/A', MISSING_VALUE_COLOR);
+  return cardValueHtml(percent.toFixed(1) + '%', percent < 0 ? NEGATIVE_COLOR : undefined);
+}
+// An investment result: green when up, red when down
+function cardResultHtml(text, value) {
+  if (value === null || value === undefined) return cardValueHtml('N/A', MISSING_VALUE_COLOR);
+  return cardValueHtml(text, profitLossColor(value));
+}
+
+// True when something was tracked by `date`. Before that, a change in net worth
+// would only repeat the whole value, so the cards show N/A instead.
+function hasTrackedDataBy(context, date) {
+  return context.balanceTransactions.some(transaction => transaction.date && transaction.date <= date);
+}
+
+// Money saved into the user's accounts by `transactions`, in the main currency (see savedAmount()).
+// Value-only accounts are left out: money paid into them is not the user's.
+function savedInMain(context, transactions) {
+  return transactions
+    .filter(transaction => !context.isValueOnlyAccountId(transaction.accountId))
+    .reduce((sum, transaction) => sum + context.toMain(savedAmount(transaction), context.accountCurrency(transaction.accountId), transaction.date), 0);
+}
+
+// Explanations behind the info icons of the monthly and yearly cards
+const CARD_INFO = {
+  monthlyIncome: 'Income recorded for the month.',
+  yearlyIncome: 'Income recorded for the year. For the current year: through the current month.',
+  monthlyExpenses: 'Monthly expenses, plus yearly ones in their payment month (or a twelfth every month when they have none).',
+  yearlyExpenses: 'Expenses of the year. For the current year: through the current month.',
+  surplus: 'What is left of income after expenses. Formula: INCOME - EXPENSES',
+  surplusRate: 'Share of income left after expenses. Formula: SURPLUS ÷ INCOME × 100',
+  saved: 'Money that reached your accounts: deposits and metal buys minus withdrawals and metal sells. Value-only accounts are left out.',
+  surplusSaved: 'Share of the surplus that reached your accounts. Formula: SAVED ÷ SURPLUS × 100. Above 100%: you also moved in money from before. Below 100%: part of the surplus stayed outside your accounts.',
+  gain: 'Profit or loss of the accounts included in performance: the change in their value minus the money added.',
+  monthlyReturn: 'Gain relative to the money at work. Formula: GAIN ÷ (VALUE AT START + MONEY ADDED) × 100',
+  timeWeightedReturn: 'Time-weighted return (TWR): how the investments did, with the timing of your deposits and withdrawals removed. Use it to compare with an index.',
+  moneyWeightedReturn: 'Money-weighted return (MWR, IRR): your own result, weighted by how much money was invested and for how long.',
+  monthlyNetWorth: 'Net worth at the end of the month (today for the current month) and its change since the previous month-end.',
+  yearlyNetWorth: 'Net worth at the end of the year (today for the current year) and its change since the previous year-end.',
+  monthlyLiquidNetWorth: 'Liquid net worth at the end of the month (today for the current month) and its change since the previous month-end.',
+  yearlyLiquidNetWorth: 'Liquid net worth at the end of the year (today for the current year) and its change since the previous year-end.',
+};
+
+// CASH FLOW and SAVING sections, shared by the monthly and yearly cards.
+// `changes` holds optional change lines (HTML) shown under income, expenses and surplus rate.
+function cardCashFlowAndSavingHtml({ income, expenses, saved, currency, isYearly, changes = {} }) {
+  const surplus = income - expenses;
+  const surplusRate = income > 0 ? (surplus / income) * 100 : null;
+  const surplusSaved = surplus > 0 ? (saved / surplus) * 100 : null;
+  return cardSectionHtml('CASH FLOW') +
+    cardLineHtml('INCOME' + infoIconHtml(isYearly ? CARD_INFO.yearlyIncome : CARD_INFO.monthlyIncome), cardAmountHtml(income, currency)) +
+    (changes.income || '') +
+    cardLineHtml('EXPENSES' + infoIconHtml(isYearly ? CARD_INFO.yearlyExpenses : CARD_INFO.monthlyExpenses), cardAmountHtml(expenses, currency)) +
+    (changes.expenses || '') +
+    cardLineHtml('SURPLUS' + infoIconHtml(CARD_INFO.surplus), cardAmountHtml(surplus, currency)) +
+    cardLineHtml('SURPLUS RATE' + infoIconHtml(CARD_INFO.surplusRate), cardRateHtml(surplusRate)) +
+    (changes.surplusRate || '') +
+    cardSectionHtml('SAVING') +
+    cardLineHtml('SAVED' + infoIconHtml(CARD_INFO.saved), cardAmountHtml(saved, currency)) +
+    cardLineHtml('SURPLUS SAVED' + infoIconHtml(CARD_INFO.surplusSaved), cardRateHtml(surplusSaved));
+}
+
+// WEALTH section, shared by the monthly and yearly cards: values at the period's
+// end (today while it runs) and their change since the previous period's end
+function cardWealthHtml({ totals, previousTotals, comparedTo, currency, isYearly, isRunning }) {
+  const periodEnd = isRunning ? 'TODAY' : isYearly ? 'END OF YEAR' : 'END OF MONTH';
+  return cardSectionHtml('WEALTH · ' + periodEnd) +
+    cardLineHtml('NET WORTH' + infoIconHtml(isYearly ? CARD_INFO.yearlyNetWorth : CARD_INFO.monthlyNetWorth), cardAmountHtml(totals.netWorth, currency)) +
+    cardChangeHtml(previousTotals ? totals.netWorth - previousTotals.netWorth : null, previousTotals && previousTotals.netWorth, comparedTo, currency) +
+    cardLineHtml('LIQUID NET WORTH' + infoIconHtml(isYearly ? CARD_INFO.yearlyLiquidNetWorth : CARD_INFO.monthlyLiquidNetWorth), cardAmountHtml(totals.liquidNetWorth, currency)) +
+    cardChangeHtml(previousTotals ? totals.liquidNetWorth - previousTotals.liquidNetWorth : null, previousTotals && previousTotals.liquidNetWorth, comparedTo, currency);
 }
 
 // Shows `visibleCount` cards at a time with left/right buttons, starting at the newest
@@ -117,8 +213,6 @@ function setUpCarousel(cards, leftButton, rightButton, visibleCount) {
   if (rightButton) rightButton.onclick = () => { if (offset < lastOffset) { offset++; render(); } };
   render();
 }
-
-const CAPITAL_DEPLOYMENT_INFO = 'How much of your net income actually reached your accounts. Formula: NET DEPOSITS (deposits + buys - withdrawals - sells) ÷ NET INCOME × 100. Above 100% means you also drew on existing cash.';
 
 Object.assign(Pages, {
   // ==================== DASHBOARD ====================
@@ -148,7 +242,7 @@ Object.assign(Pages, {
     this._renderDashboardYearlyCards(dashboard);
     this._renderDashboardAllocation(dashboard);
     this._renderDashboardValueCharts(dashboard);
-    this._renderDashboardSavingsTrend(dashboard);
+    this._renderDashboardSurplusTrend(dashboard);
     this._renderDashboardRecentTransactions(dashboard);
   },
 
@@ -230,54 +324,39 @@ Object.assign(Pages, {
     grid.innerHTML = '';
 
     const monthlyResults = context.monthlyReturns(performanceAccountIds);
+    const currentMonth = context.today.substring(0, 7);
+    const monthName = (month) => MONTH_NAMES[Number(month.substring(5, 7)) - 1].toUpperCase();
     const cards = [];
     let hasData = false;
-    let previousTotals = null;
 
-    lastMonthKeys(13).forEach(month => {
+    // The month before the first card is only there to give that card its net worth change
+    const months = lastMonthKeys(14);
+    let previousMonth = months.shift();
+    const previousMonthEnd = monthEndDate(previousMonth, context.today);
+    let previousTotals = hasTrackedDataBy(context, previousMonthEnd) ? context.netWorth(previousMonthEnd) : null;
+
+    months.forEach(month => {
       const income = monthIncome(incomes, month, context.rateToMain);
-      const expenseTotal = monthExpenses(expenses, month, context.rateToMain);
-      const netIncome = income - expenseTotal;
-
-      // Money paid into a value-only account is not the user's: it is not saved nor deployed
-      const monthTransactions = context.transactions.filter(transaction =>
-        (transaction.date || '').startsWith(month) && ['deposit', 'withdrawal', 'buy', 'sell'].includes(transaction.type) && !context.isValueOnlyAccountId(transaction.accountId));
-      const inMain = (transaction, amount) => context.toMain(amount, context.accountCurrency(transaction.accountId), transaction.date);
-      const netDeposits = monthTransactions.reduce((sum, transaction) => sum + inMain(transaction, netDeposit(transaction)), 0);
-      const totalSaved = monthTransactions.reduce((sum, transaction) => sum + inMain(transaction, savedAmount(transaction)), 0);
-      if (income > 0 || netDeposits !== 0) hasData = true;
+      const saved = savedInMain(context, context.transactions.filter(transaction => (transaction.date || '').startsWith(month)));
+      if (income > 0 || saved !== 0) hasData = true;
 
       const result = monthlyResults[month];
-      const resultHtml = result
-        ? cardValueHtml(formatCurrency(result.profitLoss, mainCurrency) + ' (' + (result.profitLoss >= 0 ? '+' : '') + result.percent.toFixed(2) + '%)', profitLossColor(result.profitLoss))
-        : cardValueHtml('N/A', MISSING_VALUE_COLOR);
-      const savingsRate = income > 0 ? (netIncome / income) * 100 : null;
-      const savingsRateHtml = savingsRate === null
-        ? cardValueHtml('N/A', MISSING_VALUE_COLOR)
-        : cardValueHtml(signedPercent(savingsRate, 1), profitLossColor(savingsRate));
-      const capitalDeployment = netIncome > 0 ? (netDeposits / netIncome) * 100 : null;
-
-      const totals = context.netWorth(monthEndDate(month, context.today));
-      const netWorthGrowth = previousTotals ? totals.netWorth - previousTotals.netWorth : null;
-      const liquidGrowth = previousTotals ? totals.liquidNetWorth - previousTotals.liquidNetWorth : null;
-      previousTotals = totals;
+      const monthEnd = monthEndDate(month, context.today);
+      const totals = context.netWorth(monthEnd);
+      const isRunning = month === currentMonth;
 
       const card = document.createElement('div');
       card.className = 'col-3 earning-col';
       card.innerHTML = '<div class="earning-month">' +
-        '<div class="earning-month-label">' + MONTH_NAMES[Number(month.substring(5, 7)) - 1] + ' ' + month.substring(0, 4) + '</div>' +
-        cardLineHtml('INCOME', cardValueHtml(formatCurrency(income, mainCurrency))) +
-        cardLineHtml('EXPENSES', cardValueHtml(formatCurrency(expenseTotal, mainCurrency))) +
-        cardLineHtml('NET INCOME', cardValueHtml(formatCurrency(netIncome, mainCurrency))) +
-        cardLineHtml('SAVINGS RATE', savingsRateHtml) +
-        cardLineHtml('TOTAL SAVED', cardValueHtml(formatCurrency(totalSaved, mainCurrency))) +
-        cardLineHtml('CAPITAL DEPLOYMENT' + infoIconHtml(CAPITAL_DEPLOYMENT_INFO), cardValueHtml(capitalDeployment === null ? 'N/A' : capitalDeployment.toFixed(1) + '%', POSITIVE_COLOR)) +
-        cardLineHtml('INVESTMENT PERFORMANCE', resultHtml) +
-        cardLineHtml('NET WORTH EoM', cardValueHtml(formatCurrency(totals.netWorth, mainCurrency))) +
-        cardLineHtml('NET WORTH GROWTH', growthHtml(netWorthGrowth, mainCurrency)) +
-        cardLineHtml('LIQUID NET WORTH EoM', cardValueHtml(formatCurrency(totals.liquidNetWorth, mainCurrency))) +
-        cardLineHtml('LIQUID NET WORTH GROWTH', growthHtml(liquidGrowth, mainCurrency)) +
+        '<div class="earning-month-label">' + monthName(month) + ' ' + month.substring(0, 4) + (isRunning ? runningPeriodTagHtml() : '') + '</div>' +
+        cardCashFlowAndSavingHtml({ income, expenses: monthExpenses(expenses, month, context.rateToMain), saved, currency: mainCurrency, isYearly: false }) +
+        cardSectionHtml('INVESTING') +
+        cardLineHtml('GAIN' + infoIconHtml(CARD_INFO.gain), cardResultHtml(result ? signedCurrency(result.profitLoss, mainCurrency) : '', result ? result.profitLoss : null)) +
+        cardLineHtml('RETURN' + infoIconHtml(CARD_INFO.monthlyReturn), cardResultHtml(result ? signedPercent(result.percent, 2) : '', result ? result.percent : null)) +
+        cardWealthHtml({ totals, previousTotals, comparedTo: monthName(previousMonth), currency: mainCurrency, isYearly: false, isRunning }) +
         '</div>';
+      previousMonth = month;
+      previousTotals = hasTrackedDataBy(context, monthEnd) ? totals : null;
       cards.push(card);
       grid.appendChild(card);
     });
@@ -450,15 +529,6 @@ Object.assign(Pages, {
     const yearEnd = (year) => (year === currentYear ? today : year + '-12-31');
     const inMain = (transaction, amount) => context.toMain(amount, context.accountCurrency(transaction.accountId), transaction.date);
 
-    const netDepositsByYear = {};
-    const savedByYear = {};
-    context.balanceTransactions.forEach(transaction => {
-      const year = (transaction.date || '').substring(0, 4);
-      if (!year || context.isValueOnlyAccountId(transaction.accountId)) return;
-      if (netDeposit(transaction) !== 0) netDepositsByYear[year] = (netDepositsByYear[year] || 0) + inMain(transaction, netDeposit(transaction));
-      if (savedAmount(transaction) !== 0) savedByYear[year] = (savedByYear[year] || 0) + inMain(transaction, savedAmount(transaction));
-    });
-
     // Investment result of the performance accounts over a year, see periodResult()
     const investmentResultForYear = (year) => {
       const start = year + '-01-01';
@@ -520,19 +590,13 @@ Object.assign(Pages, {
     candidateYears.forEach(year => {
       const isCurrentYear = year === currentYear;
       const totals = context.netWorth(yearEnd(year));
-      const income = incomeThroughMonth(incomes, year, isCurrentYear ? currentMonthNumber : null, context.rateToMain);
-      // The current year counts income and expenses through the current month alike
-      const expenseTotal = expensesThroughMonth(expenses, year, isCurrentYear ? currentMonthNumber : 12, context.rateToMain);
-      const netIncome = income - expenseTotal;
       yearStats[year] = {
         netWorth: totals.netWorth,
         liquidNetWorth: totals.liquidNetWorth,
-        netDeposits: netDepositsByYear[year] || 0,
-        totalSaved: savedByYear[year] || 0,
-        income,
-        expenses: expenseTotal,
-        netIncome,
-        savingsRate: income > 0 ? (netIncome / income) * 100 : null,
+        saved: savedInMain(context, context.balanceTransactions.filter(transaction => (transaction.date || '').startsWith(year))),
+        // The current year counts income and expenses through the current month alike
+        income: incomeThroughMonth(incomes, year, isCurrentYear ? currentMonthNumber : null, context.rateToMain),
+        expenses: expensesThroughMonth(expenses, year, isCurrentYear ? currentMonthNumber : 12, context.rateToMain),
         investmentResult: investmentResultForYear(year),
         timeWeightedReturn: timeWeightedReturn(year),
         moneyWeightedReturn: moneyWeightedReturn(year),
@@ -544,63 +608,46 @@ Object.assign(Pages, {
       incomes.some(income => (income.month || '').startsWith(year)) ||
       expenses.some(expense => expense.year === year));
     const yearsWithData = new Set(years);
+    const surplusRateOf = (income, expenseTotal) => (income > 0 ? ((income - expenseTotal) / income) * 100 : null);
 
-    // Year-over-year changes against the previous year, when it has data. For the
-    // current (partial) year the previous year is cut to the same months.
-    Object.keys(yearStats).forEach(year => {
-      const previousYear = String(Number(year) - 1);
-      const previous = yearsWithData.has(previousYear) ? yearStats[previousYear] : null;
-      const stats = yearStats[year];
-      const isCurrentYear = year === currentYear;
-      const previousIncome = !previous ? null : isCurrentYear ? incomeThroughMonth(incomes, previousYear, currentMonthNumber, context.rateToMain) : previous.income;
-      const previousExpenses = !previous ? null : isCurrentYear ? expensesThroughMonth(expenses, previousYear, currentMonthNumber, context.rateToMain) : previous.expenses;
-      stats.incomeChange = previousIncome === null ? null : stats.income - previousIncome;
-      stats.expenseChange = previousExpenses === null ? null : stats.expenses - previousExpenses;
-      stats.savingsRateChange = previous && stats.savingsRate !== null && previous.savingsRate !== null ? stats.savingsRate - previous.savingsRate : null;
-      stats.capitalDeployment = stats.netIncome > 0 ? (stats.netDeposits / stats.netIncome) * 100 : null;
-    });
-
-    // A change against last year, with its percent; `lowerIsBetter` colors a drop green
-    const changeHtml = (change, previousValue, lowerIsBetter) => {
-      if (change === null || change === undefined) return cardValueHtml('N/A', MISSING_VALUE_COLOR);
-      const isGood = lowerIsBetter ? change < 0 : change >= 0;
-      const sign = change >= 0 ? '+' : '-';
-      let text = sign + formatCurrency(Math.abs(change), mainCurrency);
-      if (previousValue) text += ' (' + sign + ((Math.abs(change) / Math.abs(previousValue)) * 100).toFixed(1) + '%)';
-      return cardValueHtml(text, isGood ? POSITIVE_COLOR : NEGATIVE_COLOR);
-    };
-    const returnHtml = (value) => (value === null || value === undefined ? cardValueHtml('N/A', MISSING_VALUE_COLOR) : cardValueHtml(signedPercent(value, 2), profitLossColor(value)));
-
-    const firstYearStart = years[0] ? context.netWorth(years[0] + '-01-01') : null;
     const cards = [];
     grid.innerHTML = '';
-    years.forEach((year, index) => {
+    years.forEach(year => {
       const stats = yearStats[year];
-      const previousTotals = index > 0 ? yearStats[years[index - 1]] : firstYearStart;
+      const previousYear = String(Number(year) - 1);
+      const isRunning = year === currentYear;
+
+      // Income, expenses and surplus rate against the previous year, when it has data.
+      // For the current (partial) year the previous year is cut to the same months.
+      const hasPrevious = yearsWithData.has(previousYear);
+      const previousIncome = !hasPrevious ? null : isRunning ? incomeThroughMonth(incomes, previousYear, currentMonthNumber, context.rateToMain) : yearStats[previousYear].income;
+      const previousExpenses = !hasPrevious ? null : isRunning ? expensesThroughMonth(expenses, previousYear, currentMonthNumber, context.rateToMain) : yearStats[previousYear].expenses;
+      const comparedTo = isRunning ? MONTH_NAMES[0].toUpperCase() + '-' + MONTH_NAMES[currentMonthNumber - 1].toUpperCase() + ' ' + previousYear : previousYear;
+      const surplusRate = surplusRateOf(stats.income, stats.expenses);
+      const previousSurplusRate = hasPrevious ? surplusRateOf(previousIncome, previousExpenses) : null;
+      const surplusRateChange = surplusRate !== null && previousSurplusRate !== null ? surplusRate - previousSurplusRate : null;
+      const changes = {
+        income: cardChangeHtml(hasPrevious ? stats.income - previousIncome : null, previousIncome, comparedTo, mainCurrency),
+        expenses: cardChangeHtml(hasPrevious ? stats.expenses - previousExpenses : null, previousExpenses, comparedTo, mainCurrency, true),
+        surplusRate: surplusRateChange === null
+          ? cardChangeLineHtml('N/A VS ' + comparedTo, MISSING_VALUE_COLOR)
+          : cardChangeLineHtml((surplusRateChange >= 0 ? '+' : '') + surplusRateChange.toFixed(1) + ' PTS VS ' + comparedTo, profitLossColor(surplusRateChange)),
+      };
+
+      // Wealth against the previous year-end
+      const previousYearEnd = previousYear + '-12-31';
+      const previousTotals = hasTrackedDataBy(context, previousYearEnd) ? (yearStats[previousYear] || context.netWorth(previousYearEnd)) : null;
       const result = stats.investmentResult;
       const card = document.createElement('div');
       card.className = 'col-3 earning-col';
       card.innerHTML = '<div class="earning-month">' +
-        '<div class="earning-month-label">' + year + '</div>' +
-        cardLineHtml('INCOME', cardValueHtml(formatCurrency(stats.income, mainCurrency))) +
-        cardLineHtml('INCOME YoY' + infoIconHtml('Change in income vs previous year'), changeHtml(stats.incomeChange, stats.income - (stats.incomeChange || 0), false)) +
-        cardLineHtml('EXPENSES', cardValueHtml(formatCurrency(stats.expenses, mainCurrency))) +
-        cardLineHtml('EXPENSES YoY' + infoIconHtml('Change in expenses vs previous year'), changeHtml(stats.expenseChange, stats.expenses - (stats.expenseChange || 0), true)) +
-        cardLineHtml('NET INCOME', cardValueHtml(formatCurrency(stats.netIncome, mainCurrency))) +
-        cardLineHtml('SAVINGS RATE' + infoIconHtml('Share of income not spent. Formula: NET INCOME ÷ INCOME × 100'),
-          stats.savingsRate === null ? cardValueHtml('N/A', MISSING_VALUE_COLOR) : cardValueHtml(signedPercent(stats.savingsRate, 1), profitLossColor(stats.savingsRate))) +
-        cardLineHtml('SAVINGS RATE YoY' + infoIconHtml('Change in savings rate vs previous year, in percentage points'),
-          stats.savingsRateChange === null ? cardValueHtml('N/A', POSITIVE_COLOR) : cardValueHtml((stats.savingsRateChange >= 0 ? '+' : '') + stats.savingsRateChange.toFixed(1) + 'pp', profitLossColor(stats.savingsRateChange))) +
-        cardLineHtml('TOTAL SAVED' + infoIconHtml('Deposits minus withdrawals made into all accounts during the year'), cardValueHtml(formatCurrency(stats.totalSaved, mainCurrency))) +
-        cardLineHtml('CAPITAL DEPLOYMENT' + infoIconHtml(CAPITAL_DEPLOYMENT_INFO), cardValueHtml(stats.capitalDeployment === null ? 'N/A' : stats.capitalDeployment.toFixed(1) + '%', POSITIVE_COLOR)) +
-        cardLineHtml('INVESTMENTS PERFORMANCE' + infoIconHtml('Gain in investment accounts relative to capital deployed. Formula: (value EoY - value BoY - net flows) ÷ (value BoY + net flows) × 100'),
-          cardValueHtml(signedCurrency(result.profitLoss, mainCurrency) + ' (' + signedPercent(result.percent, 2) + ')', profitLossColor(result.profitLoss))) +
-        cardLineHtml('TWR' + infoIconHtml('Time-weighted return: isolates market performance by removing the effect of cash flow timing. Best measure to compare against an index.'), returnHtml(stats.timeWeightedReturn)) +
-        cardLineHtml('MWR' + infoIconHtml('Money-weighted return (IRR): accounts for the size and timing of every deposit/withdrawal, weighted by how long money was invested. Best measure of your personal experience.'), returnHtml(stats.moneyWeightedReturn)) +
-        cardLineHtml('NET WORTH EoY', cardValueHtml(formatCurrency(stats.netWorth, mainCurrency))) +
-        cardLineHtml('NET WORTH GROWTH' + infoIconHtml('Change in net worth vs previous year-end'), growthHtml(previousTotals ? stats.netWorth - previousTotals.netWorth : null, mainCurrency)) +
-        cardLineHtml('LIQUID NET WORTH EoY', cardValueHtml(formatCurrency(stats.liquidNetWorth, mainCurrency))) +
-        cardLineHtml('LIQUID NET WORTH GROWTH' + infoIconHtml('Change in liquid net worth vs previous year-end'), growthHtml(previousTotals ? stats.liquidNetWorth - previousTotals.liquidNetWorth : null, mainCurrency)) +
+        '<div class="earning-month-label">' + year + (isRunning ? runningPeriodTagHtml() : '') + '</div>' +
+        cardCashFlowAndSavingHtml({ income: stats.income, expenses: stats.expenses, saved: stats.saved, currency: mainCurrency, isYearly: true, changes }) +
+        cardSectionHtml('INVESTING') +
+        cardLineHtml('GAIN' + infoIconHtml(CARD_INFO.gain), cardResultHtml(signedCurrency(result.profitLoss, mainCurrency), result.profitLoss)) +
+        cardLineHtml('RETURN · MARKET (TWR)' + infoIconHtml(CARD_INFO.timeWeightedReturn), cardResultHtml(stats.timeWeightedReturn === null ? '' : signedPercent(stats.timeWeightedReturn, 2), stats.timeWeightedReturn)) +
+        cardLineHtml('RETURN · YOURS (MWR)' + infoIconHtml(CARD_INFO.moneyWeightedReturn), cardResultHtml(stats.moneyWeightedReturn === null ? '' : signedPercent(stats.moneyWeightedReturn, 2), stats.moneyWeightedReturn)) +
+        cardWealthHtml({ totals: stats, previousTotals, comparedTo: previousYear, currency: mainCurrency, isYearly: true, isRunning }) +
         '</div>';
       cards.push(card);
       grid.appendChild(card);
@@ -852,11 +899,11 @@ Object.assign(Pages, {
     };
   },
 
-  // Net income and money saved per month over a selectable range, with months you can leave out
-  _renderDashboardSavingsTrend({ context, mainCurrency, incomes, expenses }) {
-    const canvas = document.getElementById('chart-savings-rate');
-    const emptyMessage = document.getElementById('savings-rate-empty');
-    const statsCard = document.getElementById('sr-stats-card');
+  // Surplus (income - expenses) and money saved per month over a selectable range, with months you can leave out
+  _renderDashboardSurplusTrend({ context, mainCurrency, incomes, expenses }) {
+    const canvas = document.getElementById('chart-surplus-trend');
+    const emptyMessage = document.getElementById('surplus-trend-empty');
+    const statsCard = document.getElementById('surplus-trend-stats');
     if (!canvas || !emptyMessage) return;
 
     // Months with income over the last 5 years (61 months), oldest first
@@ -864,18 +911,16 @@ Object.assign(Pages, {
     lastMonthKeys(61).forEach(month => {
       const income = monthIncome(incomes, month, context.rateToMain);
       if (!(income > 0)) return;
-      const totalSaved = context.transactions
-        .filter(transaction => (transaction.date || '').startsWith(month) && (transaction.type === 'deposit' || transaction.type === 'withdrawal') && !context.isValueOnlyAccountId(transaction.accountId))
-        .reduce((sum, transaction) => sum + context.toMain(savedAmount(transaction), context.accountCurrency(transaction.accountId), transaction.date), 0);
-      monthData.push({ key: month, label: shortMonthLabel(month), netIncome: income - monthExpenses(expenses, month, context.rateToMain), totalSaved });
+      const saved = savedInMain(context, context.transactions.filter(transaction => (transaction.date || '').startsWith(month)));
+      monthData.push({ key: month, label: shortMonthLabel(month), surplus: income - monthExpenses(expenses, month, context.rateToMain), saved });
     });
     // Months left out by the user, kept for the session
-    const excludedMonths = (App._savingsRateExcludedMonths = App._savingsRateExcludedMonths || new Set());
+    const excludedMonths = (App._surplusTrendExcludedMonths = App._surplusTrendExcludedMonths || new Set());
 
     const render = (animate = true) => {
-      if (App._charts.savingsRate) { try { App._charts.savingsRate.destroy(); } catch (error) { /* already destroyed */ } delete App._charts.savingsRate; }
+      if (App._charts.surplusTrend) { try { App._charts.surplusTrend.destroy(); } catch (error) { /* already destroyed */ } delete App._charts.surplusTrend; }
 
-      const activeButton = document.querySelector('#sr-range-selectors .perf-btn.active');
+      const activeButton = document.querySelector('#surplus-trend-ranges .perf-btn.active');
       const range = activeButton ? activeButton.dataset.range : '1y';
       let monthsInRange = monthData;
       if (monthData.length > 0 && range !== 'max') {
@@ -900,24 +945,24 @@ Object.assign(Pages, {
       if (statsCard) statsCard.style.display = showChart ? '' : 'none';
       if (!showChart) return;
 
-      const shownNetIncomeValues = shownMonths.map(month => month.netIncome);
-      const shownTotalSavedValues = shownMonths.map(month => month.totalSaved);
+      const shownSurplusValues = shownMonths.map(month => month.surplus);
+      const shownSavedValues = shownMonths.map(month => month.saved);
       const average = values => values.reduce((sum, value) => sum + value, 0) / values.length;
       const signedHtml = value => '<span style="color:' + profitLossColor(value) + '">' + signedCurrency(value, mainCurrency) + '</span>';
       const setStat = (id, values, summarize) => {
         const element = document.getElementById(id);
         if (element) element.innerHTML = values.length ? signedHtml(summarize(values)) : '—';
       };
-      setStat('sr-min', shownNetIncomeValues, values => Math.min(...values));
-      setStat('sr-avg', shownNetIncomeValues, average);
-      setStat('sr-max', shownNetIncomeValues, values => Math.max(...values));
-      setStat('sr-min-saved', shownTotalSavedValues, values => Math.min(...values));
-      setStat('sr-avg-saved', shownTotalSavedValues, average);
-      setStat('sr-max-saved', shownTotalSavedValues, values => Math.max(...values));
+      setStat('surplus-trend-min', shownSurplusValues, values => Math.min(...values));
+      setStat('surplus-trend-average', shownSurplusValues, average);
+      setStat('surplus-trend-max', shownSurplusValues, values => Math.max(...values));
+      setStat('surplus-trend-min-saved', shownSavedValues, values => Math.min(...values));
+      setStat('surplus-trend-average-saved', shownSavedValues, average);
+      setStat('surplus-trend-max-saved', shownSavedValues, values => Math.max(...values));
 
       // Every month in range keeps its place on the axis; an excluded month has no point (null)
-      const netIncomeValues = monthsInRange.map(month => excludedMonths.has(month.key) ? null : month.netIncome);
-      const totalSavedValues = monthsInRange.map(month => excludedMonths.has(month.key) ? null : month.totalSaved);
+      const surplusValues = monthsInRange.map(month => excludedMonths.has(month.key) ? null : month.surplus);
+      const savedValues = monthsInRange.map(month => excludedMonths.has(month.key) ? null : month.saved);
       const monthIndexAtAxis = (chart, event) => {
         const axis = chart.scales.x;
         if (event.y < axis.top || event.y > axis.bottom || event.x < axis.left || event.x > axis.right) return null;
@@ -925,17 +970,17 @@ Object.assign(Pages, {
         return index >= 0 && index < monthsInRange.length ? index : null;
       };
 
-      App._charts.savingsRate = new Chart(canvas.getContext('2d'), {
+      App._charts.surplusTrend = new Chart(canvas.getContext('2d'), {
         type: 'line',
         data: {
           labels: monthsInRange.map(month => month.label),
           datasets: [
             {
-              label: 'NET INCOME', data: netIncomeValues, borderColor: readAccent(), backgroundColor: shadeAccent(readAccent(), 1, 0.08),
-              fill: true, tension: 0.3, pointRadius: 3, pointBackgroundColor: netIncomeValues.map(value => value === null ? 'transparent' : profitLossColor(value)), borderWidth: 2, yAxisID: 'y', spanGaps: true,
+              label: 'SURPLUS', data: surplusValues, borderColor: readAccent(), backgroundColor: shadeAccent(readAccent(), 1, 0.08),
+              fill: true, tension: 0.3, pointRadius: 3, pointBackgroundColor: surplusValues.map(value => value === null ? 'transparent' : profitLossColor(value)), borderWidth: 2, yAxisID: 'y', spanGaps: true,
             },
             {
-              label: 'TOTAL SAVED', data: totalSavedValues, borderColor: '#33ccff', backgroundColor: 'rgba(51,204,255,0.08)',
+              label: 'SAVED', data: savedValues, borderColor: '#33ccff', backgroundColor: 'rgba(51,204,255,0.08)',
               fill: true, tension: 0.3, pointRadius: 3, pointBackgroundColor: '#33ccff', borderWidth: 2, yAxisID: 'y', spanGaps: true,
             },
           ],
@@ -946,7 +991,7 @@ Object.assign(Pages, {
           animation: animate ? undefined : false,
           plugins: {
             legend: { display: true, labels: { color: '#aaa', boxWidth: 14, font: { size: 11, family: CHART_FONT } } },
-            tooltip: { callbacks: { label: item => (item.datasetIndex === 0 ? 'NET INCOME: ' : 'TOTAL SAVED: ') + formatCurrency(item.parsed.y, mainCurrency) } },
+            tooltip: { callbacks: { label: item => (item.datasetIndex === 0 ? 'SURPLUS: ' : 'SAVED: ') + formatCurrency(item.parsed.y, mainCurrency) } },
           },
           scales: {
             x: {
@@ -979,9 +1024,9 @@ Object.assign(Pages, {
     };
 
     render();
-    document.querySelectorAll('#sr-range-selectors .perf-btn').forEach(button => {
+    document.querySelectorAll('#surplus-trend-ranges .perf-btn').forEach(button => {
       button.onclick = function () {
-        document.querySelectorAll('#sr-range-selectors .perf-btn').forEach(other => other.classList.remove('active'));
+        document.querySelectorAll('#surplus-trend-ranges .perf-btn').forEach(other => other.classList.remove('active'));
         this.classList.add('active');
         render();
       };

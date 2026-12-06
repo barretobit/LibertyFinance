@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Share+Tech+Mono&family=Press+Start+2P&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css?v=50" />
     <link rel="stylesheet" href="css/market-view.css?v=6" />
-    <link rel="stylesheet" href="css/portfolios.css?v=2" />
+    <link rel="stylesheet" href="css/portfolios.css?v=5" />
   </head>
   <body>
     <!-- ===== TOP NAV ===== -->
@@ -144,8 +144,8 @@
             <div class="col-12">
               <div class="card-gta">
                 <div class="card-gta-header d-flex justify-content-between align-items-center">
-                  <span>SAVINGS RATE TREND</span>
-                  <div class="d-flex gap-1" id="sr-range-selectors">
+                  <span>SURPLUS AND SAVED TREND</span>
+                  <div class="d-flex gap-1" id="surplus-trend-ranges">
                     <span class="perf-btn" data-range="ytd">YTD</span>
                     <span class="perf-btn active" data-range="1y">1Y</span>
                     <span class="perf-btn" data-range="2y">2Y</span>
@@ -156,22 +156,22 @@
                 <div class="card-gta-body">
                   <div class="row">
                     <div class="col-lg-10">
-                      <div class="forecast-chart-wrap"><canvas id="chart-savings-rate"></canvas></div>
+                      <div class="forecast-chart-wrap"><canvas id="chart-surplus-trend"></canvas></div>
                     </div>
                     <div class="col-lg-2">
-                      <div class="earning-month" id="sr-stats-card">
+                      <div class="earning-month" id="surplus-trend-stats">
                         <div class="earning-month-label">STATISTICS</div>
-                        <div class="earning-month-line"><span class="lbl">MIN NET INCOME</span><span class="val" id="sr-min"></span></div>
-                        <div class="earning-month-line"><span class="lbl">AVG NET INCOME</span><span class="val" id="sr-avg"></span></div>
-                        <div class="earning-month-line"><span class="lbl">MAX NET INCOME</span><span class="val" id="sr-max"></span></div>
-                        <div class="earning-month-line"><span class="lbl">MIN TOTAL SAVED</span><span class="val" id="sr-min-saved"></span></div>
-                        <div class="earning-month-line"><span class="lbl">AVG TOTAL SAVED</span><span class="val" id="sr-avg-saved"></span></div>
-                        <div class="earning-month-line"><span class="lbl">MAX TOTAL SAVED</span><span class="val" id="sr-max-saved"></span></div>
+                        <div class="earning-month-line"><span class="lbl">MIN SURPLUS</span><span class="val" id="surplus-trend-min"></span></div>
+                        <div class="earning-month-line"><span class="lbl">AVG SURPLUS</span><span class="val" id="surplus-trend-average"></span></div>
+                        <div class="earning-month-line"><span class="lbl">MAX SURPLUS</span><span class="val" id="surplus-trend-max"></span></div>
+                        <div class="earning-month-line"><span class="lbl">MIN SAVED</span><span class="val" id="surplus-trend-min-saved"></span></div>
+                        <div class="earning-month-line"><span class="lbl">AVG SAVED</span><span class="val" id="surplus-trend-average-saved"></span></div>
+                        <div class="earning-month-line"><span class="lbl">MAX SAVED</span><span class="val" id="surplus-trend-max-saved"></span></div>
                       </div>
                     </div>
                   </div>
-                   <div class="sr-month-hint">Click a month on the x axis to include/exclude it from the graph and statistics.</div>
-                   <div id="savings-rate-empty" class="empty-state">NO INCOME DATA FOR THE LAST 12 MONTHS.</div>
+                   <div class="surplus-trend-hint">Click a month on the x axis to include/exclude it from the graph and statistics.</div>
+                   <div id="surplus-trend-empty" class="empty-state">NO INCOME DATA FOR THE LAST 12 MONTHS.</div>
                 </div>
               </div>
             </div>
@@ -269,7 +269,7 @@
             <h2 class="page-title">PORTFOLIOS</h2>
             <button class="btn btn-gta" onclick="App.showModal('portfolio')">+ NEW PORTFOLIO</button>
           </div>
-          <div class="summary-strip" id="portfolios-strip"></div>
+          <div class="row" id="portfolios-strip"></div>
           <div class="card-gta" id="portfolios-card">
             <div class="card-gta-header">ALL PORTFOLIOS</div>
             <div class="ledger-scroll"><table class="ledger" id="portfolios-ledger"></table></div>
@@ -289,7 +289,7 @@
               <button class="btn btn-gta" onclick="App.showModal('account', App.currentPortfolioId)">+ ADD ACCOUNT</button>
             </div>
           </div>
-          <div class="summary-strip" id="portfolio-detail-strip"></div>
+          <div class="row" id="portfolio-detail-strip"></div>
           <div class="row" id="portfolio-detail-charts">
             <div class="col-lg-8">
               <div class="card-gta h-100">
@@ -304,8 +304,8 @@
             </div>
             <div class="col-lg-4">
               <div class="card-gta h-100">
-                <div class="card-gta-header">YEAR BY YEAR</div>
-                <div class="card-gta-body year-by-year" id="portfolio-detail-years"></div>
+                <div class="card-gta-header" id="portfolio-detail-side-title">RISK AND CONSISTENCY</div>
+                <div class="card-gta-body portfolio-side" id="portfolio-detail-side"></div>
               </div>
             </div>
           </div>
@@ -1326,7 +1326,7 @@
     <script src="js/app.js?v=43"></script>
     <script src="js/pages-shared.js?v=29"></script>
     <script src="js/pages-dashboard.js?v=38"></script>
-    <script src="js/pages-portfolios.js?v=37"></script>
+    <script src="js/pages-portfolios.js?v=40"></script>
     <script src="js/pages-accounts.js?v=45"></script>
     <script src="js/pages-money.js?v=31"></script>
     <script src="js/pages-goals.js?v=29"></script>

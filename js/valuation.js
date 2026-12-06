@@ -91,19 +91,13 @@ function isCapitalFlow(transaction) {
   return isOpeningValuation(transaction);
 }
 
-// Money moved in by deposits and buys, minus withdrawals and sells ("NET DEPOSITS")
-function netDeposit(transaction) {
+// Money saved into an account ("SAVED"): deposits and metal buys, minus
+// withdrawals and metal sells. A metal buy is money put in like a deposit, the
+// same way INPUT counts it.
+function savedAmount(transaction) {
   const amount = Math.abs(transaction.amount || 0);
   if (transaction.type === 'deposit' || transaction.type === 'buy') return amount;
   if (transaction.type === 'withdrawal' || transaction.type === 'sell') return -amount;
-  return 0;
-}
-
-// Money saved into an account: deposits minus withdrawals ("TOTAL SAVED")
-function savedAmount(transaction) {
-  const amount = Math.abs(transaction.amount || 0);
-  if (transaction.type === 'deposit') return amount;
-  if (transaction.type === 'withdrawal') return -amount;
   return 0;
 }
 

@@ -1,7 +1,7 @@
 /* ===== Portfolios and Portfolio Detail pages =====
  *
- *   #portfolios              summary strip and one table row per portfolio
- *   #portfolio-detail?id=    summary strip, value chart, year by year and one table row per account
+ *   #portfolios              stat cards and one table row per portfolio
+ *   #portfolio-detail?id=    stat cards, value chart, a side card by portfolio kind and one table row per account
  */
 
 const PORTFOLIO_CHART_RANGES = [['1y', '1Y'], ['3y', '3Y'], ['5y', '5Y'], ['max', 'MAX']];
@@ -172,11 +172,12 @@ function flagChipsHtml(account) {
     '</span>';
 }
 
-// Strip tiles: a label, a headline figure and a line of context under it
-function summaryStripHtml(items) {
-  return items.map(item => '<div class="summary-strip-item"><span class="summary-strip-label">' + item.label + '</span>' +
-    '<span class="summary-strip-value">' + item.valueHtml + '</span>' +
-    (item.noteHtml ? '<span class="summary-strip-note">' + item.noteHtml + '</span>' : '') + '</div>').join('');
+// Stat cards in a grid row, as on the account page: per tile a label, a headline figure
+// and a line of context under it
+function statCardsHtml(items) {
+  return items.map(item => '<div class="col-sm-6 col-lg"><div class="stat-card"><span class="stat-label">' + item.label + '</span>' +
+    '<span class="stat-value">' + item.valueHtml + '</span>' +
+    (item.noteHtml ? '<span class="stat-note">' + item.noteHtml + '</span>' : '') + '</div></div>').join('');
 }
 
 // Change in value over the last 12 months (since the end of the month before this one,
@@ -209,38 +210,309 @@ function returnPerYear(context, accountIds) {
   return { firstMonth: months[0], isAnnualized, percent: ((isAnnualized ? Math.pow(growth, 12 / months.length) : growth) - 1) * 100 };
 }
 
-// Calendar years of a monthlyValues() result, newest first: per year the money added, the
-// gain and the return, every month's return chained so money added never counts as return.
-// Value-only accounts count in neither. `firstMonth` marks a first year that starts after January.
-function yearByYear(monthlyResults, today) {
-  const currentYear = today.substring(0, 4);
-  const byYear = {};
-  Object.keys(monthlyResults).sort().forEach((month, index) => {
-    const year = month.substring(0, 4);
-    const result = monthlyResults[month];
-    if (!byYear[year]) {
-      byYear[year] = { year, isCurrentYear: year === currentYear, firstMonth: index === 0 && !month.endsWith('-01') ? month : null, capitalAdded: 0, gain: 0, growth: 1 };
+// Risk and consistency of a portfolio, for the side card of its detail page.
+//
+// `returns` come from `performanceSeries`, the monthlyValues() of the accounts counted in
+// performance (null when there are none): only months that start with a value have a
+// return. Best, worst, months up and volatility take whole months only, so the month in
+// progress is left out. The biggest drop and the distance from the peak chain every
+// month's return, the month in progress too, so money added never hides a fall.
+//
+// `money` comes from `portfolioResults`, the monthlyValues().results of the whole
+// portfolio: every whole month after the opening one, whose capital is the opening balance.
+function riskAndConsistency(performanceSeries, portfolioResults, today) {
+  const currentMonth = today.substring(0, 7);
+  const moneyMonths = Object.keys(portfolioResults).sort().slice(1).filter(month => month < currentMonth);
+  const capitalAdded = moneyMonths.map(month => portfolioResults[month].capitalAdded);
+  const money = {
+    monthCount: moneyMonths.length,
+    firstMonth: moneyMonths[0] || null,
+    addedPerMonth: moneyMonths.length ? capitalAdded.reduce((sum, amount) => sum + amount, 0) / moneyMonths.length : null,
+    monthsWithMoneyAdded: capitalAdded.filter(amount => amount > 0).length,
+  };
+  if (!performanceSeries) return { returns: null, money };
+
+  const { totals, results } = performanceSeries;
+  const months = Object.keys(results).sort();
+  const returnMonths = months.filter((month, index) => index > 0 && totals[months[index - 1]] > 0);
+  if (returnMonths.length === 0) return { returns: null, money };
+
+  const wholeMonths = returnMonths.filter(month => month < currentMonth);
+  const percents = wholeMonths.map(month => results[month].percent);
+  const monthOf = index => (index < 0 ? null : { month: wholeMonths[index], percent: percents[index] });
+  const best = monthOf(percents.indexOf(Math.max(...percents)));
+  const worst = monthOf(percents.indexOf(Math.min(...percents)));
+
+  // Spread of the monthly returns (sample standard deviation), scaled to a year
+  let volatility = null;
+  if (percents.length >= 12) {
+    const mean = percents.reduce((sum, percent) => sum + percent, 0) / percents.length;
+    const variance = percents.reduce((sum, percent) => sum + (percent - mean) ** 2, 0) / (percents.length - 1);
+    volatility = Math.sqrt(variance) * Math.sqrt(12);
+  }
+
+  // Growth of 1 at the end of each month; a peak is the highest month-end so far,
+  // starting from the month before the first return
+  let growth = 1;
+  let peak = 1;
+  let peakMonth = months[months.indexOf(returnMonths[0]) - 1];
+  let biggestDrop = null;
+  returnMonths.forEach(month => {
+    growth *= 1 + results[month].percent / 100;
+    if (growth >= peak) {
+      if (biggestDrop && biggestDrop.peakMonth === peakMonth && !biggestDrop.recoveredMonth) biggestDrop.recoveredMonth = month;
+      peak = growth;
+      peakMonth = month;
+      return;
     }
-    byYear[year].capitalAdded += result.capitalAdded;
-    byYear[year].gain += result.profitLoss;
-    byYear[year].growth *= 1 + result.percent / 100;
+    const percent = (growth / peak - 1) * 100;
+    if (!biggestDrop || percent < biggestDrop.percent) biggestDrop = { percent, peakMonth, troughMonth: month, recoveredMonth: null };
   });
-  return Object.values(byYear)
-    .sort((first, second) => second.year.localeCompare(first.year))
-    .map(({ growth, ...year }) => ({ ...year, percent: (growth - 1) * 100 }));
+
+  return {
+    returns: {
+      monthCount: wholeMonths.length,
+      firstMonth: wholeMonths[0] || null,
+      best,
+      worst,
+      monthsUp: percents.filter(percent => percent > 0).length,
+      volatility,
+      biggestDrop,
+      fromPeak: { percent: (growth / peak - 1) * 100, peakMonth },
+    },
+    money,
+  };
+}
+
+// The kind of a portfolio (with at least one account), from its accounts' types. It picks
+// the side card of the detail page.
+//   cash        every account a cash account
+//   property    every account real estate or a tangible asset
+//   investment  every account an investment, a retirement fund or a precious metal
+//   mixed       anything else
+const PORTFOLIO_KIND = { investment: 'investment', cash: 'cash', property: 'property', mixed: 'mixed' };
+const INVESTMENT_ACCOUNT_TYPES = [ACCOUNT_TYPE.investment, ACCOUNT_TYPE.retirement, ACCOUNT_TYPE.preciousMetal];
+
+function portfolioKind(accounts) {
+  const typeOf = account => account.accountType || ACCOUNT_TYPE.investment;
+  if (accounts.every(account => typeOf(account) === ACCOUNT_TYPE.cash)) return PORTFOLIO_KIND.cash;
+  if (accounts.every(isAssetAccount)) return PORTFOLIO_KIND.property;
+  if (accounts.every(account => INVESTMENT_ACCOUNT_TYPES.includes(typeOf(account)))) return PORTFOLIO_KIND.investment;
+  return PORTFOLIO_KIND.mixed;
+}
+
+// Average spending per month in the main currency, from the expenses of the latest year
+// up to today's that has any (the latest of all when every year is ahead): a monthly
+// expense counts once, a yearly one a twelfth. Null without expenses.
+// `rateOf(expense)` converts an expense's amount into the main currency.
+function monthlySpending(expenses, today, rateOf) {
+  const currentYear = today.substring(0, 4);
+  const years = [...new Set(expenses.map(expense => String(expense.year || '')).filter(Boolean))].sort();
+  const year = years.filter(candidate => candidate <= currentYear).pop() || years.pop();
+  if (!year) return null;
+  const perMonth = expenses
+    .filter(expense => String(expense.year) === year)
+    .reduce((sum, expense) => sum + ((expense.amount || 0) * rateOf(expense)) / (expense.type === 'monthly' ? 1 : 12), 0);
+  return { year, perMonth };
+}
+
+// Lowest month-end value of the last 12 months of monthlyValues() totals; this month counts
+// with today's value
+function lowestInLastYear(totals) {
+  const months = Object.keys(totals).sort().slice(-12);
+  if (months.length === 0) return null;
+  const month = months.reduce((lowest, candidate) => (totals[candidate] < totals[lowest] ? candidate : lowest));
+  return { month, value: totals[month] };
+}
+
+// Equity of the assets held today, in the main currency, owned share only: market value,
+// mortgage owed now and when the asset was bought, and the price paid.
+// `rateOf(asset)` converts an asset's currency into the main currency.
+function propertyEquity(assets, today, rateOf) {
+  // The mortgage entered at purchase; without one, the first mortgage balance recorded
+  const mortgageAtStart = asset => {
+    if (!isRealEstateAsset(asset)) return 0;
+    const entered = parseFloat(asset.debt);
+    if (!isNaN(entered)) return entered;
+    const first = (asset.mortgageBalances || []).filter(entry => entry && entry.date).sort(compareByDate)[0];
+    return first ? parseFloat(first.amount) || 0 : 0;
+  };
+  const held = assets.filter(asset => !isAssetSoldOn(asset, today) && !(asset.purchaseDate && asset.purchaseDate > today));
+  const totals = held.reduce((sum, asset) => {
+    const factor = assetOwnershipShare(asset) * rateOf(asset);
+    sum.marketValue += assetFullValue(asset, today) * factor;
+    sum.mortgage += assetMortgage(asset, today) * factor;
+    sum.mortgageAtStart += mortgageAtStart(asset) * factor;
+    sum.purchaseValue += assetCostValue(asset) * factor;
+    return sum;
+  }, { marketValue: 0, mortgage: 0, mortgageAtStart: 0, purchaseValue: 0 });
+  return {
+    assetCount: held.length,
+    ...totals,
+    equity: totals.marketValue - totals.mortgage,
+    loanToValue: totals.marketValue > 0 ? (totals.mortgage / totals.marketValue) * 100 : null,
+    paidDown: totals.mortgageAtStart - totals.mortgage,
+    valueChange: totals.marketValue - totals.purchaseValue,
+  };
+}
+
+// Shares of a portfolio's value by account type and by currency, biggest first.
+// An account worth less than nothing counts as nothing. `accountFigures` come from
+// portfolioAccountFigures().
+function portfolioExposure(accountFigures) {
+  const groupBy = keyOf => {
+    const values = {};
+    accountFigures.forEach(figures => {
+      const key = keyOf(figures);
+      values[key] = (values[key] || 0) + Math.max(figures.valueInMain, 0);
+    });
+    const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+    return Object.keys(values)
+      .map(key => ({ key, value: values[key], share: total > 0 ? (values[key] / total) * 100 : 0 }))
+      .sort((first, second) => second.value - first.value);
+  };
+  return {
+    byType: groupBy(figures => figures.account.accountType || ACCOUNT_TYPE.investment),
+    byCurrency: groupBy(figures => figures.currency),
+  };
+}
+
+// An amount without cents, "CHF 12,257", for narrow cards
+function wholeCurrency(amount, currencyCode) {
+  const rounded = Math.round(amount) || 0;
+  const currencyInfo = CURRENCIES.find(currency => currency.code === currencyCode) || CURRENCIES[0];
+  return currencyInfo.symbol + (currencyCode === 'JPY' ? '' : ' ') + rounded.toLocaleString(undefined, { maximumFractionDigits: 0 });
 }
 
 // A signed amount without cents, "+CHF 12,257", for narrow tables
 function wholeSignedCurrency(amount, currencyCode) {
-  const rounded = Math.round(amount) || 0;
-  const currencyInfo = CURRENCIES.find(currency => currency.code === currencyCode) || CURRENCIES[0];
-  return (rounded >= 0 ? '+' : '') + currencyInfo.symbol + (currencyCode === 'JPY' ? '' : ' ') + rounded.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  return ((Math.round(amount) || 0) >= 0 ? '+' : '') + wholeCurrency(amount, currencyCode);
 }
 
-// The summary strip tiles of a set of accounts (all portfolios, or one), by name: each
+// ==================== SIDE CARD ====================
+// The card next to the value chart of the detail page; its content follows the portfolio's
+// kind. Each builder returns the card's title and body.
+
+function upperMonthLabel(month) {
+  return shortMonthLabel(month).toUpperCase();
+}
+
+// One figure: its label and a note on the left, its value on the right
+function sideRowHtml(label, noteHtml, valueHtml, valueClass) {
+  return '<div class="side-row">' +
+    '<div><div class="side-label">' + label + '</div>' + (noteHtml ? '<div class="ledger-subtext">' + noteHtml + '</div>' : '') + '</div>' +
+    '<div class="side-value' + (valueClass ? ' ' + valueClass : '') + '">' + valueHtml + '</div></div>';
+}
+
+// Average money added per whole month, from riskAndConsistency().money
+function addedPerMonthRowHtml(money, mainCurrency) {
+  if (money.monthCount === 0) return sideRowHtml('ADDED PER MONTH', 'NOT A WHOLE MONTH YET', '&mdash;');
+  const since = ' SINCE ' + upperMonthLabel(money.firstMonth);
+  return sideRowHtml('ADDED PER MONTH',
+    money.monthsWithMoneyAdded === 0 ? 'NONE' + since : 'IN ' + money.monthsWithMoneyAdded + ' OF ' + pluralize(money.monthCount, 'MONTH') + since,
+    Math.round(money.addedPerMonth) === 0 ? '&mdash;' : wholeSignedCurrency(money.addedPerMonth, mainCurrency));
+}
+
+// Investment: how the returns behaved, from riskAndConsistency()
+function riskCard(risk, mainCurrency) {
+  const title = 'RISK AND CONSISTENCY';
+  const { returns, money } = risk;
+  if (money.monthCount === 0) return { title, html: '<div class="empty-state">NOT A WHOLE MONTH OF HISTORY YET</div>' };
+  if (!returns) return { title, html: sideRowHtml('RETURN', 'NO ACCOUNT INCLUDED IN PERFORMANCE', '&mdash;') + addedPerMonthRowHtml(money, mainCurrency) };
+
+  const monthRow = (label, entry) => (entry
+    ? sideRowHtml(label, upperMonthLabel(entry.month), signedPercent(entry.percent, 1), signedValueClass(entry.percent))
+    : sideRowHtml(label, '', '&mdash;'));
+  const drop = returns.biggestDrop;
+  const fromPeak = returns.fromPeak;
+  return {
+    title,
+    html: [
+      monthRow('BEST MONTH', returns.best),
+      monthRow('WORST MONTH', returns.worst),
+      sideRowHtml('MONTHS UP', returns.monthCount ? Math.round((returns.monthsUp / returns.monthCount) * 100) + '% SINCE ' + upperMonthLabel(returns.firstMonth) : '',
+        returns.monthCount ? returns.monthsUp + ' OF ' + returns.monthCount : '&mdash;'),
+      !drop
+        ? sideRowHtml('BIGGEST DROP', 'NO FALL YET', '&mdash;')
+        : sideRowHtml('BIGGEST DROP',
+          upperMonthLabel(drop.peakMonth) + ' &ndash; ' + upperMonthLabel(drop.troughMonth) + ', ' +
+            (drop.recoveredMonth ? 'BACK BY ' + upperMonthLabel(drop.recoveredMonth) : 'NOT BACK YET'),
+          signedPercent(drop.percent, 1), 'value-negative'),
+      fromPeak.percent >= 0
+        ? sideRowHtml('FROM PEAK', 'NEW HIGH IN ' + upperMonthLabel(fromPeak.peakMonth), 'AT PEAK', 'value-positive')
+        : sideRowHtml('FROM PEAK', 'PEAK IN ' + upperMonthLabel(fromPeak.peakMonth), signedPercent(fromPeak.percent, 1), 'value-negative'),
+      sideRowHtml('VOLATILITY', returns.volatility == null ? 'AFTER 12 MONTHS' : 'SWING OF MONTHLY RETURNS, PER YEAR',
+        returns.volatility == null ? '&mdash;' : returns.volatility.toFixed(1) + '%'),
+      addedPerMonthRowHtml(money, mainCurrency),
+    ].join(''),
+  };
+}
+
+// Cash: how many months of spending the money would last, from monthlySpending()
+function safetyBufferCard(value, spending, lowest, money, mainCurrency) {
+  const hasSpending = !!spending && spending.perMonth > 0;
+  const monthsCovered = amount => (amount / spending.perMonth).toFixed(1);
+  return {
+    title: 'SAFETY BUFFER',
+    html: [
+      hasSpending
+        ? sideRowHtml('MONTHS COVERED', 'AT ' + wholeCurrency(spending.perMonth, mainCurrency) + ' SPENT A MONTH', monthsCovered(value))
+        : sideRowHtml('MONTHS COVERED', 'ADD EXPENSES TO SEE IT', '&mdash;'),
+      hasSpending
+        ? sideRowHtml('SPENDING PER MONTH', 'FROM ' + spending.year + ' EXPENSES', wholeCurrency(spending.perMonth, mainCurrency))
+        : sideRowHtml('SPENDING PER MONTH', 'NO EXPENSES YET', '&mdash;'),
+      lowest
+        ? sideRowHtml('LOWEST IN 12 MONTHS', upperMonthLabel(lowest.month) + (hasSpending ? ', ' + monthsCovered(lowest.value) + ' MONTHS COVERED' : ''),
+          wholeCurrency(lowest.value, mainCurrency))
+        : sideRowHtml('LOWEST IN 12 MONTHS', 'NO HISTORY YET', '&mdash;'),
+      addedPerMonthRowHtml(money, mainCurrency),
+    ].join(''),
+  };
+}
+
+// Property: what is owned against what is owed, from propertyEquity(). No money added per
+// month: buying an asset would count as money added in the month it was bought.
+function equityCard(equity, mainCurrency) {
+  const title = 'EQUITY';
+  if (equity.assetCount === 0) return { title, html: '<div class="empty-state">NO ASSETS HELD</div>' };
+  const hasMortgage = equity.mortgage > 0;
+  return {
+    title,
+    html: [
+      sideRowHtml('MARKET VALUE', pluralize(equity.assetCount, 'ASSET') + ', OWNED SHARE', wholeCurrency(equity.marketValue, mainCurrency)),
+      hasMortgage
+        ? sideRowHtml('MORTGAGE', 'LOAN TO VALUE ' + equity.loanToValue.toFixed(1) + '%', wholeCurrency(equity.mortgage, mainCurrency), 'value-negative')
+        : sideRowHtml('MORTGAGE', 'NONE', '&mdash;'),
+      sideRowHtml('EQUITY', equity.marketValue > 0 ? ((equity.equity / equity.marketValue) * 100).toFixed(1) + '% OF MARKET VALUE' : '',
+        wholeCurrency(equity.equity, mainCurrency)),
+      equity.mortgageAtStart > 0
+        ? sideRowHtml('MORTGAGE PAID DOWN', 'OF ' + wholeCurrency(equity.mortgageAtStart, mainCurrency) + ' AT PURCHASE',
+          wholeSignedCurrency(equity.paidDown, mainCurrency), signedValueClass(equity.paidDown))
+        : '',
+      sideRowHtml('VALUE CHANGE',
+        equity.purchaseValue > 0 ? signedPercent((equity.valueChange / equity.purchaseValue) * 100, 1) + ' ON ' + wholeCurrency(equity.purchaseValue, mainCurrency) + ' PAID' : 'SINCE PURCHASE',
+        wholeSignedCurrency(equity.valueChange, mainCurrency), signedValueClass(equity.valueChange)),
+    ].join(''),
+  };
+}
+
+// Mixed: where the value sits, by account type and by currency, from portfolioExposure()
+function exposureCard(exposure, mainCurrency) {
+  const palette = chartPalette();
+  const section = (label, groups) =>
+    '<div class="side-section"><div class="side-label">' + label + '</div><div class="exposure-bar">' +
+    groups.map((group, index) => '<span style="width:' + group.share.toFixed(2) + '%;background:' + palette[index % palette.length] + '"></span>').join('') +
+    '</div></div>' +
+    groups.map((group, index) => '<div class="side-row exposure-row"><div class="ledger-dotted"><span class="ledger-dot" style="background:' + palette[index % palette.length] + '"></span>' +
+      '<div><div class="side-label">' + escapeHtml(group.key.toUpperCase()) + '</div><div class="ledger-subtext">' + wholeCurrency(group.value, mainCurrency) + '</div></div></div>' +
+      '<div class="side-value">' + group.share.toFixed(1) + '%</div></div>').join('');
+  return { title: 'EXPOSURE', html: section('BY ACCOUNT TYPE', exposure.byType) + section('BY CURRENCY', exposure.byCurrency) };
+}
+
+// The stat card tiles of a set of accounts (all portfolios, or one), by name: each
 // tile a headline and a line of context. Each page picks its tiles and their order.
 // `accountFigures` come from portfolioAccountFigures().
-function summaryStripTiles(context, accountFigures, totalNoteHtml) {
+function summaryTiles(context, accountFigures, totalNoteHtml) {
   const mainCurrency = context.mainCurrency;
   const accounts = accountFigures.map(figures => figures.account);
   const value = accountFigures.reduce((sum, figures) => sum + figures.valueInMain, 0);
@@ -368,11 +640,11 @@ Object.assign(Pages, {
     strip.style.display = hasPortfolios ? '' : 'none';
     if (!hasPortfolios) return;
 
-    const tiles = summaryStripTiles(context, allAccounts,
+    const tiles = summaryTiles(context, allAccounts,
       pluralize(summaries.length, 'PORTFOLIO') + ' &middot; ' + pluralize(allAccounts.length, 'ACCOUNT'));
-    strip.innerHTML = summaryStripHtml([tiles.total, tiles.liquid, tiles.change]);
+    strip.innerHTML = statCardsHtml([tiles.total, tiles.liquid, tiles.change]);
 
-    // Change in value over the last 12 months, as in the strip tile: the rows add up to the total
+    // Change in value over the last 12 months, as in the stat card: the rows add up to the total
     const changeCell = accounts => {
       const yearChange = lastYearChange(context, new Set(accounts.map(figures => figures.account.id)));
       return yearChange
@@ -419,12 +691,12 @@ Object.assign(Pages, {
     });
     if (!hasAccounts) return;
 
-    const tiles = summaryStripTiles(context, summary.accounts,
+    const tiles = summaryTiles(context, summary.accounts,
       summary.share.toFixed(1) + '% OF ALL PORTFOLIOS<br>' + pluralize(summary.accounts.length, 'ACCOUNT'));
     // Cash only: there is no return or P&L to show. Any other account type (investment,
     // retirement, tangible asset, precious metal, real estate) adds them.
-    const isCashOnly = summary.accounts.every(figures => (figures.account.accountType || ACCOUNT_TYPE.investment) === ACCOUNT_TYPE.cash);
-    document.getElementById('portfolio-detail-strip').innerHTML = summaryStripHtml(isCashOnly
+    const kind = portfolioKind(summary.accounts.map(figures => figures.account));
+    document.getElementById('portfolio-detail-strip').innerHTML = statCardsHtml(kind === PORTFOLIO_KIND.cash
       ? [tiles.total, tiles.change]
       : [tiles.total, tiles.change, tiles.return, tiles.profitLoss]);
 
@@ -432,18 +704,28 @@ Object.assign(Pages, {
     chartRangeButtons('portfolio-detail-ranges', drawChart);
     drawChart();
 
-    // Year by year, newest first; a cash-only portfolio has no return to show
-    const years = yearByYear(summary.series.results, context.today);
-    document.getElementById('portfolio-detail-years').innerHTML = years.length === 0
-      ? '<div class="empty-state">NO HISTORY YET</div>'
-      : '<div class="ledger-scroll"><table class="ledger ledger-compact">' +
-        '<thead><tr><th>YEAR</th><th>ADDED</th><th>GAIN</th>' + (isCashOnly ? '' : '<th>RETURN</th>') + '</tr></thead><tbody>' +
-        years.map(year => '<tr><td>' + year.year + (year.isCurrentYear ? ' YTD' : '') +
-          (year.firstMonth ? '<div class="ledger-subtext">FROM ' + shortMonthLabel(year.firstMonth).toUpperCase() + '</div>' : '') + '</td>' +
-          '<td>' + wholeSignedCurrency(year.capitalAdded, mainCurrency) + '</td>' +
-          '<td class="' + signedValueClass(year.gain) + '">' + wholeSignedCurrency(year.gain, mainCurrency) + '</td>' +
-          (isCashOnly ? '' : '<td class="' + signedValueClass(year.percent) + '">' + signedPercent(year.percent, 1) + '</td>') + '</tr>').join('') +
-        '</tbody></table></div>';
+    // Side card by kind; money added counts the whole portfolio
+    let sideCard;
+    if (kind === PORTFOLIO_KIND.investment) {
+      // Return figures of the accounts counted in performance, as the return tile counts them
+      const performanceAccountIds = summary.accounts.map(figures => figures.account).filter(isPerformanceAccount).map(account => account.id);
+      const performanceSeries = performanceAccountIds.length ? context.monthlyValues(new Set(performanceAccountIds)) : null;
+      sideCard = riskCard(riskAndConsistency(performanceSeries, summary.series.results, context.today), mainCurrency);
+    } else if (kind === PORTFOLIO_KIND.cash) {
+      const expenses = await DB.getAll('expenses');
+      const spending = monthlySpending(expenses, context.today,
+        expense => context.rateToMain(expense.currency, expense.date || ((expense.year || '') + '-01-01')));
+      const money = riskAndConsistency(null, summary.series.results, context.today).money;
+      sideCard = safetyBufferCard(summary.value, spending, lowestInLastYear(summary.series.totals), money, mainCurrency);
+    } else if (kind === PORTFOLIO_KIND.property) {
+      const assets = summary.accounts.flatMap(figures => context.assetsByAccount[figures.account.id] || []);
+      const equity = propertyEquity(assets, context.today, asset => context.rateToMain(asset.currency, context.today));
+      sideCard = equityCard(equity, mainCurrency);
+    } else {
+      sideCard = exposureCard(portfolioExposure(summary.accounts), mainCurrency);
+    }
+    document.getElementById('portfolio-detail-side-title').textContent = sideCard.title;
+    document.getElementById('portfolio-detail-side').innerHTML = sideCard.html;
 
     // One row per account, marked by a dot of its color; a click opens the account
     const accountRow = figures => {

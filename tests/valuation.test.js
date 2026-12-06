@@ -2,7 +2,7 @@
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
 const valuation = loadScripts(['js/utils.js', 'js/market-rates.js', 'js/valuation.js'], [
-  'todayIsoDate', 'capitalFlow', 'isCapitalFlow', 'netDeposit', 'savedAmount', 'latestBalance', 'costBasis', 'createValuationContext', 'valueBreakdown',
+  'todayIsoDate', 'capitalFlow', 'isCapitalFlow', 'savedAmount', 'latestBalance', 'costBasis', 'createValuationContext', 'valueBreakdown',
   'createMarketRates', 'metalMonthEndValuations', 'isValueOnlyAccount', 'isPerformanceAccount',
 ]);
 const today = valuation.todayIsoDate();
@@ -37,11 +37,12 @@ test('capital flows: deposits in, withdrawals out, opening valuations in, openin
   assert.ok(valuation.isCapitalFlow({ type: 'valuation', opening: true }) && !valuation.isCapitalFlow({ type: 'valuation' }));
 });
 
-test('net deposits and saved amounts', () => {
-  assert.strictEqual(valuation.netDeposit({ type: 'sell', amount: -30 }), -30);
-  assert.strictEqual(valuation.netDeposit({ type: 'deposit', amount: 100, notes: 'OPENING CONTRIBUTION' }), 100);
-  assert.strictEqual(valuation.savedAmount({ type: 'buy', amount: 70 }), 0);
+test('saved amounts: deposits and metal buys in, withdrawals and metal sells out', () => {
+  assert.strictEqual(valuation.savedAmount({ type: 'deposit', amount: 100, notes: 'OPENING CONTRIBUTION' }), 100);
+  assert.strictEqual(valuation.savedAmount({ type: 'buy', amount: 70 }), 70);
   assert.strictEqual(valuation.savedAmount({ type: 'withdrawal', amount: -40 }), -40);
+  assert.strictEqual(valuation.savedAmount({ type: 'sell', amount: -30 }), -30);
+  assert.strictEqual(valuation.savedAmount({ type: 'valuation', amount: 500 }), 0);
 });
 
 test('cost basis: average cost of metal still held', () => {
