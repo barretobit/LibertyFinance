@@ -1,6 +1,6 @@
 /* ===== Vaulty: returns of the holdings =====
  *
- * The figures of the RETURNS card, from the days of a replay (GameEngine.replay): what the holdings made in CHF,
+ * The figures of the INVESTMENTS card, from the days of a replay (GameEngine.replay): what the holdings made in CHF,
  * and how they did day by day. A day's return is time-weighted in two steps: yesterday's holdings at today's
  * prices plus today's dividends after tax, then today's trades, which happen at the close and so only count by
  * their fees and taxes. How much is bought or sold therefore does not move it, only prices, wear, dividends, fees

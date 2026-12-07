@@ -350,6 +350,28 @@ const GameEngine = (() => {
     return simpleTax * tariff.multiplier;
   }
 
+  // The wealth tax taken on 31 December of `date`'s year from a net worth of `wealth`: the year's tax for the days of
+  // that year in the game. The page shows it ahead with today's net worth.
+  function wealthTaxDue(game, wealth, date) {
+    const year = Number(date.slice(0, 4));
+    const taxedFrom = game.startDate > year + '-01-01' ? game.startDate : year + '-01-01';
+    const daysTaxed = daysBetween(taxedFrom, year + '-12-31') + 1;
+    return wealthTax(wealth, game.location) * daysTaxed / daysInYear(year);
+  }
+
+  // When the units of a holding can be sold without a sale held under six months, which puts the tax status under
+  // review: { safeQuantity (sold first, as sales take the oldest units first), waits: [{ date, quantity }] oldest
+  // first }. Cars, watches, art and houses are outside the trader rules, so all their units are safe.
+  function holdingWaits(position, date) {
+    const waits = [];
+    let safeQuantity = 0;
+    position.lots.forEach((lot) => {
+      if (isTangible(position.class) || daysBetween(lot.date, date) >= SHORT_HOLDING_DAYS) safeQuantity += lot.quantity;
+      else waits.push({ date: addDays(lot.date, SHORT_HOLDING_DAYS), quantity: lot.quantity });
+    });
+    return { safeQuantity: safeQuantity, waits: waits };
+  }
+
   // Tax on the gain from selling a property held `heldDays`: +50% under one
   // year, +25% under two, then from five full years 5% off plus 3% per extra
   // year, up to 50% off at twenty years.
@@ -1019,9 +1041,7 @@ const GameEngine = (() => {
 
       let netWorth = netWorthOn(date);
       if (date.slice(5) === '12-31') {
-        const taxedFrom = game.startDate > year + '-01-01' ? game.startDate : year + '-01-01';
-        const daysTaxed = daysBetween(taxedFrom, date) + 1;
-        const tax = wealthTax(netWorth, game.location) * daysTaxed / daysInYear(year);
+        const tax = wealthTaxDue(game, netWorth, date);
         if (tax > 0) {
           cash -= tax;
           netWorth -= tax;
@@ -1498,7 +1518,7 @@ const GameEngine = (() => {
 
   return {
     DIFFICULTIES, LOCATIONS, HOUSE_LOCATIONS, CAR_KM_PER_YEAR, CAR_MILEAGE_SHARE, MORTGAGE_INTEREST_RATE, MIN_DOWN_PAYMENT, MAX_QUOTE_AGE_DAYS,
-    newGame, yearlySalary, incomeTax, isTangible, stampDutyRate, dealerFeeRate, housePurchaseCostRate, wealthTax, propertyGainsTax,
+    newGame, yearlySalary, incomeTax, isTangible, stampDutyRate, dealerFeeRate, housePurchaseCostRate, wealthTax, wealthTaxDue, holdingWaits, propertyGainsTax,
     ownedYearlyChange, carMonthlyCosts, houseMonthlyCosts, monthlyBudget, replay, previewBuy, buy, sell, openDayTrade, closeDayTrade,
     orderReached, orderTrigger, placeOrder, placeDayOrder, newCloses, orderFill, reinvestsOn,
     LOMBARD_INTEREST_RATE, LOMBARD_LOAN_TO_VALUE, loanTrade,

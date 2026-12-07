@@ -151,6 +151,37 @@ test('trader status: a quick sale is under review, plus heavy volume is a risk',
   assert.strictEqual(trader.status, 'risk');
 });
 
+test('wealth tax due: the 31 December tax ahead of time, for the days of the year in the game', () => {
+  const game = newGame('easy', '2026-07-02');
+  const tax = GameEngine.replay(game, fakeMarket({}), '2027-01-01').events.find((event) => event.type === 'tax');
+  assertNear(GameEngine.wealthTaxDue(game, tax.wealthChf, '2026-12-31'), tax.amountChf, 'the same as the replay');
+  assertNear(GameEngine.wealthTaxDue(game, tax.wealthChf, '2026-08-15'), tax.amountChf, 'any day of the year');
+  assertNear(GameEngine.wealthTaxDue(game, 1000000, '2027-03-01'), GameEngine.wealthTax(1000000, 'zurich'), 'a whole year');
+});
+
+test('holding waits: units bought under six months ago wait, sales take the oldest first', () => {
+  const market = fakeMarket({ 'BTC-USD': { '2026-01-05': 1000, '2026-03-01': 1000, '2026-07-06': 1000, '2026-07-07': 1000 } });
+  const game = newGame('hard', '2026-01-05');
+  game.trades.push(GameEngine.buy(game, market, bitcoin, { quantity: 2 }, '2026-01-05'));
+  game.trades.push(GameEngine.buy(game, market, bitcoin, { quantity: 1 }, '2026-03-01'));
+  const position = (date) => GameEngine.replay(game, market, date).positions[0];
+  assert.deepStrictEqual(GameEngine.holdingWaits(position('2026-06-01'), '2026-06-01'),
+    { safeQuantity: 0, waits: [{ date: '2026-07-07', quantity: 2 }, { date: '2026-08-31', quantity: 1 }] });
+  assert.deepStrictEqual(GameEngine.holdingWaits(position('2026-07-07'), '2026-07-07'),
+    { safeQuantity: 2, waits: [{ date: '2026-08-31', quantity: 1 }] });
+  // The engine agrees: a day early is a quick sale, on the day it is not.
+  const statusAfter = (date, quantity) => {
+    const copy = Object.assign({}, game, { trades: game.trades.concat([GameEngine.sell(game, market, 'BTC-USD', { quantity: quantity }, date)]) });
+    return GameEngine.replay(copy, market, date).trader.status;
+  };
+  assert.strictEqual(statusAfter('2026-07-06', 1), 'review');
+  assert.strictEqual(statusAfter('2026-07-07', 2), 'private');
+  assert.strictEqual(statusAfter('2026-07-07', 3), 'review');
+  // Cars, watches, art and houses are outside the trader rules.
+  assert.deepStrictEqual(GameEngine.holdingWaits({ class: 'house', lots: [{ date: '2026-06-01', quantity: 1 }] }, '2026-06-02'),
+    { safeQuantity: 1, waits: [] });
+});
+
 test('buy by quantity: the amount is quantity times price, stamp duty on top', () => {
   const market = fakeMarket({ 'VOO': { '2026-01-05': 500 } });
   const game = newGame('hard', '2026-01-05');

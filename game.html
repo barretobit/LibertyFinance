@@ -8,7 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Share+Tech+Mono&family=Press+Start+2P&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css?v=48" />
-    <link rel="stylesheet" href="game/game.css?v=22" />
+    <link rel="stylesheet" href="game/game.css?v=26" />
   </head>
   <body>
     <!-- ===== TOP NAV ===== -->
@@ -78,7 +78,6 @@
             <div class="mb-4" id="game-stats"></div>
 
             <div class="game-tabs mb-4" role="tablist" aria-label="Game sections">
-              <button class="game-toggle-btn" role="tab" id="game-tab-overview" aria-controls="game-panel-overview" data-game-tab="overview">OVERVIEW</button>
               <button class="game-toggle-btn" role="tab" id="game-tab-portfolio" aria-controls="game-panel-portfolio" data-game-tab="portfolio">PORTFOLIO</button>
               <button class="game-toggle-btn" role="tab" id="game-tab-day-trading" aria-controls="game-panel-day-trading" data-game-tab="day-trading">DAY TRADING</button>
               <button class="game-toggle-btn" role="tab" id="game-tab-options" aria-controls="game-panel-options" data-game-tab="options">OPTIONS</button>
@@ -86,101 +85,120 @@
               <button class="game-toggle-btn" role="tab" id="game-tab-history" aria-controls="game-panel-history" data-game-tab="history">HISTORY</button>
             </div>
 
-            <!-- ===== OVERVIEW ===== -->
-            <div id="game-panel-overview" role="tabpanel" aria-labelledby="game-tab-overview">
+            <!-- ===== PORTFOLIO ===== -->
+            <!-- The most telling figures first: the net worth and what it is made of, then how the holdings did and how
+                 they are spread, the holdings themselves, month by month, and last the loan and the open orders. -->
+            <div id="game-panel-portfolio" role="tabpanel" aria-labelledby="game-tab-portfolio">
               <div class="row">
                 <div class="col-12 col-xl-8 mb-4">
                   <div class="card-gta h-100 mb-0">
                     <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                       <span>NET WORTH</span>
-                      <span class="ws-header-note">DASHED: THE SAME MONEY IN THE SMI · DOTTED: MONEY PUT IN</span>
-                    </div>
-                    <div class="card-gta-body">
-                      <div id="game-chart-empty" class="empty-state" style="display: none">YOUR CHART STARTS TOMORROW: IT NEEDS TWO DAYS TO DRAW A LINE.</div>
-                      <div class="game-chart-wrap"><canvas id="game-chart"></canvas></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-4 mb-4">
-                  <div class="d-flex flex-column gap-4">
-                    <div id="game-money"></div>
-                    <div class="card-gta mb-0">
-                      <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
-                        <span>ALLOCATION</span><span class="ws-header-note">SHARE OF CASH + HOLDINGS</span>
-                      </div>
-                      <div class="card-gta-body"><div id="game-allocation"></div></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ===== PORTFOLIO ===== -->
-            <div id="game-panel-portfolio" role="tabpanel" aria-labelledby="game-tab-portfolio">
-              <div class="row">
-                <div class="col-12 col-xl-8 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
-                      <span>HOLDINGS</span>
-                      <div class="d-flex gap-2">
-                        <button class="btn btn-gta btn-sm" id="game-reinvest-btn" title="Dividends are paid in cash, or reinvested in the same asset after income tax"></button>
-                        <button class="btn btn-gta btn-sm" id="game-open-buy">BUY</button>
-                      </div>
-                    </div>
-                    <div class="card-gta-body game-table-scroll"><div id="game-holdings"></div><div id="game-shorts"></div></div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-4 mb-4">
-                  <div class="d-flex flex-column gap-4">
-                    <div class="card-gta mb-0">
-                      <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
-                        <span>LOMBARD LOAN</span><span class="ws-header-note" id="game-loan-note"></span>
-                      </div>
-                      <div class="card-gta-body">
-                        <div id="game-loan" class="mb-2"></div>
-                        <label class="form-label" for="game-loan-amount">AMOUNT (CHF)</label>
-                        <input id="game-loan-amount" class="form-control form-gta mb-2" type="number" min="0" step="any" inputmode="decimal" />
-                        <div class="d-flex gap-2">
-                          <button class="btn btn-gta btn-sm flex-fill" id="game-borrow-btn">BORROW</button>
-                          <button class="btn btn-gta btn-sm flex-fill" id="game-repay-btn">REPAY</button>
+                      <div class="d-flex align-items-center flex-wrap gap-3">
+                        <div class="game-toggle" role="group" aria-label="Period of the net worth card">
+                          <button class="game-toggle-btn" data-overview-range="1M">1M</button>
+                          <button class="game-toggle-btn" data-overview-range="3M">3M</button>
+                          <button class="game-toggle-btn" data-overview-range="6M">6M</button>
+                          <button class="game-toggle-btn" data-overview-range="YTD">YTD</button>
+                          <button class="game-toggle-btn" data-overview-range="1Y">1Y</button>
+                          <button class="game-toggle-btn" data-overview-range="ALL">ALL</button>
+                        </div>
+                        <div class="game-toggle" role="group" aria-label="Show the net worth in money or as a return">
+                          <button class="game-toggle-btn" data-overview-view="value">VALUE</button>
+                          <button class="game-toggle-btn" data-overview-view="return">RETURN</button>
                         </div>
                       </div>
                     </div>
-                    <div class="card-gta mb-0">
-                      <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
-                        <span>WEIGHTS</span><span class="ws-header-note">SHARE OF HOLDINGS</span>
+                    <div class="card-gta-body">
+                      <div class="game-overview-period mb-2" id="game-overview-period"></div>
+                      <div class="game-stat-grid game-period-stats mb-3" id="game-period-stats"></div>
+                      <div id="game-chart-empty" class="empty-state" style="display: none">YOUR CHART STARTS TOMORROW: IT NEEDS TWO DAYS TO DRAW A LINE.</div>
+                      <div class="game-chart-wrap"><canvas id="game-chart" role="img" aria-label="Net worth over the period"></canvas></div>
+                      <div class="game-chart-note" id="game-chart-note"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12 col-xl-4 mb-4">
+                  <div class="card-gta h-100 mb-0">
+                    <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
+                      <span>BALANCE SHEET</span><span class="ws-header-note">WHAT YOU OWN AND OWE TODAY</span>
+                    </div>
+                    <div class="card-gta-body"><div id="game-balance"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-12 col-xl-7 mb-4">
+                  <div class="card-gta h-100 mb-0">
+                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                      <span>INVESTMENTS</span><span class="ws-header-note" id="game-investments-note"></span>
+                    </div>
+                    <div class="card-gta-body"><div id="game-investments"></div></div>
+                  </div>
+                </div>
+                <div class="col-12 col-xl-5 mb-4">
+                  <div class="card-gta h-100 mb-0">
+                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                      <span>ALLOCATION</span>
+                      <div class="game-toggle" role="group" aria-label="Split the holdings by">
+                        <button class="game-toggle-btn" data-allocation-lens="class">CLASS</button>
+                        <button class="game-toggle-btn" data-allocation-lens="holding">HOLDING</button>
+                        <button class="game-toggle-btn" data-allocation-lens="currency">CURRENCY</button>
                       </div>
-                      <div class="card-gta-body"><div id="game-weights"></div></div>
+                    </div>
+                    <div class="card-gta-body">
+                      <div class="game-returns-title" id="game-allocation-title"></div>
+                      <div id="game-allocation"></div>
                     </div>
                   </div>
                 </div>
               </div>
               <div class="card-gta mb-4">
                 <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                  <span>RETURNS</span><span class="ws-header-note">YOUR HOLDINGS, AFTER FEES AND TAXES · DASHED: THE SMI</span>
+                  <span>HOLDINGS <span class="ws-header-note ms-2" id="game-holdings-note"></span></span>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-gta btn-sm" id="game-reinvest-btn" title="Dividends are paid in cash, or reinvested in the same asset after income tax"></button>
+                    <button class="btn btn-gta btn-sm" id="game-open-buy">BUY</button>
+                  </div>
+                </div>
+                <div class="card-gta-body game-table-scroll"><div id="game-holdings"></div><div id="game-shorts"></div></div>
+              </div>
+              <div class="card-gta mb-4">
+                <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <span>MONTH BY MONTH</span><span class="ws-header-note">WHAT YOU SAVED AND WHAT YOUR MONEY MADE · WHOLE GAME</span>
                 </div>
                 <div class="card-gta-body">
-                  <div class="game-stat-grid game-returns-stats mb-4" id="game-returns-stats"></div>
-                  <div class="row">
-                    <div class="col-12 col-xl-8 mb-4 mb-xl-0">
-                      <div class="game-returns-title">DAY BY DAY</div>
-                      <div id="game-returns-chart-empty" class="empty-state" style="display: none">THE CHART STARTS THE DAY AFTER YOUR FIRST BUY.</div>
-                      <div class="game-returns-chart-wrap"><canvas id="game-returns-chart"></canvas></div>
+                  <div id="game-months-chart-empty" class="empty-state" style="display: none">NOTHING SAVED OR MADE YET.</div>
+                  <div class="game-months-chart-wrap"><canvas id="game-months-chart" role="img" aria-label="Net worth change month by month"></canvas></div>
+                  <div class="game-returns-title mt-4">RETURN BY MONTH · NET WORTH WITHOUT THE MONEY PUT IN</div>
+                  <div class="game-table-scroll"><div id="game-month-returns"></div></div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-12 col-xl-4 mb-4">
+                  <div class="card-gta h-100 mb-0">
+                    <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
+                      <span>LOMBARD LOAN</span><span class="ws-header-note" id="game-loan-note"></span>
                     </div>
-                    <div class="col-12 col-xl-4">
-                      <div class="game-returns-title d-flex justify-content-between gap-2">
-                        <span>BY HOLDING · SINCE YOU BOUGHT</span><span id="game-returns-holdings-note"></span>
+                    <div class="card-gta-body">
+                      <div id="game-loan" class="mb-2"></div>
+                      <label class="form-label" for="game-loan-amount">AMOUNT (CHF)</label>
+                      <input id="game-loan-amount" class="form-control form-gta mb-2" type="number" min="0" step="any" inputmode="decimal" />
+                      <div class="d-flex gap-2">
+                        <button class="btn btn-gta btn-sm flex-fill" id="game-borrow-btn">BORROW</button>
+                        <button class="btn btn-gta btn-sm flex-fill" id="game-repay-btn">REPAY</button>
                       </div>
-                      <div id="game-returns"></div>
                     </div>
                   </div>
                 </div>
-              </div>
-              <div class="card-gta mb-4">
-                <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                  <span>OPEN ORDERS</span><span class="ws-header-note">FILL AT THE FIRST NEW CLOSE THAT REACHES THEIR PRICE</span>
+                <div class="col-12 col-xl-8 mb-4">
+                  <div class="card-gta h-100 mb-0">
+                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                      <span>OPEN ORDERS</span><span class="ws-header-note">FILL AT THE FIRST NEW CLOSE THAT REACHES THEIR PRICE</span>
+                    </div>
+                    <div class="card-gta-body game-table-scroll"><div id="game-orders"></div></div>
+                  </div>
                 </div>
-                <div class="card-gta-body game-table-scroll"><div id="game-orders"></div></div>
               </div>
             </div>
 
@@ -480,12 +498,13 @@
     <script src="js/pages-wallstreet.js?v=45"></script>
 
     <!-- ===== GAME ===== -->
-    <script src="game/engine.js?v=17"></script>
+    <script src="game/engine.js?v=18"></script>
     <script src="game/intraday.js?v=2"></script>
     <script src="game/tangibles.js?v=4"></script>
     <script src="game/saves.js?v=2"></script>
     <script src="game/validation.js?v=1"></script>
     <script src="game/returns.js?v=1"></script>
-    <script src="game/page.js?v=35"></script>
+    <script src="game/overview.js?v=2"></script>
+    <script src="game/page.js?v=40"></script>
   </body>
 </html>
