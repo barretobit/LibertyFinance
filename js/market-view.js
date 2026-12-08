@@ -25,7 +25,7 @@ const MARKET_PERIODS = [
   { key: "5y", label: "5Y", days: 1826 },
   { key: "10y", label: "10Y", days: 3652 },
 ];
-const MARKET_HORIZONS = ["1w", "1m", "3m", "ytd", "1y", "5y", "10y"];
+const MARKET_HORIZONS = ["1w", "1m", "3m", "6m", "ytd", "1y", "5y", "10y"];
 const MARKET_LONG_PERIODS = ["1y", "5y", "10y"];
 // Candles stay readable up to a year of daily bars.
 const MARKET_CANDLE_PERIODS = ["1w", "1m", "3m", "6m", "ytd", "1y"];

@@ -670,7 +670,7 @@ body {
 }
 .market-horizons {
   display: grid;
-  grid-template-columns: auto repeat(7, minmax(0, 1fr));
+  grid-template-columns: auto repeat(8, minmax(0, 1fr));
   gap: 6px;
   align-items: center;
 }
@@ -944,7 +944,7 @@ body {
   .market-range {
     grid-column: 1 / -1;
   }
-  /* Seven returns do not fit one line: the label goes on top, the returns wrap in rows of four. */
+  /* Eight returns do not fit one line: the label goes on top, the returns wrap in two rows of four. */
   .market-horizons {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
