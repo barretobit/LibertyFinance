@@ -100,7 +100,7 @@ const MARKET_CRYPTO_ICON = {
 const MARKET_CURRENCY_REGION = {
   EUR: "EU", CHF: "CH", GBP: "GB", JPY: "JP", HKD: "HK", CNY: "CN",
   DKK: "DK", NOK: "NO", SEK: "SE", AUD: "AU", NZD: "NZ", CAD: "CA",
-  TWD: "TW", INR: "IN", SGD: "SG", KRW: "KR",
+  TWD: "TW", INR: "IN", SGD: "SG", KRW: "KR", SAR: "SA",
 };
 
 // ---------- default currency ----------

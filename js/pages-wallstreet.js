@@ -53,9 +53,9 @@ const _WALL_STREET_STOCK_SUFFIX_REGION = {
   '.TO': 'CA', '.AX': 'AU', '.TW': 'TW', '.SS': 'CN', '.SZ': 'CN', '.SR': 'SA', '.SI': 'SG',
 };
 // Trading currency per listing region (used to convert prices to the display
-// currency). KRW and SAR have no Randata FX pair yet, so those fall back to
-// showing the native price. GBp is pence: Yahoo quotes London shares, and
-// their dividends, in pence, not pounds.
+// currency). A currency without a Randata FX pair falls back to showing the
+// native price. GBp is pence: Yahoo quotes London shares, and their
+// dividends, in pence, not pounds.
 const _WALL_STREET_REGION_CURRENCY = {
   US: 'USD', CH: 'CHF', DE: 'EUR', JP: 'JPY', KR: 'KRW',
   HK: 'HKD', FR: 'EUR', GB: 'GBp', IT: 'EUR', IN: 'INR',
