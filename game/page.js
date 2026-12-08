@@ -15,9 +15,9 @@ const GAME_PRICE_UNITS = { 'HG=F': 'LB', 'CL=F': 'BARREL' };
 // Stock regions in the buy list, from the listing venue (wallStreetStockRegion reads the exchange suffix).
 const GAME_STOCK_REGIONS = [
   { label: 'SWITZERLAND', codes: ['CH'] },
-  { label: 'EUROPE', codes: ['DE', 'FR', 'GB', 'IT'] },
+  { label: 'EUROPE', codes: ['DE', 'FR', 'GB', 'IT', 'ES', 'NL', 'BE', 'DK', 'SE', 'NO'] },
   { label: 'UNITED STATES', codes: ['US'] },
-  { label: 'ASIA', codes: ['JP', 'HK', 'KR', 'IN'] },
+  { label: 'ASIA', codes: ['JP', 'HK', 'CN', 'KR', 'TW', 'IN', 'SG'] },
 ];
 function gameStockRegion(asset) {
   const code = wallStreetStockRegion(asset.symbol);
@@ -130,7 +130,7 @@ function gameBarOnOrBefore(bars, date) {
 
 function gameAssetCurrency(asset) {
   if (asset.class === 'index') return _WALL_STREET_INDEX_CURRENCY[asset.symbol] || 'USD';
-  if (asset.class === 'stock') return wallStreetStockCurrency(asset.symbol);
+  if (asset.class === 'stock' || asset.class === 'etf') return wallStreetStockCurrency(asset.symbol);
   return 'USD';
 }
 

@@ -56,19 +56,24 @@ const MARKET_COMPARE_COLORS = ["#33ccff", "#ffcc00", "#ff66cc", "#ff9900", "#996
 const MARKET_UP_COLOR = "#33ff33";
 const MARKET_DOWN_COLOR = "#ff3333";
 
-// Listing venues pages-wallstreet.js does not know yet (they read as US there).
-const MARKET_EXTRA_SUFFIX_REGION = { ".MC": "ES", ".CO": "DK" };
-const MARKET_EXTRA_REGION_CURRENCY = { ES: "EUR", DK: "DKK" };
 const MARKET_REGION_NAMES = {
   US: "UNITED STATES", CH: "SWITZERLAND", DE: "GERMANY", FR: "FRANCE", IT: "ITALY", ES: "SPAIN",
   GB: "UNITED KINGDOM", UK: "UNITED KINGDOM", DK: "DENMARK", JP: "JAPAN", HK: "HONG KONG",
   KR: "SOUTH KOREA", IN: "INDIA", EU: "EUROZONE", GLO: "GLOBAL", INT: "INTERNATIONAL", EM: "EMERGING MARKETS",
   NO: "NORWAY", SE: "SWEDEN", CN: "CHINA", AU: "AUSTRALIA", NZ: "NEW ZEALAND", CA: "CANADA",
+  NL: "NETHERLANDS", BE: "BELGIUM", TW: "TAIWAN", SA: "SAUDI ARABIA", SG: "SINGAPORE",
 };
-const MARKET_REGION_ORDER = ["US", "CH", "DE", "FR", "GB", "IT", "ES", "DK", "JP", "HK", "KR", "IN"];
+// The Americas, then Europe, then Asia-Pacific and the Middle East.
+const MARKET_REGION_ORDER = [
+  "US", "CA", "CH", "DE", "FR", "GB", "IT", "ES", "NL", "BE", "DK", "SE", "NO",
+  "JP", "HK", "CN", "KR", "TW", "IN", "SG", "AU", "SA",
+];
+// A region without its own index here is compared with the S&P 500.
 const MARKET_REGION_BENCHMARK = {
   US: "^GSPC", CH: "^SSMI", DE: "^GDAXI", FR: "^FCHI", GB: "^FTSE", UK: "^FTSE",
-  IT: "^STOXX50E", ES: "^STOXX50E", DK: "^STOXX50E", EU: "^STOXX50E", JP: "^N225", HK: "^HSI",
+  IT: "^STOXX50E", ES: "^STOXX50E", NL: "^STOXX50E", BE: "^STOXX50E",
+  DK: "^STOXX50E", SE: "^STOXX50E", NO: "^STOXX50E", EU: "^STOXX50E",
+  JP: "^N225", HK: "^HSI", KR: "^KS11",
 };
 const MARKET_ETF_PROFILE = {
   VOO: { region: "US", kind: "S&P 500" }, IVV: { region: "US", kind: "S&P 500" }, SPY: { region: "US", kind: "S&P 500" },
@@ -79,7 +84,9 @@ const MARKET_ETF_PROFILE = {
   EWG: { region: "DE", kind: "GERMANY EQUITY" }, VGK: { region: "EU", kind: "EUROPE EQUITY" },
   BND: { region: "US", kind: "US BONDS" }, TLT: { region: "US", kind: "LONG TREASURIES" },
   IYR: { region: "US", kind: "REAL ESTATE" }, XLK: { region: "US", kind: "TECH SECTOR" },
-  XLF: { region: "US", kind: "FINANCIALS SECTOR" }, GLD: { region: "GLO", kind: "GOLD" }, SLV: { region: "GLO", kind: "SILVER" },
+  XLF: { region: "US", kind: "FINANCIALS SECTOR" }, XLE: { region: "US", kind: "ENERGY SECTOR" },
+  GLD: { region: "GLO", kind: "GOLD" }, SLV: { region: "GLO", kind: "SILVER" }, IBIT: { region: "GLO", kind: "BITCOIN" },
+  "CSSMI.SW": { region: "CH", kind: "SMI" },
 };
 // Futures quote units: precious metals per troy ounce, copper per pound, oil per barrel.
 const MARKET_COMMODITY_UNIT = { "GC=F": "oz", "SI=F": "oz", "PL=F": "oz", "PA=F": "oz", "HG=F": "lb", "CL=F": "bbl" };
@@ -93,11 +100,8 @@ const MARKET_CRYPTO_ICON = {
 const MARKET_CURRENCY_REGION = {
   EUR: "EU", CHF: "CH", GBP: "GB", JPY: "JP", HKD: "HK", CNY: "CN",
   DKK: "DK", NOK: "NO", SEK: "SE", AUD: "AU", NZD: "NZ", CAD: "CA",
+  TWD: "TW", INR: "IN", SGD: "SG", KRW: "KR",
 };
-// Flag files: the shared set plus the ones only this view uses so far.
-const MARKET_FLAG_FILES = Object.assign({}, _WALL_STREET_FLAG_FILES, {
-  ES: "es", DK: "dk", NO: "no", SE: "se", CN: "cn", AU: "au", NZ: "nz", CA: "ca",
-});
 
 // ---------- default currency ----------
 // The page opens in the currency of where the viewer is, read from the browser's
@@ -108,11 +112,14 @@ const MARKET_TIME_ZONE_CURRENCY = {
   "Europe/Zurich": "CHF", "Europe/Vaduz": "CHF",
   "Europe/London": "GBP", "Europe/Belfast": "GBP", "Europe/Guernsey": "GBP", "Europe/Jersey": "GBP",
   "Europe/Isle_of_Man": "GBP", "Europe/Gibraltar": "GBP", GB: "GBP", "GB-Eire": "GBP",
-  "Europe/Stockholm": "SEK",
+  "Europe/Stockholm": "SEK", "Europe/Oslo": "NOK", "Arctic/Longyearbyen": "NOK", "Europe/Copenhagen": "DKK",
   Eire: "EUR", Portugal: "EUR", Poland: "EUR", Iceland: "EUR",
   "Asia/Tokyo": "JPY", Japan: "JPY",
   "Asia/Shanghai": "CNY", "Asia/Urumqi": "CNY", "Asia/Chongqing": "CNY", "Asia/Harbin": "CNY", PRC: "CNY",
   "Asia/Hong_Kong": "HKD", Hongkong: "HKD",
+  "Asia/Taipei": "TWD", ROC: "TWD",
+  "Asia/Singapore": "SGD", Singapore: "SGD",
+  "Asia/Kolkata": "INR", "Asia/Calcutta": "INR",
   "Pacific/Auckland": "NZD", "Pacific/Chatham": "NZD", NZ: "NZD",
 };
 [
@@ -125,12 +132,13 @@ const MARKET_TIME_ZONE_CURRENCY = {
 const MARKET_TIME_ZONE_PREFIX_CURRENCY = [
   ["Australia/", "AUD"], ["Canada/", "CAD"],
   ["Europe/", "EUR"], ["Atlantic/Canary", "EUR"], ["Atlantic/Madeira", "EUR"], ["Atlantic/Azores", "EUR"],
-  ["Atlantic/Faroe", "EUR"], ["Atlantic/Reykjavik", "EUR"], ["Arctic/", "EUR"],
+  ["Atlantic/Faroe", "DKK"], ["Atlantic/Reykjavik", "EUR"], ["Arctic/", "EUR"],
   ["America/", "USD"], ["US/", "USD"], ["Brazil/", "USD"], ["Mexico/", "USD"], ["Chile/", "USD"],
 ];
 // Only when the time zone says nothing about the place (UTC, Etc/...): the region of the browser language.
 const MARKET_LANGUAGE_REGION_CURRENCY = {
   CH: "CHF", LI: "CHF", GB: "GBP", SE: "SEK", JP: "JPY", CN: "CNY", HK: "HKD", AU: "AUD", NZ: "NZD", CA: "CAD",
+  NO: "NOK", DK: "DKK", FO: "DKK", TW: "TWD", SG: "SGD", IN: "INR",
 };
 const MARKET_EUROPEAN_REGIONS = [
   "AD", "AL", "AT", "BA", "BE", "BG", "BY", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FO", "FR", "GR", "HR", "HU",
@@ -162,19 +170,6 @@ function marketDefaultCurrency(timeZone, languages) {
 }
 
 // ---------- pure helpers ----------
-
-function marketStockRegion(symbol) {
-  const upperSymbol = String(symbol || "").toUpperCase();
-  for (const suffix in MARKET_EXTRA_SUFFIX_REGION) {
-    if (upperSymbol.endsWith(suffix)) return MARKET_EXTRA_SUFFIX_REGION[suffix];
-  }
-  return wallStreetStockRegion(symbol);
-}
-
-function marketStockCurrency(symbol) {
-  const region = marketStockRegion(symbol);
-  return MARKET_EXTRA_REGION_CURRENCY[region] || wallStreetStockCurrency(symbol);
-}
 
 function marketPeriod(periodKey) {
   return MARKET_PERIODS.find((period) => period.key === periodKey) || MARKET_PERIODS[1];
@@ -261,7 +256,7 @@ function marketSparkline(values, className) {
 
 function marketFlagHtml(regionCode) {
   const title = escapeHtml(MARKET_REGION_NAMES[regionCode] || regionCode || "");
-  const flagFile = MARKET_FLAG_FILES[regionCode];
+  const flagFile = _WALL_STREET_FLAG_FILES[regionCode];
   // Every flag file is drawn at 3:2 and shown in the same box; the Swiss flag is square.
   if (flagFile) return '<img class="ws-flag' + (flagFile === "ch" ? " ws-flag-sq" : "") + '" src="flags/' + flagFile + '.svg?v=4" alt="' + title + '" title="' + title + '" loading="lazy"/>';
   if (regionCode === "GLO" || regionCode === "INT" || regionCode === "EM") return '<img class="ws-flag" src="flags/globe.svg?v=4" alt="' + title + '" title="' + title + '" loading="lazy"/>';
@@ -607,14 +602,16 @@ const MarketView = {
         item.isFearGauge = symbol === MARKET_FEAR_GAUGE_SYMBOL;
         item.subtitle = symbol.replace("^", "") + (item.isFearGauge ? " · FEAR GAUGE" : " · POINTS");
       } else if (assetClass === "stock") {
-        item.region = marketStockRegion(symbol);
-        nativeCurrency = marketStockCurrency(symbol);
+        item.region = wallStreetStockRegion(symbol);
+        nativeCurrency = wallStreetStockCurrency(symbol);
         item.subtitle = symbol;
       } else if (assetClass === "etf") {
         const profile = MARKET_ETF_PROFILE[symbol] || {};
         item.region = profile.region || "US";
         item.kind = profile.kind || "";
         item.subtitle = symbol + (item.kind ? " · " + item.kind : "");
+        // An ETF trades in the currency of its listing venue (CSSMI.SW in CHF), like a stock.
+        nativeCurrency = wallStreetStockCurrency(symbol);
       } else if (assetClass === "commodity") {
         item.badge = asset.display || symbol;
         item.unit = MARKET_COMMODITY_UNIT[symbol] || "";
@@ -940,7 +937,9 @@ const MarketView = {
     const metaParts = [MARKET_CLASS_LABEL[item.assetClass], item.symbol];
     if (item.region && MARKET_REGION_NAMES[item.region]) metaParts.push(MARKET_REGION_NAMES[item.region]);
     if (item.kind) metaParts.push(item.kind);
-    if (item.assetClass === "stock" && item.displayCurrency !== marketStockCurrency(item.symbol)) metaParts.push("TRADES IN " + marketStockCurrency(item.symbol).toUpperCase());
+    if ((item.assetClass === "stock" || item.assetClass === "etf") && item.displayCurrency !== wallStreetStockCurrency(item.symbol)) {
+      metaParts.push("TRADES IN " + wallStreetStockCurrency(item.symbol).toUpperCase());
+    }
     const unit = this.priceUnit(item);
     const sinceText = item.partialHistory ? "SINCE LISTING " + formatDate(item.baseDate).toUpperCase() : "SINCE " + formatDate(item.baseDate).toUpperCase();
     head.innerHTML =

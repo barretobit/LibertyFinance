@@ -13,7 +13,7 @@ test('Switzerland and Liechtenstein open in CHF', () => {
 });
 
 test('the rest of Europe opens in EUR', () => {
-  ['Europe/Paris', 'Europe/Berlin', 'Europe/Lisbon', 'Europe/Oslo', 'Europe/Warsaw', 'Atlantic/Canary', 'Atlantic/Azores'].forEach((zone) => {
+  ['Europe/Paris', 'Europe/Berlin', 'Europe/Lisbon', 'Europe/Helsinki', 'Europe/Warsaw', 'Atlantic/Canary', 'Atlantic/Azores'].forEach((zone) => {
     assert.strictEqual(marketDefaultCurrency(zone, ['en-US']), 'EUR', zone);
   });
 });
@@ -33,10 +33,15 @@ test('places whose own currency the selector offers get it', () => {
   assert.strictEqual(marketDefaultCurrency('Australia/Sydney', []), 'AUD');
   assert.strictEqual(marketDefaultCurrency('Pacific/Auckland', []), 'NZD');
   assert.strictEqual(marketDefaultCurrency('Asia/Hong_Kong', []), 'HKD');
+  assert.strictEqual(marketDefaultCurrency('Europe/Oslo', []), 'NOK');
+  assert.strictEqual(marketDefaultCurrency('Europe/Copenhagen', []), 'DKK');
+  assert.strictEqual(marketDefaultCurrency('Asia/Singapore', ['de-CH']), 'SGD');
+  assert.strictEqual(marketDefaultCurrency('Asia/Taipei', []), 'TWD');
+  assert.strictEqual(marketDefaultCurrency('Asia/Kolkata', []), 'INR');
 });
 
 test('a known place elsewhere opens in USD, whatever the browser language', () => {
-  assert.strictEqual(marketDefaultCurrency('Asia/Singapore', ['de-CH']), 'USD');
+  assert.strictEqual(marketDefaultCurrency('Asia/Dubai', ['de-CH']), 'USD');
   assert.strictEqual(marketDefaultCurrency('Africa/Lagos', ['fr-FR']), 'USD');
 });
 

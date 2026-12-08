@@ -5,19 +5,25 @@
  * Randata market files.
  */
 
-const _WALL_STREET_CURRENCIES = ["USD", "EUR", "CHF", "GBP", "JPY", "AUD", "CAD", "CNY", "HKD", "NZD", "SEK"];
+// Display currencies: each one needs a Randata FX pair against USD (XXXUSD=X).
+const _WALL_STREET_CURRENCIES = ["USD", "EUR", "CHF", "GBP", "JPY", "AUD", "CAD", "CNY", "HKD", "NZD", "SEK", "NOK", "DKK", "SGD", "TWD", "INR"];
 const _WALL_STREET_CURRENCY_SYMBOL = {
   USD: "$", EUR: "€", CHF: "CHF", GBP: "£", JPY: "¥",
   AUD: "A$", CAD: "C$", CNY: "¥", HKD: "HK$", NZD: "NZ$", SEK: "kr",
+  NOK: "kr", DKK: "kr", SGD: "S$", TWD: "NT$",
   KRW: "₩", INR: "₹",
 };
 const _WALL_STREET_INDEX_CURRENCY = {
   "^GSPC": "USD", "^IXIC": "USD", "^DJI": "USD",
   "^FTSE": "GBP", "^GDAXI": "EUR", "^FCHI": "EUR",
   "^STOXX50E": "EUR", "^N225": "JPY", "^HSI": "HKD",
-  "^BVSP": "BRL", "^SSMI": "CHF",
+  "^BVSP": "BRL", "^SSMI": "CHF", "^KS11": "KRW",
 };
-const _WALL_STREET_FLAG_FILES = { 'US': 'us', 'UK': 'gb', 'GB': 'gb', 'DE': 'de', 'FR': 'fr', 'JP': 'jp', 'HK': 'hk', 'EU': 'eu', 'CH': 'ch', 'KR': 'kr', 'IT': 'it', 'IN': 'in' };
+const _WALL_STREET_FLAG_FILES = {
+  'US': 'us', 'UK': 'gb', 'GB': 'gb', 'DE': 'de', 'FR': 'fr', 'JP': 'jp', 'HK': 'hk', 'EU': 'eu', 'CH': 'ch', 'KR': 'kr', 'IT': 'it', 'IN': 'in',
+  'ES': 'es', 'DK': 'dk', 'NO': 'no', 'SE': 'se', 'CN': 'cn', 'AU': 'au', 'NZ': 'nz', 'CA': 'ca',
+  'NL': 'nl', 'BE': 'be', 'TW': 'tw', 'SA': 'sa', 'SG': 'sg',
+};
 const _WALL_STREET_GRAMS_PER_TROY_OUNCE = 31.1034768;
 const _WALL_STREET_METAL_WEIGHTS = {
   oz: { multiplier: 1, label: "PER OZ" },
@@ -36,20 +42,25 @@ function _wallStreetWeightShortLabel(weight) {
   return weight;
 }
 
-// Stock listing region, derived from the exchange suffix. Region means the
-// listing venue (and hence the traded currency), so US-listed ADRs such as
-// ASML and TSM stay US even though the company is foreign. No suffix = US.
+// Listing region of a stock or ETF, derived from the exchange suffix. Region
+// means the listing venue (and hence the traded currency), so US-listed ADRs
+// such as ASML and TSM stay US even though the company is foreign. No suffix
+// = US. A Yahoo suffix missing here reads as US and is priced as USD.
 const _WALL_STREET_STOCK_SUFFIX_REGION = {
   '.SW': 'CH', '.DE': 'DE', '.T': 'JP', '.KS': 'KR', '.HK': 'HK',
   '.PA': 'FR', '.L': 'GB', '.MI': 'IT', '.NS': 'IN',
+  '.MC': 'ES', '.CO': 'DK', '.AS': 'NL', '.BR': 'BE', '.ST': 'SE', '.OL': 'NO',
+  '.TO': 'CA', '.AX': 'AU', '.TW': 'TW', '.SS': 'CN', '.SZ': 'CN', '.SR': 'SA', '.SI': 'SG',
 };
 // Trading currency per listing region (used to convert prices to the display
-// currency). KRW and INR have no Randata FX pair yet, so those fall back to
+// currency). KRW and SAR have no Randata FX pair yet, so those fall back to
 // showing the native price. GBp is pence: Yahoo quotes London shares, and
 // their dividends, in pence, not pounds.
 const _WALL_STREET_REGION_CURRENCY = {
   US: 'USD', CH: 'CHF', DE: 'EUR', JP: 'JPY', KR: 'KRW',
   HK: 'HKD', FR: 'EUR', GB: 'GBp', IT: 'EUR', IN: 'INR',
+  ES: 'EUR', DK: 'DKK', NL: 'EUR', BE: 'EUR', SE: 'SEK', NO: 'NOK',
+  CA: 'CAD', AU: 'AUD', TW: 'TWD', CN: 'CNY', SA: 'SAR', SG: 'SGD',
 };
 function wallStreetStockRegion(symbol) {
   const upperSymbol = String(symbol || '').toUpperCase();
