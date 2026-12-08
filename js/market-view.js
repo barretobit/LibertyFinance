@@ -25,7 +25,7 @@ const MARKET_PERIODS = [
   { key: "5y", label: "5Y", days: 1826 },
   { key: "10y", label: "10Y", days: 3652 },
 ];
-const MARKET_HORIZONS = ["1w", "1m", "3m", "ytd", "1y", "5y"];
+const MARKET_HORIZONS = ["1w", "1m", "3m", "ytd", "1y", "5y", "10y"];
 const MARKET_LONG_PERIODS = ["1y", "5y", "10y"];
 // Candles stay readable up to a year of daily bars.
 const MARKET_CANDLE_PERIODS = ["1w", "1m", "3m", "6m", "ytd", "1y"];
@@ -598,7 +598,8 @@ const MarketView = {
 
       let nativeCurrency = "USD";
       if (assetClass === "index") {
-        item.region = asset.region || "";
+        // An index the catalog lists without a region (KOSPI) takes the one of its quote currency.
+        item.region = asset.region || MARKET_CURRENCY_REGION[_WALL_STREET_INDEX_CURRENCY[symbol]] || "";
         item.isFearGauge = symbol === MARKET_FEAR_GAUGE_SYMBOL;
         item.subtitle = symbol.replace("^", "") + (item.isFearGauge ? " · FEAR GAUGE" : " · POINTS");
       } else if (assetClass === "stock") {
@@ -1365,7 +1366,10 @@ const MarketView = {
     const cap = Math.max(2, magnitudes[Math.floor(magnitudes.length * 0.9)] || 2);
     const byRegion = {};
     stocks.forEach((item) => (byRegion[item.region] = byRegion[item.region] || []).push(item));
-    const regions = MARKET_REGION_ORDER.filter((region) => byRegion[region]).concat(Object.keys(byRegion).filter((region) => MARKET_REGION_ORDER.indexOf(region) === -1));
+    // Countries with the most stocks first; equal counts keep the MARKET_REGION_ORDER order (sort is stable).
+    const regions = MARKET_REGION_ORDER.filter((region) => byRegion[region])
+      .concat(Object.keys(byRegion).filter((region) => MARKET_REGION_ORDER.indexOf(region) === -1))
+      .sort((first, second) => byRegion[second].length - byRegion[first].length);
 
     document.getElementById("market-heatmap").innerHTML = regions.map((region) => {
       const regionStocks = byRegion[region].slice().sort((first, second) => (second.periodChange == null ? -Infinity : second.periodChange) - (first.periodChange == null ? -Infinity : first.periodChange));

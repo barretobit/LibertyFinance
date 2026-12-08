@@ -670,7 +670,7 @@ body {
 }
 .market-horizons {
   display: grid;
-  grid-template-columns: auto repeat(6, minmax(0, 1fr));
+  grid-template-columns: auto repeat(7, minmax(0, 1fr));
   gap: 6px;
   align-items: center;
 }
@@ -942,6 +942,13 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .market-range {
+    grid-column: 1 / -1;
+  }
+  /* Seven returns do not fit one line: the label goes on top, the returns wrap in rows of four. */
+  .market-horizons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .market-horizons-label {
     grid-column: 1 / -1;
   }
   .market-movers {
