@@ -163,4 +163,41 @@ test('overview: a holding\'s day counts held units from the close before and bou
   assertNear(third.get('NESN.SW').baseChf, 100 * 110 + 50 * 99 * 1.00075, 'held units at the close before, bought ones at cost');
 });
 
+test('overview: TODAY is measured from the close before the last market day', () => {
+  assert.strictEqual(GameOverview.todayBaseDate(['2026-12-04', '2026-12-07', '2026-12-04'], '2026-12-08'), '2026-12-06',
+    'before today\'s close: the latest close is the last market day');
+  assert.strictEqual(GameOverview.todayBaseDate(['2026-12-08', '2026-12-04'], '2026-12-08'), '2026-12-07', 'with today\'s close in: the day before');
+  assert.strictEqual(GameOverview.todayBaseDate([], '2026-12-01'), '2026-11-30', 'without market holdings: the day before today');
+});
+
+test('overview: TODAY\'s net worth move leaves out the money put in since its base', () => {
+  const days = [day('2026-11-29', 1000, 1000), day('2026-11-30', 1100, 1000), day('2026-12-01', 1400, 1200), day('2026-12-02', 1420, 1200)];
+  const since = GameOverview.sinceClose(days, '2026-11-30', 1000);
+  assertNear(since.gainChf, 1420 - 1100 - 200, 'the salary of 1 December is not a gain');
+  assertNear(since.returnRate, 120 / 1100, 'over the net worth at the base close');
+  const fromStart = GameOverview.sinceClose(days, '2026-11-28', 1000);
+  assertNear(fromStart.gainChf, 1420 - 1000 - 200, 'a base before the first day is the start cash');
+  assert.strictEqual(GameOverview.sinceClose([day('2026-12-02', -50, 1000), day('2026-12-03', 10, 1000)], '2026-12-02', 1000).returnRate, 0,
+    'a base at or below zero is no move');
+});
+
+test('overview: before today\'s close a holding shows the last market day\'s move, not nothing', () => {
+  // Friday 2026-01-09 is the last close: on Sunday and on Monday before its close, TODAY is Friday's move.
+  const market = fakeMarket({
+    'NESN.SW': { '2026-01-05': 100, '2026-01-08': 100, '2026-01-09': 104 },
+    '^SSMI': { '2026-01-05': 10000 },
+  });
+  const game = GameEngine.newGame({ name: 'Test', location: 'zurich', difficulty: 'easy', startDate: '2026-01-05' });
+  const trade = GameEngine.buy(game, market, { symbol: 'NESN.SW', class: 'stock', name: 'Nestle' }, { quantity: 10 }, '2026-01-05');
+  assert.ok(!trade.error, JSON.stringify(trade));
+  game.trades.push(trade);
+  ['2026-01-11', '2026-01-12'].forEach((today) => {
+    const baseDate = GameOverview.todayBaseDate([market.quote('NESN.SW', today).date], today);
+    assert.strictEqual(baseDate, '2026-01-08', today);
+    const moves = GameOverview.holdingMoves(GameEngine.replay(game, market, today).positions, GameEngine.replay(game, market, baseDate).positions);
+    assertNear(moves.get('NESN.SW').changeChf, 10 * 4, today + ': Friday\'s move');
+    assertNear(GameOverview.sinceClose(GameEngine.replay(game, market, today).days, baseDate, game.startCash).gainChf, 10 * 4, today + ': the net worth too');
+  });
+});
+
 runRegisteredTests().then((failures) => process.exit(failures ? 1 : 0));

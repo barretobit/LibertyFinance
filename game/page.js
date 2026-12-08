@@ -456,16 +456,33 @@ function gameTopCard(label, value, valueClass, title, note, noteClass) {
     (note ? '<span class="game-top-note ' + (noteClass || '') + '">' + note + '</span>' : '') + '</div>';
 }
 
+// The day TODAY is measured from (GameOverview.todayBaseDate) and the last market day after it. Only the market
+// holdings, shorts and options count: real assets have a price every day.
+function gameTodayBase(state, today) {
+  const symbols = state.positions.map((position) => position.symbol)
+    .concat(state.shorts.map((short) => short.symbol), state.options.map((option) => option.symbol))
+    .filter((symbol) => !GameTangibles.isTangible(symbol));
+  const closeDates = symbols.map((symbol) => GamePage.market.quote(symbol, today)).filter(Boolean).map((quote) => quote.date);
+  const baseDate = GameOverview.todayBaseDate(closeDates, today);
+  return { baseDate: baseDate, marketDate: GameEngine.addDays(baseDate, 1) };
+}
+
+// Under the TODAY figures when today's close is not in yet: the last market day they show.
+function gameMarketDayNote(todayBase, today) {
+  return todayBase.marketDate === today ? '' : ' · CLOSE ' + formatDateShort(todayBase.marketDate).toUpperCase();
+}
+
 function gameRenderStats(state, today) {
   const days = state.days;
   const last = days[days.length - 1];
-  // The first day is measured from the start cash, so its trades show up in TODAY too.
   const startCash = GamePage.game.startCash;
-  const previous = days.length > 1 ? days[days.length - 2] : { netWorth: startCash, moneyIn: startCash };
   const totalChange = last.moneyIn > 0 ? last.netWorth / last.moneyIn - 1 : null;
-  // Salary and bills paid today are not a gain or a loss.
-  const dayChange = (last.netWorth - previous.netWorth) - (last.moneyIn - previous.moneyIn);
-  const dayReturn = GameOverview.dailyReturns(days, startCash)[days.length - 1];
+  // Since the close before the last market day; a base before the first day is the start cash, so the first trades
+  // show up in TODAY too. Salary and bills paid since are not a gain or a loss.
+  const todayBase = gameTodayBase(state, today);
+  const sinceClose = GameOverview.sinceClose(days, todayBase.baseDate, startCash);
+  const dayChange = sinceClose.gainChf;
+  const dayReturn = sinceClose.returnRate;
   // This month so far, from the close of the month before (from the start cash in the first month).
   const month = GameOverview.months(days, startCash).pop();
   const madeChf = last.netWorth - last.moneyIn;
@@ -487,7 +504,9 @@ function gameRenderStats(state, today) {
       'Ready for your next buy. Cash earns nothing in the game. The wealth tax is taken from it on 31 December, on your net worth that day ' +
       'and for the days of the year in the game; until then the estimate is on your net worth today.', cashNote, cashNoteClass),
     gameTopCard('TODAY', gamePercent(dayReturn), gameSignClass(dayReturn, 4),
-      'Your net worth since the last close, without the salary and bills paid today.', gameSignedMoney(dayChange, today), gameSignClass(dayChange)),
+      'Your net worth since the close before the last market day, without the salary and bills paid since. Prices are daily ' +
+      'closes: until today\'s close is in, this is the last market day\'s move.',
+      gameSignedMoney(dayChange, today) + gameMarketDayNote(todayBase, today), gameSignClass(dayChange)),
     gameTopCard('THIS MONTH', gamePercent(month.timeWeightedReturn), gameSignClass(month.timeWeightedReturn, 4),
       'Your net worth since the close of last month, time-weighted day by day, without what you saved from your salary.',
       gameSignedMoney(month.gainChf, today), gameSignClass(month.gainChf)),
@@ -898,9 +917,11 @@ function gameRenderHoldings(state, today) {
   const changeCell = (changeChf, baseChf) => '<td class="text-end ' + gameSignClass(changeChf) + '">' + gameSignedMoney(changeChf, today) +
     '<br><small>' + gamePercent(baseChf ? changeChf / baseChf : 0) + '</small></td>';
   const profitCell = (valueChf, costChf) => changeCell(valueChf - costChf, costChf);
-  // Since the close before, as the TODAY card counts it: on the first day there is none, so all counts from its cost.
-  const days = state.days;
-  const previousPositions = days.length > 1 ? GameEngine.replay(GamePage.game, GamePage.market, days[days.length - 2].date).positions : [];
+  // Since the close before the last market day, as the TODAY card counts it: a base before the first day has no
+  // holdings, so all counts from its cost.
+  const todayBase = gameTodayBase(state, today);
+  const previousPositions = todayBase.baseDate >= GamePage.game.startDate
+    ? GameEngine.replay(GamePage.game, GamePage.market, todayBase.baseDate).positions : [];
   const moves = GameOverview.holdingMoves(state.positions, previousPositions);
   const todayCell = (positions) => changeCell(
     positions.reduce((total, position) => total + moves.get(position.symbol).changeChf, 0),
@@ -950,8 +971,9 @@ function gameRenderHoldings(state, today) {
       group.positions.slice().sort((first, second) => second.valueChf - first.valueChf).map(row).join('');
   }).join('');
   container.innerHTML = '<table class="table-gta w-100"><thead><tr><th>ASSET</th><th class="text-end">QUANTITY</th><th class="text-end">PRICE</th>' +
-    '<th class="text-end" title="Since the last close, as in the TODAY card: what you held then moved with its price, what you bought since ' +
-    'counts from what it cost with its fees.">TODAY</th><th class="text-end">VALUE</th><th class="text-end">P&amp;L</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+    '<th class="text-end" title="Since the close before the last market day, as in the TODAY card: what you held then moved with its price, ' +
+    'what you bought since counts from what it cost with its fees.' +
+    (todayBase.marketDate === today ? '' : ' Today\'s close is not in yet: this is the move of ' + formatDate(todayBase.marketDate) + '.') + '">TODAY</th><th class="text-end">VALUE</th><th class="text-end">P&amp;L</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
   container.querySelectorAll('.game-sell').forEach((button) => {
     const order = button.dataset.quantity ? { quantity: Number(button.dataset.quantity) } : { fraction: Number(button.dataset.fraction) };
     button.onclick = () => gameTrade(GameEngine.sell(GamePage.game, GamePage.market, button.dataset.symbol, order, todayIsoDate(), new Date().toISOString()));

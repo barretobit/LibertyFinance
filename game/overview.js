@@ -40,6 +40,23 @@ const GameOverview = (() => {
     });
   }
 
+  // The day TODAY is measured from: the day before the last market day, which is the latest of `closeDates` (the
+  // closes the market holdings are priced at today). Prices are daily closes, so before today's close is in, TODAY
+  // shows the last market day's move instead of nothing. Without a close, the day before today.
+  function todayBaseDate(closeDates, today) {
+    const lastClose = closeDates.reduce((latest, date) => (date > latest ? date : latest), '') || today;
+    return GameEngine.addDays(lastClose, -1);
+  }
+
+  // How the net worth moved since the close of `baseDate`, without the money put in since: { gainChf, returnRate }.
+  // A base before the first day is the start cash. A base net worth at or below zero counts as no move.
+  function sinceClose(days, baseDate, startCash) {
+    const last = days[days.length - 1];
+    const base = days.find((day) => day.date === baseDate) || { netWorth: startCash, moneyIn: startCash };
+    const gainChf = (last.netWorth - base.netWorth) - (last.moneyIn - base.moneyIn);
+    return { gainChf: gainChf, returnRate: base.netWorth > 0 ? gainChf / base.netWorth : 0 };
+  }
+
   // The figures of the days after `base` up to `last`: base is a day of the replay, or the start (start cash, no
   // close yet). `returns` are the daily returns of those days; fallbackBenchmarkIndex stands in for a base without an SMI close.
   function measure(base, last, returns, fallbackBenchmarkIndex) {
@@ -174,7 +191,7 @@ const GameOverview = (() => {
     return moves;
   }
 
-  return { RANGES, monthsBefore, rangeBaseDate, dailyReturns, period, months, years, balanceSheet, holdingMoves };
+  return { RANGES, monthsBefore, rangeBaseDate, dailyReturns, todayBaseDate, sinceClose, period, months, years, balanceSheet, holdingMoves };
 })();
 
 if (typeof module !== 'undefined') module.exports = GameOverview;
