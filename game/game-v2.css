@@ -1,0 +1,591 @@
+/* ===== Vaulty v2: the Wall Street layout for the game (game-v2.html) =====
+ *
+ * Builds on css/market-view.css (toolbar, pulse, screener, focus) and game/game.css (forms, tables, badges).
+ * Everything here is prefixed vault- or scoped to the v2 page's own columns, so v1 and Wall Street are untouched.
+ * The main view keeps to four tiles, the list and the chart: trading opens in a drawer, the rest sits in one
+ * tabbed card below.
+ */
+
+/* ----- toolbar ----- */
+/* The nav is fixed and grows to two lines on a phone; #app leaves room for one (52px): the rest is added here. */
+#page-vaulty {
+  padding-top: max(0px, calc(var(--market-nav-height, 52px) - 52px));
+}
+.vault-period-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ----- board ----- */
+.vault-board {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ----- pulse: four of the app's stat cards (.stat-card in style.css: 14px label, 30px figure), each with a line
+   of context under the figure (as .stat-note in portfolios.css) and the period's line along the bottom ----- */
+.vault-pulse {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.stat-card.vault-pulse-tile {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: 44px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.vault-pulse-pick {
+  cursor: pointer;
+}
+.vault-pulse-pick:hover {
+  border-color: var(--text-muted);
+}
+.stat-card.vault-pulse-tile.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+.vault-pulse .stat-value {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault-pulse .stat-value.vault-pulse-accent {
+  color: var(--accent);
+}
+.vault-pulse .stat-note {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault-pulse-spark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 40px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+/* The 30px figures need a wide tile: two to a row from here down. */
+@media (max-width: 1100px) {
+  .vault-pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ----- screener + focus ----- */
+.vault-main {
+  display: grid;
+  grid-template-columns: minmax(420px, 5fr) minmax(0, 7fr);
+  gap: 24px;
+  height: clamp(660px, calc(100vh - 230px), 860px);
+  /* An asset picked further down the page scrolls this into view under the sticky nav and toolbar. */
+  scroll-margin-top: calc(var(--market-nav-height, 52px) + 76px);
+}
+.vault-main .market-screener {
+  container-type: inline-size;
+}
+
+/* The open section's tabs, a second, smaller tab strip under PORTFOLIO, MARKET and SHOP: the open one is underlined
+   in white, so the section above keeps the accent. */
+.vault-subtabs {
+  flex: 0 0 auto;
+  display: flex;
+  padding: 0 6px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-color);
+}
+.vault-subtab {
+  flex: 1 0 auto;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 9px 10px 7px;
+  font-family: var(--font-title);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vault-subtab:hover {
+  color: var(--text-primary);
+}
+.vault-subtab.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+/* The screener's columns: badge, name, price, 1D, period, trend in the market; no 1D in the shop, where prices
+   barely move in a day; badge, name, value, today, P&L, trend in the portfolio. */
+.market-table-head.vault-columns-shop,
+.market-row.vault-columns-shop {
+  grid-template-columns: 30px minmax(0, 1fr) 110px 70px 60px;
+}
+.market-table-head.vault-columns-market,
+.market-row.vault-columns-market {
+  grid-template-columns: 30px minmax(0, 1fr) 96px 62px 70px 60px;
+}
+.market-table-head.vault-columns-portfolio,
+.market-row.vault-columns-portfolio {
+  grid-template-columns: 30px minmax(0, 1fr) 112px 72px 78px;
+}
+.vault-main .market-row {
+  height: 52px;
+}
+@container (max-width: 520px) {
+  .market-table-head.vault-columns-market,
+  .market-row.vault-columns-market {
+    grid-template-columns: 30px minmax(0, 1fr) 92px 60px 66px;
+  }
+  .market-table-head.vault-columns-portfolio,
+  .market-row.vault-columns-portfolio {
+    grid-template-columns: 30px minmax(0, 1fr) 100px 66px 72px;
+  }
+  .market-table-head.vault-columns-shop,
+  .market-row.vault-columns-shop {
+    grid-template-columns: 30px minmax(0, 1fr) 104px 66px;
+  }
+  .vault-columns-market > :nth-child(6),
+  .vault-columns-shop > :nth-child(5) {
+    display: none;
+  }
+}
+
+/* Rows of the portfolio tab: a heading with its total over each group, and NET WORTH kept in sight at the bottom. */
+.market-row.vault-row-total .market-row-title {
+  color: var(--accent);
+}
+.vault-main .market-row.vault-row-total {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+}
+.vault-main .market-row.vault-row-total.selected {
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
+}
+.vault-main .market-row.vault-row-group {
+  height: 36px;
+  background: #0d0d0d;
+  border-top: 1px solid var(--border-color);
+  cursor: default;
+}
+.vault-main .market-row.vault-row-group:first-child {
+  border-top: 0;
+}
+.market-row.vault-row-group:hover {
+  background: #0d0d0d;
+}
+.vault-row-group .market-row-title {
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+}
+.vault-row-group .market-number {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+/* What you owe: a loan or mortgage, a written option. */
+.market-number.vault-owed {
+  color: var(--text-muted);
+}
+.vault-held {
+  color: var(--accent);
+  font-size: 9px;
+  margin-right: 6px;
+  vertical-align: 2px;
+}
+.vault-empty-hint {
+  padding: 18px 16px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+
+/* ----- focus ----- */
+/* What you hold of the selected asset, and the buttons that open the trade drawer. */
+.vault-focus-actions {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+.vault-actions-summary {
+  min-width: 0;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+.vault-actions-summary strong {
+  font-weight: normal;
+  color: var(--text-primary);
+}
+.vault-actions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vault-actions-buttons .btn {
+  min-width: 96px;
+}
+.vault-actions-buttons .market-tab-count {
+  margin-left: 6px;
+}
+#vault-focus-tools:empty {
+  display: none;
+}
+/* The portfolio's four figures, each on one line. */
+.market-stat-grid.vault-stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.vault-stat-grid .market-stat-value {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.market-stat .vault-stat-note {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ----- trade drawer: opens over the list, below the nav, so the chart stays in sight ----- */
+.offcanvas.vault-drawer {
+  top: var(--market-nav-height, 52px);
+  bottom: 0;
+  height: auto;
+  width: min(440px, 100vw);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-right: 1px solid var(--accent);
+  box-shadow: 10px 0 30px rgba(0, 0, 0, 0.6);
+}
+.vault-drawer-head {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+.vault-drawer-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.vault-drawer-title > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault-drawer .market-tabs {
+  flex: 0 0 auto;
+}
+.vault-ticket-cash {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+}
+.vault-ticket-cash strong {
+  font-weight: normal;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.vault-ticket-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px 28px;
+}
+.vault-desk {
+  display: flex;
+  flex-direction: column;
+}
+.vault-drawer .form-label {
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.vault-drawer .game-toggle-btn {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 11px;
+}
+.vault-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  margin: 6px 0 10px;
+}
+.vault-section-title .game-dim {
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-align: right;
+}
+.vault-block {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: #101010;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+.vault-block.vault-block-selected {
+  border-color: var(--accent);
+}
+.vault-block-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-title);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.vault-block-title .game-dim {
+  font-family: var(--font-body);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+.vault-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.vault-block-actions .btn {
+  flex: 1 1 auto;
+}
+.vault-block .game-note {
+  margin: 8px 0 0;
+  font-size: 10px;
+}
+.vault-wait {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  margin-top: 6px;
+}
+.vault-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 7px 0;
+  border-top: 1px solid #1c1c1c;
+  font-size: 11px;
+}
+.vault-order:first-of-type {
+  border-top: 0;
+}
+.vault-order .btn {
+  grid-row: span 2;
+}
+.vault-order small {
+  color: var(--text-muted);
+}
+.vault-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vault-link:hover,
+.vault-link:focus-visible {
+  text-decoration: underline;
+}
+/* What owning the asset costs: folded away until asked for. */
+.vault-about {
+  margin-top: 18px;
+}
+.vault-about summary {
+  font-family: var(--font-title);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.vault-about summary:hover {
+  color: var(--text-primary);
+}
+.vault-about .game-details {
+  margin-top: 10px;
+}
+
+/* ----- details: one tab at a time ----- */
+.vault-details {
+  margin-bottom: 0;
+}
+.vault-details .market-tabs {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.vault-details .market-tab {
+  flex: 0 0 auto;
+  padding: 12px 20px 10px;
+}
+.vault-details > .card-gta-body {
+  padding: 22px 24px 26px;
+}
+.vault-panel-narrow {
+  max-width: 920px;
+}
+.vault-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.vault-panel-head .game-returns-title {
+  margin: 0;
+}
+.vault-months {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px;
+  align-items: start;
+}
+.vault-budget {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.vault-history {
+  max-height: 640px;
+  overflow-y: auto;
+}
+.vault-history thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-card);
+}
+
+/* ----- narrower screens ----- */
+@media (max-width: 1200px) {
+  .vault-main {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .vault-main .market-screener {
+    height: 560px;
+  }
+  .vault-main .market-focus {
+    height: 720px;
+  }
+}
+@media (max-width: 900px) {
+  .market-stat-grid.vault-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vault-months,
+  .vault-budget {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vault-period-controls {
+    flex-wrap: wrap;
+  }
+}
+/* Wall Street hides the 1D and trend columns on a phone: four columns stay. */
+@media (max-width: 700px) {
+  /* Eight periods fit a phone's width with narrower buttons. */
+  .vault-period-controls .market-period .perf-btn {
+    padding: 4px 8px;
+  }
+  /* Two cards to a row still: smaller, as v1's top cards are on a phone. */
+  .stat-card.vault-pulse-tile {
+    padding: 14px 14px 34px;
+  }
+  .vault-pulse .stat-label {
+    font-size: 12px;
+  }
+  /* As the app's stat cards do, a figure too wide for the card wraps: the currency over the amount. */
+  .vault-pulse .stat-value {
+    font-size: 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .vault-pulse .stat-note {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .vault-pulse-spark {
+    height: 30px;
+  }
+  .vault-actions-buttons {
+    width: 100%;
+  }
+  .vault-actions-buttons .btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .vault-details > .card-gta-body {
+    padding: 18px 16px 22px;
+  }
+  .market-table-head.vault-columns-market,
+  .market-row.vault-columns-market,
+  .market-table-head.vault-columns-portfolio,
+  .market-row.vault-columns-portfolio,
+  .market-table-head.vault-columns-shop,
+  .market-row.vault-columns-shop {
+    grid-template-columns: 30px minmax(0, 1fr) 80px 64px;
+  }
+  .vault-columns-market > :nth-child(6),
+  .vault-columns-shop > :nth-child(5) {
+    display: none;
+  }
+  /* The shop has no 1D column: its fourth is the period, which stays. */
+  .market-row.vault-columns-shop > :nth-child(4) {
+    display: flex;
+  }
+  .market-table-head.vault-columns-shop > :nth-child(4) {
+    display: block;
+  }
+}
