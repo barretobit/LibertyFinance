@@ -2,6 +2,8 @@
 const { loadScripts, test, assert } = require('./helpers');
 
 const localPage = { origin: 'http://localhost:8765', hostname: 'localhost' };
+const SESSION_KEY_STORAGE = 'liberty-finance-session-key';
+const user = { id: 1, name: 'Test', email: 'test@example.com', username: 'test' };
 
 // A fake fetch that records each call and answers with the given status and JSON body.
 function fakeFetch(status, body) {
@@ -18,8 +20,22 @@ function fakeFetch(status, body) {
   return { fetch, calls };
 }
 
-function loadClient(fetch, pageLocation = localPage) {
-  return loadScripts(['js/api-client.js'], ['ApiClient'], { location: pageLocation, fetch }).ApiClient;
+function fakeLocalStorage(initial = {}) {
+  const items = { ...initial };
+  return {
+    items,
+    getItem: (key) => (key in items ? items[key] : null),
+    setItem: (key, value) => {
+      items[key] = String(value);
+    },
+    removeItem: (key) => {
+      delete items[key];
+    },
+  };
+}
+
+function loadClient(fetch, storage = fakeLocalStorage(), pageLocation = localPage) {
+  return loadScripts(['js/api-client.js'], ['ApiClient'], { location: pageLocation, fetch, localStorage: storage }).ApiClient;
 }
 
 test('a page on localhost talks to the API running locally', () => {
@@ -34,35 +50,96 @@ test('a page served by the API itself uses the same origin, any other page the l
   assert.strictEqual(ApiClient.resolveBaseUrl({ origin: 'https://barretobit.github.io', hostname: 'barretobit.github.io' }), 'https://libertyfinance.runasp.net');
 });
 
-test('login posts JSON with the session cookie and returns the user', async () => {
-  const user = { id: 1, name: 'Test', email: 'test@example.com', username: 'test' };
-  const { fetch, calls } = fakeFetch(200, user);
-  const ApiClient = loadClient(fetch);
+test('login posts JSON without cookies, keeps the session key and returns the user', async () => {
+  const { fetch, calls } = fakeFetch(200, { token: 'key-123', user });
+  const storage = fakeLocalStorage();
+  const ApiClient = loadClient(fetch, storage);
 
   assert.deepStrictEqual(await ApiClient.login('test', 'a long password'), user);
   assert.strictEqual(calls[0].url, 'http://localhost:5234/auth/login');
   assert.strictEqual(calls[0].options.method, 'POST');
-  assert.strictEqual(calls[0].options.credentials, 'include');
-  assert.strictEqual(calls[0].options.headers['Content-Type'], 'application/json');
+  assert.strictEqual(calls[0].options.credentials, 'omit');
+  assert.strictEqual(calls[0].options.headers.Authorization, undefined);
   assert.deepStrictEqual(JSON.parse(calls[0].options.body), { login: 'test', password: 'a long password' });
+  assert.strictEqual(storage.items[SESSION_KEY_STORAGE], 'key-123');
+  assert.strictEqual(ApiClient.hasSession(), true);
 });
 
-test('register sends only the four account fields', async () => {
-  const { fetch, calls } = fakeFetch(201, { id: 2 });
+test('register sends only the four account fields and keeps the session key', async () => {
+  const { fetch, calls } = fakeFetch(201, { token: 'key-456', user });
+  const storage = fakeLocalStorage();
+  const ApiClient = loadClient(fetch, storage);
+
+  assert.deepStrictEqual(await ApiClient.register({ name: 'N', email: 'e@example.com', username: 'u_1', password: 'p'.repeat(12), extra: 'dropped' }), user);
+  assert.deepStrictEqual(Object.keys(JSON.parse(calls[0].options.body)), ['name', 'email', 'username', 'password']);
+  assert.strictEqual(storage.items[SESSION_KEY_STORAGE], 'key-456');
+});
+
+test('a stored session key goes in the Authorization header', async () => {
+  const { fetch, calls } = fakeFetch(200, user);
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-789' }));
+
+  assert.deepStrictEqual(await ApiClient.currentUser(), user);
+  assert.strictEqual(calls[0].url, 'http://localhost:5234/auth/me');
+  assert.strictEqual(calls[0].options.headers.Authorization, 'Bearer key-789');
+});
+
+test('currentUser without a session key does not call the server', async () => {
+  const { fetch, calls } = fakeFetch(200, user);
   const ApiClient = loadClient(fetch);
 
-  await ApiClient.register({ name: 'N', email: 'e@example.com', username: 'u_1', password: 'p'.repeat(12), extra: 'dropped' });
-  assert.deepStrictEqual(Object.keys(JSON.parse(calls[0].options.body)), ['name', 'email', 'username', 'password']);
-});
-
-test('logout answered with 204 and no body resolves to null', async () => {
-  const ApiClient = loadClient(fakeFetch(204).fetch);
-  assert.strictEqual(await ApiClient.logout(), null);
-});
-
-test('currentUser is null without a session', async () => {
-  const ApiClient = loadClient(fakeFetch(401).fetch);
   assert.strictEqual(await ApiClient.currentUser(), null);
+  assert.strictEqual(calls.length, 0);
+});
+
+test('a refused session key is forgotten', async () => {
+  const storage = fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'expired-key' });
+  const ApiClient = loadClient(fakeFetch(401).fetch, storage);
+
+  assert.strictEqual(await ApiClient.currentUser(), null);
+  assert.strictEqual(SESSION_KEY_STORAGE in storage.items, false);
+  assert.strictEqual(ApiClient.hasSession(), false);
+});
+
+test('logout ends the session on the server and forgets the key', async () => {
+  const { fetch, calls } = fakeFetch(204);
+  const storage = fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-1' });
+  const ApiClient = loadClient(fetch, storage);
+
+  await ApiClient.logout();
+  assert.strictEqual(calls[0].url, 'http://localhost:5234/auth/logout');
+  assert.strictEqual(calls[0].options.headers.Authorization, 'Bearer key-1');
+  assert.strictEqual(SESSION_KEY_STORAGE in storage.items, false);
+});
+
+test('logout still signs out in the browser when the server cannot be reached', async () => {
+  const storage = fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-2' });
+  const ApiClient = loadClient(async () => {
+    throw new TypeError('Failed to fetch');
+  }, storage);
+
+  await ApiClient.logout();
+  assert.strictEqual(SESSION_KEY_STORAGE in storage.items, false);
+});
+
+test('blocked storage keeps the session key in memory for this page', async () => {
+  const blockedStorage = {
+    getItem: () => {
+      throw new Error('SecurityError');
+    },
+    setItem: () => {
+      throw new Error('SecurityError');
+    },
+    removeItem: () => {
+      throw new Error('SecurityError');
+    },
+  };
+  const { fetch, calls } = fakeFetch(200, { token: 'memory-key', user });
+  const ApiClient = loadClient(fetch, blockedStorage);
+
+  await ApiClient.login('test', 'a long password');
+  await ApiClient.currentUser();
+  assert.strictEqual(calls[1].options.headers.Authorization, 'Bearer memory-key');
 });
 
 test('the API error message is kept', async () => {
@@ -86,8 +163,11 @@ test('a rate-limited answer without a body still gets a readable message', async
 });
 
 test('an unreachable server is reported with status 0, and currentUser does not hide it', async () => {
-  const ApiClient = loadClient(async () => {
-    throw new TypeError('Failed to fetch');
-  });
+  const ApiClient = loadClient(
+    async () => {
+      throw new TypeError('Failed to fetch');
+    },
+    fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-3' })
+  );
   await assert.rejects(ApiClient.currentUser(), (error) => error.status === 0 && /Cannot reach the server/.test(error.message));
 });

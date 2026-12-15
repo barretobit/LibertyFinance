@@ -1,11 +1,15 @@
 /* ===== LibertyFinance API client =====
  *
- * Talks to the LibertyFinance API (repository LibertyFinanceApi). The session is
- * an HttpOnly cookie set by the API: every call sends credentials, and no token or
- * password is ever kept in JavaScript or in storage.
+ * Talks to the LibertyFinance API (repository LibertyFinanceApi).
+ *
+ * Sign in and create account return a session key. It is kept in this browser's
+ * localStorage and sent on every call as "Authorization: Bearer <key>". A header,
+ * not a cookie: browsers send it from GitHub Pages to the API, where they would
+ * block a cookie from another site (Safari on iPhone always does). The password
+ * is never kept.
  *
  * Which API a page talks to depends on where the page is served from:
- *   - localhost / 127.0.0.1  -> the API running locally (dotnet run, port 5234)
+ *   - localhost / 127.0.0.1  -> the API running locally (Visual Studio, port 5234)
  *   - the API's own address  -> same origin
  *   - anywhere else          -> the live API
  */
@@ -14,6 +18,7 @@ const ApiClient = (() => {
   const LIVE_API_URL = 'https://libertyfinance.runasp.net';
   const LOCAL_API_PORT = 5234;
   const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+  const SESSION_KEY_STORAGE = 'liberty-finance-session-key';
 
   function resolveBaseUrl(pageLocation) {
     if (pageLocation.origin === LIVE_API_URL) return '';
@@ -22,6 +27,40 @@ const ApiClient = (() => {
   }
 
   const baseUrl = resolveBaseUrl(location);
+
+  // ==================== Session key ====================
+
+  // localStorage can be unavailable (blocked storage, some private modes):
+  // then the session simply does not survive a page change.
+  let sessionKeyInMemory = null;
+
+  function readSessionKey() {
+    try {
+      return localStorage.getItem(SESSION_KEY_STORAGE) || sessionKeyInMemory;
+    } catch (storageError) {
+      return sessionKeyInMemory;
+    }
+  }
+
+  function saveSessionKey(sessionKey) {
+    sessionKeyInMemory = sessionKey;
+    try {
+      localStorage.setItem(SESSION_KEY_STORAGE, sessionKey);
+    } catch (storageError) {
+      // kept in memory only
+    }
+  }
+
+  function forgetSessionKey() {
+    sessionKeyInMemory = null;
+    try {
+      localStorage.removeItem(SESSION_KEY_STORAGE);
+    } catch (storageError) {
+      // nothing stored
+    }
+  }
+
+  // ==================== Requests ====================
 
   // A failed call. `fieldErrors` maps a field name (name, email, username,
   // password) to its first validation message, when the API sent some.
@@ -53,7 +92,9 @@ const ApiClient = (() => {
   }
 
   async function request(method, path, body) {
-    const options = { method, credentials: 'include', headers: { Accept: 'application/json' } };
+    const options = { method, credentials: 'omit', headers: { Accept: 'application/json' } };
+    const sessionKey = readSessionKey();
+    if (sessionKey) options.headers.Authorization = 'Bearer ' + sessionKey;
     if (body !== undefined) {
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body);
@@ -76,12 +117,25 @@ const ApiClient = (() => {
       }
     }
 
+    // The key was refused (expired or signed out elsewhere): stop sending it.
+    if (response.status === 401 && sessionKey) forgetSessionKey();
     if (!response.ok) throw errorFromResponse(response.status, payload);
     return payload;
   }
 
-  // The signed-in user, or null when there is no session.
+  // Register and login answer { token, user }: keep the key, hand back the user.
+  async function startSession(path, body) {
+    const answer = await request('POST', path, body);
+    saveSessionKey(answer.token);
+    return answer.user;
+  }
+
+  // ==================== Public API ====================
+
+  // The signed-in user, or null when there is no session. Without a key it
+  // does not call the server at all.
   async function currentUser() {
+    if (!readSessionKey()) return null;
     try {
       return await request('GET', '/auth/me');
     } catch (error) {
@@ -90,19 +144,32 @@ const ApiClient = (() => {
     }
   }
 
+  // Signs out even when the server cannot be reached: the key is forgotten
+  // here, and it expires on the server 30 days after its last use.
+  async function logout() {
+    try {
+      if (readSessionKey()) await request('POST', '/auth/logout');
+    } catch (error) {
+      // signed out in this browser anyway
+    } finally {
+      forgetSessionKey();
+    }
+  }
+
   return {
     baseUrl,
     resolveBaseUrl,
     ApiError,
+    hasSession: () => Boolean(readSessionKey()),
     currentUser,
-    login: (login, password) => request('POST', '/auth/login', { login, password }),
+    login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
-      request('POST', '/auth/register', {
+      startSession('/auth/register', {
         name: details.name,
         email: details.email,
         username: details.username,
         password: details.password,
       }),
-    logout: () => request('POST', '/auth/logout'),
+    logout,
   };
 })();
