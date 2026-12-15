@@ -1,0 +1,411 @@
+/* ===== Login page (login.html) =====
+ *
+ * Self-contained: the page does not load css/style.css, so nothing here can
+ * change the main app. Same Liberty City look as the landing page.
+ *
+ * Phones first:
+ *   - safe areas: content stays clear of the notch, Dynamic Island, punch-hole
+ *     cameras and the home indicator (viewport-fit=cover + env(safe-area-inset-*))
+ *   - dynamic viewport height (dvh): mobile browser bars and the keyboard do not
+ *     push the form off screen
+ *   - 16px inputs: iOS does not zoom in when a field gets focus
+ *   - touch targets at least 48px tall
+ * The panel stays 420px wide on tablets and desktops, centered.
+ * Text: 17px in fields, 13px at the smallest (labels, hints), with light letter
+ * spacing so the monospace font stays easy to read.
+ */
+
+:root {
+  --auth-background: #050505;
+  --auth-panel: rgba(0, 0, 0, 0.6);
+  --auth-input-background: #0a0a0a;
+  --auth-border: #2a2a2a;
+  --auth-text: #d0d0d0;
+  --auth-text-secondary: #888888;
+  --auth-text-muted: #999999;
+  --auth-accent: #33ff33;
+  --auth-accent-glow: rgba(51, 255, 51, 0.15);
+  --auth-danger: #ff5c5c;
+  --auth-font-title: "Oswald", Arial, sans-serif;
+  --auth-font-body: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace;
+  --auth-radius-large: 18px;
+  --auth-radius: 12px;
+  --auth-radius-small: 9px;
+  --auth-touch: 48px;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--auth-background);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Background glow on a fixed layer: background-attachment: fixed is unreliable on iOS. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 40%, #1a3f1a 0%, #0c1f0c 30%, #050505 70%);
+}
+
+/* CRT scanlines, as on the landing page. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.12) 2px, rgba(0, 0, 0, 0.12) 4px);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ===== Layout ===== */
+
+/* Auto margins center the content vertically, but still let it scroll from
+   the top when it is taller than the screen (short phones, landscape, keyboard). */
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: max(24px, env(safe-area-inset-top));
+  padding-right: max(16px, env(safe-area-inset-right));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+}
+
+.auth-header,
+.auth-panel {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-header {
+  margin-top: auto;
+  padding-bottom: 24px;
+  text-align: center;
+}
+
+.auth-badge {
+  font-size: 12px;
+  letter-spacing: 4px;
+  color: var(--auth-accent);
+  opacity: 0.7;
+  margin-bottom: 14px;
+}
+
+.auth-title {
+  margin: 0 0 12px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: clamp(40px, 13vw, 64px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: clamp(3px, 1vw, 6px);
+  color: var(--auth-accent);
+  text-shadow:
+    0 0 40px var(--auth-accent-glow),
+    0 0 80px rgba(51, 255, 51, 0.1);
+}
+
+.auth-subtitle {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 3px;
+  color: var(--auth-text-secondary);
+}
+
+.auth-panel {
+  padding: clamp(18px, 5.5vw, 28px);
+  background: var(--auth-panel);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius-large);
+}
+
+.auth-status {
+  margin: 0 0 14px;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
+}
+
+.auth-back {
+  margin-top: 24px;
+  margin-bottom: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--auth-touch);
+  padding: 0 16px;
+  border-radius: var(--auth-radius);
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-muted);
+  text-decoration: none;
+}
+
+/* ===== Sign in / create account switch ===== */
+
+.auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 22px;
+  padding: 4px;
+  background: var(--auth-input-background);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+}
+
+.auth-switch-button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--auth-radius-small);
+  background: transparent;
+  color: var(--auth-text-secondary);
+  font-family: var(--auth-font-title);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, color 0.2s;
+}
+
+.auth-switch-button[aria-pressed="true"] {
+  background: var(--auth-accent);
+  color: var(--auth-background);
+}
+
+/* ===== Fields ===== */
+
+.auth-form {
+  display: grid;
+  gap: 18px;
+}
+
+.auth-field {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-label {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
+}
+
+.auth-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 13px 16px;
+  background: var(--auth-input-background);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  font-size: 17px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-input:focus {
+  border-color: var(--auth-accent);
+  box-shadow: 0 0 0 3px var(--auth-accent-glow);
+}
+
+.auth-input[aria-invalid="true"] {
+  border-color: var(--auth-danger);
+}
+
+.auth-password {
+  position: relative;
+}
+
+.auth-password .auth-input {
+  padding-right: 80px;
+}
+
+.auth-reveal {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  bottom: 4px;
+  min-width: 68px;
+  border: 0;
+  border-radius: var(--auth-radius-small);
+  background: transparent;
+  color: var(--auth-accent);
+  font-family: var(--auth-font-body);
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.auth-hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--auth-text-muted);
+}
+
+.auth-field-error {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--auth-danger);
+}
+
+.auth-error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--auth-danger);
+  border-radius: var(--auth-radius);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--auth-danger);
+  background: rgba(255, 92, 92, 0.08);
+}
+
+/* ===== Buttons ===== */
+
+.auth-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  background: transparent;
+  border: 2px solid var(--auth-accent);
+  border-radius: var(--auth-radius);
+  color: var(--auth-accent);
+  font-family: var(--auth-font-title);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.auth-button.primary {
+  background: var(--auth-accent);
+  color: var(--auth-background);
+}
+
+.auth-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+#auth-signed-in .auth-button + .auth-button {
+  margin-top: 12px;
+}
+
+/* Hover only where there is a mouse: on touch screens hover styles stick after a tap. */
+@media (hover: hover) {
+  .auth-button:not(:disabled):hover {
+    box-shadow: 0 0 30px var(--auth-accent-glow);
+  }
+  .auth-button:not(.primary):not(:disabled):hover {
+    background: var(--auth-accent);
+    color: var(--auth-background);
+  }
+  .auth-switch-button[aria-pressed="false"]:hover,
+  .auth-back:hover {
+    color: var(--auth-accent);
+  }
+  .auth-reveal:hover {
+    background: var(--auth-accent-glow);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 2px;
+}
+
+.auth-input:focus-visible {
+  outline: none;
+}
+
+/* ===== Signed in ===== */
+
+.auth-profile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  margin: 0 0 22px;
+  font-size: 15px;
+}
+
+.auth-profile dt {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
+}
+
+.auth-profile dd {
+  margin: 0;
+  color: var(--auth-text);
+  overflow-wrap: anywhere;
+}
+
+#auth-signed-in .auth-error {
+  margin-bottom: 16px;
+}
+
+/* ===== Small and short screens ===== */
+
+/* Phones in landscape: keep the form in view next to the keyboard. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .auth-header {
+    padding-bottom: 12px;
+  }
+  .auth-badge,
+  .auth-subtitle {
+    display: none;
+  }
+  .auth-title {
+    font-size: 32px;
+    margin-bottom: 0;
+  }
+  .auth-title br {
+    display: none;
+  }
+}
+
+/* Very narrow phones (320px): the switch labels must fit on one line. */
+@media (max-width: 359px) {
+  .auth-switch-button {
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

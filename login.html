@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover lets the page use the full screen on phones with a notch or
+         Dynamic Island; css/login.css keeps the content inside the safe areas. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <title>Sign in · Liberty Finance</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="apple-touch-icon" href="logo.png" />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/login.css?v=2" />
+  </head>
+  <body>
+    <main class="auth-shell">
+      <header class="auth-header">
+        <div class="auth-badge">LCN-87.3</div>
+        <h1 class="auth-title">LIBERTY <br />FINANCE</h1>
+        <!-- <p class="auth-subtitle">YOUR ACCOUNT</p> -->
+      </header>
+
+      <section class="auth-panel">
+        <p class="auth-status" id="auth-checking" role="status">CHECKING YOUR SESSION&hellip;</p>
+
+        <!-- ===== SIGNED OUT: sign in / create account ===== -->
+        <div id="auth-forms" hidden>
+          <div class="auth-switch">
+            <button type="button" class="auth-switch-button" id="show-login" aria-controls="form-login" aria-pressed="true">SIGN IN</button>
+            <button type="button" class="auth-switch-button" id="show-register" aria-controls="form-register" aria-pressed="false">CREATE ACCOUNT</button>
+          </div>
+
+          <form id="form-login" class="auth-form" aria-label="Sign in">
+            <div class="auth-field">
+              <label class="auth-label" for="login-login">EMAIL OR USERNAME</label>
+              <input class="auth-input" id="login-login" name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="254" required />
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="login-password">PASSWORD</label>
+              <div class="auth-password">
+                <input class="auth-input" id="login-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="128" required />
+                <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">SHOW</button>
+              </div>
+            </div>
+            <p class="auth-error" role="alert" hidden></p>
+            <button type="submit" class="auth-button primary">SIGN IN</button>
+          </form>
+
+          <form id="form-register" class="auth-form" aria-label="Create account" hidden>
+            <div class="auth-field">
+              <label class="auth-label" for="register-name">NAME</label>
+              <input class="auth-input" id="register-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="100" required aria-describedby="register-name-error" />
+              <small class="auth-field-error" id="register-name-error" data-error-for="name" hidden></small>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="register-email">EMAIL</label>
+              <input class="auth-input" id="register-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="254" required aria-describedby="register-email-error" />
+              <small class="auth-field-error" id="register-email-error" data-error-for="email" hidden></small>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="register-username">USERNAME</label>
+              <input class="auth-input" id="register-username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" title="3 to 32 characters: letters, numbers, _ . or -" required aria-describedby="register-username-hint register-username-error" />
+              <small class="auth-hint" id="register-username-hint">3&ndash;32 characters: letters, numbers, _ . -</small>
+              <small class="auth-field-error" id="register-username-error" data-error-for="username" hidden></small>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="register-password">PASSWORD</label>
+              <div class="auth-password">
+                <!-- passwordrules: Safari's strong password suggestion follows the API's length rule. -->
+                <input class="auth-input" id="register-password" name="password" type="password" autocomplete="new-password" passwordrules="minlength: 12; maxlength: 128;" enterkeyhint="go" minlength="12" maxlength="128" required aria-describedby="register-password-hint register-password-error" />
+                <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">SHOW</button>
+              </div>
+              <small class="auth-hint" id="register-password-hint">At least 12 characters. A short sentence works well.</small>
+              <small class="auth-field-error" id="register-password-error" data-error-for="password" hidden></small>
+            </div>
+            <p class="auth-error" role="alert" hidden></p>
+            <button type="submit" class="auth-button primary">CREATE ACCOUNT</button>
+          </form>
+        </div>
+
+        <!-- ===== SIGNED IN ===== -->
+        <div id="auth-signed-in" hidden>
+          <p class="auth-status">SIGNED IN AS</p>
+          <dl class="auth-profile">
+            <dt>NAME</dt>
+            <dd id="profile-name"></dd>
+            <dt>USERNAME</dt>
+            <dd id="profile-username"></dd>
+            <dt>EMAIL</dt>
+            <dd id="profile-email"></dd>
+          </dl>
+          <p class="auth-error" id="signed-in-error" role="alert" hidden></p>
+          <a class="auth-button primary" href="index.html">OPEN LIBERTY FINANCE</a>
+          <button type="button" class="auth-button" id="logout-button">SIGN OUT</button>
+        </div>
+      </section>
+
+      <a class="auth-back" href="index.html">&larr; BACK TO LIBERTY FINANCE</a>
+    </main>
+
+    <script src="js/api-client.js?v=1"></script>
+    <script src="js/login.js?v=1"></script>
+  </body>
+</html>
