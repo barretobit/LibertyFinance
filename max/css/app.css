@@ -1,4 +1,4 @@
-/* ===== Max (max/index.html) =====
+/* ===== Max (max/index.html, home.html, dashboard.html) =====
  *
  * Self-contained: Max loads no file of Luc (css/style.css and the rest at the
  * repository root), so nothing here can change Luc. Same Liberty City look.
@@ -345,7 +345,7 @@ body::after {
   outline: none;
 }
 
-/* ===== Signed in ===== */
+/* ===== Account details (home.html) ===== */
 
 .auth-profile {
   display: grid;
@@ -367,15 +367,789 @@ body::after {
   overflow-wrap: anywhere;
 }
 
-#auth-signed-in .auth-error {
-  margin-bottom: 16px;
-}
-
 .max-note {
   margin: 0 0 22px;
   font-size: 14px;
   line-height: 1.5;
   color: var(--auth-text-muted);
+}
+
+/* ===== Home (home.html): the landing page after sign in =====
+ *
+ * One column, 560px at most, from the top of the screen down (no vertical centering:
+ * the page grows with the profiles). The footer sits at the bottom of short pages.
+ */
+
+.home-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-right: max(16px, env(safe-area-inset-right));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+}
+
+.home-header,
+.home-main {
+  width: 100%;
+  max-width: 560px;
+}
+
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px 20px;
+}
+
+.home-brand {
+  display: grid;
+  gap: 4px;
+}
+
+.home-brand-badge {
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--auth-accent);
+  opacity: 0.7;
+}
+
+.home-brand-title {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--auth-accent);
+  text-shadow: 0 0 24px var(--auth-accent-glow);
+}
+
+.home-main {
+  display: grid;
+  gap: 16px;
+}
+
+.home-content {
+  display: grid;
+  gap: 16px;
+}
+
+.home-loading {
+  margin: 48px 0;
+  text-align: center;
+}
+
+.home-greeting {
+  padding: 4px 4px 4px;
+}
+
+.home-date {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--auth-text-secondary);
+}
+
+.home-hello {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: clamp(26px, 8vw, 34px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--auth-text);
+  overflow-wrap: anywhere;
+}
+
+.home-panel {
+  padding: clamp(16px, 5vw, 24px);
+  background: var(--auth-panel);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius-large);
+}
+
+.home-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.home-panel-title {
+  margin: 0 0 14px;
+  font-family: var(--auth-font-title);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--auth-accent);
+}
+
+.home-panel-header .home-panel-title {
+  margin: 0;
+}
+
+.home-panel-action {
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  border: 1px solid var(--auth-accent);
+  border-radius: var(--auth-radius);
+  color: var(--auth-accent);
+  font-family: var(--auth-font-title);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, color 0.2s;
+}
+
+.home-panel-action[aria-expanded="true"] {
+  background: var(--auth-accent);
+  color: var(--auth-background);
+}
+
+#home-error .auth-error {
+  margin-bottom: 16px;
+}
+
+/* A short confirmation under the panel title; takes no room when empty. */
+.home-announcement {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: 0.5px;
+  color: var(--auth-accent);
+}
+
+.home-announcement:empty {
+  display: none;
+}
+
+/* ===== Profiles ===== */
+
+.profile-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px;
+  background: var(--auth-input-background);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.profile-card[aria-current="true"] {
+  border-color: var(--auth-accent);
+  box-shadow: 0 0 0 1px var(--auth-accent) inset, 0 0 24px var(--auth-accent-glow);
+}
+
+.profile-initial {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--auth-radius-small);
+  background: var(--auth-accent-glow);
+  color: var(--auth-accent);
+  font-family: var(--auth-font-title);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.profile-card[aria-current="true"] .profile-initial {
+  background: var(--auth-accent);
+  color: var(--auth-background);
+}
+
+.profile-text {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.profile-name {
+  overflow: hidden;
+  font-family: var(--auth-font-title);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: var(--auth-text-muted);
+}
+
+.profile-current-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--auth-accent);
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--auth-accent);
+}
+
+.profile-edit {
+  min-width: 56px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-accent);
+  font-family: var(--auth-font-body);
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, color 0.2s;
+}
+
+.profile-edit[aria-expanded="true"] {
+  background: var(--auth-accent);
+  border-color: var(--auth-accent);
+  color: var(--auth-background);
+}
+
+.profile-empty {
+  padding: 16px;
+  border: 1px dashed var(--auth-border);
+  border-radius: var(--auth-radius);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--auth-text-muted);
+}
+
+.profile-empty p {
+  margin: 0;
+}
+
+.profile-empty .profile-empty-title {
+  margin-bottom: 6px;
+  letter-spacing: 1.5px;
+  color: var(--auth-accent);
+}
+
+.profile-form {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--auth-border);
+}
+
+.profile-form-title {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--auth-text);
+}
+
+.profile-form-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.profile-delete {
+  justify-self: center;
+  min-height: var(--auth-touch);
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--auth-radius);
+  color: var(--auth-danger);
+  font-family: var(--auth-font-body);
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.profile-delete:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.profile-note {
+  margin: 14px 0 0;
+}
+
+/* A select that looks like the text fields, with its own arrow. */
+.auth-select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 44px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--auth-accent) 50%),
+    linear-gradient(135deg, var(--auth-accent) 50%, transparent 50%);
+  background-position:
+    calc(100% - 22px) 50%,
+    calc(100% - 16px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.home-footer {
+  margin-top: auto;
+  margin-bottom: 0;
+  padding-top: 24px;
+}
+
+/* Profile cards are links to the dashboard. */
+a.profile-card {
+  text-decoration: none;
+}
+
+/* ===== Dashboard (dashboard.html) =====
+ *
+ * Phones: one column. From 900px wide: two columns, wealth and this month on top,
+ * portfolios on the left, account types and transactions on the right.
+ */
+
+.dashboard-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px 0 0;
+  color: var(--auth-text-muted);
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-decoration: none;
+}
+
+.dashboard-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.dashboard-profile {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--auth-font-title);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--auth-accent);
+}
+
+.dashboard-refresh {
+  min-width: 44px;
+  padding: 0;
+  font-family: var(--auth-font-body);
+  font-size: 20px;
+}
+
+.dashboard-refresh:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.dashboard-content {
+  display: grid;
+  gap: 16px;
+}
+
+.dashboard-refresh-error {
+  margin: 0;
+}
+
+/* ----- Wealth ----- */
+
+.dashboard-label {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: normal;
+  letter-spacing: 2px;
+  color: var(--auth-text-secondary);
+}
+
+.dashboard-total {
+  margin: 0 0 16px;
+  font-family: var(--auth-font-title);
+  font-size: clamp(32px, 10vw, 44px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 1px;
+  color: var(--auth-accent);
+  text-shadow: 0 0 24px var(--auth-accent-glow);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--auth-border);
+}
+
+.dashboard-line-label {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
+}
+
+.dashboard-line-value {
+  font-family: var(--auth-font-title);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.dashboard-rates {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--auth-text-muted);
+}
+
+.dashboard-rates-warning {
+  color: #ffb84d;
+}
+
+/* ----- This month ----- */
+
+.dashboard-figures {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.dashboard-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.dashboard-figure dt {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
+}
+
+.dashboard-figure dd {
+  margin: 0;
+  font-size: 16px;
+  text-align: right;
+}
+
+.dashboard-figure-note {
+  font-size: 12px;
+  color: var(--auth-text-muted);
+}
+
+.dashboard-figure-strong {
+  padding-top: 10px;
+  border-top: 1px solid var(--auth-border);
+}
+
+.dashboard-figure-strong dt,
+.dashboard-figure-strong dd {
+  color: var(--auth-accent);
+}
+
+.dashboard-figure-strong dd {
+  font-family: var(--auth-font-title);
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.dashboard-progress {
+  margin-top: 14px;
+}
+
+.dashboard-progress-text {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--auth-text-muted);
+}
+
+.dashboard-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+
+/* ----- Share bars (portfolios, account types, saving) ----- */
+
+.share-bar {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--auth-border);
+}
+
+.share-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--auth-accent);
+  box-shadow: 0 0 10px var(--auth-accent-glow);
+}
+
+.portfolio-share {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.portfolio-share-text {
+  min-width: 48px;
+  font-size: 12px;
+  text-align: right;
+  color: var(--auth-text-muted);
+}
+
+/* ----- Portfolios and accounts ----- */
+
+.portfolio-list {
+  display: grid;
+  gap: 18px;
+}
+
+.portfolio + .portfolio {
+  padding-top: 18px;
+  border-top: 1px solid var(--auth-border);
+}
+
+.portfolio-head,
+.share-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.portfolio-name {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--auth-font-title);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.portfolio-value,
+.share-value {
+  flex: none;
+  font-size: 16px;
+}
+
+.account-list,
+.share-list,
+.transaction-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-list {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.account-row,
+.transaction-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px;
+  background: var(--auth-input-background);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+}
+
+.account-excluded {
+  border-style: dashed;
+  opacity: 0.75;
+}
+
+.account-text,
+.transaction-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-name,
+.transaction-account {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-meta,
+.transaction-meta {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--auth-text-muted);
+}
+
+.account-amounts {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  text-align: right;
+}
+
+.account-value {
+  font-size: 15px;
+}
+
+.account-main {
+  font-size: 12px;
+  color: var(--auth-text-muted);
+}
+
+/* ----- Account types ----- */
+
+.share-list {
+  gap: 14px;
+}
+
+.share-name {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+/* ----- Transactions ----- */
+
+.transaction-list {
+  gap: 8px;
+}
+
+.transaction-amount {
+  flex: none;
+  font-size: 15px;
+}
+
+.amount-in {
+  color: var(--auth-accent);
+}
+
+.amount-out {
+  color: var(--auth-danger);
+}
+
+.dashboard-empty-note {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .dashboard-back:hover {
+    color: var(--auth-accent);
+  }
+  .dashboard-refresh:not(:disabled):hover {
+    background: var(--auth-accent-glow);
+  }
+}
+
+@media (min-width: 900px) {
+  .dashboard-header,
+  .dashboard-main {
+    max-width: 1040px;
+  }
+  .dashboard-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "wealth month"
+      "portfolios types"
+      "portfolios transactions";
+    align-items: start;
+  }
+  .dashboard-wealth {
+    grid-area: wealth;
+    align-self: stretch;
+  }
+  .dashboard-month {
+    grid-area: month;
+  }
+  .dashboard-portfolios {
+    grid-area: portfolios;
+  }
+  .dashboard-types {
+    grid-area: types;
+  }
+  .dashboard-transactions {
+    grid-area: transactions;
+  }
+}
+
+@media (hover: hover) {
+  .profile-card:not([aria-current="true"]):hover {
+    border-color: var(--auth-accent);
+  }
+  .profile-edit[aria-expanded="false"]:hover,
+  .profile-delete:hover,
+  .home-panel-action[aria-expanded="false"]:hover {
+    background: var(--auth-accent-glow);
+  }
 }
 
 /* ===== Install ===== */
@@ -468,6 +1242,21 @@ body::after {
   .auth-switch-button {
     font-size: 13px;
     letter-spacing: 0.5px;
+  }
+  /* Profiles: more room for the name. */
+  .profile-card {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+  .profile-initial {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+  /* Dashboard: the badge stays on one line between the back link and refresh. */
+  .dashboard-heading .home-brand-badge {
+    letter-spacing: 2px;
+    white-space: nowrap;
   }
 }
 

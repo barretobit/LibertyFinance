@@ -1,3 +1,18 @@
+v2.02 — 17 Dec 2026
+- Dashboard for each profile: tap a profile on the home page to open it
+- Net worth and liquid net worth in the profile's main currency, with each portfolio's share and the split by account type
+- Every account's value today: cash and investment accounts from their transactions, metals at today's market price, real estate and other assets net of the mortgage
+- This month: income, planned expenses, surplus, what you saved and what is left to save
+- The 10 latest transactions
+- Other currencies and metals use today's Randata rates, kept on the device for a few hours; a refresh button fetches everything again
+- Installing is offered on phones and tablets only, and only on the sign in page; computers no longer show INSTALL APP
+
+v2.01 — 17 Dec 2026
+- Home page after sign in: a greeting, your profiles and your account
+- Create profiles with a name and a main currency; rename them, change their currency or delete them
+- Tap a profile to make it your current one (remembered on this device); its dashboard comes next
+- Signed in already? Max opens straight on your home page
+
 v2.00 — 17 Dec 2026
 - MAX: the online Liberty Finance, made for phones, tablets and computers
 - Sign in or create an account on the Liberty Finance API

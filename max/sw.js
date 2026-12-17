@@ -7,8 +7,8 @@
  * index.html with an old app.js right after a deploy. So every fetch here asks the server
  * ("no-cache"): unchanged files come back as a cheap 304.
  *
- * Only Max's own files are cached. Calls to the LibertyFinance API (another origin) and the
- * web fonts pass straight through: account data is never stored by the service worker.
+ * Only Max's own files are cached. Calls to the LibertyFinance API and Randata (other origins)
+ * and the web fonts pass straight through: account data is never stored by the service worker.
  *
  * Raise the number in CACHE when FILES changes. Other apps on the same site (Evens, for
  * example) share the browser's cache storage, so on activate only older Max caches
@@ -16,16 +16,25 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v1';
+const CACHE = CACHE_PREFIX + 'v3';
 const FILES = [
   './',
   'index.html',
+  'home.html',
+  'dashboard.html',
   'manifest.json',
   'version.txt',
   'css/app.css',
   'js/api-client.js',
+  'js/forms.js',
+  'js/current-profile.js',
   'js/app.js',
+  'js/home.js',
+  'js/market.js',
+  'js/valuation.js',
+  'js/dashboard.js',
   'js/install.js',
+  'js/version.js',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',

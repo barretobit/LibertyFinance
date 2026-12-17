@@ -85,6 +85,7 @@ const ApiClient = (() => {
     if (!message) {
       if (status === 400) message = 'Please check the highlighted fields.';
       else if (status === 401) message = 'Please sign in.';
+      else if (status === 404) message = 'Not found: it may have been deleted.';
       else if (status === 429) message = 'Too many attempts. Wait a minute and try again.';
       else message = 'The server had a problem (' + status + '). Try again later.';
     }
@@ -156,12 +157,50 @@ const ApiClient = (() => {
     }
   }
 
+  // True when the session key is in localStorage, so it survives going to another page.
+  // False when the browser blocks storage and the key lives only in this page's memory.
+  function hasSavedSession() {
+    try {
+      return Boolean(localStorage.getItem(SESSION_KEY_STORAGE));
+    } catch (storageError) {
+      return false;
+    }
+  }
+
+  // ==================== Profiles ====================
+
+  // A profile is { id, name, mainCurrency, createdAt, updatedAt }: a separate set of
+  // finances of the signed-in user. Only name and mainCurrency are sent; the API sets
+  // the id and the times.
+  function profileBody(profile) {
+    return { name: profile.name, mainCurrency: profile.mainCurrency };
+  }
+
+  function profilePath(profileId) {
+    return '/profiles/' + encodeURIComponent(String(profileId));
+  }
+
+  // The data inside a profile, one list per collection (GET /profiles/{id}/{collection}).
+  const PROFILE_COLLECTIONS = new Set(['custodians', 'portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'debts', 'goals']);
+
+  function listProfileData(profileId, collection) {
+    if (!PROFILE_COLLECTIONS.has(collection)) return Promise.reject(new ApiError('Unknown profile data: ' + collection, 0));
+    return request('GET', profilePath(profileId) + '/' + collection);
+  }
+
   return {
     baseUrl,
     resolveBaseUrl,
     ApiError,
     hasSession: () => Boolean(readSessionKey()),
+    hasSavedSession,
     currentUser,
+    listProfiles: () => request('GET', '/profiles'),
+    createProfile: (profile) => request('POST', '/profiles', profileBody(profile)),
+    updateProfile: (profileId, profile) => request('PUT', profilePath(profileId), profileBody(profile)),
+    // Deletes the profile with everything in it.
+    deleteProfile: (profileId) => request('DELETE', profilePath(profileId)),
+    listProfileData,
     login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
       startSession('/auth/register', {

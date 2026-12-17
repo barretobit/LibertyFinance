@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max dashboard: one profile's wealth today and this month. Opened from home.html
+         (dashboard.html?profile=<id>); without an id it shows the current profile. Like
+         every Max page it loads only files in this max/ folder (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css?v=5" />
+  </head>
+  <body>
+    <div class="home-shell">
+      <header class="home-header dashboard-header">
+        <a class="dashboard-back" href="home.html" aria-label="Back to your profiles">&larr; PROFILES</a>
+        <div class="dashboard-heading">
+          <span class="home-brand-badge">LCN-87.3 &middot; MAX</span>
+          <h1 class="dashboard-profile" id="profile-name">DASHBOARD</h1>
+        </div>
+        <button type="button" class="home-panel-action dashboard-refresh" id="refresh-button" aria-label="Refresh the dashboard">&#x21bb;</button>
+      </header>
+
+      <main class="home-main dashboard-main">
+        <!-- ===== Loading, or why it could not load ===== -->
+        <p class="auth-status home-loading" id="dashboard-loading" role="status">LOADING&hellip;</p>
+        <div class="home-panel" id="dashboard-error" hidden>
+          <p class="auth-error" id="dashboard-error-message" role="alert"></p>
+          <button type="button" class="auth-button" id="dashboard-retry">TRY AGAIN</button>
+        </div>
+
+        <p class="auth-error dashboard-refresh-error" id="refresh-error" role="alert" hidden></p>
+
+        <div class="dashboard-content" id="dashboard-content" hidden>
+          <!-- ===== Wealth today ===== -->
+          <section class="home-panel dashboard-wealth" aria-labelledby="net-worth-label">
+            <h2 class="dashboard-label" id="net-worth-label">NET WORTH</h2>
+            <p class="dashboard-total" id="net-worth"></p>
+            <div class="dashboard-line">
+              <span class="dashboard-line-label">LIQUID NET WORTH</span>
+              <span class="dashboard-line-value" id="liquid-net-worth"></span>
+            </div>
+            <p class="dashboard-rates" id="rates-status" role="status"></p>
+          </section>
+
+          <!-- ===== This month ===== -->
+          <section class="home-panel dashboard-month" aria-labelledby="month-heading">
+            <h2 class="home-panel-title" id="month-heading">THIS MONTH</h2>
+            <dl class="dashboard-figures">
+              <div class="dashboard-figure">
+                <dt>INCOME</dt>
+                <dd id="month-income"></dd>
+              </div>
+              <div class="dashboard-figure">
+                <dt>PLANNED EXPENSES</dt>
+                <dd id="month-expenses"></dd>
+              </div>
+              <div class="dashboard-figure">
+                <dt>SURPLUS</dt>
+                <dd><span id="month-surplus"></span> <small class="dashboard-figure-note" id="month-surplus-rate"></small></dd>
+              </div>
+              <div class="dashboard-figure">
+                <dt>SAVED</dt>
+                <dd id="month-saved"></dd>
+              </div>
+              <div class="dashboard-figure dashboard-figure-strong">
+                <dt>LEFT TO SAVE</dt>
+                <dd id="month-left"></dd>
+              </div>
+            </dl>
+            <div class="dashboard-progress" id="month-progress" hidden>
+              <div class="share-bar"><span id="month-progress-bar"></span></div>
+              <p class="dashboard-progress-text" id="month-progress-text"></p>
+            </div>
+            <p class="max-note dashboard-note">Income recorded for the month; expenses as planned for it. Saved: deposits and metal bought this month, minus withdrawals and metal sold.</p>
+          </section>
+
+          <!-- ===== Portfolios and their accounts ===== -->
+          <section class="home-panel dashboard-portfolios" aria-labelledby="portfolios-heading">
+            <h2 class="home-panel-title" id="portfolios-heading">PORTFOLIOS</h2>
+            <div class="portfolio-list" id="portfolio-list"></div>
+            <div class="profile-empty" id="accounts-empty" hidden>
+              <p class="profile-empty-title">NO ACCOUNTS YET</p>
+              <p>This profile has no portfolio with accounts. Adding them in Max comes next.</p>
+            </div>
+          </section>
+
+          <!-- ===== By account type ===== -->
+          <section class="home-panel dashboard-types" aria-labelledby="types-heading" id="types-section">
+            <h2 class="home-panel-title" id="types-heading">BY ACCOUNT TYPE</h2>
+            <ul class="share-list" id="type-list"></ul>
+          </section>
+
+          <!-- ===== Latest transactions ===== -->
+          <section class="home-panel dashboard-transactions" aria-labelledby="transactions-heading">
+            <h2 class="home-panel-title" id="transactions-heading">LATEST TRANSACTIONS</h2>
+            <ul class="transaction-list" id="transaction-list"></ul>
+            <p class="max-note dashboard-empty-note" id="transactions-empty" hidden>No transactions yet.</p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <!-- Hidden in the installed app, which shows Max only. -->
+        <a class="auth-back" id="change-app-link" href="../">&larr; CHANGE APP</a>
+        <span class="max-version" id="max-version">MAX</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=5"></script>
+    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/market.js?v=1"></script>
+    <script src="js/valuation.js?v=1"></script>
+    <script src="js/dashboard.js?v=1"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=1"></script>
+  </body>
+</html>

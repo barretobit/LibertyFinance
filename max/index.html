@@ -23,7 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/app.css?v=3" />
+    <link rel="stylesheet" href="css/app.css?v=5" />
   </head>
   <body>
     <main class="auth-shell">
@@ -89,25 +89,9 @@
             <button type="submit" class="auth-button primary">CREATE ACCOUNT</button>
           </form>
         </div>
-
-        <!-- ===== SIGNED IN ===== -->
-        <div id="auth-signed-in" hidden>
-          <p class="auth-status">SIGNED IN AS</p>
-          <dl class="auth-profile">
-            <dt>NAME</dt>
-            <dd id="profile-name"></dd>
-            <dt>USERNAME</dt>
-            <dd id="profile-username"></dd>
-            <dt>EMAIL</dt>
-            <dd id="profile-email"></dd>
-          </dl>
-          <p class="max-note">Your profiles, accounts and dashboard arrive here next.</p>
-          <p class="auth-error" id="signed-in-error" role="alert" hidden></p>
-          <button type="button" class="auth-button" id="logout-button">SIGN OUT</button>
-        </div>
       </section>
 
-      <!-- ===== INSTALL (js/install.js shows the part that fits this browser) ===== -->
+      <!-- ===== INSTALL: phones and tablets only (js/install.js shows the part that fits this browser) ===== -->
       <section class="max-install" aria-label="Install Max">
         <button type="button" class="auth-button" id="install-button" hidden>INSTALL APP</button>
         <div class="max-install-hint" id="ios-install-hint" hidden>
@@ -123,8 +107,10 @@
       </footer>
     </main>
 
-    <script src="js/api-client.js?v=3"></script>
-    <script src="js/app.js?v=2"></script>
-    <script src="js/install.js?v=1"></script>
+    <script src="js/api-client.js?v=5"></script>
+    <script src="js/forms.js?v=1"></script>
+    <script src="js/app.js?v=3"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=1"></script>
   </body>
 </html>

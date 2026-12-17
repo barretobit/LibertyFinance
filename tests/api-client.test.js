@@ -171,3 +171,61 @@ test('an unreachable server is reported with status 0, and currentUser does not 
   );
   await assert.rejects(ApiClient.currentUser(), (error) => error.status === 0 && /Cannot reach the server/.test(error.message));
 });
+
+test('hasSavedSession tells a stored session key from one kept only in memory', async () => {
+  const storage = fakeLocalStorage();
+  const ApiClient = loadClient(fakeFetch(200, { token: 'key-5', user }).fetch, storage);
+  assert.strictEqual(ApiClient.hasSavedSession(), false);
+  await ApiClient.login('test', 'a long password');
+  assert.strictEqual(ApiClient.hasSavedSession(), true);
+
+  const throwing = () => {
+    throw new Error('SecurityError');
+  };
+  const blockedClient = loadClient(fakeFetch(200, { token: 'key-6', user }).fetch, { getItem: throwing, setItem: throwing, removeItem: throwing });
+  await blockedClient.login('test', 'a long password');
+  assert.strictEqual(blockedClient.hasSession(), true);
+  assert.strictEqual(blockedClient.hasSavedSession(), false);
+});
+
+test('profiles: list, create, update and delete call /profiles with the session key', async () => {
+  const profile = { id: 7, name: 'Personal', mainCurrency: 'CHF', createdAt: '2026-12-17T10:00:00Z', updatedAt: '2026-12-17T10:00:00Z' };
+  const { fetch, calls } = fakeFetch(200, profile);
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-7' }));
+
+  await ApiClient.listProfiles();
+  await ApiClient.createProfile({ name: 'Personal', mainCurrency: 'CHF', id: 99, createdAt: 'ignored' });
+  await ApiClient.updateProfile(7, { name: 'Family', mainCurrency: 'EUR' });
+  await ApiClient.deleteProfile(7);
+
+  assert.deepStrictEqual(
+    calls.map((call) => call.options.method + ' ' + call.url),
+    ['GET http://localhost:5234/profiles', 'POST http://localhost:5234/profiles', 'PUT http://localhost:5234/profiles/7', 'DELETE http://localhost:5234/profiles/7']
+  );
+  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { name: 'Personal', mainCurrency: 'CHF' });
+  assert.deepStrictEqual(JSON.parse(calls[2].options.body), { name: 'Family', mainCurrency: 'EUR' });
+  assert.strictEqual(calls[3].options.body, undefined);
+  for (const call of calls) assert.strictEqual(call.options.headers.Authorization, 'Bearer key-7');
+});
+
+test('a profile id cannot change the path it is sent to', async () => {
+  const { fetch, calls } = fakeFetch(204);
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-8' }));
+  await ApiClient.deleteProfile('7/../../auth/logout');
+  assert.strictEqual(calls[0].url, 'http://localhost:5234/profiles/7%2F..%2F..%2Fauth%2Flogout');
+});
+
+test('a missing profile gets a readable message', async () => {
+  const ApiClient = loadClient(fakeFetch(404).fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-9' }));
+  await assert.rejects(ApiClient.deleteProfile(1), (error) => error.status === 404 && /Not found/.test(error.message));
+});
+
+test("a profile's data is read per collection, and only known collections are asked for", async () => {
+  const { fetch, calls } = fakeFetch(200, []);
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-10' }));
+  assert.deepStrictEqual(await ApiClient.listProfileData(4, 'asset-history'), []);
+  assert.strictEqual(calls[0].url, 'http://localhost:5234/profiles/4/asset-history');
+  assert.strictEqual(calls[0].options.headers.Authorization, 'Bearer key-10');
+  await assert.rejects(ApiClient.listProfileData(4, '../auth/me'), /Unknown profile data/);
+  assert.strictEqual(calls.length, 1);
+});

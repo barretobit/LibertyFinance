@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max home: the landing page after sign in. Like every Max page it loads only files
+         in this max/ folder (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css?v=5" />
+  </head>
+  <body>
+    <div class="home-shell">
+      <header class="home-header">
+        <div class="home-brand">
+          <span class="home-brand-badge">LCN-87.3 &middot; MAX</span>
+          <span class="home-brand-title">LIBERTY FINANCE</span>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <!-- ===== Loading, or why it could not load ===== -->
+        <p class="auth-status home-loading" id="home-loading" role="status">LOADING&hellip;</p>
+        <div class="home-panel" id="home-error" hidden>
+          <p class="auth-error" id="home-error-message" role="alert"></p>
+          <button type="button" class="auth-button" id="home-retry">TRY AGAIN</button>
+        </div>
+
+        <div class="home-content" id="home-content" hidden>
+          <!-- ===== Greeting ===== -->
+          <section class="home-greeting" aria-labelledby="greeting">
+            <p class="home-date" id="today"></p>
+            <h1 class="home-hello" id="greeting"></h1>
+          </section>
+
+          <!-- ===== Profiles ===== -->
+          <section class="home-panel" aria-labelledby="profiles-heading">
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="profiles-heading">YOUR PROFILES</h2>
+              <button type="button" class="home-panel-action" id="new-profile-button" aria-controls="profile-form" aria-expanded="false">+ NEW</button>
+            </div>
+
+            <p class="home-announcement" id="profiles-status" role="status"></p>
+            <ul class="profile-list" id="profile-list" aria-label="Your profiles"></ul>
+
+            <div class="profile-empty" id="profiles-empty" hidden>
+              <p class="profile-empty-title">NO PROFILE YET</p>
+              <p>A profile is a separate set of finances with its own main currency: for example Personal, Business or Family.</p>
+            </div>
+
+            <!-- New profile, or the profile being edited (js/home.js sets the mode). -->
+            <form id="profile-form" class="auth-form profile-form" aria-labelledby="profile-form-title" hidden>
+              <h3 class="profile-form-title" id="profile-form-title">NEW PROFILE</h3>
+              <div class="auth-field">
+                <label class="auth-label" for="profile-name">NAME</label>
+                <input class="auth-input" id="profile-name" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="100" required aria-describedby="profile-name-error" />
+                <small class="auth-field-error" id="profile-name-error" data-error-for="name" hidden></small>
+              </div>
+              <div class="auth-field">
+                <label class="auth-label" for="profile-currency">MAIN CURRENCY</label>
+                <select class="auth-input auth-select" id="profile-currency" name="mainCurrency" required aria-describedby="profile-currency-hint">
+                  <option value="CHF">CHF &middot; Swiss Franc</option>
+                  <option value="EUR">EUR &middot; Euro</option>
+                  <option value="USD">USD &middot; US Dollar</option>
+                  <option value="GBP">GBP &middot; British Pound</option>
+                  <option value="JPY">JPY &middot; Japanese Yen</option>
+                </select>
+                <small class="auth-hint" id="profile-currency-hint">Totals of this profile are shown in this currency.</small>
+              </div>
+              <p class="auth-error" role="alert" hidden></p>
+              <div class="profile-form-actions">
+                <button type="button" class="auth-button" id="profile-cancel">CANCEL</button>
+                <button type="submit" class="auth-button primary" id="profile-submit">CREATE</button>
+              </div>
+              <button type="button" class="profile-delete" id="profile-delete" hidden>DELETE PROFILE</button>
+            </form>
+
+            <p class="max-note profile-note" id="profiles-note" hidden>Tap a profile to open its dashboard.</p>
+          </section>
+
+          <!-- ===== Account ===== -->
+          <section class="home-panel" aria-labelledby="account-heading">
+            <h2 class="home-panel-title" id="account-heading">ACCOUNT</h2>
+            <dl class="auth-profile">
+              <dt>NAME</dt>
+              <dd id="user-name"></dd>
+              <dt>USERNAME</dt>
+              <dd id="user-username"></dd>
+              <dt>EMAIL</dt>
+              <dd id="user-email"></dd>
+            </dl>
+            <button type="button" class="auth-button" id="logout-button">SIGN OUT</button>
+          </section>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <!-- Hidden in the installed app, which shows Max only. -->
+        <a class="auth-back" id="change-app-link" href="../">&larr; CHANGE APP</a>
+        <span class="max-version" id="max-version">MAX</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=5"></script>
+    <script src="js/forms.js?v=1"></script>
+    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/home.js?v=2"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=1"></script>
+  </body>
+</html>

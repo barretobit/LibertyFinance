@@ -10,7 +10,10 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 8765;
+// 8765 unless a port is given: `node server.js 8766` or the PORT environment variable
+// (a second preview next to one already running). The LibertyFinance API accepts calls
+// only from the addresses in its Cors:AllowedOrigins setting.
+const PORT = Number(process.env.PORT || process.argv[2]) || 8765;
 const PUBLIC_FOLDER = __dirname;
 
 const MIME = {

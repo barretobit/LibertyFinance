@@ -33,13 +33,30 @@ function loadServiceWorker() {
   return loadScripts(['max/sw.js'], ['CACHE_PREFIX', 'CACHE', 'FILES'], { self: fakeSelf, caches: {}, location: {} });
 }
 
-test('every file Max loads is inside max/ and exists', () => {
-  const files = loadedFiles(read('max/index.html'));
-  assert.ok(files.length >= 5, 'expected Max to load its scripts, styles, icons and manifest');
-  for (const file of files) {
-    const fullPath = path.resolve(maxFolder, file);
-    assert.ok(fullPath.startsWith(maxFolder + path.sep), file + ' is outside max/');
-    assert.ok(fs.existsSync(fullPath), file + ' does not exist');
+const maxPages = filesIn('max', '.html');
+
+test('Max has its sign in page, its home page and its dashboard', () => {
+  assert.ok(maxPages.includes('max/index.html'), 'no max/index.html');
+  assert.ok(maxPages.includes('max/home.html'), 'no max/home.html');
+  assert.ok(maxPages.includes('max/dashboard.html'), 'no max/dashboard.html');
+});
+
+test('only the Max sign in page offers installing', () => {
+  for (const page of maxPages) {
+    const offersInstalling = read(page).includes('id="install-button"');
+    assert.strictEqual(offersInstalling, page === 'max/index.html', page + (offersInstalling ? ' offers installing' : ' has no install button'));
+  }
+});
+
+test('every file a Max page loads is inside max/ and exists', () => {
+  for (const page of maxPages) {
+    const files = loadedFiles(read(page));
+    assert.ok(files.length >= 5, 'expected ' + page + ' to load its scripts, styles, icons and manifest');
+    for (const file of files) {
+      const fullPath = path.resolve(maxFolder, file);
+      assert.ok(fullPath.startsWith(maxFolder + path.sep), page + ' loads ' + file + ', which is outside max/');
+      assert.ok(fs.existsSync(fullPath), page + ' loads ' + file + ', which does not exist');
+    }
   }
 });
 
@@ -68,7 +85,10 @@ test("Max's service worker keeps a copy of every file Max loads, and only files 
     const fullPath = path.join(maxFolder, file === './' ? 'index.html' : file);
     assert.ok(fs.existsSync(fullPath), 'sw.js lists ' + file + ', which does not exist');
   }
-  for (const file of loadedFiles(read('max/index.html'))) assert.ok(FILES.includes(file), 'sw.js does not list ' + file);
+  for (const page of maxPages) {
+    assert.ok(FILES.includes(page.replace('max/', '')), 'sw.js does not list ' + page);
+    for (const file of loadedFiles(read(page))) assert.ok(FILES.includes(file), 'sw.js does not list ' + file + ' (loaded by ' + page + ')');
+  }
 });
 
 test("Max's service worker cache is named so that it only ever deletes its own old caches", () => {
