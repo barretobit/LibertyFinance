@@ -11,7 +11,7 @@ const App = {
     const file = new URLSearchParams(window.location.search).get("file");
     if (!file) {
       const lastFile = localStorage.getItem(Storage.LAST_FILE_KEY);
-      window.location.replace(lastFile ? "app.html?file=" + encodeURIComponent(lastFile) : "index.html");
+      window.location.replace(lastFile ? "app.html?file=" + encodeURIComponent(lastFile) : "luc.html");
       return;
     }
 
@@ -24,7 +24,7 @@ const App = {
       // Storage not connected (e.g. folder permission revoked) — back to the picker.
       // A damaged file is reported there; the picker page handles reconnecting itself.
       if (error && error.name === "DamagedFileError") Storage.setOpenError(error.message);
-      window.location.replace("index.html");
+      window.location.replace("luc.html");
       return;
     }
 

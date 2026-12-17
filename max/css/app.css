@@ -1,7 +1,7 @@
-/* ===== Login page (login.html) =====
+/* ===== Max (max/index.html) =====
  *
- * Self-contained: the page does not load css/style.css, so nothing here can
- * change the main app. Same Liberty City look as the landing page.
+ * Self-contained: Max loads no file of Luc (css/style.css and the rest at the
+ * repository root), so nothing here can change Luc. Same Liberty City look.
  *
  * Phones first:
  *   - safe areas: content stays clear of the notch, Dynamic Island, punch-hole
@@ -150,8 +150,6 @@ body::after {
 }
 
 .auth-back {
-  margin-top: 24px;
-  margin-bottom: auto;
   display: inline-flex;
   align-items: center;
   min-height: var(--auth-touch);
@@ -319,10 +317,6 @@ body::after {
   cursor: progress;
 }
 
-#auth-signed-in .auth-button + .auth-button {
-  margin-top: 12px;
-}
-
 /* Hover only where there is a mouse: on touch screens hover styles stick after a tap. */
 @media (hover: hover) {
   .auth-button:not(:disabled):hover {
@@ -336,7 +330,8 @@ body::after {
   .auth-back:hover {
     color: var(--auth-accent);
   }
-  .auth-reveal:hover {
+  .auth-reveal:hover,
+  .max-install-dismiss:hover {
     background: var(--auth-accent-glow);
   }
 }
@@ -374,6 +369,78 @@ body::after {
 
 #auth-signed-in .auth-error {
   margin-bottom: 16px;
+}
+
+.max-note {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--auth-text-muted);
+}
+
+/* ===== Install ===== */
+
+.max-install {
+  width: 100%;
+  max-width: 420px;
+}
+
+.max-install .auth-button,
+.max-install-hint {
+  margin-top: 16px;
+}
+
+.max-install-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  background: var(--auth-panel);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.max-install-hint p {
+  margin: 0;
+  flex: 1;
+}
+
+.max-install-hint b {
+  color: var(--auth-accent);
+  font-weight: normal;
+}
+
+.max-install-dismiss {
+  min-width: var(--auth-touch);
+  min-height: var(--auth-touch);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius-small);
+  background: transparent;
+  color: var(--auth-accent);
+  font-family: var(--auth-font-body);
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ===== Footer ===== */
+
+.max-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 20px;
+  margin-bottom: auto;
+}
+
+.max-version {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--auth-text-secondary);
 }
 
 /* ===== Small and short screens ===== */

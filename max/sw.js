@@ -1,0 +1,71 @@
+/* ===== Max service worker =====
+ *
+ * Lives in max/, so its scope is max/: it never sees a request from Luc's pages.
+ *
+ * Network first, cache fallback: the latest version when online, still opens offline.
+ * GitHub Pages lets browsers reuse files for 10 minutes (max-age=600), which can mix a new
+ * index.html with an old app.js right after a deploy. So every fetch here asks the server
+ * ("no-cache"): unchanged files come back as a cheap 304.
+ *
+ * Only Max's own files are cached. Calls to the LibertyFinance API (another origin) and the
+ * web fonts pass straight through: account data is never stored by the service worker.
+ *
+ * Raise the number in CACHE when FILES changes. Other apps on the same site (Evens, for
+ * example) share the browser's cache storage, so on activate only older Max caches
+ * (CACHE_PREFIX) are deleted.
+ */
+
+const CACHE_PREFIX = 'liberty-finance-max-';
+const CACHE = CACHE_PREFIX + 'v1';
+const FILES = [
+  './',
+  'index.html',
+  'manifest.json',
+  'version.txt',
+  'css/app.css',
+  'js/api-client.js',
+  'js/app.js',
+  'js/install.js',
+  'icons/icon-180.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
+  event.respondWith(
+    // The URL, not the request: a navigation request cannot take the cache option.
+    fetch(event.request.url, { cache: 'no-cache' })
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() =>
+        caches
+          .match(event.request, { ignoreSearch: true })
+          .then((cached) => cached || (event.request.mode === 'navigate' ? caches.match('./') : undefined))
+          .then((cached) => cached || Response.error()),
+      ),
+  );
+});

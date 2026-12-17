@@ -1,0 +1,5 @@
+v2.00 — 17 Dec 2026
+- MAX: the online Liberty Finance, made for phones, tablets and computers
+- Sign in or create an account on the Liberty Finance API
+- Install it as an app: INSTALL APP in Chrome and Edge (Android, Windows, macOS), Share then Add to Home Screen on iPhone and iPad
+- Opens without a connection: Max keeps a copy of its own files (never your account data)

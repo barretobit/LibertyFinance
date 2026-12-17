@@ -18,6 +18,7 @@ const MIME = {
   '.css': 'text/css',
   '.js': 'application/javascript',
   '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
@@ -40,6 +41,23 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  // A folder (such as /max/) serves its index.html, as GitHub Pages does. Without the
+  // closing slash it redirects first, so the page's relative links resolve inside the folder.
+  fs.stat(fullPath, (statError, stats) => {
+    if (!statError && stats.isDirectory()) {
+      if (!parsedUrl.pathname.endsWith('/')) {
+        response.writeHead(301, { Location: parsedUrl.pathname + '/' + parsedUrl.search });
+        response.end();
+        return;
+      }
+      sendFile(response, path.join(fullPath, 'index.html'));
+      return;
+    }
+    sendFile(response, fullPath);
+  });
+});
+
+function sendFile(response, fullPath) {
   const extension = path.extname(fullPath);
 
   fs.readFile(fullPath, (error, content) => {
@@ -51,7 +69,7 @@ const server = http.createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': MIME[extension] || 'application/octet-stream' });
     response.end(content);
   });
-});
+}
 
 server.listen(PORT, () => {
   console.log('');
