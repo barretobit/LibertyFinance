@@ -2,7 +2,8 @@
  *
  * Turns a profile's facts, as the LibertyFinance API stores them, into what the
  * dashboard shows: what each account is worth today, net worth, liquid net worth,
- * the split by portfolio and by account type, and this month's cash flow. The API
+ * the split by portfolio and by account type (buildDashboard()), and the cash flow and
+ * investment performance of a period such as YTD (buildPeriod()). The API
  * keeps only facts (opening values, transactions, assets); every balance is computed
  * here. No page access: plain functions, tested in tests/max-valuation.test.js.
  *
@@ -88,9 +89,12 @@ const MaxValuation = (() => {
     return Math.max(0, grams);
   }
 
-  // Price per gram of the latest trade, else the opening value per opening gram; null without either.
-  function lastKnownPricePerGram(account, transactions) {
-    const trades = transactions.filter((transaction) => (transaction.type === 'buy' || transaction.type === 'sell') && transaction.unitPrice > 0).sort(compareTransactions);
+  // Price per gram of the latest trade on or before `date`, else the opening value per opening
+  // gram; null without either.
+  function lastKnownPricePerGram(account, transactions, date) {
+    const trades = transactions
+      .filter((transaction) => (transaction.type === 'buy' || transaction.type === 'sell') && transaction.unitPrice > 0 && transaction.date <= date)
+      .sort(compareTransactions);
     if (trades.length) return trades[trades.length - 1].unitPrice;
     return account.openingQuantity > 0 ? (account.openingValue || 0) / account.openingQuantity : null;
   }
@@ -119,18 +123,18 @@ const MaxValuation = (() => {
     return (fullValue - mortgage) * ((asset.ownershipPercent == null ? 100 : asset.ownershipPercent) / 100);
   }
 
-  // ==================== Dashboard ====================
+  // ==================== Valuing with one set of rates ====================
 
-  // data: { profile, portfolios, accounts, transactions, assets, assetHistory, incomes, expenses }
-  // as the API sends them; rates: MaxMarket.createRates() or null while they load;
-  // today: 'YYYY-MM-DD' (the user's day).
-  function buildDashboard(data, rates, today) {
-    const mainCurrency = data.profile.mainCurrency;
+  // Values the profile's accounts with one set of rates (MaxMarket.createRates(), or null
+  // while they load). An amount without a rate counts 1:1; once there are rates, a currency
+  // that has none is remembered (missingRates), and so is a metal without a price.
+  function createValuer(data, rates) {
     const missingRates = new Set();
     let missingMetalPrice = false;
+    const transactionsByAccount = groupBy(data.transactions || [], 'accountId');
+    const assetsByAccount = groupBy(data.assets || [], 'accountId');
+    const historyByAsset = groupBy(data.assetHistory || [], 'assetId');
 
-    // Converts an amount; without a rate it counts 1:1, and once the rates are there the
-    // currency that has none is remembered.
     function convert(amount, fromCurrency, toCurrency) {
       if (fromCurrency === toCurrency) return amount;
       const factor = rates ? rates.rate(fromCurrency, toCurrency) : null;
@@ -139,34 +143,68 @@ const MaxValuation = (() => {
       return amount;
     }
 
-    const transactionsByAccount = groupBy(data.transactions || [], 'accountId');
-    const assetsByAccount = groupBy(data.assets || [], 'accountId');
-    const historyByAsset = groupBy(data.assetHistory || [], 'assetId');
-
-    function accountValue(account) {
+    // What the account is worth on `date`, in its own currency (see the top of this file).
+    // Metals are priced with the rates' metal price.
+    function accountValue(account, date) {
       const transactions = transactionsByAccount.get(account.id) || [];
       if (isAssetAccount(account)) {
         return (assetsByAccount.get(account.id) || []).reduce(
-          (sum, asset) => sum + convert(assetOwnedValue(asset, historyByAsset.get(asset.id) || [], today), asset.currency, account.currency),
+          (sum, asset) => sum + convert(assetOwnedValue(asset, historyByAsset.get(asset.id) || [], date), asset.currency, account.currency),
           0,
         );
       }
       if (isMetalAccount(account)) {
-        const grams = metalGrams(account, transactions, today);
+        const grams = metalGrams(account, transactions, date);
         const marketPrice = rates ? rates.metalPerGram(account.metalType, account.currency) : null;
         if (marketPrice != null) return grams * marketPrice;
         if (grams > 0) missingMetalPrice = true;
-        const knownPrice = lastKnownPricePerGram(account, transactions);
-        return knownPrice != null ? grams * knownPrice : recordedBalance(account, transactions, today);
+        const knownPrice = lastKnownPricePerGram(account, transactions, date);
+        return knownPrice != null ? grams * knownPrice : recordedBalance(account, transactions, date);
       }
-      return recordedBalance(account, transactions, today);
+      return recordedBalance(account, transactions, date);
     }
+
+    return {
+      convert,
+      accountValue,
+      transactionsOf: (accountId) => transactionsByAccount.get(accountId) || [],
+      missingRates: () => [...missingRates].sort(),
+      missingMetalPrice: () => Boolean(rates) && missingMetalPrice,
+    };
+  }
+
+  // Money a transaction moves into (+) or out of (-) its account, in the account's currency:
+  // deposits and metal buys in, withdrawals and metal sells out. A share trade moves money
+  // inside the account and a valuation states a value: neither moves any.
+  function moneyMoved(account, transaction) {
+    const amount = Math.abs(transaction.amount || 0);
+    if (transaction.type === 'deposit') return amount;
+    if (transaction.type === 'withdrawal') return -amount;
+    if (isMetalAccount(account) && transaction.type === 'buy') return amount;
+    if (isMetalAccount(account) && transaction.type === 'sell') return -amount;
+    return 0;
+  }
+
+  // Accounts whose result is investment performance: TrackPerformance on, not value-only
+  // (others pay into it) and not valued from assets (a home or a car is no investment).
+  function isPerformanceAccount(account) {
+    return account.trackPerformance !== false && !account.valueOnly && !isAssetAccount(account);
+  }
+
+  // ==================== Dashboard ====================
+
+  // data: { profile, portfolios, accounts, transactions, assets, assetHistory, incomes, expenses }
+  // as the API sends them; rates: MaxMarket.createRates() or null while they load;
+  // today: 'YYYY-MM-DD' (the user's day).
+  function buildDashboard(data, rates, today) {
+    const mainCurrency = data.profile.mainCurrency;
+    const valuer = createValuer(data, rates);
 
     // ----- Accounts, portfolios, types -----
 
     const activeAccounts = (data.accounts || []).filter((account) => isActive(account, today));
     const accounts = activeAccounts.map((account) => {
-      const value = accountValue(account);
+      const value = valuer.accountValue(account, today);
       return {
         id: account.id,
         portfolioId: account.portfolioId,
@@ -174,7 +212,7 @@ const MaxValuation = (() => {
         type: account.type,
         currency: account.currency,
         value,
-        valueInMain: convert(value, account.currency, mainCurrency),
+        valueInMain: valuer.convert(value, account.currency, mainCurrency),
         inNetWorth: account.includeInNetWorth !== false,
         inLiquidNetWorth: account.includeInNetWorth !== false && account.includeInLiquidNetWorth !== false,
       };
@@ -204,59 +242,9 @@ const MaxValuation = (() => {
       .filter((group) => group.count > 0)
       .sort(byValue);
 
-    // ----- This month -----
-
-    const month = today.substring(0, 7);
-    const year = Number(today.substring(0, 4));
-    const monthNumber = Number(today.substring(5, 7));
-
-    // Income recorded for this month.
-    const income = (data.incomes || [])
-      .filter((item) => item.month === month)
-      .reduce((sum, item) => sum + convert(item.amount, item.currency, mainCurrency), 0);
-
-    // Planned expenses of this month: monthly ones in full, yearly ones in their payment
-    // month, or a twelfth every month when they have none.
-    const expenses = (data.expenses || [])
-      .filter((item) => item.year === year)
-      .reduce((sum, item) => {
-        const amount = convert(item.amount, item.currency, mainCurrency);
-        if (item.frequency === 'monthly') return sum + amount;
-        if (item.paymentMonth) return item.paymentMonth === monthNumber ? sum + amount : sum;
-        return sum + amount / 12;
-      }, 0);
-
-    // Money that reached the user's accounts this month: deposits and metal buys minus
-    // withdrawals and metal sells. Value-only accounts are left out: that money is not the user's.
-    const accountsById = new Map((data.accounts || []).map((account) => [account.id, account]));
-    const saved = (data.transactions || [])
-      .filter((transaction) => transaction.date.startsWith(month) && transaction.date <= today)
-      .reduce((sum, transaction) => {
-        const account = accountsById.get(transaction.accountId);
-        if (!account || account.valueOnly) return sum;
-        const amount = Math.abs(transaction.amount || 0);
-        let flow = 0;
-        if (transaction.type === 'deposit') flow = amount;
-        else if (transaction.type === 'withdrawal') flow = -amount;
-        else if (isMetalAccount(account) && transaction.type === 'buy') flow = amount;
-        else if (isMetalAccount(account) && transaction.type === 'sell') flow = -amount;
-        return sum + convert(flow, account.currency, mainCurrency);
-      }, 0);
-
-    const surplus = income - expenses;
-    const thisMonth = {
-      month,
-      income,
-      expenses,
-      surplus,
-      surplusRate: income > 0 ? (surplus / income) * 100 : null,
-      saved,
-      surplusSaved: surplus > 0 ? (saved / surplus) * 100 : null,
-      leftToSave: Math.max(0, surplus - saved),
-    };
-
     // ----- Latest transactions -----
 
+    const accountsById = new Map((data.accounts || []).map((account) => [account.id, account]));
     const recentTransactions = [...(data.transactions || [])]
       .filter((transaction) => accountsById.has(transaction.accountId))
       .sort((first, second) => compareTransactions(second, first))
@@ -270,8 +258,8 @@ const MaxValuation = (() => {
     const needsRates =
       accounts.some((account) => account.currency !== mainCurrency || account.type === 'Precious Metal') ||
       (data.assets || []).some((asset) => asset.currency !== (accountsById.get(asset.accountId) || {}).currency) ||
-      (data.incomes || []).some((item) => item.month === month && item.currency !== mainCurrency) ||
-      (data.expenses || []).some((item) => item.year === year && item.currency !== mainCurrency);
+      (data.incomes || []).some((item) => item.currency !== mainCurrency) ||
+      (data.expenses || []).some((item) => item.currency !== mainCurrency);
 
     return {
       mainCurrency,
@@ -280,13 +268,136 @@ const MaxValuation = (() => {
       accountCount: accounts.length,
       portfolios,
       accountTypes,
-      thisMonth,
       recentTransactions,
       needsRates,
-      missingRates: [...missingRates].sort(),
-      missingMetalPrice: Boolean(rates) && missingMetalPrice,
+      missingRates: valuer.missingRates(),
+      missingMetalPrice: valuer.missingMetalPrice(),
     };
   }
 
-  return { ACCOUNT_TYPES, recordedBalance, metalGrams, assetOwnedValue, buildDashboard };
+  // ==================== Period ====================
+
+  // The periods the dashboard offers, in the order of its selector.
+  const PERIODS = ['ytd', '3m', '6m', '1y'];
+  const PERIOD_MONTHS = { '3m': 3, '6m': 6, '1y': 12 };
+
+  // First day of a period that ends today: YTD starts on 1 January; 3M, 6M and 1Y are that
+  // many calendar months, this one included (3M on 18 December: 1 October to 18 December).
+  function periodStart(period, today) {
+    const year = Number(today.substring(0, 4));
+    if (period === 'ytd') return year + '-01-01';
+    const monthIndex = Number(today.substring(5, 7)) - 1;
+    return new Date(Date.UTC(year, monthIndex - (PERIOD_MONTHS[period] - 1), 1)).toISOString().substring(0, 10);
+  }
+
+  // 'YYYY-MM' of every month from `startDate` to `endDate`, both included.
+  function monthsBetween(startDate, endDate) {
+    const months = [];
+    for (let month = startDate.substring(0, 7); month <= endDate.substring(0, 7); ) {
+      months.push(month);
+      const [year, monthNumber] = month.split('-').map(Number);
+      month = new Date(Date.UTC(year, monthNumber, 1)).toISOString().substring(0, 7);
+    }
+    return months;
+  }
+
+  function dayBefore(date) {
+    return new Date(Date.parse(date + 'T00:00:00Z') - DAY_MILLISECONDS).toISOString().substring(0, 10);
+  }
+
+  // The day before a period starts: the investments' start value is what they were worth then.
+  function periodStartDay(period, today) {
+    return dayBefore(periodStart(period, today));
+  }
+
+  // Expenses planned for a month ('YYYY-MM'), converted by toMain(amount, currency): monthly
+  // ones in full, yearly ones in their payment month, or a twelfth every month when they have none.
+  function plannedExpenses(expenses, month, toMain) {
+    const year = Number(month.substring(0, 4));
+    const monthNumber = Number(month.substring(5, 7));
+    return expenses
+      .filter((item) => item.year === year)
+      .reduce((sum, item) => {
+        const amount = toMain(item.amount, item.currency);
+        if (item.frequency === 'monthly') return sum + amount;
+        if (item.paymentMonth) return item.paymentMonth === monthNumber ? sum + amount : sum;
+        return sum + amount / 12;
+      }, 0);
+  }
+
+  // Cash flow and investment result of a period that ends today, in the main currency.
+  // period: one of PERIODS (see periodStart()); rates: today's; startRates: those of the day
+  // before the period (MaxMarket.loadOn()), for what the investments were worth then; null:
+  // today's rates stand in, and startRatesMissing says so when it matters.
+  //   - Income: recorded for the period's months. Expenses: planned for them.
+  //   - Saved: money that reached the accounts from the first day to today (see moneyMoved()).
+  //     Value-only accounts are left out: that money is not the user's.
+  //   - Savings rate: what is left of income after expenses, (income - expenses) ÷ income × 100,
+  //     as Luc's surplus rate; null without income.
+  //   - Investment performance of the performance accounts (see isPerformanceAccount()): gain is
+  //     their value today minus their value the day before the period minus the money added
+  //     since; percent is the gain on that start value plus the money added. An account opened
+  //     during the period brings its opening value in as start value: neither added nor gained.
+  function buildPeriod(data, period, rates, startRates, today) {
+    const mainCurrency = data.profile.mainCurrency;
+    const startDate = periodStart(period, today);
+    const startDay = periodStartDay(period, today);
+    const months = monthsBetween(startDate, today);
+    const valuer = createValuer(data, rates);
+    const startValuer = createValuer(data, startRates || rates);
+    const toMain = (amount, currency) => valuer.convert(amount, currency, mainCurrency);
+    const inPeriod = (transaction) => transaction.date >= startDate && transaction.date <= today;
+
+    const income = (data.incomes || [])
+      .filter((item) => months.includes(item.month))
+      .reduce((sum, item) => sum + toMain(item.amount, item.currency), 0);
+    const expenses = months.reduce((sum, month) => sum + plannedExpenses(data.expenses || [], month, toMain), 0);
+
+    const accountsById = new Map((data.accounts || []).map((account) => [account.id, account]));
+    const saved = (data.transactions || []).filter(inPeriod).reduce((sum, transaction) => {
+      const account = accountsById.get(transaction.accountId);
+      if (!account || account.valueOnly) return sum;
+      return sum + toMain(moneyMoved(account, transaction), account.currency);
+    }, 0);
+
+    const performanceAccounts = (data.accounts || []).filter((account) => isActive(account, today) && isPerformanceAccount(account));
+    let startValue = 0;
+    let moneyAdded = 0;
+    let endValue = 0;
+    performanceAccounts.forEach((account) => {
+      startValue += startValuer.convert(startValuer.accountValue(account, startDay), account.currency, mainCurrency);
+      if (account.openingDate >= startDate && account.openingDate <= today) startValue += toMain(account.openingValue || 0, account.currency);
+      moneyAdded += valuer
+        .transactionsOf(account.id)
+        .filter(inPeriod)
+        .reduce((sum, transaction) => sum + toMain(moneyMoved(account, transaction), account.currency), 0);
+      endValue += toMain(valuer.accountValue(account, today), account.currency);
+    });
+    const gain = endValue - startValue - moneyAdded;
+    const base = startValue + moneyAdded;
+    const needsStartRates = performanceAccounts.some((account) => account.currency !== mainCurrency || isMetalAccount(account));
+
+    return {
+      period,
+      startDate,
+      startDay,
+      endDate: today,
+      income,
+      expenses,
+      saved,
+      savingsRate: income > 0 ? ((income - expenses) / income) * 100 : null,
+      performance: {
+        accountCount: performanceAccounts.length,
+        startValue,
+        moneyAdded,
+        endValue,
+        gain,
+        percent: base > 0 ? (gain / base) * 100 : null,
+      },
+      needsStartRates,
+      startRatesMissing: needsStartRates && !startRates,
+    };
+  }
+
+  return { ACCOUNT_TYPES, PERIODS, recordedBalance, metalGrams, assetOwnedValue, periodStart, periodStartDay, buildDashboard, buildPeriod };
 })();

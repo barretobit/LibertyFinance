@@ -1,14 +1,17 @@
 /* ===== Max dashboard (max/dashboard.html) =====
  *
- * One profile's wealth today and this month: net worth, liquid net worth, this month's
- * cash flow, the portfolios with their accounts, the split by account type and the
- * latest transactions. The numbers come from MaxValuation (js/valuation.js); the
- * exchange rates and metal prices from MaxMarket (js/market.js).
+ * One profile's wealth today and over a period: net worth, liquid net worth, the cash
+ * flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), the portfolios
+ * with their accounts, the split by account type and the latest transactions. The numbers
+ * come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
+ * MaxMarket (js/market.js).
  *
  * The profile: ?profile=<id> in the address, else the current profile; opening it makes
  * it the current one. No session: the sign in page. Not one of the user's profiles: home.
  * The page shows the API data at once; when it needs rates and has no recent copy, it
- * shows the amounts 1:1 meanwhile and draws everything again once Randata answers.
+ * shows the amounts 1:1 meanwhile and draws everything again once Randata answers. The
+ * period's investment performance also asks for the rates of the day before the period,
+ * when an investment is in another currency or is metal; today's stand in meanwhile.
  * Text that comes from the user or the server is written with textContent only.
  */
 
@@ -29,6 +32,12 @@
   // 'none' (not needed or not asked yet), 'loading', 'failed', 'ready'
   let ratesState = 'none';
   let loading = false;
+  // The period shown: one of MaxValuation.PERIODS.
+  let period = MaxValuation.PERIODS[0];
+  // Rates of the day before a period, per day ('YYYY-MM-DD'): the rates, or null when they
+  // could not be loaded (asked again on the next refresh).
+  const startRatesByDay = new Map();
+  const startRatesLoading = new Set();
 
   // ==================== Navigation ====================
 
@@ -76,15 +85,21 @@
     return (Math.round(value * 10) / 10).toLocaleString('en-GB') + '%';
   }
 
+  function signedPercent(value) {
+    return (Math.round(value * 10) / 10 > 0 ? '+' : '') + percent(value);
+  }
+
   function dayLabel(date, today) {
     const day = new Date(date + 'T00:00:00');
     const options = date.substring(0, 4) === today.substring(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' };
     return day.toLocaleDateString('en-GB', options);
   }
 
-  function monthLabel(month) {
-    const [year, monthNumber] = month.split('-').map(Number);
-    return new Date(year, monthNumber - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  // "1 Jan – 18 Dec 2026"; across two years: "1 Oct 2025 – 18 Jan 2026".
+  function rangeLabel(startDate, endDate) {
+    const format = (date, withYear) =>
+      new Date(date + 'T00:00:00').toLocaleDateString('en-GB', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+    return format(startDate, startDate.substring(0, 4) !== endDate.substring(0, 4)) + ' – ' + format(endDate, true);
   }
 
   function element(tagName, className, text) {
@@ -142,22 +157,7 @@
     setText('liquid-net-worth', money(dashboard.liquidNetWorth, currency));
     renderRatesStatus(dashboard);
 
-    // ----- This month -----
-    const month = dashboard.thisMonth;
-    setText('month-heading', monthLabel(month.month));
-    setText('month-income', money(month.income, currency));
-    setText('month-expenses', money(month.expenses, currency));
-    setText('month-surplus', money(month.surplus, currency));
-    setText('month-surplus-rate', month.surplusRate == null ? '' : '(' + percent(month.surplusRate) + ' of income)');
-    setText('month-saved', money(month.saved, currency));
-    setText('month-left', money(month.leftToSave, currency));
-    const progress = document.getElementById('month-progress');
-    progress.hidden = month.surplusSaved == null;
-    if (month.surplusSaved != null) {
-      document.getElementById('month-progress-bar').style.width = Math.min(100, Math.max(0, month.surplusSaved)) + '%';
-      setText('month-progress-text', percent(Math.max(0, month.surplusSaved)) + ' of the surplus saved');
-    }
-
+    renderPeriod(currency, today);
     renderPortfolios(dashboard);
     renderAccountTypes(dashboard);
     renderTransactions(dashboard, today);
@@ -179,6 +179,40 @@
     status.textContent = message;
     status.hidden = !message;
     status.classList.toggle('dashboard-rates-warning', Boolean(dashboard.needsRates && (!rates || dashboard.missingRates.length || dashboard.missingMetalPrice)));
+  }
+
+  function renderPeriod(currency, today) {
+    const startDay = MaxValuation.periodStartDay(period, today);
+    const startRates = startRatesByDay.get(startDay) || null;
+    const result = MaxValuation.buildPeriod(data, period, rates, startRates, today);
+
+    document.querySelectorAll('[data-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
+    setText('period-dates', rangeLabel(result.startDate, result.endDate));
+    setText('period-income', money(result.income, currency));
+    setText('period-expenses', money(result.expenses, currency));
+    setText('period-saved', money(result.saved, currency));
+    setText('period-savings-rate', result.savingsRate == null ? '—' : percent(result.savingsRate));
+
+    // "+CHF 1,234.56 (+2.9%)"; no account included in performance: nothing to show. A loss shows in red.
+    const performance = result.performance;
+    const hasPerformance = performance.accountCount > 0;
+    const performanceValue = document.getElementById('period-performance');
+    performanceValue.textContent = hasPerformance
+      ? signedMoney(performance.gain, currency) + (performance.percent != null ? ' (' + signedPercent(performance.percent) + ')' : '')
+      : '—';
+    performanceValue.classList.toggle('amount-out', hasPerformance && performance.gain <= -0.005);
+
+    // The start value needs the rates of the day before the period; today's stand in until then.
+    let message = '';
+    if (result.startRatesMissing) {
+      message = startRatesByDay.has(startDay)
+        ? 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.'
+        : 'Loading the rates of ' + dayLabel(startDay, today) + '… Today’s stand in until then.';
+    }
+    const status = document.getElementById('period-rates');
+    status.textContent = message;
+    status.hidden = !message;
+    status.classList.toggle('dashboard-rates-warning', startRatesByDay.has(startDay) && !startRates);
   }
 
   function renderPortfolios(dashboard) {
@@ -261,6 +295,19 @@
 
   // ==================== Loading ====================
 
+  // Loads the rates of the day before the period shown, when its performance needs them.
+  async function loadStartRates() {
+    const today = localToday();
+    const startDay = MaxValuation.periodStartDay(period, today);
+    if (startRatesByDay.has(startDay) || startRatesLoading.has(startDay)) return;
+    if (!MaxValuation.buildPeriod(data, period, rates, null, today).needsStartRates) return;
+    startRatesLoading.add(startDay);
+    const loaded = await MaxMarket.loadOn(startDay, today);
+    startRatesLoading.delete(startDay);
+    startRatesByDay.set(startDay, loaded);
+    render();
+  }
+
   async function loadRates() {
     ratesState = 'loading';
     render();
@@ -277,6 +324,10 @@
 
     loading = true;
     refreshButton.disabled = true;
+    // Rates of a past day that could not be loaded are asked again.
+    startRatesByDay.forEach((loaded, day) => {
+      if (!loaded) startRatesByDay.delete(day);
+    });
     if (!data) showView('loading');
     try {
       const [profiles, ...lists] = await Promise.all([ApiClient.listProfiles(), ...COLLECTIONS.map((collection) => ApiClient.listProfileData(profileId, collection))]);
@@ -294,6 +345,7 @@
       showRefreshError(null);
       render();
       showView('content');
+      loadStartRates();
       // Rates are asked only when something is in another currency or is metal.
       if (MaxValuation.buildDashboard(data, rates, localToday()).needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
@@ -318,6 +370,15 @@
 
   // The installed app has no reload button: this one fetches the data again.
   refreshButton.addEventListener('click', start);
+
+  document.querySelectorAll('[data-period]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!data || button.dataset.period === period) return;
+      period = button.dataset.period;
+      render();
+      loadStartRates();
+    });
+  });
 
   start();
 })();

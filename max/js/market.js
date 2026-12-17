@@ -9,11 +9,19 @@
  * close of every exchange rate and metal. That small set is kept in this browser
  * for a few hours, so opening the dashboard again does not wait for Randata, which
  * can take a minute to wake up. Only market prices are kept, never account data.
+ *
+ * A period's investment performance also needs the rates of the day before it starts
+ * (loadOn()): the same request, ending on that day. A past day's closes do not change,
+ * so the last few days asked are kept in this browser for good.
  */
 
 const MaxMarket = (() => {
   const RANDATA_URL = 'https://randata.onrender.com';
   const STORAGE_KEY = 'liberty-finance-max-market';
+  const HISTORY_STORAGE_KEY = 'liberty-finance-max-market-history';
+  const HISTORY_DAYS_KEPT = 8;
+  // A day this recent may still get its closing bars: it is fetched again rather than kept.
+  const SETTLED_AFTER_DAYS = 3;
   const DAYS_BACK = 10;
   const FRESH_HOURS = 6;
   const REQUEST_TIMEOUT_SECONDS = 90;
@@ -104,8 +112,9 @@ const MaxMarket = (() => {
 
   // ==================== Randata ====================
 
-  async function fetchCloses(today) {
-    const url = RANDATA_URL + '/finance/history/range?from=' + daysBefore(today, DAYS_BACK) + '&to=' + today;
+  // Latest closes of the days up to `lastDate` ('YYYY-MM-DD').
+  async function fetchCloses(lastDate) {
+    const url = RANDATA_URL + '/finance/history/range?from=' + daysBefore(lastDate, DAYS_BACK) + '&to=' + lastDate;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_SECONDS * 1000);
     try {
@@ -140,5 +149,42 @@ const MaxMarket = (() => {
     }
   }
 
-  return { METAL_SYMBOLS, latestCloses, createRates, savedRates, load };
+  // ==================== Rates of a past day ====================
+
+  // { 'YYYY-MM-DD': closes } of the past days kept in this browser.
+  function readHistory() {
+    try {
+      const history = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || 'null');
+      return history && typeof history === 'object' ? history : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  // Keeps a day's closes, with the latest HISTORY_DAYS_KEPT days only.
+  function saveHistory(date, closes) {
+    try {
+      const history = { ...readHistory(), [date]: closes };
+      const kept = Object.keys(history).sort().slice(-HISTORY_DAYS_KEPT);
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(Object.fromEntries(kept.map((day) => [day, history[day]]))));
+    } catch (error) {
+      // fetched again next time
+    }
+  }
+
+  // Rates of a past day `date` (the latest closes on or before it), or null when Randata cannot
+  // be reached. `today` is 'YYYY-MM-DD': a day settled by then is kept in this browser.
+  async function loadOn(date, today) {
+    const kept = readHistory()[date];
+    if (kept) return createRates(kept);
+    try {
+      const closes = await fetchCloses(date);
+      if (date <= daysBefore(today, SETTLED_AFTER_DAYS)) saveHistory(date, closes);
+      return createRates(closes);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  return { METAL_SYMBOLS, latestCloses, createRates, savedRates, load, loadOn };
 })();

@@ -806,53 +806,80 @@ a.profile-card {
   margin: 0;
 }
 
-/* ----- Wealth ----- */
+/* ----- Wealth: net worth and liquid net worth, centered -----
+ *
+ * The same space (--wealth-space) above the first value, between the two and below the
+ * second: it is the card's top and bottom padding and the gap. When the card is taller
+ * than its content (on a computer it matches the height of the month card beside it),
+ * space-evenly shares the extra height out the same way, so the spaces stay equal.
+ */
 
+.dashboard-wealth {
+  --wealth-space: clamp(24px, 7vw, 34px);
+  display: grid;
+  align-content: space-evenly;
+  justify-items: center;
+  gap: var(--wealth-space);
+  padding-top: var(--wealth-space);
+  padding-bottom: var(--wealth-space);
+  text-align: center;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 50%, rgba(51, 255, 51, 0.07), transparent 70%),
+    var(--auth-panel);
+}
+
+.dashboard-wealth-item {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+/* The label sits between two short accent lines: ── NET WORTH ── */
 .dashboard-label {
-  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
   font-size: 13px;
   font-weight: normal;
-  letter-spacing: 2px;
+  letter-spacing: 3px;
   color: var(--auth-text-secondary);
 }
 
+.dashboard-label::before,
+.dashboard-label::after {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--auth-accent));
+  opacity: 0.6;
+}
+
+/* The letter spacing after the last letter widens the right side: the left line makes up for it. */
+.dashboard-label::before {
+  margin-right: 3px;
+}
+
+.dashboard-label::after {
+  transform: scaleX(-1);
+}
+
 .dashboard-total {
-  margin: 0 0 16px;
+  margin: 0;
   font-family: var(--auth-font-title);
-  font-size: clamp(32px, 10vw, 44px);
+  font-size: clamp(34px, 10vw, 46px);
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.05;
   letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
   color: var(--auth-accent);
   text-shadow: 0 0 24px var(--auth-accent-glow);
   overflow-wrap: anywhere;
 }
 
-.dashboard-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--auth-border);
-}
-
-.dashboard-line-label {
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  color: var(--auth-text-secondary);
-}
-
-.dashboard-line-value {
-  font-family: var(--auth-font-title);
-  font-size: 20px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-}
-
 .dashboard-rates {
-  margin: 14px 0 0;
+  margin: 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--auth-text-muted);
@@ -862,11 +889,34 @@ a.profile-card {
   color: #ffb84d;
 }
 
-/* ----- This month ----- */
+/* ----- Period: cash flow and investment performance ----- */
+
+.period-switch {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  margin-bottom: 18px;
+  padding: 3px;
+}
+
+.period-switch .auth-switch-button {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.period-dates {
+  margin: 0 0 14px;
+  font-family: var(--auth-font-title);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--auth-accent);
+}
+
 
 .dashboard-figures {
   display: grid;
-  gap: 10px;
+  gap: 16px;
   margin: 0;
 }
 
@@ -879,54 +929,28 @@ a.profile-card {
 }
 
 .dashboard-figure dt {
-  font-size: 13px;
+  font-size: 15px;
   letter-spacing: 1.5px;
   color: var(--auth-text-secondary);
 }
 
+/* margin-left: auto keeps a value that wraps under its label on the right */
 .dashboard-figure dd {
-  margin: 0;
-  font-size: 16px;
+  margin: 0 0 0 auto;
+  font-size: 18px;
   text-align: right;
 }
 
-.dashboard-figure-note {
-  font-size: 12px;
-  color: var(--auth-text-muted);
+/* A loss shows in red */
+.dashboard-figure dd.amount-out {
+  color: var(--auth-danger);
 }
 
-.dashboard-figure-strong {
-  padding-top: 10px;
-  border-top: 1px solid var(--auth-border);
+.period-rates {
+  margin-top: 16px;
 }
 
-.dashboard-figure-strong dt,
-.dashboard-figure-strong dd {
-  color: var(--auth-accent);
-}
-
-.dashboard-figure-strong dd {
-  font-family: var(--auth-font-title);
-  font-size: 20px;
-  font-weight: 500;
-}
-
-.dashboard-progress {
-  margin-top: 14px;
-}
-
-.dashboard-progress-text {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--auth-text-muted);
-}
-
-.dashboard-note {
-  margin: 14px 0 0;
-  font-size: 12px;
-}
-
-/* ----- Share bars (portfolios, account types, saving) ----- */
+/* ----- Share bars (portfolios, account types) ----- */
 
 .share-bar {
   flex: 1;
@@ -1118,17 +1142,21 @@ a.profile-card {
   .dashboard-content {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "wealth month"
+      "wealth period"
       "portfolios types"
-      "portfolios transactions";
+      "portfolios transactions"
+      "rates rates";
     align-items: start;
+  }
+  .dashboard-rates {
+    grid-area: rates;
   }
   .dashboard-wealth {
     grid-area: wealth;
     align-self: stretch;
   }
-  .dashboard-month {
-    grid-area: month;
+  .dashboard-period {
+    grid-area: period;
   }
   .dashboard-portfolios {
     grid-area: portfolios;
