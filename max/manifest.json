@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Liberty Finance Max",
-  "short_name": "Liberty Max",
-  "description": "Liberty Finance Max: your wealth online, on your phone and your computer.",
+  "name": "Liberty Finance",
+  "short_name": "Liberty Finance",
+  "description": "Liberty Finance: your wealth online, on your phone and your computer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
