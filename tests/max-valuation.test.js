@@ -74,6 +74,17 @@ test('a cash account: opening value, deposits and withdrawals move it, a valuati
   assert.strictEqual(MaxValuation.recordedBalance(savings, transactions, TODAY), 2100);
 });
 
+test('before its opening date an account holds nothing: the opening value and grams count from that date on', () => {
+  const savings = account({ openingDate: '2026-03-01', openingValue: 1000 });
+  const transactions = [transaction(savings.id, 'deposit', '2026-04-01', 500)];
+  assert.strictEqual(MaxValuation.recordedBalance(savings, transactions, '2026-02-28'), 0);
+  assert.strictEqual(MaxValuation.recordedBalance(savings, transactions, '2026-03-01'), 1000);
+  assert.strictEqual(MaxValuation.recordedBalance(savings, transactions, TODAY), 1500);
+  const gold = account({ type: 'Precious Metal', metalType: 'Gold', openingDate: '2026-03-01', openingValue: 700, openingQuantity: 10 });
+  assert.strictEqual(MaxValuation.metalGrams(gold, [], '2026-02-28'), 0);
+  assert.strictEqual(MaxValuation.metalGrams(gold, [], '2026-03-01'), 10);
+});
+
 test('a share trade moves money inside the account: the value stays', () => {
   const broker = account({ type: 'Investment Account', openingValue: 5000 });
   const transactions = [transaction(broker.id, 'buy', '2026-06-01', 3000, { symbol: 'AAPL', quantity: 10, unitPrice: 300 })];

@@ -12,6 +12,8 @@
  *     shares move money inside the account, so they do not change its value.
  *   - Precious Metal: the grams held (opening grams plus buys minus sells) times
  *     today's market price; without one, the price of the latest trade.
+ *   The opening value and opening grams count from the account's opening date on:
+ *   before it, the account was not tracked yet.
  *   - Real Estate, Tangible Asset: the assets not sold yet, each its owned share of
  *     its value net of the mortgage still owed (see assetOwnedValue()).
  * A disabled account (DisabledOn reached) is left out everywhere.
@@ -62,7 +64,7 @@ const MaxValuation = (() => {
 
   // Cash, Investment and Retirement accounts: see the top of this file.
   function recordedBalance(account, transactions, date) {
-    let balance = account.openingValue || 0;
+    let balance = date >= account.openingDate ? account.openingValue || 0 : 0;
     transactions
       .filter((transaction) => transaction.date <= date)
       .sort(compareTransactions)
@@ -76,7 +78,7 @@ const MaxValuation = (() => {
   }
 
   function metalGrams(account, transactions, date) {
-    let grams = account.openingQuantity || 0;
+    let grams = date >= account.openingDate ? account.openingQuantity || 0 : 0;
     transactions
       .filter((transaction) => transaction.date <= date && (transaction.type === 'buy' || transaction.type === 'sell'))
       .forEach((transaction) => {
