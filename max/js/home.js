@@ -1,10 +1,15 @@
 /* ===== Max home (max/home.html) =====
  *
- * The landing page after sign in: a greeting, the user's profiles and their account.
- *   - profiles: list, create, rename or change the main currency, delete
+ * The landing page after sign in, kept short: a greeting, the user's profiles and who is
+ * signed in.
+ *   - profiles: list, create, rename or change the main currency, delete; each row shows
+ *     the name and the main currency's code, and a pencil button opens the form to edit it
  *   - tap a profile to open its dashboard (dashboard.html); the current profile
- *     (js/current-profile.js) is marked, the first one when none was chosen yet
- *   - account: who is signed in, sign out
+ *     (js/current-profile.js) is lit up, the first one when none was chosen yet
+ *   - account: the username, sign out
+ *   - refresh: pull the page down (js/pull-refresh.js in the installed app; a browser tab
+ *     has its own, which loads the page again). What is on screen stays while it loads, and
+ *     an open profile form keeps what was typed in it.
  * No session, or one the server refuses: back to the sign in page (index.html).
  * Server calls go through ApiClient (js/api-client.js), form messages through MaxForms
  * (js/forms.js). Text that comes from the user or the server is written with textContent
@@ -14,6 +19,7 @@
 (() => {
   const SIGN_IN_PAGE = './';
   const DEFAULT_CURRENCY = 'CHF';
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
   const ANNOUNCEMENT_SECONDS = 4;
 
   const loadingView = document.getElementById('home-loading');
@@ -21,7 +27,6 @@
   const contentView = document.getElementById('home-content');
   const profileList = document.getElementById('profile-list');
   const profilesEmpty = document.getElementById('profiles-empty');
-  const profilesNote = document.getElementById('profiles-note');
   const profilesStatus = document.getElementById('profiles-status');
   const newProfileButton = document.getElementById('new-profile-button');
   const profileForm = document.getElementById('profile-form');
@@ -36,6 +41,9 @@
   // null: the form creates a new profile; otherwise the id of the profile being edited.
   let editingProfileId = null;
   let announcementTimer = null;
+  let loading = false;
+  // True while a profile is created, saved or deleted: a pull to refresh does nothing then.
+  let changing = false;
 
   // ==================== Session ====================
 
@@ -62,6 +70,13 @@
     showView('error');
   }
 
+  // error: why a refresh failed, or null to hide the message.
+  function showRefreshError(error) {
+    const message = document.getElementById('refresh-error');
+    message.textContent = error ? 'Could not refresh: ' + error.message : '';
+    message.hidden = !error;
+  }
+
   // A short message under the profiles title, read out by screen readers.
   function announce(message) {
     clearTimeout(announcementTimer);
@@ -80,16 +95,12 @@
   }
 
   function showGreeting(user) {
-    const now = new Date();
     const firstName = String(user.name || '').trim().split(/\s+/)[0] || user.username;
-    document.getElementById('today').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    document.getElementById('greeting').textContent = greetingFor(now.getHours()) + ', ' + firstName;
+    document.getElementById('greeting').textContent = greetingFor(new Date().getHours()) + ', ' + firstName;
   }
 
   function showAccount(user) {
-    document.getElementById('user-name').textContent = user.name;
     document.getElementById('user-username').textContent = user.username;
-    document.getElementById('user-email').textContent = user.email;
   }
 
   // ==================== Current profile ====================
@@ -116,18 +127,23 @@
     profiles.sort((first, second) => first.name.localeCompare(second.name, undefined, { sensitivity: 'base' }));
   }
 
-  // "CHF · Swiss Franc": the text of the currency in the form's list, or just the code
-  // for a currency the list does not have.
-  function currencyLabel(currencyCode) {
-    const option = Array.from(profileForm.elements.namedItem('mainCurrency').options).find((item) => item.value === currencyCode);
-    return option ? option.textContent : currencyCode;
-  }
-
   function element(tagName, className, text) {
     const node = document.createElement(tagName);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
+  }
+
+  // A pencil drawn with lines in the button's color: the EDIT button of a profile.
+  function pencilIcon() {
+    const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.setAttribute('focusable', 'false');
+    const path = document.createElementNS(SVG_NAMESPACE, 'path');
+    path.setAttribute('d', 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4');
+    icon.append(path);
+    return icon;
   }
 
   function profileItem(profile) {
@@ -142,14 +158,10 @@
     // Array.from: the first character even when it is an emoji or another surrogate pair.
     const initial = element('span', 'profile-initial', (Array.from(profile.name.trim())[0] || '?').toUpperCase());
     initial.setAttribute('aria-hidden', 'true');
-    const details = element('span', 'profile-meta');
-    if (isCurrent) details.append(element('span', 'profile-current-tag', 'CURRENT'));
-    details.append(element('span', '', currencyLabel(profile.mainCurrency)));
-    const text = element('span', 'profile-text');
-    text.append(element('span', 'profile-name', profile.name), details);
-    card.append(initial, text);
+    card.append(initial, element('span', 'profile-name', profile.name), element('span', 'profile-currency', profile.mainCurrency));
 
-    const editButton = element('button', 'profile-edit', 'EDIT');
+    const editButton = element('button', 'profile-edit');
+    editButton.append(pencilIcon());
     editButton.type = 'button';
     editButton.dataset.profileId = String(profile.id);
     editButton.setAttribute('aria-label', 'Edit ' + profile.name);
@@ -164,7 +176,6 @@
     profileList.replaceChildren(...profiles.map(profileItem));
     profileList.hidden = profiles.length === 0;
     profilesEmpty.hidden = profiles.length > 0;
-    profilesNote.hidden = profiles.length === 0;
   }
 
   function dashboardAddress(profileId) {
@@ -231,6 +242,7 @@
 
     const isNew = editingProfileId === null;
     setBusy(profileForm, true, isNew ? 'CREATING…' : 'SAVING…');
+    changing = true;
     try {
       let saved;
       if (isNew) {
@@ -250,6 +262,7 @@
     } catch (error) {
       handleProfileError(error);
     } finally {
+      changing = false;
       setBusy(profileForm, false);
     }
   }
@@ -262,6 +275,7 @@
 
     profileDeleteButton.disabled = true;
     profileDeleteButton.textContent = 'DELETING…';
+    changing = true;
     try {
       await ApiClient.deleteProfile(profile.id);
       removeProfile(profile.id);
@@ -269,6 +283,7 @@
     } catch (error) {
       handleProfileError(error);
     } finally {
+      changing = false;
       profileDeleteButton.disabled = false;
       profileDeleteButton.textContent = 'DELETE PROFILE';
     }
@@ -333,11 +348,19 @@
 
   document.getElementById('home-retry').addEventListener('click', start);
 
+  // The installed app has no browser pull to refresh: pulling the page down loads it again.
+  MaxPullRefresh.enable({ refresh: start, isBusy: () => loading || changing });
+
   // ==================== Start ====================
 
+  // The first load, TRY AGAIN and pull to refresh. A refresh keeps the page on screen
+  // meanwhile, and when it fails, says why above it.
   async function start() {
+    if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    showView('loading');
+    const isRefresh = !contentView.hidden;
+    loading = true;
+    if (!isRefresh) showView('loading');
     try {
       const [user, loadedProfiles] = await Promise.all([ApiClient.currentUser(), ApiClient.listProfiles()]);
       if (!user) return goToSignIn();
@@ -346,13 +369,18 @@
       settleCurrentProfile();
       showGreeting(user);
       showAccount(user);
-      closeProfileForm();
+      showRefreshError(null);
+      // A refresh leaves an open form as it is, unless the profile it edits is gone.
+      if (!isRefresh || (editingProfileId !== null && !findProfile(editingProfileId))) closeProfileForm();
       renderProfiles();
-      if (profiles.length === 0) openProfileForm(null, false);
+      if (profiles.length === 0 && profileForm.hidden) openProfileForm(null, false);
       showView('content');
     } catch (error) {
       if (isSessionRefused(error)) return goToSignIn();
-      showLoadError(error);
+      if (isRefresh) showRefreshError(error);
+      else showLoadError(error);
+    } finally {
+      loading = false;
     }
   }
 

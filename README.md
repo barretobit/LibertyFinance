@@ -13,6 +13,17 @@ Liberty Finance is a **personal wealth management application** that runs **enti
 
 Current version: **v1.20** · Themed "Liberty City Network" 🌆
 
+## 🔀 Two Apps: Luc and Max
+
+The landing page (`index.html`) lets you choose which Liberty Finance to open. The two apps share no files and no data: a change in one never touches the other.
+
+| App              | Where            | Data                                                   | Made for                  |
+| ---------------- | ---------------- | ------------------------------------------------------ | ------------------------- |
+| 🖥️ **Luc** (v1)  | `luc.html`, root | Local JSON files, no account, works offline            | Desktop · Vaulty game     |
+| 📱 **Max** (v2)  | `max/`           | Online: sign in, data on the LibertyFinance API        | Phone, tablet and desktop · installable as an app |
+
+Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, and buttons to the places still to come: incomes, expenses, portfolios, Wall Street, goals, debts, settings) and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer. Adding portfolios, accounts and transactions in Max comes next.
+
 ## ✨ Features
 
 ### 🖥️ MultiProfile Management
@@ -226,7 +237,9 @@ The app is hosted on GitHub Pages, no installation:
 https://barretobit.github.io/LibertyFinance/
 ```
 
-Open the link, choose a data folder or file, and you're in. Bookmark it.
+Open the link, pick **LUC**, choose a data folder or file, and you're in. Bookmark it.
+
+For **MAX**, pick it on the same page (or go straight to `https://barretobit.github.io/LibertyFinance/max/`), sign in, and install it on your phone.
 
 ---
 
@@ -247,13 +260,34 @@ Open the link, choose a data folder or file, and you're in. Bookmark it.
 
 ```
 LibertyFinance/
-├── index.html              # profile picker (landing page)
-├── app.html                # main dashboard SPA
+├── index.html              # app chooser: Luc or Max (self-contained, loads no file of either app)
+├── luc.html                # Luc: profile picker (Luc's landing page)
+├── app.html                # Luc: main dashboard SPA
 ├── randata.html            # Randata console: server health, 10-year coverage, register symbols (admin key)
 ├── market.html             # Wall Street without a profile
 ├── css/style.css           # retro theme
 ├── css/market-view.css     # Wall Street page
 ├── css/portfolios.css      # Portfolios + portfolio detail pages
+├── max/                    # Max (v2): online, phone first, installable; uses only files in this folder
+│   ├── index.html          # sign in / create account on the LibertyFinance API (signed in: goes to home.html)
+│   ├── home.html           # landing page after sign in: greeting, profiles (tap one to open its dashboard), account
+│   ├── dashboard.html      # one profile: net worth, a period, portfolios, investments performance, buttons to the other places
+│   ├── css/app.css         # Max styles (self-contained, mobile first)
+│   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data)
+│   ├── js/forms.js         # form messages and busy buttons shared by the pages
+│   ├── js/app.js           # sign in, create account
+│   ├── js/home.js          # home page: profiles list, create / edit / delete, sign out
+│   ├── js/current-profile.js # the profile Max opens, kept on the device
+│   ├── js/dashboard.js     # dashboard page: loads a profile's data and draws it
+│   ├── js/pull-refresh.js  # pull to refresh for home and dashboard in the installed app (browser tabs have their own)
+│   ├── js/valuation.js     # what accounts are worth, net worth, a period's cash flow and return, each investment account's return, each portfolio's value since 1 January (no page access, tested)
+│   ├── js/market.js        # today's exchange rates and metal prices from Randata, kept a few hours on the device
+│   ├── js/version.js       # footer version label from version.txt
+│   ├── js/install.js       # install button / iPhone tip (phones and tablets, sign in page only), service worker registration
+│   ├── sw.js               # offline copy of Max's files (raise CACHE when its file list changes)
+│   ├── manifest.json       # app name, icons and colors for installing
+│   ├── icons/              # app icons: neon dollar sign (node max/tools/make-icons.mjs)
+│   └── version.txt         # Max's own changelog
 ├── js/
 │   ├── storage.js          # storage layer (folder + file adapters)
 │   ├── db.js               # data layer (DB.* API on top of storage)
@@ -275,7 +309,7 @@ LibertyFinance/
 ├── flags/                  # region flag SVGs (used across pages)
 ├── icons/                  # commodity and crypto icons
 ├── logo.png
-├── version.txt             # web UI version tag
+├── version.txt             # Luc's version tag and changelog
 ├── server.js               # static dev server (local preview only)
 └── .nojekyll               # tells GitHub Pages to serve files asis
 ```

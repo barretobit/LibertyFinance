@@ -1,3 +1,22 @@
+v2.04 — 18 Dec 2026
+- Dashboard: the header shows only the profile's name, centered on phones and computers
+- Pull the home page or the dashboard down to refresh it; the dashboard's refresh button is gone. In the installed app Max does this itself, as the app has no browser pull to refresh
+- Home: a refresh keeps the page on screen while it loads, and an open profile form keeps what you typed
+- Home shows less: the brand and greeting centered (no date), each profile on one short row (name and currency code, the current one lit up) with a pencil to edit it, and one line with your username and SIGN OUT instead of the account panel
+- The version label of home sits at the bottom of the screen
+- CHANGE PROFILE at the bottom of the dashboard replaces the PROFILES link at the top: a small, quiet button beside CHANGE APP (the installed app shows CHANGE PROFILE alone)
+- Dashboard: the line with the date of the exchange rates and metal prices is gone; the bottom of the dashboard speaks only when rates are loading, could not be loaded or are missing
+- Dashboard portfolios: one line each, with its name, its value today and the change (in % of the 1 January value, or in money for a portfolio that started this year), and on the right a small chart of its value since 1 January. Point at a chart, or slide a finger along it, for the value of a day. The accounts of each portfolio are no longer listed there
+- Dashboard: new INVESTMENTS PERFORMANCE card, beside the portfolios on a computer, with its own YTD, 3M, 6M and 1Y selector: one line per account that tracks its performance, with its gain in its own currency and in percent, highest gain first (counted as the period card's RETURN, which is their total)
+- Dashboard: the BY ACCOUNT TYPE and LATEST TRANSACTIONS cards are gone. In their place, across the page, a button with an icon for each place of Max: Incomes, Expenses, Portfolios, Wall Street, Goals, Debts and Settings. None is built yet: each says SOON
+- Home: CHANGE APP is a small, quiet button, as on the dashboard
+- New INCOMES and EXPENSES pages, opened from the dashboard's buttons of the same name, a year at a time (‹ year › to change it). On a computer they are as wide as the dashboard: the year and its totals on the left, the list on the right:
+  - Incomes: the year's total, a month on average and the change against the year before (for this year: over the same months), then the incomes by month, the latest first, each month with its total
+  - Expenses: what the plan costs over the year, a month on average and the change against the plan of the year before, then the expenses, the costliest first
+  - + NEW adds an income or an expense; tap one to change or delete it. Amounts take a comma or a point for the decimals, in any of the five currencies
+  - Expenses are MONTHLY, YEARLY (in a month, or spread over the year) or ONCE: a one-off expense, paid in its month
+  - Expenses: COPY TO <next year> copies the year's monthly and yearly expenses to the next year (one-off ones are not copied)
+
 v2.03 — 18 Dec 2026
 - Dashboard: the first card shows only net worth and liquid net worth, in the same style, centered one above the other with equal space around them
 - The date of the exchange rates and metal prices moved to the bottom of the dashboard

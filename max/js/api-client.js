@@ -9,21 +9,19 @@
  * is never kept.
  *
  * Which API a page talks to depends on where the page is served from:
- *   - localhost / 127.0.0.1  -> the API running locally (Visual Studio, port 5234)
  *   - the API's own address  -> same origin
- *   - anywhere else          -> the live API
+ *   - anywhere else          -> the live API, also a local preview on localhost
+ *
+ * The live API accepts calls only from the origins in its Cors:AllowedOrigins
+ * setting: GitHub Pages and http://localhost:8765 (`node server.js`).
  */
 
 const ApiClient = (() => {
   const LIVE_API_URL = 'https://libertyfinance.runasp.net';
-  const LOCAL_API_PORT = 5234;
-  const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
   const SESSION_KEY_STORAGE = 'liberty-finance-session-key';
 
   function resolveBaseUrl(pageLocation) {
-    if (pageLocation.origin === LIVE_API_URL) return '';
-    if (LOCAL_HOSTS.has(pageLocation.hostname)) return 'http://' + pageLocation.hostname + ':' + LOCAL_API_PORT;
-    return LIVE_API_URL;
+    return pageLocation.origin === LIVE_API_URL ? '' : LIVE_API_URL;
   }
 
   const baseUrl = resolveBaseUrl(location);
@@ -188,6 +186,27 @@ const ApiClient = (() => {
     return request('GET', profilePath(profileId) + '/' + collection);
   }
 
+  // ==================== Incomes and expenses ====================
+
+  // Only the fields the API stores are sent: it sets the id and the times.
+  // An income: { month: 'YYYY-MM', date: 'YYYY-MM-DD' in that month or null, source, amount,
+  // currency, notes }.
+  function incomeBody(income) {
+    return { month: income.month, date: income.date || null, source: income.source, amount: income.amount, currency: income.currency, notes: income.notes || '' };
+  }
+
+  // A planned expense: { year, description, amount, currency, frequency: 'monthly', 'yearly'
+  // or 'once', paymentMonth: 1 to 12 or null (never for monthly ones, always for once), notes }.
+  function expenseBody(expense) {
+    const paymentMonth = expense.frequency === 'monthly' ? null : expense.paymentMonth || null;
+    return { year: expense.year, description: expense.description, amount: expense.amount, currency: expense.currency, frequency: expense.frequency, paymentMonth, notes: expense.notes || '' };
+  }
+
+  // /profiles/{profileId}/{collection}, or /profiles/{profileId}/{collection}/{id}.
+  function itemPath(profileId, collection, id) {
+    return profilePath(profileId) + '/' + collection + (id === undefined ? '' : '/' + encodeURIComponent(String(id)));
+  }
+
   return {
     baseUrl,
     resolveBaseUrl,
@@ -201,6 +220,13 @@ const ApiClient = (() => {
     // Deletes the profile with everything in it.
     deleteProfile: (profileId) => request('DELETE', profilePath(profileId)),
     listProfileData,
+    // Each answers with what the API stored (with its id); delete answers nothing.
+    createIncome: (profileId, income) => request('POST', itemPath(profileId, 'incomes'), incomeBody(income)),
+    updateIncome: (profileId, id, income) => request('PUT', itemPath(profileId, 'incomes', id), incomeBody(income)),
+    deleteIncome: (profileId, id) => request('DELETE', itemPath(profileId, 'incomes', id)),
+    createExpense: (profileId, expense) => request('POST', itemPath(profileId, 'expenses'), expenseBody(expense)),
+    updateExpense: (profileId, id, expense) => request('PUT', itemPath(profileId, 'expenses', id), expenseBody(expense)),
+    deleteExpense: (profileId, id) => request('DELETE', itemPath(profileId, 'expenses', id)),
     login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
       startSession('/auth/register', {

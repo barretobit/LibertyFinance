@@ -20,17 +20,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/app.css?v=9" />
+    <link rel="stylesheet" href="css/app.css?v=21" />
   </head>
   <body>
     <div class="home-shell">
+      <!-- The profile's name alone, centered. Refresh: pull the page down; other profiles:
+           CHANGE PROFILE at the bottom. -->
       <header class="home-header dashboard-header">
-        <a class="dashboard-back" href="home.html" aria-label="Back to your profiles">&larr; PROFILES</a>
         <div class="dashboard-heading">
           <span class="home-brand-badge">LCN-87.3 &middot; MAX</span>
           <h1 class="dashboard-profile" id="profile-name">DASHBOARD</h1>
         </div>
-        <button type="button" class="home-panel-action dashboard-refresh" id="refresh-button" aria-label="Refresh the dashboard">&#x21bb;</button>
       </header>
 
       <main class="home-main dashboard-main">
@@ -41,7 +41,7 @@
           <button type="button" class="auth-button" id="dashboard-retry">TRY AGAIN</button>
         </div>
 
-        <p class="auth-error dashboard-refresh-error" id="refresh-error" role="alert" hidden></p>
+        <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
 
         <div class="dashboard-content" id="dashboard-content" hidden>
           <!-- ===== Wealth today: net worth and liquid net worth, nothing else ===== -->
@@ -90,46 +90,114 @@
             <p class="dashboard-rates period-rates" id="period-rates" role="status" hidden></p>
           </section>
 
-          <!-- ===== Portfolios and their accounts ===== -->
+          <!-- ===== Portfolios: one line each, its value today and a small chart of it since
+               1 January (js/dashboard.js); point at the chart for the value of a day. ===== -->
           <section class="home-panel dashboard-portfolios" aria-labelledby="portfolios-heading">
-            <h2 class="home-panel-title" id="portfolios-heading">PORTFOLIOS</h2>
-            <div class="portfolio-list" id="portfolio-list"></div>
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="portfolios-heading">PORTFOLIOS</h2>
+              <abbr class="portfolio-period" title="Year to date: since 1 January">YTD</abbr>
+            </div>
+            <ul class="portfolio-list" id="portfolio-list"></ul>
             <div class="profile-empty" id="accounts-empty" hidden>
               <p class="profile-empty-title">NO ACCOUNTS YET</p>
               <p>This profile has no portfolio with accounts. Adding them in Max comes next.</p>
             </div>
           </section>
 
-          <!-- ===== By account type ===== -->
-          <section class="home-panel dashboard-types" aria-labelledby="types-heading" id="types-section">
-            <h2 class="home-panel-title" id="types-heading">BY ACCOUNT TYPE</h2>
-            <ul class="share-list" id="type-list"></ul>
+          <!-- ===== Investments performance: one line per account with TrackPerformance on, its
+               gain in its own currency and in percent over the period picked here (js/dashboard.js) ===== -->
+          <section class="home-panel dashboard-investments" aria-labelledby="investments-heading">
+            <h2 class="home-panel-title" id="investments-heading">INVESTMENTS PERFORMANCE</h2>
+            <div class="auth-switch period-switch" role="group" aria-label="Investments period">
+              <button type="button" class="auth-switch-button" data-investments-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
+              <button type="button" class="auth-switch-button" data-investments-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
+              <button type="button" class="auth-switch-button" data-investments-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
+              <button type="button" class="auth-switch-button" data-investments-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
+            </div>
+            <p class="investments-dates" id="investments-dates"></p>
+            <ul class="investment-list" id="investment-list" aria-label="Gain of each investment account"></ul>
+            <p class="max-note dashboard-empty-note" id="investments-empty" hidden>No account tracks its performance.</p>
+            <p class="dashboard-rates period-rates" id="investments-rates" role="status" hidden></p>
           </section>
 
-          <!-- ===== Latest transactions ===== -->
-          <section class="home-panel dashboard-transactions" aria-labelledby="transactions-heading">
-            <h2 class="home-panel-title" id="transactions-heading">LATEST TRANSACTIONS</h2>
-            <ul class="transaction-list" id="transaction-list"></ul>
-            <p class="max-note dashboard-empty-note" id="transactions-empty" hidden>No transactions yet.</p>
-          </section>
+          <!-- ===== The other places of Max: a button each, with its icon. INCOMES and EXPENSES open
+               incomes.html and expenses.html; the others are not built yet, so each is marked SOON and goes nowhere
+               (a place gets its href once its page exists, and loses aria-disabled and SOON).
+               Two columns wide on a computer. ===== -->
+          <nav class="home-panel dashboard-places" aria-label="Places">
+            <ul class="place-list">
+              <li>
+                <a class="place-tile" href="incomes.html">
+                  <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" /></svg>
+                  <span class="place-label">INCOMES</span>
+                </a>
+              </li>
+              <li>
+                <a class="place-tile" href="expenses.html">
+                  <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+                  <span class="place-label">EXPENSES</span>
+                </a>
+              </li>
+              <li>
+                <a class="place-tile" aria-disabled="true">
+                  <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18" /></svg>
+                  <span class="place-label">PORTFOLIOS</span>
+                  <span class="place-soon">SOON</span>
+                </a>
+              </li>
+              <li>
+                <a class="place-tile" aria-disabled="true">
+                  <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg>
+                  <span class="place-label">WALL STREET</span>
+                  <span class="place-soon">SOON</span>
+                </a>
+              </li>
+              <li>
+                <a class="place-tile" aria-disabled="true">
+                  <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle class="place-icon-fill" cx="12" cy="12" r="1.5" /></svg>
+                  <span class="place-label">GOALS</span>
+                  <span class="place-soon">SOON</span>
+                </a>
+              </li>
+              <li>
+                <a class="place-tile" aria-disabled="true">
+                  <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>
+                  <span class="place-label">DEBTS</span>
+                  <span class="place-soon">SOON</span>
+                </a>
+              </li>
+              <li>
+                <a class="place-tile" aria-disabled="true">
+                  <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" /><circle class="place-icon-knob" cx="9" cy="6" r="2" /><circle class="place-icon-knob" cx="16" cy="12" r="2" /><circle class="place-icon-knob" cx="7" cy="18" r="2" /></svg>
+                  <span class="place-label">SETTINGS</span>
+                  <span class="place-soon">SOON</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
 
-          <!-- ===== Which exchange rates and metal prices the values use ===== -->
+          <!-- ===== Only when exchange rates or metal prices are missing (js/dashboard.js) ===== -->
           <p class="dashboard-rates" id="rates-status" role="status"></p>
         </div>
       </main>
 
       <footer class="max-footer home-footer">
-        <!-- Hidden in the installed app, which shows Max only. -->
-        <a class="auth-back" id="change-app-link" href="../">&larr; CHANGE APP</a>
+        <div class="footer-actions">
+          <a class="footer-action" href="home.html">CHANGE PROFILE</a>
+          <!-- Hidden in the installed app, which shows Max only. -->
+          <a class="footer-action" id="change-app-link" href="../">CHANGE APP</a>
+        </div>
         <span class="max-version" id="max-version">MAX</span>
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=5"></script>
+    <script src="js/api-client.js?v=8"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=2"></script>
-    <script src="js/valuation.js?v=2"></script>
-    <script src="js/dashboard.js?v=3"></script>
+    <script src="js/format.js?v=1"></script>
+    <script src="js/valuation.js?v=6"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/dashboard.js?v=12"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

@@ -1,4 +1,4 @@
-/* ===== Max (max/index.html, home.html, dashboard.html) =====
+/* ===== Max (max/index.html, home.html, dashboard.html, incomes.html, expenses.html) =====
  *
  * Self-contained: Max loads no file of Luc (css/style.css and the rest at the
  * repository root), so nothing here can change Luc. Same Liberty City look.
@@ -345,28 +345,6 @@ body::after {
   outline: none;
 }
 
-/* ===== Account details (home.html) ===== */
-
-.auth-profile {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px 16px;
-  margin: 0 0 22px;
-  font-size: 15px;
-}
-
-.auth-profile dt {
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  color: var(--auth-text-secondary);
-}
-
-.auth-profile dd {
-  margin: 0;
-  color: var(--auth-text);
-  overflow-wrap: anywhere;
-}
-
 .max-note {
   margin: 0 0 22px;
   font-size: 14px;
@@ -378,6 +356,8 @@ body::after {
  *
  * One column, 560px at most, from the top of the screen down (no vertical centering:
  * the page grows with the profiles). The footer sits at the bottom of short pages.
+ * Kept short: the brand and the greeting centered, one panel with the profiles, then a
+ * single line with who is signed in.
  */
 
 .home-shell {
@@ -401,14 +381,16 @@ body::after {
 .home-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   padding: 8px 4px 20px;
 }
 
 .home-brand {
   display: grid;
+  justify-items: center;
   gap: 4px;
+  text-align: center;
 }
 
 .home-brand-badge {
@@ -442,25 +424,15 @@ body::after {
   text-align: center;
 }
 
-.home-greeting {
-  padding: 4px 4px 4px;
-}
-
-.home-date {
-  margin: 0 0 6px;
-  font-size: 13px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--auth-text-secondary);
-}
-
 .home-hello {
   margin: 0;
+  padding: 0 4px 4px;
   font-family: var(--auth-font-title);
-  font-size: clamp(26px, 8vw, 34px);
+  font-size: clamp(24px, 7vw, 30px);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: 1.5px;
+  text-align: center;
   text-transform: uppercase;
   color: var(--auth-text);
   overflow-wrap: anywhere;
@@ -549,13 +521,14 @@ body::after {
   gap: 8px;
 }
 
+/* A row: initial, name, currency code. */
 .profile-card {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 68px;
-  padding: 12px 14px;
+  min-height: 56px;
+  padding: 10px 14px 10px 10px;
   background: var(--auth-input-background);
   border: 1px solid var(--auth-border);
   border-radius: var(--auth-radius);
@@ -577,13 +550,13 @@ body::after {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--auth-radius-small);
   background: var(--auth-accent-glow);
   color: var(--auth-accent);
   font-family: var(--auth-font-title);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -592,14 +565,9 @@ body::after {
   color: var(--auth-background);
 }
 
-.profile-text {
-  display: grid;
-  flex: 1;
-  gap: 3px;
-  min-width: 0;
-}
-
 .profile-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-family: var(--auth-font-title);
   font-size: 18px;
@@ -610,44 +578,42 @@ body::after {
   white-space: nowrap;
 }
 
-.profile-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+.profile-currency {
+  flex: none;
   font-size: 13px;
-  letter-spacing: 0.5px;
-  color: var(--auth-text-muted);
-}
-
-.profile-current-tag {
-  padding: 1px 7px;
-  border: 1px solid var(--auth-accent);
-  border-radius: 999px;
-  font-size: 11px;
   letter-spacing: 1.5px;
-  color: var(--auth-accent);
+  color: var(--auth-text-secondary);
 }
 
+/* EDIT: a quiet pencil beside the row; lit up while its form is open. */
 .profile-edit {
-  min-width: 56px;
-  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
   background: transparent;
-  border: 1px solid var(--auth-border);
+  border: 1px solid transparent;
   border-radius: var(--auth-radius);
-  color: var(--auth-accent);
-  font-family: var(--auth-font-body);
-  font-size: 13px;
-  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.profile-edit svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .profile-edit[aria-expanded="true"] {
-  background: var(--auth-accent);
   border-color: var(--auth-accent);
-  color: var(--auth-background);
+  color: var(--auth-accent);
+  background: var(--auth-accent-glow);
 }
 
 .profile-empty {
@@ -710,8 +676,48 @@ body::after {
   cursor: progress;
 }
 
-.profile-note {
-  margin: 14px 0 0;
+/* ----- Who is signed in: one quiet line under the profiles ----- */
+
+.home-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0 4px;
+}
+
+.home-account-user {
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.home-account-name {
+  color: var(--auth-text);
+}
+
+.home-sign-out {
+  min-height: 44px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.home-sign-out:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 /* A select that looks like the text fields, with its own arrow. */
@@ -730,7 +736,9 @@ body::after {
   cursor: pointer;
 }
 
-.home-footer {
+/* .max-footer (below) comes later and would win: both classes, so the footer of home and
+   dashboard really sits at the bottom of a short page. */
+.max-footer.home-footer {
   margin-top: auto;
   margin-bottom: 0;
   padding-top: 24px;
@@ -743,31 +751,21 @@ a.profile-card {
 
 /* ===== Dashboard (dashboard.html) =====
  *
- * Phones: one column. From 900px wide: two columns, wealth and this month on top,
- * portfolios on the left, account types and transactions on the right.
+ * Phones: one column. From 900px wide: two columns, side by side: wealth and the period,
+ * portfolios and investments performance, then the places card across both columns.
  */
 
+/* The header holds the profile's name alone, centered on phones and computers. */
 .dashboard-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.dashboard-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px 0 0;
-  color: var(--auth-text-muted);
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  text-decoration: none;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
 }
 
 .dashboard-heading {
   display: grid;
   gap: 2px;
+  width: 100%;
   min-width: 0;
   text-align: center;
 }
@@ -785,24 +783,13 @@ a.profile-card {
   color: var(--auth-accent);
 }
 
-.dashboard-refresh {
-  min-width: 44px;
-  padding: 0;
-  font-family: var(--auth-font-body);
-  font-size: 20px;
-}
-
-.dashboard-refresh:disabled {
-  opacity: 0.5;
-  cursor: progress;
-}
-
 .dashboard-content {
   display: grid;
   gap: 16px;
 }
 
-.dashboard-refresh-error {
+/* Home and dashboard: why a refresh failed, above what stays on screen. */
+.refresh-error {
   margin: 0;
 }
 
@@ -950,64 +937,54 @@ a.profile-card {
   margin-top: 16px;
 }
 
-/* ----- Share bars (portfolios, account types) ----- */
+/* ----- Portfolios: one line each (js/dashboard.js) -----
+ *
+ * Name | value today and the change | small chart since 1 January. The figures are centered
+ * in the middle of the line (the name and the chart get equal room on each side), so they
+ * line up from one line to the next; the chart sits at the right end.
+ * The chart is a line over a faint area in green (up), red (down) or gray (flat), with a
+ * dotted line at its start value; the change below the value says the same in words, so
+ * color is never alone.
+ * Pointing at the chart (mouse, finger, or arrow keys once focused) shows a hairline there,
+ * and the row shows that day's value and date.
+ */
 
-.share-bar {
-  flex: 1;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--auth-border);
-}
-
-.share-bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--auth-accent);
-  box-shadow: 0 0 10px var(--auth-accent-glow);
-}
-
-.portfolio-share {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.portfolio-share-text {
-  min-width: 48px;
+.portfolio-period {
   font-size: 12px;
-  text-align: right;
-  color: var(--auth-text-muted);
+  letter-spacing: 2px;
+  text-decoration: none;
+  color: var(--auth-text-secondary);
 }
-
-/* ----- Portfolios and accounts ----- */
 
 .portfolio-list {
   display: grid;
-  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.portfolio + .portfolio {
-  padding-top: 18px;
+.portfolio-row {
+  display: grid;
+  /* Equal sides keep the figures in the middle; the chart's side never gets narrower than the chart. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas: "name figures chart";
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+}
+
+.portfolio-row + .portfolio-row {
   border-top: 1px solid var(--auth-border);
 }
 
-.portfolio-head,
-.share-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
 .portfolio-name {
+  grid-area: name;
   margin: 0;
   min-width: 0;
   overflow: hidden;
   font-family: var(--auth-font-title);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 500;
   letter-spacing: 1px;
   text-overflow: ellipsis;
@@ -1015,102 +992,247 @@ a.profile-card {
   white-space: nowrap;
 }
 
-.portfolio-value,
-.share-value {
-  flex: none;
-  font-size: 16px;
+.portfolio-chart {
+  grid-area: chart;
+  justify-self: end;
+  width: 96px;
+  border-radius: 6px;
+  color: var(--auth-text-secondary);
+  cursor: crosshair;
+  /* A finger moving across reads the chart; moving up or down still scrolls the page. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.account-list,
-.share-list,
-.transaction-list {
+.portfolio-chart.trend-up {
+  color: var(--auth-accent);
+}
+
+.portfolio-chart.trend-down {
+  color: var(--auth-danger);
+}
+
+.portfolio-chart:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 4px;
+}
+
+.sparkline {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sparkline-area {
+  fill: currentColor;
+  opacity: 0.12;
+}
+
+.sparkline-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sparkline-start {
+  stroke: var(--auth-text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.sparkline-hairline {
+  stroke: var(--auth-text);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The dot on today (or the day pointed at), ringed in the page color. */
+.sparkline-dot {
+  fill: currentColor;
+  stroke: var(--auth-background);
+  stroke-width: 1.5;
+}
+
+.portfolio-figures {
+  grid-area: figures;
+  display: grid;
+  gap: 2px;
+  min-width: 84px;
+  text-align: center;
+}
+
+.portfolio-value {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.portfolio-change {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  color: var(--auth-text-muted);
+}
+
+/* ----- Investments performance: one line per account (js/dashboard.js) -----
+ *
+ * Name | gain in the account's currency | gain in percent. The two figures are right-aligned
+ * in columns, so they line up from one account to the next; green up, red down, and the
+ * sign says the same in text.
+ */
+
+.investments-dates {
+  margin: 0 0 10px;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--auth-text-secondary);
+}
+
+.investment-list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.account-list {
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.account-row,
-.transaction-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 8px 12px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-}
-
-.account-excluded {
-  border-style: dashed;
-  opacity: 0.75;
-}
-
-.account-text,
-.transaction-text {
+.investment-row {
   display: grid;
-  gap: 2px;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto 64px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 0;
 }
 
-.account-name,
-.transaction-account {
+.investment-row + .investment-row {
+  border-top: 1px solid var(--auth-border);
+}
+
+.investment-name {
   overflow: hidden;
   font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.account-meta,
-.transaction-meta {
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  color: var(--auth-text-muted);
-}
-
-.account-amounts {
-  display: grid;
-  flex: none;
-  gap: 2px;
+.investment-gain,
+.investment-percent {
   text-align: right;
+  white-space: nowrap;
 }
 
-.account-value {
+.investment-gain {
   font-size: 15px;
 }
 
-.account-main {
-  font-size: 12px;
+.investment-percent {
+  font-size: 14px;
   color: var(--auth-text-muted);
 }
 
-/* ----- Account types ----- */
+/* ----- Places: a button with an icon for each other place of Max (dashboard.html) -----
+ *
+ * Phones: three a row, the last row centered; from 560px wide four, and from 900px (the
+ * card is two columns wide there) all seven on one row. A place whose page is not built yet
+ * (aria-disabled) says SOON, has no link and does not react.
+ */
 
-.share-list {
-  gap: 14px;
+.place-list {
+  --place-gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--place-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.share-name {
-  font-size: 14px;
+.place-list > li {
+  flex: 0 0 calc((100% - 2 * var(--place-gap)) / 3);
+  min-width: 0;
+}
+
+.place-tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  height: 100%;
+  min-height: 96px;
+  padding: 14px 6px 12px;
+  background: var(--auth-input-background);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-text);
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.place-tile[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* Line icons drawn in the accent color, 24 units square. */
+.place-icon {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--auth-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px var(--auth-accent-glow));
+}
+
+.place-icon .place-icon-fill {
+  fill: var(--auth-accent);
+  stroke: none;
+}
+
+/* The knobs of the settings sliders hide the line behind them. */
+.place-icon .place-icon-knob {
+  fill: var(--auth-input-background);
+}
+
+.place-label {
+  font-family: var(--auth-font-title);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
   letter-spacing: 1px;
 }
 
-/* ----- Transactions ----- */
-
-.transaction-list {
-  gap: 8px;
+.place-soon {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--auth-text-secondary);
 }
 
-.transaction-amount {
-  flex: none;
-  font-size: 15px;
+@media (min-width: 560px) {
+  .place-list > li {
+    flex-basis: calc((100% - 3 * var(--place-gap)) / 4);
+  }
+}
+
+@media (hover: hover) {
+  a.place-tile[href]:hover {
+    border-color: var(--auth-accent);
+    box-shadow: 0 0 18px var(--auth-accent-glow);
+  }
+}
+
+a.place-tile[href]:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 2px;
 }
 
 .amount-in {
@@ -1125,12 +1247,384 @@ a.profile-card {
   margin: 0;
 }
 
+/* ===== Incomes and expenses (incomes.html, expenses.html) =====
+ *
+ * One column on a phone, as home. The header: a back arrow to the dashboard on the left, the
+ * page's name centered (the profile's name above it). Then the year card (‹ year › and the
+ * year's figures, as the dashboard's period card) and the list card: incomes by month,
+ * expenses the costliest first, each a row to tap to change it. On a computer (900px and
+ * wider) the page is as wide as the dashboard: the year card on the left, staying in view,
+ * the list on the right.
+ */
+
+.money-header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
+
+.money-back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--auth-radius);
+  color: var(--auth-text-secondary);
+  touch-action: manipulation;
+  transition: color 0.2s;
+}
+
+.money-back svg,
+.year-step svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.money-profile {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Fits between the arrow and its mirror space down to 320px wide. */
+.money-title {
+  font-size: clamp(15px, 5vw, 22px);
+  letter-spacing: 1px;
+}
+
+/* ----- The year: ‹ 2026 › ----- */
+
+.year-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.year-label {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--auth-accent);
+  text-shadow: 0 0 24px var(--auth-accent-glow);
+}
+
+.year-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-accent);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, opacity 0.2s;
+}
+
+.year-step:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ----- The form: above the list, apart from it by a line ----- */
+
+.money-form {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--auth-border);
+}
+
+/* Amount and currency side by side; the amount's message under both. */
+.money-amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: 8px 10px;
+}
+
+.money-amount .auth-field-error {
+  grid-column: 1 / -1;
+}
+
+/* MONTHLY | YEARLY | ONCE */
+.money-frequency {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 0;
+}
+
+.money-notes {
+  min-height: 80px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.money-list-error {
+  margin-bottom: 12px;
+}
+
+/* ----- The list ----- */
+
+.money-list,
+.money-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Incomes: a month heading with its total, then its incomes. */
+[data-money="incomes"] .money-list {
+  gap: 18px;
+}
+
+.money-month-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.money-month-name {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  color: var(--auth-text-secondary);
+}
+
+.money-month-total {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--auth-text);
+}
+
+/* A row: name and a line under it (date or how often, and the notes), the amount on the right. */
+.money-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 14px;
+  background: var(--auth-input-background);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.money-row[aria-expanded="true"] {
+  border-color: var(--auth-accent);
+  box-shadow: 0 0 0 1px var(--auth-accent) inset, 0 0 24px var(--auth-accent-glow);
+}
+
+.money-row-text {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.money-row-name,
+.money-row-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.money-row-name {
+  font-size: 16px;
+}
+
+.money-row-meta {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--auth-text-secondary);
+}
+
+.money-row-amount {
+  flex: none;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* COPY TO <next year>: quiet, centered under the expenses. Both classes: .footer-action
+   (below) comes later and would win. */
+.footer-action.money-copy {
+  display: flex;
+  margin: 18px auto 0;
+  background: transparent;
+  font-family: var(--auth-font-body);
+  cursor: pointer;
+}
+
+.money-copy:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 @media (hover: hover) {
-  .dashboard-back:hover {
+  .money-back:hover {
     color: var(--auth-accent);
   }
-  .dashboard-refresh:not(:disabled):hover {
+  .year-step:not(:disabled):hover {
     background: var(--auth-accent-glow);
+  }
+  .money-row:hover {
+    border-color: var(--auth-accent);
+  }
+}
+
+@media (min-width: 900px) {
+  .money-header,
+  .money-main {
+    max-width: 1040px;
+  }
+  .money-content {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    align-items: start;
+  }
+  /* The year and its totals stay in view while the list scrolls. */
+  .money-year {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* ----- CHANGE PROFILE and CHANGE APP: small, quiet buttons side by side at the bottom of
+ * home (CHANGE APP only) and the dashboard, above the version. The installed app hides
+ * CHANGE APP (js/install.js): on the dashboard CHANGE PROFILE then stands alone, centered;
+ * on home the row is empty and takes no room. ----- */
+
+.footer-actions:not(:has(.footer-action:not([hidden]))) {
+  display: none;
+}
+
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.footer-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  color: var(--auth-text-secondary);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+/* display above would otherwise win over the hidden attribute. */
+.footer-action[hidden] {
+  display: none;
+}
+
+.footer-action:active {
+  color: var(--auth-text);
+}
+
+/* ----- Pull to refresh (js/pull-refresh.js: home and dashboard) -----
+ *
+ * A round badge above the top edge. While the page is pulled down it slides into view by
+ * --pull-distance and turns by --pull-rotation; it lights up once far enough to refresh
+ * (.pull-refresh-ready) and spins while the dashboard loads (.pull-refresh-loading).
+ */
+
+.pull-refresh {
+  --pull-distance: 0px;
+  --pull-rotation: 0deg;
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: 50%;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  border: 1px solid var(--auth-border);
+  border-radius: 50%;
+  background: var(--auth-input-background);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  color: var(--auth-text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(calc(var(--pull-distance) - 100%));
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.pull-refresh-icon {
+  font-size: 22px;
+  line-height: 1;
+  transform: rotate(var(--pull-rotation));
+}
+
+.pull-refresh-active {
+  opacity: 1;
+}
+
+/* While the finger moves, the badge follows it at once. */
+.pull-refresh-dragging {
+  transition: none;
+}
+
+.pull-refresh-ready,
+.pull-refresh-loading {
+  border-color: var(--auth-accent);
+  color: var(--auth-accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), 0 0 16px var(--auth-accent-glow);
+}
+
+.pull-refresh-loading .pull-refresh-icon {
+  animation: pull-refresh-spin 0.8s linear infinite;
+}
+
+@keyframes pull-refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (hover: hover) {
+  .footer-action:hover {
+    border-color: var(--auth-text-secondary);
+    color: var(--auth-text);
   }
 }
 
@@ -1143,8 +1637,8 @@ a.profile-card {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "wealth period"
-      "portfolios types"
-      "portfolios transactions"
+      "portfolios investments"
+      "places places"
       "rates rates";
     align-items: start;
   }
@@ -1160,18 +1654,33 @@ a.profile-card {
   }
   .dashboard-portfolios {
     grid-area: portfolios;
+    align-self: stretch;
   }
-  .dashboard-types {
-    grid-area: types;
+  .portfolio-chart {
+    width: 128px;
   }
-  .dashboard-transactions {
-    grid-area: transactions;
+  .dashboard-investments {
+    grid-area: investments;
+    align-self: stretch;
+  }
+  .dashboard-places {
+    grid-area: places;
+  }
+  .place-list > li {
+    flex-basis: calc((100% - 6 * var(--place-gap)) / 7);
   }
 }
 
 @media (hover: hover) {
   .profile-card:not([aria-current="true"]):hover {
     border-color: var(--auth-accent);
+  }
+  .profile-edit[aria-expanded="false"]:hover {
+    color: var(--auth-accent);
+  }
+  .home-sign-out:not(:disabled):hover {
+    border-color: var(--auth-danger);
+    color: var(--auth-danger);
   }
   .profile-edit[aria-expanded="false"]:hover,
   .profile-delete:hover,
@@ -1274,22 +1783,32 @@ a.profile-card {
   /* Profiles: more room for the name. */
   .profile-card {
     gap: 10px;
-    padding: 10px 12px;
+    padding: 8px 12px 8px 8px;
   }
   .profile-initial {
-    width: 36px;
-    height: 36px;
-    font-size: 18px;
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
   }
-  /* Dashboard: the badge stays on one line between the back link and refresh. */
-  .dashboard-heading .home-brand-badge {
-    letter-spacing: 2px;
-    white-space: nowrap;
+  /* Dashboard: more room for the portfolio's and the account's name. */
+  .portfolio-row,
+  .investment-row {
+    gap: 8px;
+  }
+  .investment-row {
+    grid-template-columns: minmax(0, 1fr) auto 56px;
+  }
+  .portfolio-chart {
+    width: 72px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+  /* The badge stays still while the dashboard loads; it still lights up. */
+  .pull-refresh-loading .pull-refresh-icon {
+    animation: none;
   }
 }

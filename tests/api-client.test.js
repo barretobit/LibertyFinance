@@ -38,10 +38,10 @@ function loadClient(fetch, storage = fakeLocalStorage(), pageLocation = localPag
   return loadScripts(['max/js/api-client.js'], ['ApiClient'], { location: pageLocation, fetch, localStorage: storage }).ApiClient;
 }
 
-test('a page on localhost talks to the API running locally', () => {
+test('a page on localhost talks to the live API', () => {
   const ApiClient = loadClient(fakeFetch(200).fetch);
-  assert.strictEqual(ApiClient.resolveBaseUrl({ origin: 'http://localhost:8765', hostname: 'localhost' }), 'http://localhost:5234');
-  assert.strictEqual(ApiClient.resolveBaseUrl({ origin: 'http://127.0.0.1:8765', hostname: '127.0.0.1' }), 'http://127.0.0.1:5234');
+  assert.strictEqual(ApiClient.resolveBaseUrl({ origin: 'http://localhost:8765', hostname: 'localhost' }), 'https://libertyfinance.runasp.net');
+  assert.strictEqual(ApiClient.resolveBaseUrl({ origin: 'http://127.0.0.1:8765', hostname: '127.0.0.1' }), 'https://libertyfinance.runasp.net');
 });
 
 test('a page served by the API itself uses the same origin, any other page the live API', () => {
@@ -56,7 +56,7 @@ test('login posts JSON without cookies, keeps the session key and returns the us
   const ApiClient = loadClient(fetch, storage);
 
   assert.deepStrictEqual(await ApiClient.login('test', 'a long password'), user);
-  assert.strictEqual(calls[0].url, 'http://localhost:5234/auth/login');
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/auth/login');
   assert.strictEqual(calls[0].options.method, 'POST');
   assert.strictEqual(calls[0].options.credentials, 'omit');
   assert.strictEqual(calls[0].options.headers.Authorization, undefined);
@@ -80,7 +80,7 @@ test('a stored session key goes in the Authorization header', async () => {
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-789' }));
 
   assert.deepStrictEqual(await ApiClient.currentUser(), user);
-  assert.strictEqual(calls[0].url, 'http://localhost:5234/auth/me');
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/auth/me');
   assert.strictEqual(calls[0].options.headers.Authorization, 'Bearer key-789');
 });
 
@@ -107,7 +107,7 @@ test('logout ends the session on the server and forgets the key', async () => {
   const ApiClient = loadClient(fetch, storage);
 
   await ApiClient.logout();
-  assert.strictEqual(calls[0].url, 'http://localhost:5234/auth/logout');
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/auth/logout');
   assert.strictEqual(calls[0].options.headers.Authorization, 'Bearer key-1');
   assert.strictEqual(SESSION_KEY_STORAGE in storage.items, false);
 });
@@ -200,7 +200,7 @@ test('profiles: list, create, update and delete call /profiles with the session 
 
   assert.deepStrictEqual(
     calls.map((call) => call.options.method + ' ' + call.url),
-    ['GET http://localhost:5234/profiles', 'POST http://localhost:5234/profiles', 'PUT http://localhost:5234/profiles/7', 'DELETE http://localhost:5234/profiles/7']
+    ['GET https://libertyfinance.runasp.net/profiles', 'POST https://libertyfinance.runasp.net/profiles', 'PUT https://libertyfinance.runasp.net/profiles/7', 'DELETE https://libertyfinance.runasp.net/profiles/7']
   );
   assert.deepStrictEqual(JSON.parse(calls[1].options.body), { name: 'Personal', mainCurrency: 'CHF' });
   assert.deepStrictEqual(JSON.parse(calls[2].options.body), { name: 'Family', mainCurrency: 'EUR' });
@@ -212,7 +212,7 @@ test('a profile id cannot change the path it is sent to', async () => {
   const { fetch, calls } = fakeFetch(204);
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-8' }));
   await ApiClient.deleteProfile('7/../../auth/logout');
-  assert.strictEqual(calls[0].url, 'http://localhost:5234/profiles/7%2F..%2F..%2Fauth%2Flogout');
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/profiles/7%2F..%2F..%2Fauth%2Flogout');
 });
 
 test('a missing profile gets a readable message', async () => {
@@ -224,8 +224,43 @@ test("a profile's data is read per collection, and only known collections are as
   const { fetch, calls } = fakeFetch(200, []);
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-10' }));
   assert.deepStrictEqual(await ApiClient.listProfileData(4, 'asset-history'), []);
-  assert.strictEqual(calls[0].url, 'http://localhost:5234/profiles/4/asset-history');
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/profiles/4/asset-history');
   assert.strictEqual(calls[0].options.headers.Authorization, 'Bearer key-10');
   await assert.rejects(ApiClient.listProfileData(4, '../auth/me'), /Unknown profile data/);
   assert.strictEqual(calls.length, 1);
+});
+
+test('incomes and expenses: create, update and delete send only the stored fields', async () => {
+  const { fetch, calls } = fakeFetch(200, { id: 3 });
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-11' }));
+  const income = { id: 99, month: '2026-12', date: '2026-12-25', source: 'Salary', amount: 8000, currency: 'CHF', notes: 'December', createdAt: 'ignored' };
+  const expense = { year: 2026, description: 'Rent', amount: 2000, currency: 'CHF', frequency: 'monthly', paymentMonth: 3 };
+
+  await ApiClient.createIncome(4, income);
+  await ApiClient.updateIncome(4, 3, { ...income, date: '' });
+  await ApiClient.deleteIncome(4, 3);
+  await ApiClient.createExpense(4, expense);
+  await ApiClient.updateExpense(4, 5, { ...expense, frequency: 'yearly', notes: undefined });
+  await ApiClient.deleteExpense(4, 5);
+  await ApiClient.createExpense(4, { ...expense, frequency: 'once', paymentMonth: 9 });
+
+  const base = 'https://libertyfinance.runasp.net/profiles/4/';
+  assert.deepStrictEqual(
+    calls.map((call) => call.options.method + ' ' + call.url),
+    ['POST ' + base + 'incomes', 'PUT ' + base + 'incomes/3', 'DELETE ' + base + 'incomes/3', 'POST ' + base + 'expenses', 'PUT ' + base + 'expenses/5', 'DELETE ' + base + 'expenses/5', 'POST ' + base + 'expenses']
+  );
+  assert.deepStrictEqual(JSON.parse(calls[0].options.body), { month: '2026-12', date: '2026-12-25', source: 'Salary', amount: 8000, currency: 'CHF', notes: 'December' });
+  assert.strictEqual(JSON.parse(calls[1].options.body).date, null, 'no date: null');
+  assert.strictEqual(calls[2].options.body, undefined);
+  assert.deepStrictEqual(JSON.parse(calls[3].options.body), { year: 2026, description: 'Rent', amount: 2000, currency: 'CHF', frequency: 'monthly', paymentMonth: null, notes: '' }, 'no payment month for monthly ones');
+  assert.deepStrictEqual(JSON.parse(calls[4].options.body), { year: 2026, description: 'Rent', amount: 2000, currency: 'CHF', frequency: 'yearly', paymentMonth: 3, notes: '' });
+  assert.strictEqual(JSON.parse(calls[6].options.body).paymentMonth, 9, 'a one-off expense keeps its month');
+  for (const call of calls) assert.strictEqual(call.options.headers.Authorization, 'Bearer key-11');
+});
+
+test('an income or expense id cannot change the path it is sent to', async () => {
+  const { fetch, calls } = fakeFetch(204);
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-12' }));
+  await ApiClient.deleteExpense(4, '5/../../../auth/logout');
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/profiles/4/expenses/5%2F..%2F..%2F..%2Fauth%2Flogout');
 });

@@ -19,7 +19,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/app.css?v=9" />
+    <link rel="stylesheet" href="css/app.css?v=21" />
   </head>
   <body>
     <div class="home-shell">
@@ -38,17 +38,17 @@
           <button type="button" class="auth-button" id="home-retry">TRY AGAIN</button>
         </div>
 
+        <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
+
+        <!-- Kept short: a greeting, the profiles (tap one to open it) and who is signed in. -->
         <div class="home-content" id="home-content" hidden>
           <!-- ===== Greeting ===== -->
-          <section class="home-greeting" aria-labelledby="greeting">
-            <p class="home-date" id="today"></p>
-            <h1 class="home-hello" id="greeting"></h1>
-          </section>
+          <h1 class="home-hello" id="greeting"></h1>
 
           <!-- ===== Profiles ===== -->
           <section class="home-panel" aria-labelledby="profiles-heading">
             <div class="home-panel-header">
-              <h2 class="home-panel-title" id="profiles-heading">YOUR PROFILES</h2>
+              <h2 class="home-panel-title" id="profiles-heading">PROFILES</h2>
               <button type="button" class="home-panel-action" id="new-profile-button" aria-controls="profile-form" aria-expanded="false">+ NEW</button>
             </div>
 
@@ -86,37 +86,30 @@
               </div>
               <button type="button" class="profile-delete" id="profile-delete" hidden>DELETE PROFILE</button>
             </form>
-
-            <p class="max-note profile-note" id="profiles-note" hidden>Tap a profile to open its dashboard.</p>
           </section>
 
-          <!-- ===== Account ===== -->
-          <section class="home-panel" aria-labelledby="account-heading">
-            <h2 class="home-panel-title" id="account-heading">ACCOUNT</h2>
-            <dl class="auth-profile">
-              <dt>NAME</dt>
-              <dd id="user-name"></dd>
-              <dt>USERNAME</dt>
-              <dd id="user-username"></dd>
-              <dt>EMAIL</dt>
-              <dd id="user-email"></dd>
-            </dl>
-            <button type="button" class="auth-button" id="logout-button">SIGN OUT</button>
+          <!-- ===== Who is signed in, and sign out ===== -->
+          <section class="home-account" aria-label="Account">
+            <p class="home-account-user">SIGNED IN AS <span class="home-account-name" id="user-username"></span></p>
+            <button type="button" class="home-sign-out" id="logout-button">SIGN OUT</button>
           </section>
         </div>
       </main>
 
       <footer class="max-footer home-footer">
-        <!-- Hidden in the installed app, which shows Max only. -->
-        <a class="auth-back" id="change-app-link" href="../">&larr; CHANGE APP</a>
+        <div class="footer-actions">
+          <!-- Hidden in the installed app, which shows Max only. -->
+          <a class="footer-action" id="change-app-link" href="../">CHANGE APP</a>
+        </div>
         <span class="max-version" id="max-version">MAX</span>
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=5"></script>
+    <script src="js/api-client.js?v=8"></script>
     <script src="js/forms.js?v=1"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/home.js?v=2"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/home.js?v=4"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

@@ -318,3 +318,221 @@ test('latest transactions: newest first, the 10 most recent', () => {
   assert.strictEqual(recent[0].accountName, 'Savings');
   assert.strictEqual(recent[9].date, '2026-11-03');
 });
+
+function historyOf(data, period = 'ytd', withRates = rates) {
+  const portfolios = [
+    { id: 1, name: 'Main' },
+    { id: 2, name: 'Growth' },
+  ];
+  return MaxValuation.buildPortfolioHistory({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios, transactions: [], ...data }, period, withRates, TODAY);
+}
+
+test('portfolio history: the days run from the day before the period to today, 60 at most', () => {
+  const days = MaxValuation.historyDays('2025-12-31', TODAY);
+  assert.strictEqual(days[0], '2025-12-31');
+  assert.strictEqual(days[days.length - 1], TODAY);
+  assert.ok(days.length <= MaxValuation.HISTORY_POINTS, days.length + ' days');
+  assert.deepStrictEqual(days, [...days].sort(), 'in date order');
+  assert.strictEqual(new Set(days).size, days.length, 'each day once');
+  assert.deepStrictEqual(MaxValuation.historyDays('2026-11-30', '2026-12-03'), ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'], 'a short period: every day');
+});
+
+test('portfolio history: each portfolio from the day before the period to today, and its change', () => {
+  const cash = account({ openingDate: '2025-06-01', openingValue: 1000 });
+  const euros = account({ portfolioId: 2, currency: 'EUR', openingDate: '2025-01-01', openingValue: 1250 });
+  const transactions = [
+    transaction(cash.id, 'deposit', '2025-12-31', 200),
+    transaction(cash.id, 'deposit', '2026-03-10', 500),
+    transaction(cash.id, 'withdrawal', TODAY, 100),
+  ];
+  const histories = historyOf({ accounts: [cash, euros], transactions });
+
+  const main = histories.get(1);
+  assert.strictEqual(main.points[0].date, '2025-12-31');
+  assertNear(main.startValue, 1200, 'a deposit on the day before the period is in the start value');
+  assertNear(main.points.find((point) => point.date >= '2026-03-10').value, 1700, 'after the March deposit');
+  assertNear(main.endValue, 1600, 'today');
+  assertNear(main.change, 400);
+  assertNear(main.percent, (400 / 1200) * 100);
+  assertNear(main.endValue, dashboardOf({ accounts: [cash], transactions }).portfolios[0].value, 'ends on the dashboard value');
+
+  const growth = histories.get(2);
+  assertNear(growth.startValue, 1250 * (1.1 / 1.25), 'today\'s rate on every day');
+  assertNear(growth.change, 0, 'no rate moves in the line');
+});
+
+test('portfolio history: a new account starts at zero with no percent; net worth flags and disabled accounts as on the dashboard', () => {
+  const opened = account({ openingDate: '2026-04-01', openingValue: 800 });
+  const loanToFriend = account({ openingDate: '2025-01-01', openingValue: 300, includeInNetWorth: false });
+  const closed = account({ openingDate: '2025-01-01', openingValue: 400, disabledOn: '2026-06-01' });
+
+  const main = historyOf({ accounts: [opened, loanToFriend, closed] }).get(1);
+  assertNear(main.startValue, 400, 'the closed account counts until it is disabled; the loan never');
+  assertNear(main.points.find((point) => point.date >= '2026-06-01').value, 800, 'only the new account once the other is closed');
+  assertNear(main.endValue, 800);
+
+  const onlyNew = historyOf({ accounts: [opened] }).get(1);
+  assertNear(onlyNew.startValue, 0);
+  assertNear(onlyNew.change, 800);
+  assert.strictEqual(onlyNew.percent, null, 'no percent on a start of zero');
+
+  assert.strictEqual(historyOf({ accounts: [closed] }).has(1), false, 'no active account today: no history, as on the dashboard');
+  assert.strictEqual(historyOf({ accounts: [opened] }).has(2), false, 'a portfolio without accounts');
+});
+
+function investmentsOf(data, period, startRates = null) {
+  return MaxValuation.buildInvestmentPerformance({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], transactions: [], ...data }, period, rates, startRates, TODAY);
+}
+
+test('investment performance per account: each tracked account in its own currency, highest gain first', () => {
+  const fund = account({ name: 'Fund', type: 'Investment Account', openingDate: '2025-06-01', openingValue: 10000 });
+  const newFund = account({ name: 'New fund', type: 'Investment Account', openingDate: '2026-11-15', openingValue: 5000 });
+  const euroBroker = account({ name: 'Euro broker', type: 'Investment Account', currency: 'EUR', openingDate: '2025-01-01', openingValue: 20000 });
+  const pension = account({ type: 'Retirement Fund', valueOnly: true, openingValue: 40000 });
+  const untracked = account({ type: 'Investment Account', trackPerformance: false, openingValue: 3000 });
+  const closed = account({ type: 'Investment Account', openingValue: 1000, disabledOn: '2026-12-01' });
+  const transactions = [
+    transaction(fund.id, 'valuation', '2026-09-30', 11000),
+    transaction(fund.id, 'deposit', '2026-11-01', 1000),
+    transaction(fund.id, 'buy', '2026-11-02', 900, { symbol: 'VT', quantity: 9, unitPrice: 100 }),
+    transaction(fund.id, 'valuation', '2026-12-15', 12500),
+    transaction(newFund.id, 'valuation', '2026-12-10', 5200),
+    transaction(euroBroker.id, 'withdrawal', '2026-10-15', 2000),
+    transaction(euroBroker.id, 'valuation', '2026-12-01', 17100),
+    transaction(pension.id, 'valuation', '2026-12-01', 45000),
+  ];
+  const result = investmentsOf({ accounts: [fund, newFund, euroBroker, pension, untracked, closed], transactions }, '3m');
+  assert.deepStrictEqual(
+    result.accounts.map((item) => item.name),
+    ['Fund', 'New fund', 'Euro broker'],
+    'value-only, untracked and disabled accounts left out; highest gain in CHF first, a loss last',
+  );
+
+  const [fundResult, newFundResult, euros] = result.accounts;
+  assertNear(euros.gainInMain, -900 * (1.1 / 1.25), 'compared in CHF at today\'s rate');
+  assert.strictEqual(euros.currency, 'EUR');
+  assert.strictEqual(euros.gain, 17100 - 20000 + 2000, 'in euros: a withdrawal is money taken out, not a loss');
+  assertNear(euros.percent, (-900 / 18000) * 100);
+  assert.strictEqual(fundResult.gain, 500, 'value change minus the deposit; a share trade adds no money');
+  assertNear(fundResult.percent, (500 / 12000) * 100);
+  assert.strictEqual(newFundResult.startValue, 5000, 'opened during the period: the opening value is its start value');
+  assert.strictEqual(newFundResult.gain, 200);
+
+  const together = periodOf({ accounts: [fund, newFund], transactions }, '3m').performance;
+  assert.strictEqual(fundResult.gain + newFundResult.gain, together.gain, 'in the main currency, the lines add up to the period card\'s return');
+  assert.strictEqual(result.needsStartRates, false, 'no metal: no start rates needed');
+});
+
+test('investment performance per account: metal uses the price of the day before the period, no percent without a base', () => {
+  const gold = account({ name: 'Gold', type: 'Precious Metal', metalType: 'Gold', openingDate: '2026-05-01', openingValue: 0 });
+  const transactions = [transaction(gold.id, 'buy', '2026-05-01', 700, { quantity: 10, unitPrice: 70 })];
+  const startRates = MaxMarket.createRates({
+    'CHFUSD=X': { date: '2026-09-30', close: 1.25 },
+    'GC=F': { date: '2026-09-30', close: 90 * 31.1034768 },
+  });
+  const withStartRates = investmentsOf({ accounts: [gold], transactions }, '3m', startRates);
+  assertNear(withStartRates.accounts[0].gain, 80, '10 g from 72 to 80 CHF a gram');
+  assertNear(withStartRates.accounts[0].percent, (80 / 720) * 100);
+  assert.strictEqual(withStartRates.needsStartRates, true);
+  assert.strictEqual(withStartRates.startRatesMissing, false);
+
+  const withoutStartRates = investmentsOf({ accounts: [gold], transactions }, '3m');
+  assertNear(withoutStartRates.accounts[0].gain, 0, 'today\'s price stands in');
+  assert.strictEqual(withoutStartRates.startRatesMissing, true);
+
+  const empty = account({ name: 'Empty', type: 'Investment Account', openingValue: 0 });
+  assert.strictEqual(investmentsOf({ accounts: [empty] }, 'ytd').accounts[0].percent, null, 'nothing invested: no percent');
+});
+
+// ==================== Incomes and expenses of a year ====================
+
+const CHF_PROFILE = { id: 1, name: 'Test', mainCurrency: 'CHF' };
+
+function income(month, date, source, amount, currency = 'CHF') {
+  return { id: nextId++, month, date, source, amount, currency, notes: '' };
+}
+
+function expense(year, description, amount, frequency, details = {}) {
+  return { id: nextId++, year, description, amount, currency: 'CHF', frequency, paymentMonth: null, notes: '', ...details };
+}
+
+test('income year: monthly totals in the main currency, the latest month and income first', () => {
+  const incomes = [
+    income('2026-11', '2026-11-25', 'Salary', 8000),
+    income('2026-12', '2026-12-05', 'Freelance', 1100, 'EUR'),
+    income('2026-12', null, 'Bonus', 500),
+    income('2026-12', '2026-12-25', 'Salary', 8000),
+    income('2025-12', '2025-12-25', 'Salary', 7000),
+  ];
+  const result = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2026, rates, TODAY);
+  assert.deepStrictEqual(result.months.map((month) => month.month), ['2026-12', '2026-11']);
+  assert.deepStrictEqual(result.months[0].incomes.map((item) => item.source), ['Salary', 'Freelance', 'Bonus'], 'by date, the one without a date last');
+  assertNear(result.months[0].total, 8000 + 1100 * (1.1 / 1.25) + 500, 'EUR at today\'s rate');
+  assertNear(result.total, 16000 + 968 + 500);
+  assertNear(result.perMonth, result.total / 2, 'spread over the 2 months that have an income');
+  assert.strictEqual(result.needsRates, true);
+  assert.deepStrictEqual(result.missingRates, []);
+});
+
+test('income year: the year in progress compares only its months so far with the year before', () => {
+  const incomes = [
+    income('2025-03', '2025-03-25', 'Salary', 6000),
+    income('2025-07', '2025-07-25', 'Salary', 6000),
+    income('2026-03', '2026-03-25', 'Salary', 9000),
+  ];
+  const inProgress = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2026, rates, '2026-05-10');
+  assert.strictEqual(inProgress.comparedMonths, 5);
+  assert.deepStrictEqual(inProgress.change, { amount: 3000, percent: 50 }, 'July 2025 is after May: left out');
+
+  const finished = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2025, rates, '2026-05-10');
+  assert.strictEqual(finished.comparedMonths, 12);
+  assert.strictEqual(finished.change, null, '2024 has no income');
+  assert.strictEqual(finished.needsRates, false);
+
+  assert.strictEqual(MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2027, rates, TODAY).change, null, '2027 has no income: no change, not -100%');
+
+  const empty = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes: [] }, 2026, rates, TODAY);
+  assert.strictEqual(empty.total, 0);
+  assert.strictEqual(empty.perMonth, 0);
+  assert.deepStrictEqual(empty.months, []);
+});
+
+test('expense year: monthly ones count twelve times, the costliest first, against the plan of the year before', () => {
+  const expenses = [
+    expense(2026, 'Insurance', 3000, 'yearly', { paymentMonth: 3 }),
+    expense(2026, 'Rent', 2000, 'monthly'),
+    expense(2026, 'Streaming', 100, 'yearly', { currency: 'EUR' }),
+    expense(2025, 'Rent', 1800, 'monthly'),
+    expense(2027, 'Rent', 2100, 'monthly'),
+  ];
+  const result = MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2026, rates);
+  assert.deepStrictEqual(result.expenses.map((item) => item.description), ['Rent', 'Insurance', 'Streaming']);
+  assert.strictEqual(result.expenses[0].yearlyCost, 24000);
+  assertNear(result.expenses[2].yearlyCost, 100 * (1.1 / 1.25));
+  assertNear(result.total, 24000 + 3000 + 88);
+  assertNear(result.perMonth, result.total / 12);
+  assertNear(result.change.amount, result.total - 21600);
+  assertNear(result.change.percent, ((result.total - 21600) / 21600) * 100);
+  assert.strictEqual(MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2025, rates).change, null, '2024 has no plan');
+  assert.strictEqual(MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2028, rates).change, null, '2028 has no plan: no change, not -100%');
+  assert.strictEqual(MaxValuation.yearlyCost(expenses[0]), 3000);
+  assert.strictEqual(MaxValuation.yearlyCost(expenses[1]), 24000);
+});
+
+test('a one-off expense costs its amount once, in its payment month', () => {
+  const expenses = [expense(2026, 'Rent', 2000, 'monthly'), expense(2026, 'New laptop', 1800, 'once', { paymentMonth: 9 })];
+  assert.strictEqual(MaxValuation.yearlyCost(expenses[1]), 1800);
+  const year = MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2026, rates);
+  assert.deepStrictEqual(year.expenses.map((item) => item.description), ['Rent', 'New laptop']);
+  assertNear(year.total, 24000 + 1800);
+  const period = (name) => MaxValuation.buildPeriod({ profile: CHF_PROFILE, expenses }, name, rates, null, TODAY).expenses;
+  assertNear(period('3m'), 3 * 2000, 'October to December: September is not in it');
+  assertNear(period('6m'), 6 * 2000 + 1800, 'July to December: September is in it');
+});
+
+test('the year of incomes and expenses agrees with the period card: a whole year of planned expenses', () => {
+  const expenses = [expense(2026, 'Rent', 2000, 'monthly'), expense(2026, 'Insurance', 1200, 'yearly')];
+  const year = MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2026, rates);
+  const period = MaxValuation.buildPeriod({ profile: CHF_PROFILE, expenses }, 'ytd', rates, null, TODAY);
+  assertNear(year.total, period.expenses, 'YTD in December covers the twelve months');
+});
