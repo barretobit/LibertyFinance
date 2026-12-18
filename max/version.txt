@@ -1,8 +1,8 @@
 v2.03 — 18 Dec 2026
 - Dashboard: the first card shows only net worth and liquid net worth, in the same style, centered one above the other with equal space around them
 - The date of the exchange rates and metal prices moved to the bottom of the dashboard
-- Dashboard: the month card became a period card with a YTD, 3M, 6M and 1Y selector, showing income, expenses, saved, savings rate and investment performance
-- Investment performance values metals and other currencies with the rates of the day before the period, loaded from Randata and kept in this browser
+- Dashboard: the month card became a period card with a YTD, 3M, 6M and 1Y selector, showing income, expenses, saved, savings rate and return (the investment performance)
+- The return values metals and other currencies with the rates of the day before the period, loaded from Randata and kept in this browser
 
 v2.02 — 17 Dec 2026
 - Dashboard for each profile: tap a profile on the home page to open it
