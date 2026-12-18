@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/app.css?v=21" />
+    <link rel="stylesheet" href="css/app.css?v=22" />
   </head>
   <body>
     <div class="home-shell">
@@ -120,6 +120,59 @@
             <p class="dashboard-rates period-rates" id="investments-rates" role="status" hidden></p>
           </section>
 
+          <!-- ===== Earning performance and yearly performance: one month, or one year, at a time
+               (js/dashboard.js). The latest shows first; swipe right (or ‹) for an earlier one.
+               Above the slides: the one shown, its dates and the arrows; below: a dot per slide. ===== -->
+          <section class="home-panel dashboard-months" aria-labelledby="months-heading">
+            <div class="home-panel-header slides-header">
+              <h2 class="home-panel-title" id="months-heading">EARNING PERFORMANCE</h2>
+              <span class="portfolio-period">LAST 12 MONTHS</span>
+            </div>
+            <div class="slides" id="month-slides" hidden>
+              <div class="year-stepper slides-stepper">
+                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier month">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                </button>
+                <div class="slides-heading">
+                  <h3 class="slides-label" aria-live="polite"></h3>
+                  <p class="slides-dates"></p>
+                </div>
+                <button type="button" class="year-step" data-slide-step="1" aria-label="Later month">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                </button>
+              </div>
+              <ol class="slides-track" tabindex="0" aria-label="Months, the latest last"></ol>
+              <div class="slides-dots" aria-hidden="true"></div>
+            </div>
+            <p class="max-note dashboard-empty-note" id="month-empty" hidden>Nothing recorded yet.</p>
+            <p class="dashboard-rates period-rates" id="month-rates" role="status" hidden></p>
+          </section>
+
+          <section class="home-panel dashboard-years" aria-labelledby="years-heading">
+            <div class="home-panel-header slides-header">
+              <h2 class="home-panel-title" id="years-heading">YEARLY PERFORMANCE</h2>
+              <span class="portfolio-period">LAST 5 YEARS</span>
+            </div>
+            <div class="slides" id="year-slides" hidden>
+              <div class="year-stepper slides-stepper">
+                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier year">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                </button>
+                <div class="slides-heading">
+                  <h3 class="slides-label" aria-live="polite"></h3>
+                  <p class="slides-dates"></p>
+                </div>
+                <button type="button" class="year-step" data-slide-step="1" aria-label="Later year">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                </button>
+              </div>
+              <ol class="slides-track" tabindex="0" aria-label="Years, the latest last"></ol>
+              <div class="slides-dots" aria-hidden="true"></div>
+            </div>
+            <p class="max-note dashboard-empty-note" id="year-empty" hidden>Nothing recorded yet.</p>
+            <p class="dashboard-rates period-rates" id="year-rates" role="status" hidden></p>
+          </section>
+
           <!-- ===== The other places of Max: a button each, with its icon. INCOMES and EXPENSES open
                incomes.html and expenses.html; the others are not built yet, so each is marked SOON and goes nowhere
                (a place gets its href once its page exists, and loses aria-disabled and SOON).
@@ -193,11 +246,11 @@
 
     <script src="js/api-client.js?v=8"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=2"></script>
-    <script src="js/format.js?v=1"></script>
-    <script src="js/valuation.js?v=6"></script>
+    <script src="js/market.js?v=3"></script>
+    <script src="js/format.js?v=2"></script>
+    <script src="js/valuation.js?v=7"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/dashboard.js?v=12"></script>
+    <script src="js/dashboard.js?v=13"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

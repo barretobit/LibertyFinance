@@ -16,6 +16,9 @@ test('money: the currency symbol, cents unless asked not to, never "-0"', () => 
 test('percent and dates', () => {
   assert.strictEqual(MaxFormat.signedPercent(12.345), '+12.3%');
   assert.strictEqual(MaxFormat.signedPercent(-0.04), '0%', 'rounds to zero: no "-0%"');
+  assert.strictEqual(MaxFormat.signedPoints(2.46), '+2.5 PTS');
+  assert.strictEqual(MaxFormat.signedPoints(-5), '-5 PTS');
+  assert.strictEqual(MaxFormat.signedPoints(-0.04), '0 PTS', 'rounds to zero: no sign');
   assert.strictEqual(MaxFormat.dayLabel('2026-12-25', '2026-12-18'), '25 Dec');
   assert.strictEqual(MaxFormat.dayLabel('2025-12-25', '2026-12-18'), '25 Dec 2025');
   assert.strictEqual(MaxFormat.rangeLabel('2026-01-01', '2026-12-18'), '1 Jan – 18 Dec 2026');

@@ -752,7 +752,8 @@ a.profile-card {
 /* ===== Dashboard (dashboard.html) =====
  *
  * Phones: one column. From 900px wide: two columns, side by side: wealth and the period,
- * portfolios and investments performance, then the places card across both columns.
+ * portfolios and investments performance, earning and yearly performance, then the places
+ * card across both columns.
  */
 
 /* The header holds the profile's name alone, centered on phones and computers. */
@@ -783,8 +784,11 @@ a.profile-card {
   color: var(--auth-accent);
 }
 
+/* minmax(0, 1fr): a card never grows wider than the page, even with the slides of the monthly
+   and yearly cards side by side in their track. */
 .dashboard-content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -1134,6 +1138,140 @@ a.profile-card {
 .investment-percent {
   font-size: 14px;
   color: var(--auth-text-muted);
+}
+
+/* ----- Earning performance and yearly performance: a slide per month and per year
+ * (js/dashboard.js) -----
+ *
+ * One slide shows at a time. The slides sit side by side in a track that scrolls across and
+ * snaps to each one: swipe with a finger, scroll with a trackpad or the arrow keys once the
+ * track has focus, or step with ‹ › (the year stepper of the incomes page). Above the track:
+ * the slide shown and its dates; below it: a dot per slide, the one shown lit. Each slide:
+ * CASH FLOW, SAVING, INVESTING and WEALTH, titled like the wealth card's labels.
+ */
+
+/* The note (LAST 12 MONTHS) goes under the title when both do not fit on one line. */
+.slides-header {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.slides-stepper {
+  margin-bottom: 6px;
+}
+
+.slides-heading {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+
+.slides-label {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: clamp(19px, 6vw, 24px);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--auth-accent);
+  text-shadow: 0 0 24px var(--auth-accent-glow);
+}
+
+.slides-dates {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--auth-text-secondary);
+}
+
+/* The slides' offsetLeft counts from the track (position: relative). The scroll bar is
+   hidden: the dots say where you are. overscroll-behavior: a swipe past the first or last
+   slide does not go back a page. */
+.slides-track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  column-gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.slides-track::-webkit-scrollbar {
+  display: none;
+}
+
+.slides-track:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 4px;
+  border-radius: var(--auth-radius-small);
+}
+
+.slide {
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.slide-section-title {
+  justify-content: center;
+  margin: 18px 0 12px;
+  font-size: 12px;
+}
+
+.slide-figures {
+  gap: 10px;
+}
+
+.slide-figures dt {
+  font-size: 14px;
+}
+
+.slide-figures dd {
+  font-size: 16px;
+}
+
+/* The change against the period before, on its own line under the value. */
+.dashboard-figure .figure-change {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-align: right;
+}
+
+.figure-change {
+  color: var(--auth-text-muted);
+}
+
+.slides-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.slides-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--auth-text-secondary);
+  opacity: 0.35;
+  transition: opacity 0.2s, transform 0.2s, background 0.2s;
+}
+
+.slides-dot-shown {
+  background: var(--auth-accent);
+  opacity: 1;
+  transform: scale(1.4);
 }
 
 /* ----- Places: a button with an icon for each other place of Max (dashboard.html) -----
@@ -1638,6 +1776,7 @@ a.place-tile[href]:focus-visible {
     grid-template-areas:
       "wealth period"
       "portfolios investments"
+      "months years"
       "places places"
       "rates rates";
     align-items: start;
@@ -1661,6 +1800,14 @@ a.place-tile[href]:focus-visible {
   }
   .dashboard-investments {
     grid-area: investments;
+    align-self: stretch;
+  }
+  .dashboard-months {
+    grid-area: months;
+    align-self: stretch;
+  }
+  .dashboard-years {
+    grid-area: years;
     align-self: stretch;
   }
   .dashboard-places {

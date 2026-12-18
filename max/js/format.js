@@ -51,6 +51,12 @@ const MaxFormat = (() => {
     return (Math.round(value * 10) / 10 > 0 ? '+' : '') + percent(value);
   }
 
+  // A change between two percentages, in points: "+2.5 PTS", "-5 PTS", "0 PTS".
+  function signedPoints(value) {
+    const rounded = Math.round(value * 10) / 10 || 0;
+    return (rounded > 0 ? '+' : '') + rounded.toLocaleString('en-GB') + ' PTS';
+  }
+
   // "25 Dec" this year, "25 Dec 2025" another year.
   function dayLabel(date, today) {
     const day = new Date(date + 'T00:00:00');
@@ -70,5 +76,5 @@ const MaxFormat = (() => {
     return MONTH_NAMES[monthNumber - 1];
   }
 
-  return { MONTH_NAMES, localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, rangeLabel, monthName };
+  return { MONTH_NAMES, localToday, smallestShown, money, signedMoney, percent, signedPercent, signedPoints, dayLabel, rangeLabel, monthName };
 })();

@@ -1,3 +1,9 @@
+v2.05 — 18 Dec 2026
+- Dashboard: new EARNING PERFORMANCE card, one month at a time, from this month back to 12 months ago. Swipe right (or tap ‹) for an earlier month. Each month shows its cash flow (income, expenses, surplus, surplus rate), what you saved and the share of the surplus saved, the gain and return of your investments, and net worth and liquid net worth at the month's end with their change since the month before
+- Dashboard: new YEARLY PERFORMANCE card, one year at a time, over the last 5 years: the same figures for each year, plus the market return (TWR) and your own return (MWR) of your investments. Income, expenses and the surplus rate compare with the year before; for this year, with the same months of last year
+- On a computer the two cards sit side by side, under the portfolios and investments performance
+- Metals and other currencies are valued with the rates of each month's or year's end, loaded from Randata when the month or year shows and kept in this browser
+
 v2.04 — 18 Dec 2026
 - Dashboard: the header shows only the profile's name, centered on phones and computers
 - Pull the home page or the dashboard down to refresh it; the dashboard's refresh button is gone. In the installed app Max does this itself, as the app has no browser pull to refresh

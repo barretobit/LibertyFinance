@@ -3,8 +3,10 @@
  * One profile's wealth today and over a period: net worth, liquid net worth, the cash
  * flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), one line per
  * portfolio with its value and a small chart of it since the start of the year, the
- * performance of each investment account over a period picked in its own card, and buttons
- * to the other places of Max (plain markup in dashboard.html, nothing here). The numbers
+ * performance of each investment account over a period picked in its own card, a card of the
+ * last months and one of the last years, a slide each (EARNING PERFORMANCE, YEARLY
+ * PERFORMANCE), and buttons to the other places of Max (plain markup in dashboard.html,
+ * nothing here). The numbers
  * come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
  * MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
  *
@@ -14,7 +16,8 @@
  * shows the amounts 1:1 meanwhile and draws everything again once Randata answers. The
  * period's investment performance also asks for the rates of the day before the period,
  * when an investment is in another currency or is metal; today's stand in meanwhile. So does
- * the investments card for its own period, when an account is metal.
+ * the investments card for its own period, when an account is metal, and the slide shown in
+ * the monthly and yearly cards for the end of its month or year and of the one before.
  * Text that comes from the user or the server is written with textContent only.
  *
  * No buttons in the header, only the profile's name. Refresh: pull the page down
@@ -49,10 +52,11 @@
   // each have their own.
   let period = MaxValuation.PERIODS[0];
   let investmentsPeriod = MaxValuation.PERIODS[0];
-  // Rates of the day before a period, per day ('YYYY-MM-DD'): the rates, or null when they
-  // could not be loaded (asked again on the next refresh).
-  const startRatesByDay = new Map();
-  const startRatesLoading = new Set();
+  // Rates of past days, per day ('YYYY-MM-DD'): the day before a period, and the month- and
+  // year-ends of the monthly and yearly cards. The rates, or null when they could not be loaded
+  // (asked again on the next refresh).
+  const pastRatesByDay = new Map();
+  const pastRatesLoading = new Set();
   // The portfolio histories last computed, and what they were computed from: they are
   // computed again only when the data, the rates or the day change.
   let portfolioHistories = { data: null, rates: null, today: null, histories: null };
@@ -126,6 +130,7 @@
     renderPeriod(currency, today);
     renderPortfolios(dashboard, today);
     renderInvestments(today);
+    renderPerformanceCards(currency, today);
   }
 
   // Speaks up only when the amounts are not right yet or cannot be: rates still loading or
@@ -149,7 +154,7 @@
 
   function renderPeriod(currency, today) {
     const startDay = MaxValuation.periodStartDay(period, today);
-    const startRates = startRatesByDay.get(startDay) || null;
+    const startRates = pastRatesByDay.get(startDay) || null;
     const result = MaxValuation.buildPeriod(data, period, rates, startRates, today);
 
     document.querySelectorAll('[data-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
@@ -177,13 +182,13 @@
   function showStartRatesStatus(status, startRatesMissing, startDay, today) {
     let message = '';
     if (startRatesMissing) {
-      message = startRatesByDay.has(startDay)
+      message = pastRatesByDay.has(startDay)
         ? 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.'
         : 'Loading the rates of ' + dayLabel(startDay, today) + '… Today’s stand in until then.';
     }
     status.textContent = message;
     status.hidden = !message;
-    status.classList.toggle('dashboard-rates-warning', startRatesByDay.has(startDay) && !startRatesByDay.get(startDay));
+    status.classList.toggle('dashboard-rates-warning', pastRatesByDay.has(startDay) && !pastRatesByDay.get(startDay));
   }
 
   // ----- Investments performance: one line per account that tracks its performance -----
@@ -196,7 +201,7 @@
 
   function renderInvestments(today) {
     const startDay = MaxValuation.periodStartDay(investmentsPeriod, today);
-    const result = MaxValuation.buildInvestmentPerformance(data, investmentsPeriod, rates, startRatesByDay.get(startDay) || null, today);
+    const result = MaxValuation.buildInvestmentPerformance(data, investmentsPeriod, rates, pastRatesByDay.get(startDay) || null, today);
 
     document
       .querySelectorAll('[data-investments-period]')
@@ -380,24 +385,290 @@
     document.getElementById('accounts-empty').hidden = dashboard.portfolios.length > 0;
   }
 
+  // ----- Slides: a card that shows one month or one year at a time -----
+  //
+  // The slides sit side by side in a track that scrolls across and snaps to each one (css:
+  // .slides-track): a finger swipes, a trackpad or the arrow keys (once the track has focus)
+  // scroll, and the ‹ › buttons step. The latest slide is on the right and shows first, so
+  // swiping right goes back in time. Above the track: the name and dates of the slide shown;
+  // below it: a dot per slide. onShow() runs whenever another slide shows.
+
+  function createSlides(root, onShow) {
+    const track = root.querySelector('.slides-track');
+    const label = root.querySelector('.slides-label');
+    const dates = root.querySelector('.slides-dates');
+    const dots = root.querySelector('.slides-dots');
+    const previousButton = root.querySelector('[data-slide-step="-1"]');
+    const nextButton = root.querySelector('[data-slide-step="1"]');
+    let slides = [];
+    let shownIndex = -1;
+
+    function show(index) {
+      shownIndex = index;
+      const slide = slides[index];
+      label.textContent = slide.label;
+      dates.textContent = slide.dates;
+      previousButton.disabled = index <= 0;
+      nextButton.disabled = index >= slides.length - 1;
+      [...dots.children].forEach((dot, dotIndex) => dot.classList.toggle('slides-dot-shown', dotIndex === index));
+      // Screen readers read the slide shown only.
+      [...track.children].forEach((item, itemIndex) => item.setAttribute('aria-hidden', String(itemIndex !== index)));
+      onShow();
+    }
+
+    // The slide nearest to where the track is scrolled (each slide's offsetLeft counts from the
+    // track: it is position: relative).
+    function indexAtScroll() {
+      const items = [...track.children];
+      const distance = (item) => Math.abs(item.offsetLeft - track.scrollLeft);
+      return items.reduce((nearest, item, index) => (distance(item) < distance(items[nearest]) ? index : nearest), 0);
+    }
+
+    function scrollToSlide(index, behavior) {
+      const item = track.children[index];
+      if (item) track.scrollTo({ left: item.offsetLeft, behavior });
+    }
+
+    const stepBehavior = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+    track.addEventListener(
+      'scroll',
+      () => {
+        const index = indexAtScroll();
+        if (slides.length && index !== shownIndex) show(index);
+      },
+      { passive: true },
+    );
+    previousButton.addEventListener('click', () => scrollToSlide(shownIndex - 1, stepBehavior()));
+    nextButton.addEventListener('click', () => scrollToSlide(shownIndex + 1, stepBehavior()));
+    // A track that gets its size (the page shown after loading, the phone turned, the window
+    // resized) scrolls back onto the slide shown.
+    new ResizeObserver(() => scrollToSlide(shownIndex, 'auto')).observe(track);
+
+    // newSlides: [{ key, label, dates, content: [nodes] }], the oldest first. The slide shown
+    // stays shown while it is still there, else the latest shows. The same slides as before
+    // are filled again in place, so the track does not move.
+    function render(newSlides) {
+      const shownKey = slides[shownIndex] ? slides[shownIndex].key : null;
+      const sameSlides = newSlides.length === slides.length && newSlides.every((slide, index) => slide.key === slides[index].key);
+      slides = newSlides;
+      if (sameSlides) {
+        newSlides.forEach((slide, index) => track.children[index].replaceChildren(...slide.content));
+      } else {
+        track.replaceChildren(
+          ...newSlides.map((slide) => {
+            const item = element('li', 'slide');
+            item.setAttribute('aria-label', slide.label);
+            item.append(...slide.content);
+            return item;
+          }),
+        );
+        dots.replaceChildren(...newSlides.map(() => element('span', 'slides-dot')));
+      }
+      const keptIndex = newSlides.findIndex((slide) => slide.key === shownKey);
+      const index = keptIndex >= 0 ? keptIndex : newSlides.length - 1;
+      if (!sameSlides) scrollToSlide(index, 'auto');
+      show(index);
+    }
+
+    return { render, shownKey: () => (slides[shownIndex] ? slides[shownIndex].key : null) };
+  }
+
+  // ----- Earning performance and yearly performance: a slide per month and per year -----
+
+  const withoutCents = { cents: false };
+
+  // "NOV" for '2026-11' or '2026-11-30'.
+  function shortMonthName(date) {
+    return MaxFormat.monthName(Number(date.substring(5, 7))).substring(0, 3);
+  }
+
+  // One line of a slide: its label and value. signed: { value, smallest }, the value in green
+  // when up and red when down; negative: the same, red when below zero only. change: a line
+  // under the value with its change against the period before ({ text, value, smallest,
+  // lowerIsBetter }), green when better and red when worse.
+  function slideFigure(label, text, { signed, negative, change } = {}) {
+    const figure = element('div', 'dashboard-figure');
+    const value = element('dd', null, text);
+    if (signed) colorBySign(value, signed.value, signed.smallest);
+    if (negative) value.classList.toggle('amount-out', negative.value <= -negative.smallest);
+    figure.append(element('dt', null, label), value);
+    if (change) {
+      const changeLine = element('dd', 'figure-change', change.text);
+      colorBySign(changeLine, change.lowerIsBetter ? -change.value : change.value, change.smallest);
+      figure.append(changeLine);
+    }
+    return figure;
+  }
+
+  function slideSection(title, figures) {
+    const section = element('section', 'slide-section');
+    const list = element('dl', 'dashboard-figures slide-figures');
+    list.append(...figures);
+    section.append(element('h4', 'dashboard-label slide-section-title', title), list);
+    return section;
+  }
+
+  // "+CHF 1,200 (+4.1%) VS NOV"; no change to show: null.
+  function moneyChange(change, currency, versus, lowerIsBetter = false) {
+    if (!change) return null;
+    const share = change.percent != null ? ' (' + signedPercent(change.percent) + ')' : '';
+    return { text: signedMoney(change.amount, currency, withoutCents) + share + ' ' + versus, value: change.amount, smallest: smallestShown(false), lowerIsBetter };
+  }
+
+  function rateText(value) {
+    return value == null ? '—' : percent(value);
+  }
+
+  // CASH FLOW, SAVING, INVESTING and WEALTH, the same on a month's slide and a year's.
+  // changes: optional change lines under income, expenses and surplus rate; returns: the
+  // investment returns after GAIN, [label, percent]; versus: what the wealth change compares with.
+  function slideContent(slide, currency, { changes = {}, returns, wealthEnd, versus }) {
+    const smallestMoney = smallestShown(false);
+    const performance = slide.performance;
+    const hasInvestments = performance.accountCount > 0;
+    const returnFigure = ([label, value]) =>
+      slideFigure(label, hasInvestments && value != null ? signedPercent(value) : '—', hasInvestments && value != null ? { signed: { value, smallest: 0.05 } } : {});
+    return [
+      slideSection('CASH FLOW', [
+        slideFigure('INCOME', money(slide.income, currency, withoutCents), { change: changes.income }),
+        slideFigure('EXPENSES', money(slide.expenses, currency, withoutCents), { change: changes.expenses }),
+        slideFigure('SURPLUS', money(slide.surplus, currency, withoutCents), { negative: { value: slide.surplus, smallest: smallestMoney } }),
+        slideFigure('SURPLUS RATE', rateText(slide.surplusRate), { negative: { value: slide.surplusRate || 0, smallest: 0.05 }, change: changes.surplusRate }),
+      ]),
+      slideSection('SAVING', [
+        slideFigure('SAVED', money(slide.saved, currency, withoutCents), { negative: { value: slide.saved, smallest: smallestMoney } }),
+        slideFigure('SURPLUS SAVED', rateText(slide.surplusSaved)),
+      ]),
+      slideSection('INVESTING', [
+        slideFigure('GAIN', hasInvestments ? signedMoney(performance.gain, currency, withoutCents) : '—', hasInvestments ? { signed: { value: performance.gain, smallest: smallestMoney } } : {}),
+        ...returns.map(returnFigure),
+      ]),
+      slideSection('WEALTH · ' + (slide.isRunning ? 'TODAY' : wealthEnd), [
+        slideFigure('NET WORTH', money(slide.netWorth, currency, withoutCents), { negative: { value: slide.netWorth, smallest: smallestMoney }, change: moneyChange(slide.netWorthChange, currency, versus) }),
+        slideFigure('LIQUID NET WORTH', money(slide.liquidNetWorth, currency, withoutCents), {
+          negative: { value: slide.liquidNetWorth, smallest: smallestMoney },
+          change: moneyChange(slide.liquidNetWorthChange, currency, versus),
+        }),
+      ]),
+    ];
+  }
+
+  // Under the slide's name: "TO DATE · 18 Dec" for the month or year in progress, else its
+  // days, "1 – 30 Nov" or "1 Jan – 31 Dec" (the name says the year).
+  function slideDates(slide, isYear) {
+    const endDay = new Date(slide.endDate + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    if (slide.isRunning) return 'TO DATE · ' + endDay;
+    return (isYear ? '1 Jan' : '1') + ' – ' + endDay;
+  }
+
+  function monthSlide(month, currency) {
+    return {
+      key: month.month,
+      label: MaxFormat.monthName(Number(month.month.substring(5, 7))) + ' ' + month.month.substring(0, 4),
+      dates: slideDates(month),
+      figures: month,
+      content: slideContent(month, currency, { returns: [['RETURN', month.performance.percent]], wealthEnd: 'END OF MONTH', versus: 'VS ' + shortMonthName(month.startDay) }),
+    };
+  }
+
+  // The year in progress compares its income, expenses and surplus rate with the same months of
+  // the year before: "VS JAN–NOV 2025"; a whole year: "VS 2025".
+  function yearSlide(year, currency) {
+    const against = year.cashFlowChange;
+    const changes = {};
+    if (against) {
+      const months = against.monthCount === 12 ? '' : against.monthCount === 1 ? 'JAN ' : 'JAN–' + MaxFormat.monthName(against.monthCount).substring(0, 3) + ' ';
+      const versus = 'VS ' + months + against.year;
+      changes.income = moneyChange(against.income, currency, versus);
+      changes.expenses = moneyChange(against.expenses, currency, versus, true);
+      if (against.surplusRatePoints != null) {
+        changes.surplusRate = { text: MaxFormat.signedPoints(against.surplusRatePoints) + ' ' + versus, value: against.surplusRatePoints, smallest: 0.05 };
+      }
+    }
+    return {
+      key: String(year.year),
+      label: String(year.year),
+      dates: slideDates(year, true),
+      figures: year,
+      content: slideContent(year, currency, {
+        changes,
+        returns: [
+          ['MARKET RETURN (TWR)', year.performance.timeWeightedReturn],
+          ['YOUR RETURN (MWR)', year.performance.moneyWeightedReturn],
+        ],
+        wealthEnd: 'END OF YEAR',
+        versus: 'VS ' + (year.year - 1),
+      }),
+    };
+  }
+
+  // The monthly and yearly cards: each its slides, the figures of each slide by key, its note
+  // when there is nothing to show and its rates status.
+  function performanceCard(name) {
+    const card = {
+      root: document.getElementById(name + '-slides'),
+      empty: document.getElementById(name + '-empty'),
+      status: document.getElementById(name + '-rates'),
+      figuresByKey: new Map(),
+    };
+    card.slides = createSlides(card.root, () => showSlideRates(card));
+    return card;
+  }
+
+  const monthCard = performanceCard('month');
+  const yearCard = performanceCard('year');
+
+  function renderPerformanceCard(card, slides) {
+    card.figuresByKey = new Map(slides.map((slide) => [slide.key, slide.figures]));
+    card.root.hidden = slides.length === 0;
+    card.empty.hidden = slides.length > 0;
+    if (slides.length) card.slides.render(slides);
+    else card.status.hidden = true;
+  }
+
+  function renderPerformanceCards(currency, today) {
+    const monthly = MaxValuation.buildMonthlyPerformance(data, rates, pastRatesByDay, today);
+    renderPerformanceCard(monthCard, monthly.months.map((month) => monthSlide(month, currency)));
+    const yearly = MaxValuation.buildYearlyPerformance(data, rates, pastRatesByDay, today);
+    renderPerformanceCard(yearCard, yearly.years.map((year) => yearSlide(year, currency)));
+  }
+
+  // The slide shown values its days with their own rates: they load (once each), and the card
+  // says so while they load, and in orange when they could not be loaded; today's stand in.
+  function showSlideRates(card) {
+    const figures = card.figuresByKey.get(card.slides.shownKey());
+    if (!figures) return;
+    const today = localToday();
+    figures.ratesDays.forEach((day) => loadPastRatesOf(day, today));
+    const failed = figures.missingDays.filter((day) => pastRatesByDay.has(day));
+    const loadingDays = figures.missingDays.filter((day) => !pastRatesByDay.has(day));
+    const daysText = (days) => days.map((day) => dayLabel(day, today)).join(' and ');
+    let message = '';
+    if (loadingDays.length) message = 'Loading the rates of ' + daysText(loadingDays) + '… Today’s stand in until then.';
+    else if (failed.length) message = 'The rates of ' + daysText(failed) + ' could not be loaded: today’s stand in.';
+    card.status.textContent = message;
+    card.status.hidden = !message;
+    card.status.classList.toggle('dashboard-rates-warning', !loadingDays.length && failed.length > 0);
+  }
+
   // ==================== Loading ====================
 
   // Loads the rates of the day before each period shown (the period card's and the investments
   // card's), when what it shows needs them.
   function loadStartRates() {
     const today = localToday();
-    if (MaxValuation.buildPeriod(data, period, rates, null, today).needsStartRates) loadStartRatesOf(MaxValuation.periodStartDay(period, today), today);
+    if (MaxValuation.buildPeriod(data, period, rates, null, today).needsStartRates) loadPastRatesOf(MaxValuation.periodStartDay(period, today), today);
     if (MaxValuation.buildInvestmentPerformance(data, investmentsPeriod, rates, null, today).needsStartRates) {
-      loadStartRatesOf(MaxValuation.periodStartDay(investmentsPeriod, today), today);
+      loadPastRatesOf(MaxValuation.periodStartDay(investmentsPeriod, today), today);
     }
   }
 
-  async function loadStartRatesOf(startDay, today) {
-    if (startRatesByDay.has(startDay) || startRatesLoading.has(startDay)) return;
-    startRatesLoading.add(startDay);
-    const loaded = await MaxMarket.loadOn(startDay, today);
-    startRatesLoading.delete(startDay);
-    startRatesByDay.set(startDay, loaded);
+  async function loadPastRatesOf(day, today) {
+    if (pastRatesByDay.has(day) || pastRatesLoading.has(day)) return;
+    pastRatesLoading.add(day);
+    const loaded = await MaxMarket.loadOn(day, today);
+    pastRatesLoading.delete(day);
+    pastRatesByDay.set(day, loaded);
     render();
   }
 
@@ -417,8 +688,8 @@
 
     loading = true;
     // Rates of a past day that could not be loaded are asked again.
-    startRatesByDay.forEach((loaded, day) => {
-      if (!loaded) startRatesByDay.delete(day);
+    pastRatesByDay.forEach((loaded, day) => {
+      if (!loaded) pastRatesByDay.delete(day);
     });
     if (!data) showView('loading');
     try {
