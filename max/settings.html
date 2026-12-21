@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max settings of one profile: its name and main currency, its custodians, and who is signed
+         in. Opened from the dashboard SETTINGS button; the profile is ?profile=<id>, else the
+         current one. Script: js/settings.js.
+         Like every Max page it loads only files in this max/ folder (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css?v=25" />
+  </head>
+  <body data-page="settings">
+    <div class="home-shell">
+      <!-- Back to the dashboard on the left (the installed app has no back button of its own),
+           the page's name centered with the profile's name above it. -->
+      <header class="home-header money-header">
+        <a class="money-back" href="dashboard.html" aria-label="Back to the dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+        </a>
+        <div class="dashboard-heading">
+          <span class="home-brand-badge money-profile" id="profile-name">MAX</span>
+          <h1 class="dashboard-profile money-title">SETTINGS</h1>
+        </div>
+      </header>
+
+      <main class="home-main money-main">
+        <!-- ===== Loading, or why it could not load ===== -->
+        <p class="auth-status home-loading" id="money-loading" role="status">LOADING&hellip;</p>
+        <div class="home-panel" id="money-error" hidden>
+          <p class="auth-error" id="money-error-message" role="alert"></p>
+          <button type="button" class="auth-button" id="money-retry">TRY AGAIN</button>
+        </div>
+
+        <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
+
+        <!-- One column on a phone; on a computer the profile and the account on the left, the custodians on the right. -->
+        <div class="home-content money-content" id="money-content" hidden>
+          <div class="settings-column">
+            <!-- ===== This profile: name and main currency ===== -->
+            <section class="home-panel" aria-labelledby="profile-heading">
+              <div class="home-panel-header">
+                <h2 class="home-panel-title" id="profile-heading">PROFILE</h2>
+              </div>
+              <p class="home-announcement" id="profile-status" role="status"></p>
+              <form id="profile-form" class="auth-form" aria-labelledby="profile-heading" novalidate>
+                <div class="auth-field">
+                  <label class="auth-label" for="profile-name-input">NAME</label>
+                  <input class="auth-input" id="profile-name-input" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="100" required aria-describedby="profile-name-error" />
+                  <small class="auth-field-error" id="profile-name-error" data-error-for="name" hidden></small>
+                </div>
+                <div class="auth-field">
+                  <label class="auth-label" for="profile-currency">MAIN CURRENCY</label>
+                  <select class="auth-input auth-select" id="profile-currency" name="mainCurrency" required aria-describedby="profile-currency-hint">
+                    <option value="CHF">CHF &middot; Swiss Franc</option>
+                    <option value="EUR">EUR &middot; Euro</option>
+                    <option value="USD">USD &middot; US Dollar</option>
+                    <option value="GBP">GBP &middot; British Pound</option>
+                    <option value="JPY">JPY &middot; Japanese Yen</option>
+                  </select>
+                  <small class="auth-hint" id="profile-currency-hint">Totals and goal targets of this profile are shown in this currency. Amounts keep their own currency.</small>
+                </div>
+                <p class="auth-error" role="alert" hidden></p>
+                <div class="profile-form-actions settings-actions">
+                  <button type="submit" class="auth-button primary">SAVE</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- ===== Who is signed in, sign out, other profiles ===== -->
+            <section class="home-panel settings-account" aria-labelledby="account-heading">
+              <div class="home-panel-header">
+                <h2 class="home-panel-title" id="account-heading">ACCOUNT</h2>
+              </div>
+              <p class="home-account-user">SIGNED IN AS <span class="home-account-name" id="user-username"></span></p>
+              <div class="footer-actions settings-account-actions">
+                <a class="footer-action" href="home.html">CHANGE PROFILE</a>
+                <button type="button" class="home-sign-out" id="logout-button">SIGN OUT</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- ===== Custodians: banks, brokers and other institutions that hold the accounts ===== -->
+          <section class="home-panel money-panel" aria-labelledby="custodians-heading">
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="custodians-heading">CUSTODIANS</h2>
+              <button type="button" class="home-panel-action" id="new-button" aria-controls="custodian-form" aria-expanded="false">+ NEW</button>
+            </div>
+
+            <p class="home-announcement" id="list-status" role="status"></p>
+
+            <form id="custodian-form" class="auth-form money-form" aria-labelledby="custodian-form-title" novalidate hidden>
+              <h3 class="profile-form-title" id="custodian-form-title">NEW CUSTODIAN</h3>
+              <div class="auth-field">
+                <label class="auth-label" for="custodian-name">NAME</label>
+                <input class="auth-input" id="custodian-name" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="100" placeholder="e.g. UBS" required aria-describedby="custodian-name-error" />
+                <small class="auth-field-error" id="custodian-name-error" data-error-for="name" hidden></small>
+              </div>
+              <div class="auth-field">
+                <label class="auth-label" for="custodian-notes">NOTES</label>
+                <textarea class="auth-input money-notes" id="custodian-notes" name="notes" rows="2" maxlength="1000" aria-describedby="custodian-notes-error"></textarea>
+                <small class="auth-field-error" id="custodian-notes-error" data-error-for="notes" hidden></small>
+              </div>
+              <p class="auth-error" role="alert" hidden></p>
+              <div class="profile-form-actions">
+                <button type="button" class="auth-button" data-cancel>CANCEL</button>
+                <button type="submit" class="auth-button primary">ADD</button>
+              </div>
+              <button type="button" class="profile-delete" data-delete hidden>DELETE CUSTODIAN</button>
+            </form>
+
+            <ul class="money-list" id="custodian-list" aria-label="Custodians"></ul>
+            <p class="max-note dashboard-empty-note" id="list-empty" hidden>No custodians yet. A custodian is the bank, broker or other institution that holds an account.</p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <div class="footer-actions">
+          <!-- Hidden in the installed app, which shows Max only. -->
+          <a class="footer-action" id="change-app-link" href="../">CHANGE APP</a>
+        </div>
+        <span class="max-version" id="max-version">MAX</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=9"></script>
+    <script src="js/forms.js?v=1"></script>
+    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/settings.js?v=1"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=1"></script>
+  </body>
+</html>

@@ -747,3 +747,286 @@ test('yearly card: the market (time-weighted) and your (money-weighted) return',
   assert.strictEqual(untracked.timeWeightedReturn, null, 'nothing invested: no return');
   assert.strictEqual(untracked.moneyWeightedReturn, null);
 });
+
+// ==================== Portfolios page ====================
+
+test('holdings: shares bought minus sold, at the average price paid; sold-out symbols left out', () => {
+  const broker = account({ type: 'Investment Account' });
+  const holdings = MaxValuation.holdingsOf(
+    [
+      transaction(broker.id, 'buy', '2026-02-01', 1010, { symbol: 'VT', quantity: 10, unitPrice: 100, fee: 10 }),
+      transaction(broker.id, 'buy', '2026-03-01', 1210, { symbol: 'VT', quantity: 10, unitPrice: 120, fee: 10 }),
+      transaction(broker.id, 'sell', '2026-04-01', -650, { symbol: 'VT', quantity: 5, unitPrice: 130 }),
+      transaction(broker.id, 'buy', '2026-05-01', 3000, { symbol: 'AAPL', quantity: 15, unitPrice: 200 }),
+      transaction(broker.id, 'buy', '2026-05-01', 500, { symbol: 'GONE', quantity: 5, unitPrice: 100 }),
+      transaction(broker.id, 'sell', '2026-06-01', -600, { symbol: 'GONE', quantity: 5, unitPrice: 120 }),
+      transaction(broker.id, 'buy', '2026-12-31', 900, { symbol: 'LATER', quantity: 9, unitPrice: 100 }),
+      transaction(broker.id, 'deposit', '2026-01-15', 9000),
+    ],
+    TODAY,
+  );
+  assert.deepStrictEqual(
+    holdings.map((holding) => holding.symbol),
+    ['AAPL', 'VT'],
+    'the costliest first; sold out and future trades left out',
+  );
+  const vt = holdings[1];
+  assert.strictEqual(vt.shares, 15);
+  assertNear(vt.cost, 2220 * 0.75, 'a sell takes out the average cost of the shares sold');
+  assertNear(vt.averagePrice, 111, 'fees included in the price paid');
+});
+
+test('portfolios page: each portfolio with its accounts, custodians, shares and splits', () => {
+  const cash = account({ portfolioId: 1, name: 'Bank', openingValue: 1000, custodianId: 7 });
+  const euroBroker = account({ portfolioId: 2, name: 'Broker', type: 'Investment Account', currency: 'EUR', openingValue: 2500 });
+  const gold = account({ portfolioId: 2, name: 'Gold', type: 'Precious Metal', metalType: 'Gold', openingValue: 0, openingQuantity: 10 });
+  const hidden = account({ portfolioId: 2, name: 'Not counted', openingValue: 5000, includeInNetWorth: false });
+  const result = MaxValuation.buildPortfolios(
+    {
+      profile: { mainCurrency: 'CHF' },
+      portfolios: [{ id: 1, name: 'Safety', description: 'Rainy days' }, { id: 2, name: 'Growth' }, { id: 3, name: 'Empty' }],
+      custodians: [{ id: 7, name: 'Local bank' }],
+      accounts: [cash, euroBroker, gold, hidden],
+      transactions: [transaction(euroBroker.id, 'buy', '2026-03-01', 500, { symbol: 'VT', quantity: 5, unitPrice: 100 })],
+    },
+    rates,
+    TODAY,
+  );
+  // Broker: 2500 EUR = 2200 CHF; gold: 10 g at 100 USD = 800 CHF.
+  assertNear(result.total, 1000 + 2200 + 800, 'total: net worth');
+  assert.deepStrictEqual(result.portfolios.map((portfolio) => portfolio.name), ['Growth', 'Safety', 'Empty'], 'the largest first, a portfolio without accounts last');
+  const empty = result.portfolios[2];
+  assert.strictEqual(empty.value, 0);
+  assert.deepStrictEqual(empty.accounts, []);
+  assert.deepStrictEqual(empty.byType, []);
+
+  const [growth, safety] = result.portfolios;
+  assert.strictEqual(safety.description, 'Rainy days');
+  assertNear(growth.share, 75, 'share of all portfolios');
+  assert.strictEqual(safety.accounts[0].custodianName, 'Local bank');
+  assert.deepStrictEqual(growth.accounts.map((item) => item.name), ['Not counted', 'Broker', 'Gold']);
+  const [notCounted, broker, metal] = growth.accounts;
+  assert.strictEqual(notCounted.shareOfPortfolio, null, 'outside net worth: no share');
+  assertNear(broker.shareOfPortfolio, 2200 / 3000 * 100);
+  assert.deepStrictEqual(broker.holdings.map((holding) => [holding.symbol, holding.shares]), [['VT', 5]]);
+  assert.strictEqual(metal.grams, 10);
+  assert.strictEqual(metal.metalType, 'Gold');
+  assert.deepStrictEqual(metal.holdings, []);
+  assert.deepStrictEqual(growth.byType.map((group) => group.name), ['Investment Account', 'Precious Metal'], 'accounts outside net worth not counted');
+  assertNear(growth.byCurrency.find((group) => group.name === 'EUR').share, 2200 / 3000 * 100);
+});
+
+test('investment performance per account: the base of the percent in the main currency', () => {
+  const euroBroker = account({ type: 'Investment Account', currency: 'EUR', openingDate: '2025-01-01', openingValue: 1000 });
+  const result = investmentsOf({ accounts: [euroBroker], transactions: [transaction(euroBroker.id, 'valuation', '2026-12-01', 1100)] }, 'ytd', rates);
+  assertNear(result.accounts[0].baseInMain, 1000 * (1.1 / 1.25));
+  assertNear((result.accounts[0].gainInMain / result.accounts[0].baseInMain) * 100, result.accounts[0].percent);
+});
+
+test('long periods: 3Y and 5Y are calendar months with this one included; MAX starts on the first day of the accounts', () => {
+  assert.deepStrictEqual(MaxValuation.LONG_PERIODS, ['3y', '5y', 'max']);
+  assert.strictEqual(MaxValuation.periodStart('3y', '2026-12-17'), '2024-01-01');
+  assert.strictEqual(MaxValuation.periodStart('5y', '2026-12-17'), '2022-01-01');
+  const old = account({ openingDate: '2023-04-10', openingValue: 100 });
+  const data = { accounts: [old, account({ openingDate: '2025-01-01' })], transactions: [transaction(old.id, 'deposit', '2023-03-02', 50)] };
+  assert.strictEqual(MaxValuation.periodStart('max', '2026-12-17', data), '2023-03-02', 'the earliest opening date or transaction');
+  assert.strictEqual(MaxValuation.periodStartDay('max', '2026-12-17', data), '2023-03-01');
+  assert.strictEqual(MaxValuation.periodStart('max', '2026-12-17', { accounts: [] }), '2026-01-01', 'no accounts: 1 January');
+
+  const history = MaxValuation.buildPortfolioHistory({ profile: { mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, 'max', rates, TODAY).get(1);
+  assert.strictEqual(history.points[0].date, '2023-03-01', 'the chart starts the day before');
+  assert.ok(history.points.length <= MaxValuation.HISTORY_POINTS);
+  assert.strictEqual(history.endValue, 150);
+});
+
+test('goals: funded in priority order, each taking its share of what the goals before it left', () => {
+  const savings = account({ name: 'Savings', openingValue: 10000 });
+  const brokerage = account({ name: 'Brokerage', currency: 'EUR', openingValue: 5000 });
+  const closed = account({ name: 'Old account', openingValue: 3000, disabledOn: '2026-06-01' });
+  const goals = [
+    // Saved second, but priority 1: funded first.
+    { id: 2, name: 'Emergency fund', target: 6000, priority: 1, allocations: [{ accountId: savings.id, sharePercent: 100 }] },
+    {
+      id: 1,
+      name: 'House',
+      target: 20000,
+      priority: 2,
+      allocations: [
+        { accountId: savings.id, sharePercent: 50 },
+        { accountId: brokerage.id, sharePercent: 100 },
+        { accountId: closed.id, sharePercent: 100 },
+      ],
+    },
+    { id: 3, name: 'Car', target: 1000, priority: 3, allocations: [{ accountId: savings.id, sharePercent: 100 }] },
+  ];
+  const result = MaxValuation.buildGoals({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, accounts: [savings, brokerage, closed], goals }, rates, TODAY);
+
+  assert.deepStrictEqual(result.goals.map((goal) => goal.name), ['Emergency fund', 'House', 'Car']);
+  const [emergency, house, car] = result.goals;
+  assertNear(emergency.available, 10000);
+  assertNear(emergency.funded, 6000);
+  assert.strictEqual(emergency.reached, true);
+  assertNear(emergency.difference, 4000);
+  assertNear(emergency.percent, 100);
+
+  // Savings has 4000 left: half of it is 2000. EUR 5000 at 1.10 / 1.25 = CHF 4400. The closed account gives nothing.
+  assertNear(house.allocations[0].accountValue, 4000);
+  assertNear(house.allocations[0].taken, 2000);
+  assertNear(house.allocations[1].taken, 4400);
+  assertNear(house.allocations[2].taken, 0);
+  assert.strictEqual(house.allocations[2].closed, true);
+  assertNear(house.available, 6400);
+  assertNear(house.funded, 6400);
+  assertNear(house.difference, -13600);
+  assertNear(house.percent, 32);
+  assert.strictEqual(house.reached, false);
+
+  // What is left of Savings: 4000 - 2000.
+  assertNear(car.allocations[0].accountValue, 2000);
+  assertNear(car.funded, 1000);
+  assertNear(car.allocations[0].left, 1000);
+  assert.strictEqual(car.reached, true);
+
+  assertNear(result.totalTarget, 27000);
+  assertNear(result.totalFunded, 13400);
+  assert.strictEqual(result.reachedCount, 2);
+  assert.strictEqual(result.needsRates, true);
+});
+
+test('goals: without other currencies, metals or foreign assets no rates are needed; no goals is no total', () => {
+  const savings = account({ openingValue: 500 });
+  const profile = { id: 1, name: 'Personal', mainCurrency: 'CHF' };
+  const result = MaxValuation.buildGoals({ profile, accounts: [savings], goals: [{ id: 1, name: 'Trip', target: 1000, priority: 1, allocations: [{ accountId: savings.id, sharePercent: 100 }] }] }, null, TODAY);
+  assert.strictEqual(result.needsRates, false);
+  assertNear(result.goals[0].percent, 50);
+  const empty = MaxValuation.buildGoals({ profile, accounts: [savings], goals: [] }, null, TODAY);
+  assert.strictEqual(empty.goals.length, 0);
+  assert.strictEqual(empty.totalTarget, 0);
+});
+
+function trendOf(data, today = TODAY) {
+  return MaxValuation.buildSurplusTrend({ profile: CHF_PROFILE, ...data }, rates, today);
+}
+
+test('surplus trend: each month with income over the last 5 years, its surplus and what was saved', () => {
+  const cash = account({ openingDate: '2020-01-01' });
+  const pension = account({ type: 'Retirement Fund', valueOnly: true });
+  const result = trendOf({
+    accounts: [cash, pension],
+    transactions: [
+      transaction(cash.id, 'deposit', '2026-11-03', 2500),
+      transaction(cash.id, 'withdrawal', '2026-11-20', -500),
+      transaction(pension.id, 'deposit', '2026-11-10', 800),
+      transaction(cash.id, 'deposit', '2026-12-30', 999),
+    ],
+    incomes: [
+      income('2021-11', null, 'Salary', 4000),
+      income('2021-12', null, 'Salary', 4000),
+      income('2026-10', null, 'Refund', 0),
+      income('2026-11', null, 'Salary', 6000),
+      income('2026-11', null, 'Freelance', 1100, 'EUR'),
+      income('2026-12', null, 'Salary', 6000),
+    ],
+    expenses: [expense(2026, 'Rent', 2000, 'monthly'), expense(2026, 'Tax', 3000, 'yearly', { paymentMonth: 12 })],
+  });
+  assert.deepStrictEqual(
+    result.months.map((item) => item.month),
+    ['2021-12', '2026-11', '2026-12'],
+    'from 60 months before the month in progress; a month without income is left out',
+  );
+  const november = result.months[1];
+  assertNear(november.income, 6000 + 1100 * (1.1 / 1.25));
+  assert.strictEqual(november.expenses, 2000);
+  assertNear(november.surplus, november.income - 2000);
+  assert.strictEqual(november.saved, 2000, 'value-only money is left out');
+  assert.deepStrictEqual([result.months[2].surplus, result.months[2].saved], [1000, 0], 'a deposit after today is not saved yet');
+  assert.deepStrictEqual([result.months[0].expenses, result.months[0].saved], [0, 0], 'no plan for 2021, nothing saved');
+  assert.deepStrictEqual(trendOf({}).months, []);
+});
+
+test('surplus trend: ranges count back from the latest month; statistics of the months counted', () => {
+  const months = ['2023-06', '2024-12', '2025-01', '2025-12', '2026-01', '2026-02'].map((month, index) => ({ month, surplus: (index - 2) * 100, saved: index * 10 }));
+  const range = (name) => MaxValuation.trendRange(months, name).map((item) => item.month);
+  assert.deepStrictEqual(MaxValuation.TREND_RANGES, ['ytd', '1y', '2y', '3y', 'max']);
+  assert.deepStrictEqual(range('ytd'), ['2026-01', '2026-02'], 'the year of the latest month');
+  assert.deepStrictEqual(range('1y'), ['2025-12', '2026-01', '2026-02'], 'March 2025 to February 2026');
+  assert.deepStrictEqual(range('2y'), ['2024-12', '2025-01', '2025-12', '2026-01', '2026-02']);
+  assert.deepStrictEqual(range('max'), months.map((item) => item.month));
+  assert.deepStrictEqual(MaxValuation.trendRange([], '1y'), []);
+
+  const statistics = MaxValuation.trendStatistics(months.slice(1, 4));
+  assert.deepStrictEqual(statistics.surplus, { min: -100, average: 0, max: 100 });
+  assert.deepStrictEqual(statistics.saved, { min: 10, average: 20, max: 30 });
+  assert.strictEqual(MaxValuation.trendStatistics([]), null, 'every month left out: no statistics');
+});
+
+function forecastOf(data, ratesByDay = new Map(), today = TODAY) {
+  return MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, ratesByDay, today);
+}
+
+test('forecast: today\'s liquid net worth compounded by the average monthly return, give or take its spread', () => {
+  const fund = account({ type: 'Investment Account', openingDate: '2025-01-01', openingValue: 10000 });
+  const pension = account({ type: 'Retirement Fund', valueOnly: true, openingDate: '2025-01-01', openingValue: 1000 });
+  const house = account({ type: 'Retirement Fund', openingDate: '2025-01-01', openingValue: 50000, includeInLiquidNetWorth: false });
+  // From December 2025 to November 2026 the fund gains 2% one month and nothing the next.
+  const valuations = [];
+  let value = 10000;
+  ['2025-12-31', '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30', '2026-07-31', '2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30'].forEach((date, index) => {
+    if (index % 2 === 0) value *= 1.02;
+    valuations.push(transaction(fund.id, 'valuation', date, value));
+  });
+  const result = forecastOf({ accounts: [fund, pension, house], transactions: [...valuations, transaction(pension.id, 'deposit', '2026-06-10', 500)] });
+
+  assert.strictEqual(result.hasForecast, true);
+  assert.deepStrictEqual(result.returns.map((item) => item.month)[0], '2025-12');
+  assert.strictEqual(result.returns.length, 12, 'the 12 whole months before this one');
+  assertNear(result.meanReturn, 1);
+  assertNear(result.spread, 1, 'the value-only account is not in the returns');
+  assertNear(result.currentValue, value + 1500, 'liquid net worth today: the fund and the value-only account');
+  assertNear(result.initialValue, 10200 + 1000, 'at the end of December 2025');
+  assert.strictEqual(result.initialDate, '2025-12-31');
+  assert.strictEqual(result.history.length, 12);
+  assert.deepStrictEqual([result.history[0].month, result.history[0].date], ['2026-01', '2026-01-31']);
+  assert.deepStrictEqual([result.history[11].month, result.history[11].date], ['2026-12', TODAY]);
+
+  assert.strictEqual(result.projections.length, 12);
+  assert.deepStrictEqual([result.projections[0].month, result.projections[11].month], ['2027-01', '2027-12']);
+  const last = result.projections[11];
+  assertNear(last.neutral, result.currentValue * Math.pow(1.01, 12));
+  assertNear(last.pessimistic, result.currentValue, 'mean minus spread: no growth');
+  assertNear(last.optimistic, result.currentValue * Math.pow(1.02, 12));
+  assert.strictEqual(result.projectedValue, last.neutral);
+  assertNear(result.growth.amount, last.neutral - result.currentValue);
+  assertNear(result.growth.percent, (Math.pow(1.01, 12) - 1) * 100);
+  assert.deepStrictEqual(result.ratesDays, [], 'all in CHF: no rates of past days needed');
+});
+
+test('forecast: a new profile uses the month in progress; none without data or liquid net worth', () => {
+  const cash = account({ openingDate: '2026-12-01', openingValue: 1000 });
+  const result = forecastOf({ accounts: [cash], transactions: [transaction(cash.id, 'valuation', '2026-12-10', 1100)] });
+  assert.deepStrictEqual(result.returns, [{ month: '2026-12', percent: 10 }]);
+  assert.strictEqual(result.initialValue, null, 'no data a year ago');
+  assert.deepStrictEqual(result.history.map((point) => point.month), ['2026-12'], 'no month end before the first data');
+  assertNear(result.projectedValue, 1100 * Math.pow(1.1, 12));
+  assert.strictEqual(result.spread, 0);
+
+  assert.strictEqual(forecastOf({}).hasForecast, false, 'no data');
+  const locked = account({ type: 'Retirement Fund', openingDate: '2025-01-01', openingValue: 5000, includeInLiquidNetWorth: false });
+  assert.strictEqual(forecastOf({ accounts: [locked] }).hasForecast, false, 'no liquid account');
+});
+
+test('forecast: an asset bought is money put in, not a gain; month ends are valued with their own rates', () => {
+  const home = account({ type: 'Real Estate', openingDate: '2025-01-01' });
+  const asset = (id, purchaseDate, purchaseValue) => ({ id, accountId: home.id, currency: 'CHF', purchaseDate, purchaseValue, mortgageAtPurchase: null, depreciationPercent: 0, ownershipPercent: 100, saleDate: null });
+  const result = forecastOf({ accounts: [home], assets: [asset(1, '2025-01-01', 200000), asset(2, '2026-06-15', 100000)] });
+  assert.ok(result.returns.every((item) => Math.abs(item.percent) < 1e-9), 'no month gains from the purchase');
+
+  const gold = account({ type: 'Precious Metal', metalType: 'Gold', openingDate: '2026-10-01' });
+  const goldOn = (date, usdPerGram) => MaxMarket.createRates({ 'CHFUSD=X': { date, close: 1.25 }, 'GC=F': { date, close: usdPerGram * 31.1034768 } });
+  const data = { accounts: [gold], transactions: [transaction(gold.id, 'buy', '2026-10-01', 720, { quantity: 10, unitPrice: 72 })] };
+  const loaded = forecastOf(data, new Map([['2026-10-31', goldOn('2026-10-31', 90)], ['2026-11-30', goldOn('2026-11-30', 95)]]));
+  assert.deepStrictEqual(loaded.ratesDays, ['2026-09-30', '2026-10-31', '2026-11-30']);
+  assert.deepStrictEqual(loaded.missingDays, ['2026-09-30']);
+  assertNear(loaded.history[0].value, 720, '10 g at 72 CHF on 31 October');
+  assertNear(loaded.returns[1].percent, (40 / 720) * 100, 'November: 72 to 76 CHF a gram');
+});

@@ -5,7 +5,8 @@
  * portfolio with its value and a small chart of it since the start of the year, the
  * performance of each investment account over a period picked in its own card, a card of the
  * last months and one of the last years, a slide each (EARNING PERFORMANCE, YEARLY
- * PERFORMANCE), and buttons to the other places of Max (plain markup in dashboard.html,
+ * PERFORMANCE), each month's surplus and saved over a range picked in its card (SURPLUS AND
+ * SAVED TREND), liquid net worth projected over the next 12 months (FORECAST), and buttons to the other places of Max (plain markup in dashboard.html,
  * nothing here). The numbers
  * come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
  * MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
@@ -17,7 +18,8 @@
  * period's investment performance also asks for the rates of the day before the period,
  * when an investment is in another currency or is metal; today's stand in meanwhile. So does
  * the investments card for its own period, when an account is metal, and the slide shown in
- * the monthly and yearly cards for the end of its month or year and of the one before.
+ * the monthly and yearly cards for the end of its month or year and of the one before, and the
+ * forecast for the end of each of the last 13 months.
  * Text that comes from the user or the server is written with textContent only.
  *
  * No buttons in the header, only the profile's name. Refresh: pull the page down
@@ -38,6 +40,12 @@
   const SPARKLINE_PADDING = 3;
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
   const DAY_MILLISECONDS = 86400000;
+  // Trend and forecast chart drawing area, in SVG units; CSS sets its size on screen (same proportions).
+  const CHART_WIDTH = 320;
+  const CHART_HEIGHT = 140;
+  const CHART_PADDING = 6;
+  // The trend draws a dot on each month while it shows this many months at most.
+  const TREND_DOTS_UP_TO = 24;
 
   const loadingView = document.getElementById('dashboard-loading');
   const errorView = document.getElementById('dashboard-error');
@@ -52,6 +60,12 @@
   // each have their own.
   let period = MaxValuation.PERIODS[0];
   let investmentsPeriod = MaxValuation.PERIODS[0];
+  // The surplus and saved trend: its range (one of MaxValuation.TREND_RANGES), the month whose
+  // figures it shows ('YYYY-MM'; null: the latest of the range) and the months left out of its
+  // lines and statistics, kept until the page is left.
+  let trendRange = '1y';
+  let trendMonth = null;
+  const trendLeftOut = new Set();
   // Rates of past days, per day ('YYYY-MM-DD'): the day before a period, and the month- and
   // year-ends of the monthly and yearly cards. The rates, or null when they could not be loaded
   // (asked again on the next refresh).
@@ -131,6 +145,8 @@
     renderPortfolios(dashboard, today);
     renderInvestments(today);
     renderPerformanceCards(currency, today);
+    renderTrend(currency, today);
+    renderForecast(currency, today);
   }
 
   // Speaks up only when the amounts are not right yet or cannot be: rates still loading or
@@ -358,7 +374,12 @@
         const figures = element('span', 'portfolio-figures');
         const value = element('span', 'portfolio-value', money(portfolio.value, currency, withoutCents));
         figures.append(value);
-        row.append(element('h3', 'portfolio-name', portfolio.name));
+        // The name opens the portfolio on the portfolios page.
+        const name = element('h3', 'portfolio-name');
+        const link = element('a', null, portfolio.name);
+        link.href = 'portfolios.html?portfolio=' + portfolio.id;
+        name.append(link);
+        row.append(name);
         if (history) {
           const change = element('span', 'portfolio-change');
           showChange(change, history, currency);
@@ -651,6 +672,258 @@
     card.status.classList.toggle('dashboard-rates-warning', !loadingDays.length && failed.length > 0);
   }
 
+  // ----- Surplus and saved trend, and forecast: line charts of one column per month -----
+
+  // "NOV 2026" for '2026-11'.
+  function monthLabel(month) {
+    return shortMonthName(month) + ' ' + month.substring(0, 4);
+  }
+
+  // Where the column `index` of `count` sits across the chart; a single one sits in the middle.
+  function columnX(index, count) {
+    return count > 1 ? CHART_PADDING + (index / (count - 1)) * (CHART_WIDTH - 2 * CHART_PADDING) : CHART_WIDTH / 2;
+  }
+
+  // Where a value sits up the chart: the lowest of `values` at the bottom, the highest at the
+  // top; values that differ by less than half a unit are drawn across the middle.
+  function valueScale(values) {
+    const lowest = Math.min(...values);
+    const range = Math.max(...values) - lowest;
+    const innerHeight = CHART_HEIGHT - 2 * CHART_PADDING;
+    return (value) => (range >= 0.5 ? CHART_PADDING + (1 - (value - lowest) / range) * innerHeight : CHART_HEIGHT / 2);
+  }
+
+  // A path through `points` ({ x, y }), in order.
+  function linePath(points) {
+    return points.map((point, index) => (index ? 'L' : 'M') + point.x.toFixed(2) + ' ' + point.y.toFixed(2)).join(' ');
+  }
+
+  // A line chart of `count` columns. series: [{ name, values }], values[index]: the value of a
+  // column, null where the series has none (its line goes on to the next value). The chart is
+  // drawn in a box that takes the pointer and the arrow keys (once it has focus): pointing at
+  // a column (pressing, for a mouse) or moving to it calls onPoint(index, { pointer }); the
+  // caller then calls mark(index) to show it, or mark(null) to show none. leave(): the pointer
+  // or a finger went away (or the focus did). Before the lines: decorate(svg, x, y).
+  function lineChart({ count, series, label, extraValues = [], decorate, onPoint, onLeave, followsHover }) {
+    const values = [...extraValues, ...series.flatMap((line) => line.values.filter((value) => value != null))];
+    const y = valueScale(values.length ? values : [0]);
+    const x = (index) => columnX(index, count);
+
+    const box = element('div', 'line-chart');
+    box.tabIndex = 0;
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', label);
+    const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + CHART_WIDTH + ' ' + CHART_HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
+    if (decorate) decorate(svg, x, y);
+    series.forEach((line) => {
+      const points = line.values.map((value, index) => (value == null ? null : { x: x(index), y: y(value) })).filter(Boolean);
+      if (points.length) svg.append(svgElement('path', { class: 'chart-line series-' + line.name, d: linePath(points) }));
+      if (line.dots) points.forEach((point) => svg.append(svgElement('circle', { class: 'chart-dot series-' + line.name, cx: point.x, cy: point.y, r: 2 })));
+    });
+    const hairline = svgElement('line', { class: 'sparkline-hairline', y1: 0, y2: CHART_HEIGHT, visibility: 'hidden' });
+    const markers = series.map((line) => svgElement('circle', { class: 'sparkline-dot series-' + line.name, r: 3.5, visibility: 'hidden' }));
+    svg.append(hairline, ...markers);
+    box.append(svg);
+
+    let markedIndex = null;
+    function mark(index) {
+      markedIndex = index;
+      hairline.setAttribute('visibility', index == null ? 'hidden' : 'visible');
+      if (index != null) {
+        hairline.setAttribute('x1', x(index));
+        hairline.setAttribute('x2', x(index));
+      }
+      series.forEach((line, lineIndex) => {
+        const value = index == null ? null : line.values[index];
+        markers[lineIndex].setAttribute('visibility', value == null ? 'hidden' : 'visible');
+        if (value != null) {
+          markers[lineIndex].setAttribute('cx', x(index));
+          markers[lineIndex].setAttribute('cy', y(value));
+        }
+      });
+    }
+
+    function columnAt(clientX) {
+      const bounds = svg.getBoundingClientRect();
+      const pointerX = ((clientX - bounds.left) / bounds.width) * CHART_WIDTH;
+      let nearest = 0;
+      for (let index = 1; index < count; index++) {
+        if (Math.abs(x(index) - pointerX) < Math.abs(x(nearest) - pointerX)) nearest = index;
+      }
+      return nearest;
+    }
+
+    box.addEventListener('pointerdown', (event) => onPoint(columnAt(event.clientX)));
+    box.addEventListener('pointermove', (event) => {
+      if (event.buttons || event.pointerType !== 'mouse' || followsHover) onPoint(columnAt(event.clientX));
+    });
+    box.addEventListener('pointerleave', () => onLeave && onLeave());
+    box.addEventListener('pointercancel', () => onLeave && onLeave());
+    box.addEventListener('pointerup', (event) => {
+      if (event.pointerType !== 'mouse' && onLeave) onLeave();
+    });
+    box.addEventListener('keydown', (event) => {
+      const lastIndex = count - 1;
+      const current = markedIndex == null ? lastIndex : markedIndex;
+      const moves = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: lastIndex };
+      if (!(event.key in moves)) return;
+      event.preventDefault();
+      onPoint(Math.min(lastIndex, Math.max(0, moves[event.key])));
+    });
+    box.addEventListener('blur', () => onLeave && onLeave());
+    return { box, mark };
+  }
+
+  // An amount in a chart's values or statistics: whole, red below zero; '—' without one.
+  function showAmount(target, value, currency) {
+    target.textContent = value == null ? '—' : money(value, currency, withoutCents);
+    target.classList.toggle('amount-out', value != null && value <= -smallestShown(false));
+  }
+
+  // The trend: a line for the surplus and one for what was saved, a dot on each month (up to
+  // TREND_DOTS_UP_TO months), a dashed line at zero and a red one on each month left out. The
+  // month shown stays marked; tapping or moving along the chart shows another.
+  function renderTrend(currency, today) {
+    const trend = MaxValuation.buildSurplusTrend(data, rates, today);
+    const months = MaxValuation.trendRange(trend.months, trendRange);
+    document.querySelectorAll('[data-trend-range]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.trendRange === trendRange)));
+    document.getElementById('trend-content').hidden = months.length === 0;
+    document.getElementById('trend-empty').hidden = months.length > 0;
+    if (!months.length) return;
+
+    const counted = months.filter((item) => !trendLeftOut.has(item.month));
+    const valuesOf = (key) => months.map((item) => (trendLeftOut.has(item.month) ? null : item[key]));
+    const withDots = months.length <= TREND_DOTS_UP_TO;
+    const chart = lineChart({
+      count: months.length,
+      series: [
+        { name: 'saved', values: valuesOf('saved'), dots: withDots },
+        { name: 'surplus', values: valuesOf('surplus'), dots: withDots },
+      ],
+      extraValues: [0],
+      label: 'Surplus and saved, ' + monthLabel(months[0].month) + ' to ' + monthLabel(months[months.length - 1].month),
+      decorate: (svg, x, y) => {
+        svg.append(svgElement('line', { class: 'sparkline-start', x1: CHART_PADDING, x2: CHART_WIDTH - CHART_PADDING, y1: y(0), y2: y(0) }));
+        months.forEach((item, index) => {
+          if (trendLeftOut.has(item.month)) svg.append(svgElement('line', { class: 'chart-left-out', x1: x(index), x2: x(index), y1: 0, y2: CHART_HEIGHT }));
+        });
+      },
+      onPoint: (index) => showTrendMonth(index),
+    });
+    document.getElementById('trend-chart').replaceChildren(chart.box);
+
+    function showTrendMonth(index) {
+      const item = months[index];
+      const isLeftOut = trendLeftOut.has(item.month);
+      trendMonth = item.month;
+      chart.mark(index);
+      setText('trend-month-name', monthLabel(item.month) + (isLeftOut ? ' · LEFT OUT' : ''));
+      document.getElementById('trend-month-values').classList.toggle('chart-values-left-out', isLeftOut);
+      showAmount(document.getElementById('trend-month-surplus'), item.surplus, currency);
+      showAmount(document.getElementById('trend-month-saved'), item.saved, currency);
+      const toggle = document.getElementById('trend-toggle');
+      toggle.textContent = isLeftOut ? 'COUNT IN' : 'LEAVE OUT';
+      toggle.setAttribute('aria-label', (isLeftOut ? 'Count ' : 'Leave ') + monthLabel(item.month) + (isLeftOut ? ' in the trend' : ' out of the trend'));
+    }
+    const shownIndex = months.findIndex((item) => item.month === trendMonth);
+    showTrendMonth(shownIndex >= 0 ? shownIndex : months.length - 1);
+
+    const first = monthLabel(months[0].month);
+    const last = monthLabel(months[months.length - 1].month);
+    const leftOut = months.length - counted.length;
+    setText(
+      'trend-dates',
+      (first === last ? first : first + ' – ' + last) + ' · ' + months.length + (months.length === 1 ? ' MONTH' : ' MONTHS') + (leftOut ? ' · ' + leftOut + ' LEFT OUT' : ''),
+    );
+
+    const statistics = MaxValuation.trendStatistics(counted);
+    [
+      ['min', 'min'],
+      ['average', 'average'],
+      ['max', 'max'],
+    ].forEach(([idPart, key]) => {
+      showAmount(document.getElementById('trend-' + idPart + '-surplus'), statistics ? statistics.surplus[key] : null, currency);
+      showAmount(document.getElementById('trend-' + idPart + '-saved'), statistics ? statistics.saved[key] : null, currency);
+    });
+  }
+
+  // The forecast: liquid net worth at the end of each month so far and today, then the three
+  // projections from today on over a faint band between the lowest and the highest, a dashed
+  // line on today. Pointing at a month shows its values; without a pointer, those in 12 months.
+  function renderForecast(currency, today) {
+    const forecast = MaxValuation.buildForecast(data, rates, pastRatesByDay, today);
+    forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
+    showForecastRates(forecast, today);
+    document.getElementById('forecast-content').hidden = !forecast.hasForecast;
+    document.getElementById('forecast-empty').hidden = forecast.hasForecast;
+    if (!forecast.hasForecast) return;
+
+    const todayIndex = forecast.history.length - 1;
+    const columns = [
+      ...forecast.history.map((point, index) => ({ month: point.month, history: point.value, ...(index === todayIndex ? { pessimistic: point.value, neutral: point.value, optimistic: point.value } : {}) })),
+      ...forecast.projections,
+    ];
+    const valuesOf = (key) => columns.map((column) => (column[key] == null ? null : column[key]));
+    const projected = forecast.projections[forecast.projections.length - 1];
+    const chart = lineChart({
+      count: columns.length,
+      series: ['history', 'pessimistic', 'optimistic', 'neutral'].map((name) => ({ name, values: valuesOf(name) })),
+      label: 'Liquid net worth ' + money(forecast.currentValue, currency, withoutCents) + ' today, ' + money(forecast.projectedValue, currency, withoutCents) + ' projected for ' + monthLabel(projected.month),
+      decorate: (svg, x, y) => {
+        const upper = columns.map((column, index) => (column.optimistic == null ? null : { x: x(index), y: y(column.optimistic) })).filter(Boolean);
+        const lower = columns.map((column, index) => (column.pessimistic == null ? null : { x: x(index), y: y(column.pessimistic) })).filter(Boolean);
+        svg.append(
+          svgElement('path', { class: 'forecast-band', d: linePath([...upper, ...lower.reverse()]) + ' Z' }),
+          svgElement('line', { class: 'sparkline-start', x1: x(todayIndex), x2: x(todayIndex), y1: 0, y2: CHART_HEIGHT }),
+        );
+      },
+      onPoint: (index) => showForecastPoint(index),
+      onLeave: () => showForecastPoint(null),
+      followsHover: true,
+    });
+    document.getElementById('forecast-chart').replaceChildren(chart.box);
+
+    function showForecastPoint(index) {
+      const column = columns[index == null ? columns.length - 1 : index];
+      chart.mark(index);
+      setText('forecast-point-name', index === todayIndex ? 'TODAY' : monthLabel(column.month) + (index == null ? ' · IN 12 MONTHS' : ''));
+      ['history', 'neutral', 'pessimistic', 'optimistic'].forEach((key) => showAmount(document.getElementById('forecast-point-' + key), column[key], currency));
+    }
+    showForecastPoint(null);
+
+    setText('forecast-dates', monthLabel(columns[0].month) + ' – ' + monthLabel(projected.month));
+    showAmount(document.getElementById('forecast-initial'), forecast.initialValue, currency);
+    setText('forecast-initial-date', 'END OF ' + monthLabel(forecast.initialDate.substring(0, 7)));
+    showAmount(document.getElementById('forecast-current'), forecast.currentValue, currency);
+    showAmount(document.getElementById('forecast-projected'), forecast.projectedValue, currency);
+    setText('forecast-projected-date', monthLabel(projected.month));
+    const growth = document.getElementById('forecast-growth');
+    growth.textContent = signedMoney(forecast.growth.amount, currency, withoutCents) + ' (' + signedPercent(forecast.growth.percent) + ')';
+    colorBySign(growth, forecast.growth.amount, smallestShown(false));
+    const averageReturn = document.getElementById('forecast-return');
+    averageReturn.textContent = signedPercent(forecast.meanReturn) + ' ± ' + percent(forecast.spread);
+    colorBySign(averageReturn, forecast.meanReturn, 0.05);
+    const returnMonths = forecast.returns.length;
+    setText(
+      'forecast-return-months',
+      forecast.returns[0].month === today.substring(0, 7) ? 'THIS MONTH SO FAR' : returnMonths === 1 ? 'LAST MONTH' : 'LAST ' + returnMonths + ' MONTHS',
+    );
+  }
+
+  // The forecast values the month ends with their own rates: it says so while they load, and
+  // in orange when some could not be loaded; today's stand in.
+  function showForecastRates(forecast, today) {
+    const status = document.getElementById('forecast-rates');
+    const loading = forecast.missingDays.some((day) => !pastRatesByDay.has(day));
+    const failed = forecast.missingDays.some((day) => pastRatesByDay.has(day));
+    let message = '';
+    if (loading) message = 'Loading the rates of past month ends… Today’s stand in until then.';
+    else if (failed) message = 'The rates of some past month ends could not be loaded: today’s stand in.';
+    status.textContent = message;
+    status.hidden = !message || !forecast.hasForecast;
+    status.classList.toggle('dashboard-rates-warning', !loading && failed);
+  }
+
   // ==================== Loading ====================
 
   // Loads the rates of the day before each period shown (the period card's and the investments
@@ -740,6 +1013,22 @@
       render();
       loadStartRates();
     });
+  });
+
+  document.querySelectorAll('[data-trend-range]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!data || button.dataset.trendRange === trendRange) return;
+      trendRange = button.dataset.trendRange;
+      renderTrend(data.profile.mainCurrency, localToday());
+    });
+  });
+
+  // LEAVE OUT / COUNT IN: the month shown leaves the trend's lines and statistics, or comes back.
+  document.getElementById('trend-toggle').addEventListener('click', () => {
+    if (!data || !trendMonth) return;
+    if (trendLeftOut.has(trendMonth)) trendLeftOut.delete(trendMonth);
+    else trendLeftOut.add(trendMonth);
+    renderTrend(data.profile.mainCurrency, localToday());
   });
 
   document.querySelectorAll('[data-investments-period]').forEach((button) => {

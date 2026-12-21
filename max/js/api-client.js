@@ -202,6 +202,58 @@ const ApiClient = (() => {
     return { year: expense.year, description: expense.description, amount: expense.amount, currency: expense.currency, frequency: expense.frequency, paymentMonth, notes: expense.notes || '' };
   }
 
+  // ==================== Portfolios, accounts and custodians ====================
+
+  // A portfolio: { name, description }.
+  function portfolioBody(portfolio) {
+    return { name: portfolio.name, description: portfolio.description || '' };
+  }
+
+  // A custodian (bank, broker): { name, notes }.
+  function custodianBody(custodian) {
+    return { name: custodian.name, notes: custodian.notes || '' };
+  }
+
+  // An account: see AccountDto in the API. metalType only for Precious Metal accounts;
+  // openingCostBasis and openingQuantity null when not given; disabledOn null while active.
+  function accountBody(account) {
+    return {
+      portfolioId: account.portfolioId,
+      custodianId: account.custodianId || null,
+      name: account.name,
+      type: account.type,
+      currency: account.currency,
+      metalType: account.type === 'Precious Metal' ? account.metalType : null,
+      openingDate: account.openingDate,
+      openingValue: account.openingValue || 0,
+      openingCostBasis: account.openingCostBasis == null ? null : account.openingCostBasis,
+      openingQuantity: account.openingQuantity == null ? null : account.openingQuantity,
+      trackPerformance: account.trackPerformance !== false,
+      valueOnly: Boolean(account.valueOnly),
+      includeInNetWorth: account.includeInNetWorth !== false,
+      includeInLiquidNetWorth: account.includeInLiquidNetWorth !== false,
+      notes: account.notes || '',
+      disabledOn: account.disabledOn || null,
+    };
+  }
+
+  // A debt: { description, person, direction: 'owe' (the user owes) or 'owed' (owed to the
+  // user), amount, currency, date: 'YYYY-MM-DD', notes }.
+  function debtBody(debt) {
+    return { description: debt.description, person: debt.person || '', direction: debt.direction, amount: debt.amount, currency: debt.currency, date: debt.date, notes: debt.notes || '' };
+  }
+
+  // A savings goal: { name, target (in the main currency), priority (1 is funded first),
+  // allocations: [{ accountId, sharePercent: 0 to 100 }] in the order they are drawn on }.
+  function goalBody(goal) {
+    return {
+      name: goal.name,
+      target: goal.target,
+      priority: goal.priority,
+      allocations: (goal.allocations || []).map((allocation) => ({ accountId: allocation.accountId, sharePercent: allocation.sharePercent })),
+    };
+  }
+
   // /profiles/{profileId}/{collection}, or /profiles/{profileId}/{collection}/{id}.
   function itemPath(profileId, collection, id) {
     return profilePath(profileId) + '/' + collection + (id === undefined ? '' : '/' + encodeURIComponent(String(id)));
@@ -227,6 +279,24 @@ const ApiClient = (() => {
     createExpense: (profileId, expense) => request('POST', itemPath(profileId, 'expenses'), expenseBody(expense)),
     updateExpense: (profileId, id, expense) => request('PUT', itemPath(profileId, 'expenses', id), expenseBody(expense)),
     deleteExpense: (profileId, id) => request('DELETE', itemPath(profileId, 'expenses', id)),
+    createDebt: (profileId, debt) => request('POST', itemPath(profileId, 'debts'), debtBody(debt)),
+    updateDebt: (profileId, id, debt) => request('PUT', itemPath(profileId, 'debts', id), debtBody(debt)),
+    deleteDebt: (profileId, id) => request('DELETE', itemPath(profileId, 'debts', id)),
+    // Deleting a portfolio deletes its accounts; deleting an account deletes its transactions and assets.
+    createPortfolio: (profileId, portfolio) => request('POST', itemPath(profileId, 'portfolios'), portfolioBody(portfolio)),
+    updatePortfolio: (profileId, id, portfolio) => request('PUT', itemPath(profileId, 'portfolios', id), portfolioBody(portfolio)),
+    deletePortfolio: (profileId, id) => request('DELETE', itemPath(profileId, 'portfolios', id)),
+    createCustodian: (profileId, custodian) => request('POST', itemPath(profileId, 'custodians'), custodianBody(custodian)),
+    updateCustodian: (profileId, id, custodian) => request('PUT', itemPath(profileId, 'custodians', id), custodianBody(custodian)),
+    // Its accounts stay, without a custodian.
+    deleteCustodian: (profileId, id) => request('DELETE', itemPath(profileId, 'custodians', id)),
+    // A goal is saved with its allocations; deleting it keeps the accounts.
+    createGoal: (profileId, goal) => request('POST', itemPath(profileId, 'goals'), goalBody(goal)),
+    updateGoal: (profileId, id, goal) => request('PUT', itemPath(profileId, 'goals', id), goalBody(goal)),
+    deleteGoal: (profileId, id) => request('DELETE', itemPath(profileId, 'goals', id)),
+    createAccount: (profileId, account) => request('POST', itemPath(profileId, 'accounts'), accountBody(account)),
+    updateAccount: (profileId, id, account) => request('PUT', itemPath(profileId, 'accounts', id), accountBody(account)),
+    deleteAccount: (profileId, id) => request('DELETE', itemPath(profileId, 'accounts', id)),
     login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
       startSession('/auth/register', {

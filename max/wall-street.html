@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max Wall Street: the markets at a glance, in the profile's main currency. Opened from the
+         dashboard's WALL STREET button (?asset=<symbol> opens that asset). The profile is
+         ?profile=<id>, else the current one. Market data comes from Randata and is kept on this
+         device (js/wall-street-store.js). Like every Max page it loads only files in this max/
+         folder (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css?v=25" />
+    <link rel="stylesheet" href="css/wall-street.css?v=3" />
+  </head>
+  <body>
+    <div class="home-shell">
+      <!-- Back on the left: to the lists from one asset on a phone, else to the dashboard. The
+           page's name centered with the profile's name above it, the currency on the right. -->
+      <header class="home-header money-header wall-street-header">
+        <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to the dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+        </a>
+        <div class="dashboard-heading">
+          <span class="home-brand-badge money-profile" id="profile-name">MAX</span>
+          <h1 class="dashboard-profile money-title">WALL STREET</h1>
+        </div>
+        <label class="wall-street-currency">
+          <span class="visually-hidden">Currency</span>
+          <select id="currency-select" aria-label="Currency of prices and changes"></select>
+        </label>
+      </header>
+
+      <main class="home-main money-main wall-street-main">
+        <!-- ===== Loading, or why it could not load ===== -->
+        <p class="auth-status home-loading" id="wall-street-loading" role="status">LOADING&hellip;</p>
+        <div class="home-panel" id="wall-street-error" hidden>
+          <p class="auth-error" id="wall-street-error-message" role="alert"></p>
+          <button type="button" class="auth-button" id="wall-street-retry">TRY AGAIN</button>
+        </div>
+
+        <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
+
+        <!-- A phone shows the lists (data-view="list") or one asset (data-view="detail"); a
+             computer shows both: the lists on the left, the asset picked on the right. -->
+        <div class="home-content wall-street-content" id="wall-street-content" data-view="list" hidden>
+          <div class="wall-street-side">
+            <!-- The period of every change on the page. -->
+            <div class="auth-switch period-switch wall-street-periods" id="period-switch" role="group" aria-label="Period of the changes"></div>
+
+            <div class="auth-switch wall-street-tabs" role="tablist" aria-label="Views">
+              <button type="button" class="auth-switch-button" role="tab" id="tab-pulse" data-tab="pulse" aria-controls="pulse-view">PULSE</button>
+              <button type="button" class="auth-switch-button" role="tab" id="tab-markets" data-tab="markets" aria-controls="markets-view">MARKETS</button>
+              <button type="button" class="auth-switch-button" role="tab" id="tab-mine" data-tab="mine" aria-controls="mine-view">MINE</button>
+            </div>
+
+            <!-- ===== PULSE: the main markets, the fear gauge, the movers, how many rose ===== -->
+            <div class="wall-street-view" id="pulse-view" role="tabpanel" aria-labelledby="tab-pulse">
+              <ul class="pulse-cards" id="pulse-cards" aria-label="Main markets"></ul>
+
+              <section class="home-panel fear-gauge" id="fear-gauge" aria-labelledby="fear-heading" hidden>
+                <div class="fear-gauge-head">
+                  <h2 class="dashboard-label fear-title" id="fear-heading">FEAR · VIX</h2>
+                  <p class="fear-level" id="fear-level"></p>
+                </div>
+                <div class="fear-bar" aria-hidden="true"><span class="fear-marker" id="fear-marker"></span></div>
+                <p class="fear-scale" aria-hidden="true"><span>CALM</span><span>15</span><span>20</span><span>30</span><span>FEARFUL</span></p>
+              </section>
+
+              <section class="home-panel" aria-labelledby="movers-heading">
+                <h2 class="home-panel-title" id="movers-heading">MOVERS</h2>
+                <div class="movers">
+                  <div>
+                    <h3 class="dashboard-label movers-title">ROSE MOST</h3>
+                    <ul class="market-list" id="movers-rises"></ul>
+                  </div>
+                  <div>
+                    <h3 class="dashboard-label movers-title">FELL MOST</h3>
+                    <ul class="market-list" id="movers-falls"></ul>
+                  </div>
+                </div>
+              </section>
+
+              <section class="home-panel" aria-labelledby="breadth-heading">
+                <h2 class="home-panel-title" id="breadth-heading">ROSE VS FELL</h2>
+                <ul class="breadth-list" id="breadth-list"></ul>
+              </section>
+            </div>
+
+            <!-- ===== MARKETS: one class at a time, searched, filtered and sorted ===== -->
+            <section class="home-panel wall-street-view" id="markets-view" role="tabpanel" aria-labelledby="tab-markets" hidden>
+              <div class="market-classes" id="market-classes" role="group" aria-label="Asset class"></div>
+              <div class="market-tools">
+                <input class="auth-input market-search" id="market-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search name or symbol" aria-label="Search name or symbol" />
+                <select class="auth-input auth-select market-select" id="market-region" aria-label="Listing region"></select>
+                <select class="auth-input auth-select market-select" id="market-sort" aria-label="Order">
+                  <option value="rise">RISE ↓</option>
+                  <option value="fall">FALL ↓</option>
+                  <option value="name">NAME</option>
+                </select>
+              </div>
+              <ul class="market-list" id="market-list"></ul>
+              <p class="max-note dashboard-empty-note" id="market-empty" hidden>Nothing matches.</p>
+            </section>
+
+            <!-- ===== MINE: what the profile holds, and the assets followed ===== -->
+            <div class="wall-street-view" id="mine-view" role="tabpanel" aria-labelledby="tab-mine" hidden>
+              <section class="home-panel" aria-labelledby="holdings-heading">
+                <div class="home-panel-header">
+                  <h2 class="home-panel-title" id="holdings-heading">YOUR SHARES</h2>
+                  <span class="portfolio-period" id="holdings-period"></span>
+                </div>
+                <div class="holdings-total" id="holdings-total" hidden>
+                  <p class="dashboard-total" id="holdings-value"></p>
+                  <p class="portfolios-total-change" id="holdings-gain"></p>
+                </div>
+                <ul class="market-list" id="holdings-list"></ul>
+                <p class="max-note dashboard-empty-note" id="holdings-empty" hidden>No shares yet. The stocks and ETFs your investment accounts buy show here.</p>
+              </section>
+
+              <section class="home-panel" aria-labelledby="watchlist-heading">
+                <h2 class="home-panel-title" id="watchlist-heading">FOLLOWING</h2>
+                <ul class="market-list" id="watchlist"></ul>
+                <p class="max-note dashboard-empty-note" id="watchlist-empty" hidden>Open an asset and tap ☆ to follow it here.</p>
+              </section>
+            </div>
+
+            <p class="dashboard-rates wall-street-status" id="market-status" role="status"></p>
+          </div>
+
+          <!-- ===== One asset (js/wall-street.js) ===== -->
+          <div class="wall-street-detail" id="asset-detail" hidden>
+            <section class="home-panel asset-overview" aria-labelledby="asset-name">
+              <div class="asset-top">
+                <p class="asset-kind" id="asset-kind"></p>
+                <button type="button" class="asset-follow" id="asset-follow" aria-pressed="false">☆ FOLLOW</button>
+              </div>
+              <h2 class="portfolio-detail-name" id="asset-name"></h2>
+              <p class="asset-symbol" id="asset-symbol"></p>
+              <p class="portfolio-detail-value asset-price" id="asset-price"></p>
+              <p class="asset-own-price" id="asset-own-price" hidden></p>
+              <p class="asset-change" id="asset-change"></p>
+              <p class="portfolio-detail-readout" id="asset-readout"></p>
+              <div class="auth-switch period-switch asset-chart-periods" id="chart-period-switch" role="group" aria-label="Chart period"></div>
+              <div class="asset-chart-box" id="asset-chart"></div>
+              <p class="investments-dates asset-chart-note" id="asset-chart-note"></p>
+              <dl class="dashboard-figures asset-figures">
+                <div class="dashboard-figure">
+                  <dt>CHANGE</dt>
+                  <dd id="asset-chart-change"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>HIGH</dt>
+                  <dd id="asset-high"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>LOW</dt>
+                  <dd id="asset-low"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt><abbr title="The largest fall from a high, over the chart's period">DRAWDOWN</abbr></dt>
+                  <dd id="asset-drawdown"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt><abbr title="How much it moves in a year: the yearly spread of its daily changes">VOLATILITY</abbr></dt>
+                  <dd id="asset-volatility"></dd>
+                </div>
+              </dl>
+              <p class="asset-holding" id="asset-holding" hidden></p>
+            </section>
+
+            <section class="home-panel" id="asset-range" aria-labelledby="range-heading">
+              <h2 class="home-panel-title" id="range-heading">52 WEEKS</h2>
+              <div class="range-bar" aria-hidden="true"><span class="range-marker" id="range-marker"></span></div>
+              <p class="range-ends"><span id="range-low"></span><span id="range-high"></span></p>
+            </section>
+
+            <section class="home-panel" aria-labelledby="returns-heading">
+              <h2 class="home-panel-title" id="returns-heading">RETURNS</h2>
+              <dl class="returns-grid" id="asset-returns"></dl>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <span class="max-version" id="max-version">MAX</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=9"></script>
+    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/format.js?v=2"></script>
+    <script src="js/valuation.js?v=9"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/wall-street-figures.js?v=2"></script>
+    <script src="js/wall-street-store.js?v=1"></script>
+    <script src="js/wall-street.js?v=2"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=1"></script>
+  </body>
+</html>

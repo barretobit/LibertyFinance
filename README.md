@@ -22,7 +22,7 @@ The landing page (`index.html`) lets you choose which Liberty Finance to open. T
 | 🖥️ **Luc** (v1)  | `luc.html`, root | Local JSON files, no account, works offline            | Desktop · Vaulty game     |
 | 📱 **Max** (v2)  | `max/`           | Online: sign in, data on the LibertyFinance API        | Phone, tablet and desktop · installable as an app |
 
-Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, and buttons to the places still to come: incomes, expenses, portfolios, Wall Street, goals, debts, settings) and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer. Adding portfolios, accounts and transactions in Max comes next.
+Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, a card of the last 12 months and one of the last 5 years with a month or a year at a time to swipe through, and buttons to the other places), keeps each profile's incomes and planned expenses a year at a time (add, change, delete, copy a year's expenses to the next), shows each portfolio with its chart, allocation, accounts and the shares they hold, adds, changes and deletes portfolios and accounts, and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer. Adding transactions and assets in Max comes next.
 
 ## ✨ Features
 
@@ -272,15 +272,27 @@ LibertyFinance/
 │   ├── index.html          # sign in / create account on the LibertyFinance API (signed in: goes to home.html)
 │   ├── home.html           # landing page after sign in: greeting, profiles (tap one to open its dashboard), account
 │   ├── dashboard.html      # one profile: net worth, a period, portfolios, investments performance, buttons to the other places
+│   ├── incomes.html        # incomes of one profile, a year at a time
+│   ├── expenses.html       # planned expenses of one profile, a year at a time
+│   ├── portfolios.html     # portfolios of one profile: the total, a row each, one portfolio's chart, allocation, accounts and holdings; add, change and delete portfolios and accounts
+│   ├── goals.html          # savings goals of one profile, funded from its accounts in priority order; add, change, reorder and delete goals
+│   ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
+│   ├── settings.html       # settings of one profile: name and main currency, custodians, who is signed in
 │   ├── css/app.css         # Max styles (self-contained, mobile first)
-│   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data)
+│   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data, incomes, expenses, debts, goals, portfolios, accounts and custodians)
 │   ├── js/forms.js         # form messages and busy buttons shared by the pages
 │   ├── js/app.js           # sign in, create account
 │   ├── js/home.js          # home page: profiles list, create / edit / delete, sign out
 │   ├── js/current-profile.js # the profile Max opens, kept on the device
-│   ├── js/dashboard.js     # dashboard page: loads a profile's data and draws it
+│   ├── js/dashboard.js     # dashboard page: loads a profile's data and draws it (the monthly and yearly cards a slide at a time, the surplus and saved trend and the forecast as line charts)
+│   ├── js/portfolios.js    # portfolios page: the list and one portfolio (list or portfolio on a phone, both on a computer)
+│   ├── js/goals.js         # goals page: the totals, the goals with their accounts, add / change / reorder / delete
+│   ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete
+│   ├── js/settings.js      # settings page: profile name and currency, custodians, sign out
+│   ├── js/money.js         # incomes and expenses pages (one script for both): the year's totals, the list, add / change / delete, copy expenses to the next year
+│   ├── js/format.js        # money, percentages and dates as the pages write them
 │   ├── js/pull-refresh.js  # pull to refresh for home and dashboard in the installed app (browser tabs have their own)
-│   ├── js/valuation.js     # what accounts are worth, net worth, a period's cash flow and return, each investment account's return, each portfolio's value since 1 January (no page access, tested)
+│   ├── js/valuation.js     # what accounts are worth, net worth, a period's cash flow and return, each investment account's return, each portfolio's value since 1 January, each portfolio's accounts, holdings and allocation, the incomes and expenses of a year, the figures of each of the last months and years, each month's surplus and saved, the 12-month liquid net worth forecast, how far each goal is funded (no page access, tested)
 │   ├── js/market.js        # today's exchange rates and metal prices from Randata, kept a few hours on the device
 │   ├── js/version.js       # footer version label from version.txt
 │   ├── js/install.js       # install button / iPhone tip (phones and tablets, sign in page only), service worker registration

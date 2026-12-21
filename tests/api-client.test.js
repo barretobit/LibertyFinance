@@ -258,9 +258,105 @@ test('incomes and expenses: create, update and delete send only the stored field
   for (const call of calls) assert.strictEqual(call.options.headers.Authorization, 'Bearer key-11');
 });
 
+test('portfolios, custodians and accounts: create, update and delete send only the stored fields', async () => {
+  const { fetch, calls } = fakeFetch(200, { id: 3 });
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-13' }));
+  const account = {
+    id: 99,
+    portfolioId: 2,
+    custodianId: 5,
+    name: 'Broker',
+    type: 'Investment Account',
+    currency: 'USD',
+    metalType: 'Gold',
+    openingDate: '2026-01-01',
+    openingValue: 1000,
+    openingCostBasis: 800,
+    trackPerformance: true,
+    valueOnly: false,
+    includeInNetWorth: true,
+    includeInLiquidNetWorth: false,
+    notes: 'Main broker',
+    createdAt: 'ignored',
+  };
+
+  await ApiClient.createPortfolio(4, { name: 'Growth', description: undefined, id: 7 });
+  await ApiClient.updatePortfolio(4, 7, { name: 'Growth', description: 'Long term' });
+  await ApiClient.deletePortfolio(4, 7);
+  await ApiClient.createCustodian(4, { name: 'Bank' });
+  await ApiClient.createAccount(4, account);
+  await ApiClient.updateAccount(4, 9, { ...account, type: 'Precious Metal', custodianId: '', openingQuantity: 31.1, disabledOn: '2026-12-18' });
+  await ApiClient.deleteAccount(4, 9);
+
+  const base = 'https://libertyfinance.runasp.net/profiles/4/';
+  assert.deepStrictEqual(
+    calls.map((call) => call.options.method + ' ' + call.url),
+    ['POST ' + base + 'portfolios', 'PUT ' + base + 'portfolios/7', 'DELETE ' + base + 'portfolios/7', 'POST ' + base + 'custodians', 'POST ' + base + 'accounts', 'PUT ' + base + 'accounts/9', 'DELETE ' + base + 'accounts/9'],
+  );
+  assert.deepStrictEqual(JSON.parse(calls[0].options.body), { name: 'Growth', description: '' });
+  assert.deepStrictEqual(JSON.parse(calls[3].options.body), { name: 'Bank', notes: '' });
+  assert.deepStrictEqual(JSON.parse(calls[4].options.body), {
+    portfolioId: 2,
+    custodianId: 5,
+    name: 'Broker',
+    type: 'Investment Account',
+    currency: 'USD',
+    metalType: null,
+    openingDate: '2026-01-01',
+    openingValue: 1000,
+    openingCostBasis: 800,
+    openingQuantity: null,
+    trackPerformance: true,
+    valueOnly: false,
+    includeInNetWorth: true,
+    includeInLiquidNetWorth: false,
+    notes: 'Main broker',
+    disabledOn: null,
+  }, 'a metal type only for metal accounts');
+  const metal = JSON.parse(calls[5].options.body);
+  assert.strictEqual(metal.metalType, 'Gold');
+  assert.strictEqual(metal.custodianId, null, 'no custodian: null');
+  assert.strictEqual(metal.openingQuantity, 31.1);
+  assert.strictEqual(metal.disabledOn, '2026-12-18');
+  for (const call of calls) assert.strictEqual(call.options.headers.Authorization, 'Bearer key-13');
+});
+
 test('an income or expense id cannot change the path it is sent to', async () => {
   const { fetch, calls } = fakeFetch(204);
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-12' }));
   await ApiClient.deleteExpense(4, '5/../../../auth/logout');
   assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/profiles/4/expenses/5%2F..%2F..%2F..%2Fauth%2Flogout');
+});
+
+test('debts, goals and custodians: create, update and delete send only the stored fields', async () => {
+  const { fetch, calls } = fakeFetch(200, {});
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-9' }));
+
+  await ApiClient.createDebt(3, { description: 'Car loan', direction: 'owe', amount: 1200, currency: 'CHF', date: '2026-12-01', id: 5, createdAt: 'ignored' });
+  await ApiClient.updateDebt(3, 5, { description: 'Lunch', person: 'Ana', direction: 'owed', amount: 20, currency: 'EUR', date: '2026-12-02', notes: 'Friday' });
+  await ApiClient.deleteDebt(3, 5);
+  await ApiClient.createGoal(3, { name: 'House', target: 50000, priority: 1, allocations: [{ accountId: 4, sharePercent: 50, accountName: 'ignored' }], id: 8 });
+  await ApiClient.updateGoal(3, 8, { name: 'House', target: 60000, priority: 2 });
+  await ApiClient.deleteGoal(3, 8);
+  await ApiClient.updateCustodian(3, 2, { name: 'UBS', id: 2 });
+  await ApiClient.deleteCustodian(3, 2);
+
+  assert.deepStrictEqual(
+    calls.map((call) => call.options.method + ' ' + call.url.replace('https://libertyfinance.runasp.net', '')),
+    [
+      'POST /profiles/3/debts',
+      'PUT /profiles/3/debts/5',
+      'DELETE /profiles/3/debts/5',
+      'POST /profiles/3/goals',
+      'PUT /profiles/3/goals/8',
+      'DELETE /profiles/3/goals/8',
+      'PUT /profiles/3/custodians/2',
+      'DELETE /profiles/3/custodians/2',
+    ],
+  );
+  assert.deepStrictEqual(JSON.parse(calls[0].options.body), { description: 'Car loan', person: '', direction: 'owe', amount: 1200, currency: 'CHF', date: '2026-12-01', notes: '' });
+  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { description: 'Lunch', person: 'Ana', direction: 'owed', amount: 20, currency: 'EUR', date: '2026-12-02', notes: 'Friday' });
+  assert.deepStrictEqual(JSON.parse(calls[3].options.body), { name: 'House', target: 50000, priority: 1, allocations: [{ accountId: 4, sharePercent: 50 }] });
+  assert.deepStrictEqual(JSON.parse(calls[4].options.body), { name: 'House', target: 60000, priority: 2, allocations: [] });
+  assert.deepStrictEqual(JSON.parse(calls[6].options.body), { name: 'UBS', notes: '' });
 });

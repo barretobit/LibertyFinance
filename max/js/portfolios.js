@@ -1,0 +1,1198 @@
+/* ===== Max portfolios (max/portfolios.html) =====
+ *
+ * One profile's portfolios:
+ *   - TOTAL: what the portfolios are worth together (net worth), its change since 1 January,
+ *     and a bar with each portfolio's share of it.
+ *   - PORTFOLIOS: one row each, the largest first, with its share, its value and its change
+ *     since 1 January. Tap one to open it.
+ *   - One portfolio, in this order: its accounts, the largest first, each with its custodian,
+ *     its value (also in its own currency), its share of the portfolio, its gain over the
+ *     period, the shares it holds (bought minus sold, at their average price) and, for metal,
+ *     its grams; then its value, a chart of it over the period picked (YTD, 3M, 6M, 1Y, 3Y,
+ *     5Y, or MAX from the first day of the accounts; point at it for the value of a day), the
+ *     period's change and return (the gain of its accounts that track their performance), its
+ *     share of the total; then its split by account type and by currency (a split that is all
+ *     one type or all one currency is left out, and the ALLOCATION section when both are).
+ * A phone shows the list or one portfolio (?portfolio=<id>, kept in the address; the back
+ * arrow returns to the list). A computer (900px and wider) shows both side by side, the
+ * first portfolio when none is picked.
+ *
+ * The numbers come from MaxValuation (js/valuation.js); the exchange rates and metal prices
+ * from MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
+ *
+ * Changing them, through ApiClient (form messages through MaxForms):
+ *   - + NEW on PORTFOLIOS adds a portfolio (name, description), then opens it; the pencil on a
+ *     portfolio renames it or deletes it with its accounts. The one form moves to where it opens.
+ *   - + NEW on ACCOUNTS adds an account to the portfolio shown; the pencil on an account changes
+ *     it (also to another portfolio), closes it (DisabledOn today: it leaves Max's figures and
+ *     keeps its history) or deletes it with its transactions and assets. The form shows the
+ *     fields of the account's type: the metal for Precious Metal, what it held on the day Max
+ *     starts following it (grams for metal, the own money in it for investments), nothing for
+ *     Real Estate and Tangible Asset (valued from their assets). A custodian is picked from the
+ *     profile's, or a new one is typed and saved with the account.
+ * Adding transactions and assets in Max comes later.
+ *
+ * The profile: ?profile=<id> in the address, else the current profile. No session: the sign
+ * in page. Not one of the user's profiles: home. Refresh: pull the page down (js/pull-refresh.js
+ * in the installed app). Rates load as on the dashboard: the amounts show 1:1 until Randata
+ * answers; the return of a period with metal waits for the rates of the day before it.
+ * Text that comes from the user or the server is written with textContent only.
+ */
+
+(() => {
+  const SIGN_IN_PAGE = './';
+  const HOME_PAGE = 'home.html';
+  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'custodians'];
+  const DATA_KEYS = { 'asset-history': 'assetHistory' };
+  // The list's change is always since 1 January; the portfolio's chart has its own period.
+  const LIST_PERIOD = 'ytd';
+  // Chart drawing area, in SVG units; CSS sets its width on screen (same proportions).
+  const CHART_WIDTH = 320;
+  const CHART_HEIGHT = 110;
+  const CHART_PADDING = 6;
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+  const DAY_MILLISECONDS = 86400000;
+  // Each portfolio's color is the accent, paler for each smaller one (never fainter than this).
+  const SMALLEST_OPACITY = 0.25;
+  const OPACITY_STEP = 0.18;
+  const WIDE_SCREEN = window.matchMedia('(min-width: 900px)');
+  const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
+  const ANNOUNCEMENT_SECONDS = 4;
+  // Amounts are stored with 4 decimals at most, grams with 6.
+  const AMOUNT_DECIMALS = 4;
+  const QUANTITY_DECIMALS = 6;
+  const LARGEST_AMOUNT = 1e15;
+  // Valued from their assets: no opening value, nothing for performance.
+  const ASSET_TYPES = ['Real Estate', 'Tangible Asset'];
+  // The types whose opening value may be partly other people's money (an employer's, a gain).
+  const COST_BASIS_TYPES = ['Investment Account', 'Retirement Fund'];
+  // The custodian choice that types a new one.
+  const NEW_CUSTODIAN = 'new';
+
+  const loadingView = document.getElementById('portfolios-loading');
+  const errorView = document.getElementById('portfolios-error');
+  const contentView = document.getElementById('portfolios-content');
+  const detailView = document.getElementById('portfolio-detail');
+  const backLink = document.getElementById('back-link');
+
+  const { localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
+  const withoutCents = { cents: false };
+
+  let profileId = null;
+  let data = null;
+  let rates = null;
+  // 'none' (not needed or not asked yet), 'loading', 'failed', 'ready'
+  let ratesState = 'none';
+  let loading = false;
+  let detailPeriod = MaxValuation.PERIODS[0];
+  // The portfolio picked (?portfolio=<id>), or null for the list.
+  let selectedId = portfolioIdFromAddress();
+  // True once this page put a portfolio in the browser history: back then goes back to the list.
+  let openedHere = false;
+  // Rates of the day before a period, per day ('YYYY-MM-DD'); null when they could not be loaded.
+  const pastRatesByDay = new Map();
+  const pastRatesLoading = new Set();
+  // Portfolio histories per period, computed again only when the data, the rates or the day change.
+  let historyCache = { data: null, rates: null, today: null, byPeriod: new Map() };
+  // The portfolio shown in the detail (on a computer, the first when none is picked), or null.
+  let shownPortfolioId = null;
+
+  // Forms. True while a portfolio, account or custodian is saved or deleted: a pull to refresh
+  // does nothing then.
+  let changing = false;
+  // The portfolio form: null (closed), 'new' or 'change' (the portfolio shown).
+  let portfolioFormMode = null;
+  // The account form: open or not, and the account it changes (as the API sent it; null: a new one).
+  let accountFormOpen = false;
+  let editingAccount = null;
+  const announcementTimers = new Map();
+
+  const portfolioForm = document.getElementById('portfolio-form');
+  const accountForm = document.getElementById('account-form');
+  const newPortfolioButton = document.getElementById('new-portfolio-button');
+  const editPortfolioButton = document.getElementById('edit-portfolio-button');
+  const newAccountButton = document.getElementById('new-account-button');
+  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
+
+  // ==================== Navigation ====================
+
+  function goToSignIn() {
+    location.replace(SIGN_IN_PAGE);
+  }
+
+  function goHome() {
+    location.replace(HOME_PAGE);
+  }
+
+  function profileIdFromAddress() {
+    return Number(new URLSearchParams(location.search).get('profile')) || null;
+  }
+
+  function portfolioIdFromAddress() {
+    return Number(new URLSearchParams(location.search).get('portfolio')) || null;
+  }
+
+  // The address with this portfolio picked (or none): the profile stays in it.
+  function addressFor(portfolioId) {
+    const address = new URLSearchParams(location.search);
+    if (portfolioId) address.set('portfolio', String(portfolioId));
+    else address.delete('portfolio');
+    const query = address.toString();
+    return location.pathname + (query ? '?' + query : '');
+  }
+
+  // A phone opens the portfolio in place of the list, as a step back can undo; a computer
+  // shows it beside the list, so the address changes without a new step.
+  function openPortfolio(portfolioId) {
+    if (portfolioId === selectedId && WIDE_SCREEN.matches) return;
+    if (portfolioId !== shownPortfolioId) closeForms();
+    selectedId = portfolioId;
+    if (WIDE_SCREEN.matches) {
+      history.replaceState(null, '', addressFor(portfolioId));
+    } else {
+      history.pushState(null, '', addressFor(portfolioId));
+      openedHere = true;
+      window.scrollTo(0, 0);
+    }
+    render();
+  }
+
+  function closePortfolio() {
+    if (openedHere) {
+      history.back();
+      return;
+    }
+    selectedId = null;
+    history.replaceState(null, '', addressFor(null));
+    render();
+  }
+
+  // ==================== Helpers ====================
+
+  function element(tagName, className, text) {
+    const node = document.createElement(tagName);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function setText(id, text) {
+    document.getElementById(id).textContent = text;
+  }
+
+  function svgElement(tagName, attributes = {}) {
+    const node = document.createElementNS(SVG_NAMESPACE, tagName);
+    Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, String(value)));
+    return node;
+  }
+
+  // An amount or a percent in green when it rose, red when it fell, plain when it rounds to zero.
+  function colorBySign(target, value, smallest) {
+    target.classList.toggle('amount-in', value >= smallest);
+    target.classList.toggle('amount-out', value <= -smallest);
+  }
+
+  // The accent's opacity for the portfolio at this place in the list (the largest first).
+  function opacityAt(index) {
+    return String(Math.max(SMALLEST_OPACITY, 1 - index * OPACITY_STEP));
+  }
+
+  // "+3.2%", or "+CHF 1,200" when the start value was zero.
+  function changeText(history, currency) {
+    return history.percent != null ? signedPercent(history.percent) : signedMoney(history.change, currency, withoutCents);
+  }
+
+  // "12.5 shares", "1 share"; up to 4 decimals for fractions.
+  function sharesText(shares) {
+    const rounded = Number(shares.toFixed(4));
+    return rounded.toLocaleString('en-GB', { maximumFractionDigits: 4 }) + (rounded === 1 ? ' share' : ' shares');
+  }
+
+  // ==================== Views ====================
+
+  function showView(view) {
+    loadingView.hidden = view !== 'loading';
+    errorView.hidden = view !== 'error';
+    contentView.hidden = view !== 'content';
+  }
+
+  function showLoadError(error) {
+    setText('portfolios-error-message', error.message);
+    showView('error');
+  }
+
+  // error: why a refresh failed, or null to hide the message.
+  function showRefreshError(error) {
+    const message = document.getElementById('refresh-error');
+    message.textContent = error ? 'Could not refresh: ' + error.message : '';
+    message.hidden = !error;
+  }
+
+  // ==================== Rendering ====================
+
+  function historiesFor(period, today) {
+    if (historyCache.data !== data || historyCache.rates !== rates || historyCache.today !== today) {
+      historyCache = { data, rates, today, byPeriod: new Map() };
+    }
+    if (!historyCache.byPeriod.has(period)) historyCache.byPeriod.set(period, MaxValuation.buildPortfolioHistory(data, period, rates, today));
+    return historyCache.byPeriod.get(period);
+  }
+
+  function render() {
+    const today = localToday();
+    const result = MaxValuation.buildPortfolios(data, rates, today);
+    const currency = result.mainCurrency;
+
+    setText('profile-name', data.profile.name);
+    document.title = 'Portfolios · ' + data.profile.name + ' · Liberty Finance';
+
+    // A portfolio no longer there (deleted, or its accounts closed): back to the list.
+    const portfolioIds = result.portfolios.map((portfolio) => portfolio.id);
+    if (selectedId && !portfolioIds.includes(selectedId)) {
+      selectedId = null;
+      history.replaceState(null, '', addressFor(null));
+    }
+    const shownId = selectedId || (WIDE_SCREEN.matches ? portfolioIds[0] : null) || null;
+    // Another portfolio shown (the one changed was deleted, say): its forms close.
+    if (shownId !== shownPortfolioId && (portfolioFormMode === 'change' || accountFormOpen)) {
+      portfolioFormMode = null;
+      accountFormOpen = false;
+      editingAccount = null;
+    }
+    shownPortfolioId = shownId;
+    const isDetailView = Boolean(selectedId) && !WIDE_SCREEN.matches;
+    contentView.dataset.view = isDetailView ? 'detail' : 'list';
+    backLink.setAttribute('aria-label', isDetailView ? 'Back to all portfolios' : 'Back to the dashboard');
+
+    const yearHistories = historiesFor(LIST_PERIOD, today);
+    renderTotal(result, yearHistories);
+    renderList(result, yearHistories, shownId);
+    renderRatesStatus(result);
+
+    const portfolio = result.portfolios.find((item) => item.id === shownId);
+    detailView.hidden = !portfolio;
+    if (portfolio) renderDetail(portfolio, currency, today);
+    renderForms();
+  }
+
+  // Speaks up only when the amounts are not right yet or cannot be (as on the dashboard).
+  function renderRatesStatus(result) {
+    const status = document.getElementById('rates-status');
+    const messages = [];
+    if (result.needsRates) {
+      if (ratesState === 'loading' && !rates) messages.push('Loading exchange rates… Other currencies count 1:1 until then.');
+      else if (!rates) messages.push('Exchange rates could not be loaded: other currencies count 1:1.');
+      else {
+        if (result.missingRates.length) messages.push('No rate for ' + result.missingRates.join(', ') + ': counted 1:1.');
+        if (result.missingMetalPrice) messages.push('No metal price: metals use their last trade price.');
+      }
+    }
+    status.textContent = messages.join(' ');
+    status.hidden = messages.length === 0;
+    status.classList.toggle('dashboard-rates-warning', Boolean(result.needsRates && (!rates || result.missingRates.length || result.missingMetalPrice)));
+  }
+
+  // ----- All portfolios -----
+
+  function renderTotal(result, histories) {
+    const currency = result.mainCurrency;
+    setText('portfolios-total', money(result.total, currency, withoutCents));
+
+    // The change since 1 January of all portfolios together.
+    const changeLine = document.getElementById('portfolios-total-change');
+    const all = result.portfolios.map((portfolio) => histories.get(portfolio.id)).filter(Boolean);
+    const startValue = all.reduce((sum, history) => sum + history.startValue, 0);
+    const change = all.reduce((sum, history) => sum + history.change, 0);
+    changeLine.hidden = all.length === 0;
+    changeLine.textContent = signedMoney(change, currency, withoutCents) + (startValue > 0 ? ' (' + signedPercent((change / startValue) * 100) + ')' : '') + ' YTD';
+    colorBySign(changeLine, change, smallestShown(false));
+
+    // Portfolios worth nothing (no accounts yet) take no room.
+    const shareBar = document.getElementById('portfolios-share-bar');
+    shareBar.replaceChildren(
+      ...result.portfolios
+        .map((portfolio, index) => {
+          if (!(portfolio.share > 0)) return null;
+          const segment = element('span', 'share-segment');
+          segment.style.setProperty('--share', String(portfolio.share));
+          segment.style.setProperty('--share-opacity', opacityAt(index));
+          return segment;
+        })
+        .filter(Boolean),
+    );
+    shareBar.hidden = shareBar.children.length === 0;
+  }
+
+  function renderList(result, histories, shownId) {
+    const currency = result.mainCurrency;
+    document.getElementById('portfolios-list').replaceChildren(
+      ...result.portfolios.map((portfolio, index) => {
+        const history = histories.get(portfolio.id);
+        const item = element('li');
+        const row = element('button', 'portfolios-row');
+        row.type = 'button';
+        if (portfolio.id === shownId && WIDE_SCREEN.matches) row.setAttribute('aria-current', 'true');
+        row.style.setProperty('--share-opacity', opacityAt(index));
+
+        const text = element('span', 'portfolios-row-text');
+        const accountCount = portfolio.accounts.length;
+        text.append(
+          element('span', 'portfolios-row-name', portfolio.name),
+          element('span', 'portfolios-row-meta', percent(portfolio.share) + ' · ' + accountCount + (accountCount === 1 ? ' ACCOUNT' : ' ACCOUNTS')),
+        );
+        const figures = element('span', 'portfolios-row-figures');
+        figures.append(element('span', 'portfolios-row-value', money(portfolio.value, currency, withoutCents)));
+        if (history) {
+          const change = element('span', 'portfolios-row-change', changeText(history, currency));
+          colorBySign(change, history.change, smallestShown(false));
+          figures.append(change);
+        }
+        const arrow = svgElement('svg', { class: 'portfolios-row-arrow', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+        arrow.append(svgElement('path', { d: 'M9 5l7 7-7 7' }));
+        row.append(element('span', 'share-swatch'), text, figures, arrow);
+        row.addEventListener('click', () => openPortfolio(portfolio.id));
+        item.append(row);
+        return item;
+      }),
+    );
+    document.getElementById('portfolios-empty').hidden = result.portfolios.length > 0;
+  }
+
+  // ----- One portfolio -----
+
+  function renderDetail(portfolio, currency, today) {
+    setText('detail-name', portfolio.name);
+    const description = document.getElementById('detail-description');
+    description.textContent = portfolio.description;
+    description.hidden = !portfolio.description;
+
+    const valueLine = document.getElementById('detail-value');
+    const readout = document.getElementById('detail-readout');
+    valueLine.textContent = money(portfolio.value, currency, withoutCents);
+    readout.textContent = 'TODAY';
+
+    document.querySelectorAll('[data-detail-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.detailPeriod === detailPeriod)));
+
+    // The chart and the change over the period.
+    const history = historiesFor(detailPeriod, today).get(portfolio.id);
+    const chartHolder = document.getElementById('detail-chart');
+    const changeValue = document.getElementById('detail-change');
+    if (history) {
+      setText('detail-dates', rangeLabel(history.points[0].date, today));
+      changeValue.textContent = signedMoney(history.change, currency, withoutCents) + (history.percent != null ? ' (' + signedPercent(history.percent) + ')' : '');
+      colorBySign(changeValue, history.change, smallestShown(false));
+      // While a day is pointed at: its value and date in place of today's.
+      const showPoint = (index) => {
+        const point = index == null ? null : history.points[index];
+        valueLine.textContent = money(point ? point.value : portfolio.value, currency, withoutCents);
+        readout.textContent = point ? dayLabel(point.date, today) : 'TODAY';
+      };
+      chartHolder.replaceChildren(valueChart(portfolio, history, currency, today, showPoint));
+    } else {
+      setText('detail-dates', '');
+      changeValue.textContent = '—';
+      chartHolder.replaceChildren();
+    }
+
+    // The return of the accounts that track their performance, over the same period.
+    const startDay = MaxValuation.periodStartDay(detailPeriod, today, data);
+    const performance = MaxValuation.buildInvestmentPerformance(data, detailPeriod, rates, pastRatesByDay.get(startDay) || null, today);
+    const accountIds = new Set(portfolio.accounts.map((account) => account.id));
+    const tracked = performance.accounts.filter((account) => accountIds.has(account.id));
+    const gain = tracked.reduce((sum, account) => sum + account.gainInMain, 0);
+    const base = tracked.reduce((sum, account) => sum + account.baseInMain, 0);
+    const returnValue = document.getElementById('detail-return');
+    returnValue.textContent = tracked.length ? signedMoney(gain, currency, withoutCents) + (base > 0 ? ' (' + signedPercent((gain / base) * 100) + ')' : '') : '—';
+    colorBySign(returnValue, tracked.length ? gain : 0, smallestShown(false));
+    const startRatesMissing = performance.startRatesMissing && tracked.some((account) => account.type === 'Precious Metal');
+    showStartRatesStatus(document.getElementById('detail-rates'), startRatesMissing, startDay, today);
+    if (performance.needsStartRates) loadPastRatesOf(startDay, today);
+
+    setText('detail-share', percent(portfolio.share));
+    setText('detail-account-count', String(portfolio.accounts.length));
+
+    const showsTypes = isSplit(portfolio.byType);
+    const showsCurrencies = isSplit(portfolio.byCurrency);
+    document.getElementById('portfolio-allocation').hidden = !showsTypes && !showsCurrencies;
+    document.getElementById('allocation-types-split').hidden = !showsTypes;
+    document.getElementById('allocation-currencies-split').hidden = !showsCurrencies;
+    renderAllocation('allocation-types', portfolio.byType, currency);
+    renderAllocation('allocation-currencies', portfolio.byCurrency, currency);
+    renderAccounts(portfolio, currency, new Map(tracked.map((account) => [account.id, account])));
+    document.getElementById('accounts-empty').hidden = portfolio.accounts.length > 0;
+  }
+
+  // The return waits for the rates of the day before the period; today's stand in until then.
+  function showStartRatesStatus(status, startRatesMissing, startDay, today) {
+    let message = '';
+    if (startRatesMissing) {
+      message = pastRatesByDay.has(startDay)
+        ? 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.'
+        : 'Loading the rates of ' + dayLabel(startDay, today) + '… Today’s stand in until then.';
+    }
+    status.textContent = message;
+    status.hidden = !message;
+    status.classList.toggle('dashboard-rates-warning', pastRatesByDay.has(startDay) && !pastRatesByDay.get(startDay));
+  }
+
+  // A split says something only when the money is in more than one group: 100% in one
+  // type or one currency is left out. A group worth nothing does not count.
+  function isSplit(groups) {
+    return groups.filter((group) => group.value !== 0).length > 1;
+  }
+
+  // One line per group: its name and share, its value, and a bar as long as its share.
+  function renderAllocation(listId, groups, currency) {
+    document.getElementById(listId).replaceChildren(
+      ...groups.map((group) => {
+        const item = element('li', 'allocation-row');
+        const bar = element('span', 'allocation-bar');
+        bar.style.setProperty('--share', String(group.share));
+        item.append(
+          element('span', 'allocation-name', group.name.toUpperCase()),
+          element('span', 'allocation-share', percent(group.share)),
+          element('span', 'allocation-value', money(group.value, currency, withoutCents)),
+          bar,
+        );
+        return item;
+      }),
+    );
+  }
+
+  // Each account: its name and value in the main currency; under them its type, custodian and
+  // currency, its value in its own currency when that is another, its gain over the period,
+  // what it holds, and a bar as long as its share of the portfolio.
+  function renderAccounts(portfolio, currency, gainsById) {
+    document.getElementById('account-list').replaceChildren(
+      ...portfolio.accounts.map((account) => {
+        const item = element('li', 'account-item');
+        const head = element('div', 'account-head');
+        const editButton = element('button', 'profile-edit account-edit');
+        editButton.type = 'button';
+        editButton.setAttribute('aria-label', 'Change ' + account.name);
+        editButton.setAttribute('aria-controls', accountForm.id);
+        editButton.setAttribute('aria-expanded', String(accountFormOpen && editingAccount !== null && editingAccount.id === account.id));
+        editButton.append(pencilIcon());
+        editButton.addEventListener('click', () => openAccountForm(rawAccount(account.id)));
+        head.append(element('h3', 'account-name', account.name), element('span', 'account-value', money(account.valueInMain, currency, withoutCents)), editButton);
+
+        const meta = [account.type.toUpperCase(), account.custodianName, account.currency].filter(Boolean).join(' · ');
+        const details = element('div', 'account-details');
+        details.append(element('span', 'account-meta', meta));
+        if (account.currency !== currency) details.append(element('span', 'account-own-value', money(account.value, account.currency, withoutCents)));
+
+        const notes = element('div', 'account-notes');
+        if (account.shareOfPortfolio != null) notes.append(element('span', 'account-share', percent(account.shareOfPortfolio) + ' OF PORTFOLIO'));
+        const gain = gainsById.get(account.id);
+        if (gain) {
+          const gainText = element(
+            'span',
+            'account-gain',
+            signedMoney(gain.gain, gain.currency, withoutCents) + (gain.percent != null ? ' (' + signedPercent(gain.percent) + ')' : '') + ' ' + detailPeriod.toUpperCase(),
+          );
+          colorBySign(gainText, gain.gain, smallestShown(false));
+          notes.append(gainText);
+        }
+        const flags = [];
+        if (!account.inNetWorth) flags.push('NOT IN NET WORTH');
+        else if (!account.inLiquidNetWorth) flags.push('NOT LIQUID');
+        if (account.valueOnly) flags.push('VALUE ONLY');
+        flags.forEach((flag) => notes.append(element('span', 'account-flag', flag)));
+
+        item.append(head, details);
+        if (notes.children.length) item.append(notes);
+
+        if (account.shareOfPortfolio != null) {
+          const bar = element('span', 'allocation-bar account-bar');
+          bar.style.setProperty('--share', String(account.shareOfPortfolio));
+          item.append(bar);
+        }
+
+        if (account.grams != null) {
+          const grams = element('p', 'account-holding-line', Number(account.grams.toFixed(2)).toLocaleString('en-GB') + ' g' + (account.metalType ? ' ' + account.metalType.toUpperCase() : ''));
+          item.append(grams);
+        }
+        if (account.holdings.length) item.append(holdingsList(account));
+        return item;
+      }),
+    );
+  }
+
+  // The shares an account holds: symbol, how many, and what they cost (average price).
+  function holdingsList(account) {
+    const list = element('ul', 'holding-list');
+    list.setAttribute('aria-label', 'Shares held in ' + account.name);
+    account.holdings.forEach((holding) => {
+      const row = element('li', 'holding-row');
+      const text = element('span', 'holding-text');
+      text.append(element('span', 'holding-symbol', holding.symbol), element('span', 'holding-shares', sharesText(holding.shares) + ' · AVG ' + money(holding.averagePrice, account.currency)));
+      const cost = element('span', 'holding-cost');
+      cost.append(element('span', 'holding-cost-label', 'COST'), element('span', 'holding-cost-value', money(holding.cost, account.currency, withoutCents)));
+      row.append(text, cost);
+      list.append(row);
+    });
+    return list;
+  }
+
+  // ----- The value chart -----
+
+  function dayNumber(date) {
+    return Date.parse(date + 'T00:00:00Z') / DAY_MILLISECONDS;
+  }
+
+  // Where each point sits: time across, the lowest value at the bottom and the highest at the
+  // top; a line that moves by less than half a unit is drawn flat, across the middle.
+  function chartPositions(points) {
+    const firstDay = dayNumber(points[0].date);
+    const daySpan = Math.max(1, dayNumber(points[points.length - 1].date) - firstDay);
+    const values = points.map((point) => point.value);
+    const lowest = Math.min(...values);
+    const range = Math.max(...values) - lowest;
+    const innerWidth = CHART_WIDTH - 2 * CHART_PADDING;
+    const innerHeight = CHART_HEIGHT - 2 * CHART_PADDING;
+    return points.map((point) => ({
+      x: CHART_PADDING + ((dayNumber(point.date) - firstDay) / daySpan) * innerWidth,
+      y: range >= 0.5 ? CHART_PADDING + (1 - (point.value - lowest) / range) * innerHeight : CHART_HEIGHT / 2,
+    }));
+  }
+
+  // The portfolio's value over the period: a line over a faint area, a dotted line at the
+  // start value and a dot on today, as the dashboard's small charts. While the pointer or a
+  // finger moves over it (or the arrow keys, once it has focus), a hairline and the dot mark
+  // the day under it and showPoint(index) shows its value; showPoint(null) shows today's.
+  function valueChart(portfolio, history, currency, today, showPoint) {
+    const points = history.points;
+    const positions = chartPositions(points);
+    const first = positions[0];
+    const last = positions[positions.length - 1];
+    const line = positions.map((position, index) => (index ? 'L' : 'M') + position.x.toFixed(2) + ' ' + position.y.toFixed(2)).join(' ');
+
+    const chart = element('div', 'portfolio-chart detail-chart');
+    chart.classList.add(history.change >= 0.5 ? 'trend-up' : history.change <= -0.5 ? 'trend-down' : 'trend-flat');
+    chart.tabIndex = 0;
+    chart.setAttribute('role', 'img');
+    chart.setAttribute(
+      'aria-label',
+      portfolio.name + ': ' + money(history.startValue, currency, withoutCents) + ' on ' + dayLabel(points[0].date, today) + ', ' + money(history.endValue, currency, withoutCents) + ' today',
+    );
+
+    const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + CHART_WIDTH + ' ' + CHART_HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
+    const hairline = svgElement('line', { class: 'sparkline-hairline', y1: 0, y2: CHART_HEIGHT, visibility: 'hidden' });
+    const dot = svgElement('circle', { class: 'sparkline-dot', cx: last.x, cy: last.y, r: 3.5 });
+    svg.append(
+      svgElement('path', { class: 'sparkline-area', d: line + ' L' + last.x.toFixed(2) + ' ' + CHART_HEIGHT + ' L' + first.x.toFixed(2) + ' ' + CHART_HEIGHT + ' Z' }),
+      svgElement('line', { class: 'sparkline-start', x1: first.x, x2: CHART_WIDTH - CHART_PADDING, y1: first.y, y2: first.y }),
+      svgElement('path', { class: 'sparkline-line', d: line }),
+      hairline,
+      dot,
+    );
+    chart.append(svg);
+
+    let shownIndex = null;
+    function mark(index) {
+      shownIndex = index;
+      const position = positions[index == null ? positions.length - 1 : index];
+      hairline.setAttribute('x1', position.x);
+      hairline.setAttribute('x2', position.x);
+      hairline.setAttribute('visibility', index == null ? 'hidden' : 'visible');
+      dot.setAttribute('cx', position.x);
+      dot.setAttribute('cy', position.y);
+      showPoint(index);
+    }
+
+    function indexAt(clientX) {
+      const box = svg.getBoundingClientRect();
+      const x = ((clientX - box.left) / box.width) * CHART_WIDTH;
+      let nearest = 0;
+      positions.forEach((position, index) => {
+        if (Math.abs(position.x - x) < Math.abs(positions[nearest].x - x)) nearest = index;
+      });
+      return nearest;
+    }
+
+    chart.addEventListener('pointerdown', (event) => mark(indexAt(event.clientX)));
+    chart.addEventListener('pointermove', (event) => mark(indexAt(event.clientX)));
+    chart.addEventListener('pointerleave', () => mark(null));
+    chart.addEventListener('pointercancel', () => mark(null));
+    // A finger lifted: back to today. A mouse keeps showing the day under it.
+    chart.addEventListener('pointerup', (event) => {
+      if (event.pointerType !== 'mouse') mark(null);
+    });
+    chart.addEventListener('keydown', (event) => {
+      const lastIndex = positions.length - 1;
+      const current = shownIndex == null ? lastIndex : shownIndex;
+      const moves = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: lastIndex };
+      if (!(event.key in moves)) return;
+      event.preventDefault();
+      mark(Math.min(lastIndex, Math.max(0, moves[event.key])));
+    });
+    chart.addEventListener('blur', () => mark(null));
+    return chart;
+  }
+
+  // ==================== Forms ====================
+
+  function pencilIcon() {
+    const icon = svgElement('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+    icon.append(svgElement('path', { d: 'M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4' }));
+    return icon;
+  }
+
+  // The account as the API sent it.
+  function rawAccount(accountId) {
+    return data.accounts.find((account) => account.id === accountId) || null;
+  }
+
+  function rawPortfolio(portfolioId) {
+    return data.portfolios.find((portfolio) => portfolio.id === portfolioId) || null;
+  }
+
+  // A short message under a card's heading ('portfolios-status' or 'accounts-status'), gone after a few seconds.
+  function announce(statusId, message) {
+    const status = document.getElementById(statusId);
+    clearTimeout(announcementTimers.get(statusId));
+    status.textContent = message;
+    announcementTimers.set(
+      statusId,
+      setTimeout(() => {
+        status.textContent = '';
+      }, ANNOUNCEMENT_SECONDS * 1000),
+    );
+  }
+
+  function fillSelect(select, options) {
+    select.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
+  }
+
+  // A currency outside the list (stored by Luc, for example) is offered too, so it stays.
+  function setCurrency(select, currency) {
+    if (![...select.options].some((option) => option.value === currency)) select.add(new Option(currency, currency));
+    select.value = currency;
+  }
+
+  // "1250.5", "1'250.50", "1 250,50", "1.250,50" and "1,250.50" are all 1250.5 (as on the incomes
+  // page): with both marks the last one is the decimal mark, and a single comma alone is one too.
+  // Empty: null. Not a number from 0 up: NaN.
+  function parseNumber(text, decimals) {
+    let cleaned = text.trim().replace(/[\s'’]/g, '');
+    if (!cleaned) return null;
+    const lastComma = cleaned.lastIndexOf(',');
+    const lastDot = cleaned.lastIndexOf('.');
+    const commaCount = cleaned.split(',').length - 1;
+    if (lastComma > lastDot && (lastDot >= 0 || commaCount === 1)) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+    else cleaned = cleaned.replace(/,/g, '');
+    if (!/^\d+(\.\d+)?$/.test(cleaned)) return NaN;
+    const factor = 10 ** decimals;
+    const number = Math.round(Number(cleaned) * factor) / factor;
+    return number < LARGEST_AMOUNT ? number : NaN;
+  }
+
+  // A stored number back in a field: "" for none.
+  function numberText(value) {
+    return value == null ? '' : String(value);
+  }
+
+  // Shows the field messages and puts the cursor in the first field that has one.
+  function refuse(form, fieldErrors) {
+    showErrors(form, { message: 'Please check the highlighted fields.', fieldErrors });
+    form.elements.namedItem(Object.keys(fieldErrors)[0]).focus();
+  }
+
+  function closeForms() {
+    portfolioFormMode = null;
+    accountFormOpen = false;
+    editingAccount = null;
+  }
+
+  // Shows the forms as the state says, and the buttons that open them as pressed.
+  function renderForms() {
+    portfolioForm.hidden = !portfolioFormMode;
+    accountForm.hidden = !accountFormOpen;
+    newPortfolioButton.setAttribute('aria-expanded', String(portfolioFormMode === 'new'));
+    editPortfolioButton.setAttribute('aria-expanded', String(portfolioFormMode === 'change'));
+    newAccountButton.setAttribute('aria-expanded', String(accountFormOpen && !editingAccount));
+  }
+
+  // ----- Portfolio: name and description -----
+
+  // mode: 'new' (in the PORTFOLIOS card) or 'change' (the portfolio shown, in its card).
+  function openPortfolioForm(mode) {
+    const portfolio = mode === 'change' ? rawPortfolio(shownPortfolioId) : null;
+    if (mode === 'change' && !portfolio) return;
+    portfolioFormMode = mode;
+    document.getElementById(mode === 'new' ? 'portfolio-form-new-slot' : 'portfolio-form-edit-slot').append(portfolioForm);
+    clearErrors(portfolioForm);
+    portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'NEW PORTFOLIO' : 'CHANGE PORTFOLIO';
+    portfolioForm.querySelector('[type="submit"]').textContent = mode === 'new' ? 'ADD' : 'SAVE';
+    portfolioForm.querySelector('[data-delete]').hidden = mode === 'new';
+    portfolioForm.elements.namedItem('name').value = portfolio ? portfolio.name : '';
+    portfolioForm.elements.namedItem('description').value = portfolio ? portfolio.description || '' : '';
+    renderForms();
+    portfolioForm.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (mode === 'new') portfolioForm.elements.namedItem('name').focus({ preventScroll: true });
+  }
+
+  function closePortfolioForm() {
+    portfolioFormMode = null;
+    renderForms();
+  }
+
+  async function savePortfolio() {
+    if (changing) return;
+    clearErrors(portfolioForm);
+    const name = portfolioForm.elements.namedItem('name').value.trim();
+    const description = portfolioForm.elements.namedItem('description').value.trim();
+    if (!name) return refuse(portfolioForm, { name: 'Enter a name for the portfolio.' });
+
+    const changed = portfolioFormMode === 'change' ? rawPortfolio(shownPortfolioId) : null;
+    changing = true;
+    setBusy(portfolioForm, true, 'SAVING…');
+    try {
+      const saved = changed ? await ApiClient.updatePortfolio(profileId, changed.id, { name, description }) : await ApiClient.createPortfolio(profileId, { name, description });
+      if (changed) data.portfolios[data.portfolios.indexOf(changed)] = saved;
+      else data.portfolios.push(saved);
+      data = { ...data };
+      portfolioFormMode = null;
+      if (changed) render();
+      // A new one opens, ready for its first account.
+      else openPortfolio(saved.id);
+      announce('accounts-status', (changed ? 'Saved: ' : 'Added: ') + saved.name + '.');
+    } catch (error) {
+      if (error.status === 401) return goToSignIn();
+      showErrors(portfolioForm, error);
+    } finally {
+      changing = false;
+      setBusy(portfolioForm, false);
+    }
+  }
+
+  async function deletePortfolio() {
+    const portfolio = rawPortfolio(shownPortfolioId);
+    if (changing || !portfolio) return;
+    const accountCount = data.accounts.filter((account) => account.portfolioId === portfolio.id).length;
+    const what = accountCount
+      ? '\n\n' + (accountCount === 1 ? 'Its account is deleted too, with all its' : 'Its ' + accountCount + ' accounts are deleted too, with all their') + ' transactions and assets.'
+      : '';
+    if (!confirm('Delete the portfolio "' + portfolio.name + '"?' + what + '\n\nThis cannot be undone.')) return;
+
+    const deleteButton = portfolioForm.querySelector('[data-delete]');
+    changing = true;
+    deleteButton.disabled = true;
+    deleteButton.textContent = 'DELETING…';
+    try {
+      await ApiClient.deletePortfolio(profileId, portfolio.id);
+      forgetPortfolio(portfolio);
+    } catch (error) {
+      if (error.status === 401) return goToSignIn();
+      // Deleted meanwhile (on another device, for example): gone all the same.
+      if (error.status === 404) forgetPortfolio(portfolio);
+      else showErrors(portfolioForm, error);
+    } finally {
+      changing = false;
+      deleteButton.disabled = false;
+      deleteButton.textContent = 'DELETE PORTFOLIO';
+    }
+  }
+
+  // Drops a portfolio and everything in it from what the page holds, then shows the list.
+  function forgetPortfolio(portfolio) {
+    const accountIds = new Set(data.accounts.filter((account) => account.portfolioId === portfolio.id).map((account) => account.id));
+    const assetIds = new Set(data.assets.filter((asset) => accountIds.has(asset.accountId)).map((asset) => asset.id));
+    data = {
+      ...data,
+      portfolios: data.portfolios.filter((item) => item.id !== portfolio.id),
+      accounts: data.accounts.filter((account) => !accountIds.has(account.id)),
+      transactions: data.transactions.filter((transaction) => !accountIds.has(transaction.accountId)),
+      assets: data.assets.filter((asset) => !assetIds.has(asset.id)),
+      assetHistory: data.assetHistory.filter((entry) => !assetIds.has(entry.assetId)),
+    };
+    closeForms();
+    if (selectedId === portfolio.id && !WIDE_SCREEN.matches) closePortfolio();
+    else {
+      selectedId = null;
+      history.replaceState(null, '', addressFor(null));
+      render();
+    }
+    announce('portfolios-status', 'Deleted: ' + portfolio.name + '.');
+  }
+
+  // ----- Account -----
+
+  // Shows the fields that fit the type picked; on a new account the switches take the type's
+  // defaults (a home is not liquid; a home or a car is no investment).
+  function updateAccountFields(setDefaults) {
+    const fields = accountForm.elements;
+    const type = fields.namedItem('type').value;
+    const isAsset = ASSET_TYPES.includes(type);
+    const isMetal = type === 'Precious Metal';
+    document.getElementById('account-metal-field').hidden = !isMetal;
+    document.getElementById('account-opening-fields').hidden = isAsset;
+    document.getElementById('account-assets-hint').hidden = !isAsset;
+    document.getElementById('account-opening-quantity-field').hidden = !isMetal;
+    document.getElementById('account-cost-basis-field').hidden = !COST_BASIS_TYPES.includes(type);
+    document.getElementById('account-opening-value-label').textContent = isMetal ? 'VALUE THEN (WHAT IT COST)' : 'VALUE THEN';
+    document.getElementById('account-track-toggle').hidden = isAsset;
+    document.getElementById('account-value-only-toggle').hidden = isAsset;
+    document.getElementById('account-value-only-hint').hidden = isAsset;
+    if (setDefaults) {
+      fields.namedItem('inliquidnetworth').checked = type !== 'Real Estate';
+      fields.namedItem('trackperformance').checked = !isAsset && type !== 'Cash Account';
+    }
+    updateAccountSwitches();
+  }
+
+  // Liquid net worth is part of net worth; a value-only account is never in performance.
+  function updateAccountSwitches() {
+    const fields = accountForm.elements;
+    const inNetWorth = fields.namedItem('innetworth').checked;
+    fields.namedItem('inliquidnetworth').disabled = !inNetWorth;
+    if (!inNetWorth) fields.namedItem('inliquidnetworth').checked = false;
+    fields.namedItem('trackperformance').disabled = fields.namedItem('valueonly').checked;
+  }
+
+  function updateCustodianField() {
+    const isNew = accountForm.elements.namedItem('custodian').value === NEW_CUSTODIAN;
+    document.getElementById('account-custodian-name-field').hidden = !isNew;
+    if (isNew) accountForm.elements.namedItem('custodianname').focus();
+  }
+
+  // account: the one to change (as the API sent it), or null for a new one in the portfolio shown.
+  function openAccountForm(account) {
+    if (!shownPortfolioId) return;
+    accountFormOpen = true;
+    editingAccount = account || null;
+    clearErrors(accountForm);
+    const fields = accountForm.elements;
+    accountForm.querySelector('.profile-form-title').textContent = account ? 'CHANGE ACCOUNT' : 'NEW ACCOUNT';
+    accountForm.querySelector('[type="submit"]').textContent = account ? 'SAVE' : 'ADD';
+    accountForm.querySelector('[data-change-only]').hidden = !account;
+
+    fields.namedItem('name').value = account ? account.name : '';
+    fields.namedItem('type').value = account ? account.type : 'Cash Account';
+    fields.namedItem('metaltype').value = account && account.metalType ? account.metalType : 'Gold';
+    setCurrency(fields.namedItem('currency'), account ? account.currency : data.profile.mainCurrency);
+
+    const portfolios = [...data.portfolios].sort((first, second) => first.name.localeCompare(second.name));
+    fillSelect(fields.namedItem('portfolio'), portfolios.map((portfolio) => [String(portfolio.id), portfolio.name]));
+    fields.namedItem('portfolio').value = String(account ? account.portfolioId : shownPortfolioId);
+
+    const custodians = [...data.custodians].sort((first, second) => first.name.localeCompare(second.name));
+    fillSelect(fields.namedItem('custodian'), [['', '— NONE —'], ...custodians.map((custodian) => [String(custodian.id), custodian.name]), [NEW_CUSTODIAN, '+ NEW CUSTODIAN…']]);
+    fields.namedItem('custodian').value = account && account.custodianId ? String(account.custodianId) : '';
+    fields.namedItem('custodianname').value = '';
+    document.getElementById('account-custodian-name-field').hidden = true;
+
+    fields.namedItem('openingdate').value = account ? account.openingDate : localToday();
+    fields.namedItem('openingvalue').value = account ? numberText(account.openingValue) : '';
+    fields.namedItem('openingquantity').value = account ? numberText(account.openingQuantity) : '';
+    fields.namedItem('openingcostbasis').value = account ? numberText(account.openingCostBasis) : '';
+    fields.namedItem('innetworth').checked = account ? account.includeInNetWorth !== false : true;
+    fields.namedItem('inliquidnetworth').checked = account ? account.includeInLiquidNetWorth !== false : true;
+    fields.namedItem('trackperformance').checked = account ? account.trackPerformance !== false : true;
+    fields.namedItem('valueonly').checked = account ? Boolean(account.valueOnly) : false;
+    fields.namedItem('notes').value = account ? account.notes || '' : '';
+    updateAccountFields(!account);
+
+    render();
+    accountForm.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // A new one: straight to typing. A change: no keyboard popping up over the form.
+    if (!account) fields.namedItem('name').focus({ preventScroll: true });
+  }
+
+  function closeAccountForm() {
+    accountFormOpen = false;
+    editingAccount = null;
+    render();
+  }
+
+  // The account the form describes, the fields it does not show kept as they were; or
+  // { fieldErrors } when something is missing or wrong.
+  function accountFromForm() {
+    const fields = accountForm.elements;
+    const fieldErrors = {};
+    const type = fields.namedItem('type').value;
+    const isAsset = ASSET_TYPES.includes(type);
+    const isMetal = type === 'Precious Metal';
+    const name = fields.namedItem('name').value.trim();
+    const custodianChoice = fields.namedItem('custodian').value;
+    const custodianName = fields.namedItem('custodianname').value.trim();
+    const openingDate = fields.namedItem('openingdate').value;
+    const openingValue = isAsset ? 0 : parseNumber(fields.namedItem('openingvalue').value, AMOUNT_DECIMALS);
+    const openingQuantity = isMetal ? parseNumber(fields.namedItem('openingquantity').value, QUANTITY_DECIMALS) : null;
+    const openingCostBasis = COST_BASIS_TYPES.includes(type) ? parseNumber(fields.namedItem('openingcostbasis').value, AMOUNT_DECIMALS) : null;
+
+    if (!name) fieldErrors.name = 'Enter a name for the account.';
+    if (custodianChoice === NEW_CUSTODIAN && !custodianName) fieldErrors.custodianname = 'Enter the custodian’s name, or pick NONE.';
+    if (!openingDate) fieldErrors.openingdate = 'Pick the day Max starts following the account.';
+    if (Number.isNaN(openingValue)) fieldErrors.openingvalue = 'Enter an amount from 0 up, for example 1250.50, or leave it empty.';
+    if (Number.isNaN(openingQuantity)) fieldErrors.openingquantity = 'Enter the grams from 0 up, for example 31.1, or leave it empty.';
+    if (Number.isNaN(openingCostBasis)) fieldErrors.openingcostbasis = 'Enter an amount from 0 up, or leave it empty.';
+    else if (openingCostBasis != null && openingCostBasis > (openingValue || 0)) fieldErrors.openingcostbasis = 'Your own money cannot be more than the value then.';
+    if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+    const valueOnly = !isAsset && fields.namedItem('valueonly').checked;
+    const account = {
+      ...(editingAccount || {}),
+      portfolioId: Number(fields.namedItem('portfolio').value),
+      custodianId: custodianChoice && custodianChoice !== NEW_CUSTODIAN ? Number(custodianChoice) : null,
+      name,
+      type,
+      currency: fields.namedItem('currency').value,
+      metalType: isMetal ? fields.namedItem('metaltype').value : null,
+      openingDate,
+      openingValue: openingValue || 0,
+      openingQuantity: isMetal ? openingQuantity || 0 : null,
+      openingCostBasis,
+      trackPerformance: !isAsset && !valueOnly && fields.namedItem('trackperformance').checked,
+      valueOnly,
+      includeInNetWorth: fields.namedItem('innetworth').checked,
+      includeInLiquidNetWorth: fields.namedItem('innetworth').checked && fields.namedItem('inliquidnetworth').checked,
+      notes: fields.namedItem('notes').value.trim(),
+    };
+    return { account, newCustodianName: custodianChoice === NEW_CUSTODIAN ? custodianName : null };
+  }
+
+  async function saveAccount() {
+    if (changing) return;
+    clearErrors(accountForm);
+    const { account, newCustodianName, fieldErrors } = accountFromForm();
+    if (fieldErrors) return refuse(accountForm, fieldErrors);
+
+    const changed = editingAccount;
+    changing = true;
+    setBusy(accountForm, true, 'SAVING…');
+    try {
+      // A new custodian first: the account points to it. Kept even if the account then fails,
+      // so a second try picks it from the list.
+      if (newCustodianName) {
+        const custodian = await ApiClient.createCustodian(profileId, { name: newCustodianName });
+        data.custodians.push(custodian);
+        account.custodianId = custodian.id;
+        accountForm.elements.namedItem('custodian').add(new Option(custodian.name, String(custodian.id)), 1);
+        accountForm.elements.namedItem('custodian').value = String(custodian.id);
+        document.getElementById('account-custodian-name-field').hidden = true;
+      }
+      const saved = changed ? await ApiClient.updateAccount(profileId, changed.id, account) : await ApiClient.createAccount(profileId, account);
+      const index = changed ? data.accounts.findIndex((existing) => existing.id === changed.id) : -1;
+      const accounts = [...data.accounts];
+      if (index >= 0) accounts[index] = saved;
+      else accounts.push(saved);
+      data = { ...data, accounts };
+      accountFormOpen = false;
+      editingAccount = null;
+      render();
+      const movedTo = saved.portfolioId !== shownPortfolioId ? rawPortfolio(saved.portfolioId) : null;
+      announce('accounts-status', movedTo ? 'Moved ' + saved.name + ' to ' + movedTo.name + '.' : (changed ? 'Saved: ' : 'Added: ') + saved.name + '.');
+    } catch (error) {
+      if (error.status === 401) return goToSignIn();
+      showErrors(accountForm, error);
+    } finally {
+      changing = false;
+      setBusy(accountForm, false);
+    }
+  }
+
+  // Closing keeps the account and its history, out of Max's figures from today on.
+  async function closeAccount() {
+    const account = editingAccount;
+    if (changing || !account) return;
+    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves Max’s figures from today on and keeps its history.')) return;
+    await changeAccountWith(accountForm.querySelector('[data-close]'), 'CLOSING…', async () => {
+      const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: localToday() });
+      data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
+      return 'Closed: ' + account.name + '.';
+    });
+  }
+
+  async function deleteAccount() {
+    const account = editingAccount;
+    if (changing || !account) return;
+    const transactionCount = data.transactions.filter((transaction) => transaction.accountId === account.id).length;
+    const withTransactions = transactionCount ? ' with its ' + (transactionCount === 1 ? 'transaction' : transactionCount + ' transactions') : '';
+    if (!confirm('Delete the account "' + account.name + '"' + withTransactions + '?\n\nThis cannot be undone. To keep its history, close it instead.')) return;
+    await changeAccountWith(accountForm.querySelector('[data-delete]'), 'DELETING…', async () => {
+      try {
+        await ApiClient.deleteAccount(profileId, account.id);
+      } catch (error) {
+        // Deleted meanwhile (on another device, for example): gone all the same.
+        if (error.status !== 404) throw error;
+      }
+      const assetIds = new Set(data.assets.filter((asset) => asset.accountId === account.id).map((asset) => asset.id));
+      data = {
+        ...data,
+        accounts: data.accounts.filter((existing) => existing.id !== account.id),
+        transactions: data.transactions.filter((transaction) => transaction.accountId !== account.id),
+        assets: data.assets.filter((asset) => !assetIds.has(asset.id)),
+        assetHistory: data.assetHistory.filter((entry) => !assetIds.has(entry.assetId)),
+      };
+      return 'Deleted: ' + account.name + '.';
+    });
+  }
+
+  // Runs change() with `button` busy; on success closes the form and says what changed().
+  async function changeAccountWith(button, busyText, change) {
+    const idleText = button.textContent;
+    changing = true;
+    button.disabled = true;
+    button.textContent = busyText;
+    try {
+      const message = await change();
+      accountFormOpen = false;
+      editingAccount = null;
+      render();
+      announce('accounts-status', message);
+    } catch (error) {
+      if (error.status === 401) return goToSignIn();
+      showErrors(accountForm, error);
+    } finally {
+      changing = false;
+      button.disabled = false;
+      button.textContent = idleText;
+    }
+  }
+
+  // ==================== Loading ====================
+
+  async function loadPastRatesOf(day, today) {
+    if (pastRatesByDay.has(day) || pastRatesLoading.has(day)) return;
+    pastRatesLoading.add(day);
+    const loaded = await MaxMarket.loadOn(day, today);
+    pastRatesLoading.delete(day);
+    pastRatesByDay.set(day, loaded);
+    render();
+  }
+
+  async function loadRates() {
+    ratesState = 'loading';
+    render();
+    rates = (await MaxMarket.load(localToday())) || rates;
+    ratesState = rates ? 'ready' : 'failed';
+    render();
+  }
+
+  async function start() {
+    if (loading) return;
+    if (!ApiClient.hasSession()) return goToSignIn();
+    profileId = profileIdFromAddress() || MaxCurrentProfile.read();
+    if (!profileId) return goHome();
+
+    loading = true;
+    // Rates of a past day that could not be loaded are asked again.
+    pastRatesByDay.forEach((loaded, day) => {
+      if (!loaded) pastRatesByDay.delete(day);
+    });
+    if (!data) showView('loading');
+    try {
+      const [profiles, ...lists] = await Promise.all([ApiClient.listProfiles(), ...COLLECTIONS.map((collection) => ApiClient.listProfileData(profileId, collection))]);
+      const profile = profiles.find((item) => item.id === profileId);
+      if (!profile) return goHome();
+      MaxCurrentProfile.save(profileId);
+
+      data = { profile };
+      COLLECTIONS.forEach((collection, index) => {
+        data[DATA_KEYS[collection] || collection] = lists[index] || [];
+      });
+      // The account being changed: its form stays open with what was typed, unless it was
+      // deleted meanwhile (on another device, for example).
+      if (editingAccount) {
+        editingAccount = rawAccount(editingAccount.id);
+        if (!editingAccount) accountFormOpen = false;
+      }
+      if (portfolioFormMode === 'change' && !rawPortfolio(shownPortfolioId)) portfolioFormMode = null;
+
+      const saved = MaxMarket.savedRates();
+      if (saved) rates = saved.rates;
+      showRefreshError(null);
+      render();
+      showView('content');
+      // Rates are asked only when something is in another currency or is metal.
+      if (MaxValuation.buildDashboard(data, rates, localToday()).needsRates && !(saved && saved.isFresh)) await loadRates();
+    } catch (error) {
+      if (error.status === 401) return goToSignIn();
+      // Not one of the user's profiles (deleted, or another user's).
+      if (error.status === 404) {
+        MaxCurrentProfile.save(null);
+        return goHome();
+      }
+      // A refresh that failed keeps what is on screen and says why.
+      if (data) showRefreshError(error);
+      else showLoadError(error);
+    } finally {
+      loading = false;
+    }
+  }
+
+  // ==================== Events ====================
+
+  document.getElementById('portfolios-retry').addEventListener('click', start);
+
+  // The installed app has no browser pull to refresh: pulling the page down fetches the data again.
+  MaxPullRefresh.enable({ refresh: start, isBusy: () => loading || changing });
+
+  // On a phone showing one portfolio, back goes to the list; otherwise to the dashboard.
+  backLink.addEventListener('click', (event) => {
+    if (WIDE_SCREEN.matches || !selectedId) return;
+    event.preventDefault();
+    closePortfolio();
+  });
+
+  // The browser's back and forward: the portfolio in the address.
+  window.addEventListener('popstate', () => {
+    selectedId = portfolioIdFromAddress();
+    openedHere = false;
+    if (data) render();
+  });
+
+  // A phone turned or a window resized across 900px: one view or both.
+  WIDE_SCREEN.addEventListener('change', () => {
+    if (data) render();
+  });
+
+  document.querySelectorAll('[data-currencies]').forEach((select) => fillSelect(select, CURRENCIES.map((code) => [code, code])));
+
+  newPortfolioButton.addEventListener('click', () => {
+    if (!data || changing) return;
+    if (portfolioFormMode === 'new') closePortfolioForm();
+    else openPortfolioForm('new');
+  });
+  editPortfolioButton.addEventListener('click', () => {
+    if (!data || changing) return;
+    if (portfolioFormMode === 'change') closePortfolioForm();
+    else openPortfolioForm('change');
+  });
+  clearFieldErrorOnInput(portfolioForm);
+  portfolioForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    savePortfolio();
+  });
+  portfolioForm.querySelector('[data-cancel]').addEventListener('click', closePortfolioForm);
+  portfolioForm.querySelector('[data-delete]').addEventListener('click', deletePortfolio);
+
+  newAccountButton.addEventListener('click', () => {
+    if (!data || changing) return;
+    if (accountFormOpen && !editingAccount) closeAccountForm();
+    else openAccountForm(null);
+  });
+  clearFieldErrorOnInput(accountForm);
+  accountForm.elements.namedItem('type').addEventListener('change', () => updateAccountFields(!editingAccount));
+  accountForm.elements.namedItem('innetworth').addEventListener('change', updateAccountSwitches);
+  accountForm.elements.namedItem('valueonly').addEventListener('change', updateAccountSwitches);
+  accountForm.elements.namedItem('custodian').addEventListener('change', updateCustodianField);
+  accountForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveAccount();
+  });
+  accountForm.querySelector('[data-cancel]').addEventListener('click', closeAccountForm);
+  accountForm.querySelector('[data-close]').addEventListener('click', closeAccount);
+  accountForm.querySelector('[data-delete]').addEventListener('click', deleteAccount);
+
+  document.querySelectorAll('[data-detail-period]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!data || button.dataset.detailPeriod === detailPeriod) return;
+      detailPeriod = button.dataset.detailPeriod;
+      render();
+    });
+  });
+
+  start();
+})();

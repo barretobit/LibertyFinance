@@ -20,7 +20,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/app.css?v=22" />
+    <link rel="stylesheet" href="css/app.css?v=25" />
   </head>
   <body>
     <div class="home-shell">
@@ -91,7 +91,8 @@
           </section>
 
           <!-- ===== Portfolios: one line each, its value today and a small chart of it since
-               1 January (js/dashboard.js); point at the chart for the value of a day. ===== -->
+               1 January (js/dashboard.js); point at the chart for the value of a day; its name opens it
+               in portfolios.html. ===== -->
           <section class="home-panel dashboard-portfolios" aria-labelledby="portfolios-heading">
             <div class="home-panel-header">
               <h2 class="home-panel-title" id="portfolios-heading">PORTFOLIOS</h2>
@@ -148,6 +149,67 @@
             <p class="dashboard-rates period-rates" id="month-rates" role="status" hidden></p>
           </section>
 
+          <!-- ===== Surplus and saved trend: each month with income, its surplus (income - planned
+               expenses) and what was saved, over the range picked here (js/dashboard.js). Tap a
+               month (or move along the chart) for its figures; LEAVE OUT takes it out of the lines
+               and the statistics until the page is left. ===== -->
+          <section class="home-panel dashboard-trend" aria-labelledby="trend-heading">
+            <h2 class="home-panel-title" id="trend-heading">SURPLUS AND SAVED TREND</h2>
+            <div class="auth-switch period-switch trend-range-switch" role="group" aria-label="Trend range">
+              <button type="button" class="auth-switch-button" data-trend-range="ytd" aria-pressed="false" aria-label="Year to date">YTD</button>
+              <button type="button" class="auth-switch-button" data-trend-range="1y" aria-pressed="true" aria-label="Last 12 months">1Y</button>
+              <button type="button" class="auth-switch-button" data-trend-range="2y" aria-pressed="false" aria-label="Last 2 years">2Y</button>
+              <button type="button" class="auth-switch-button" data-trend-range="3y" aria-pressed="false" aria-label="Last 3 years">3Y</button>
+              <button type="button" class="auth-switch-button" data-trend-range="max" aria-pressed="false" aria-label="Last 5 years">MAX</button>
+            </div>
+            <div class="trend-content" id="trend-content" hidden>
+              <div class="chart-point-header">
+                <h3 class="chart-point-name" id="trend-month-name" aria-live="polite"></h3>
+                <button type="button" class="footer-action trend-toggle" id="trend-toggle"></button>
+              </div>
+              <dl class="chart-values" id="trend-month-values">
+                <div class="chart-value series-surplus">
+                  <dt>SURPLUS</dt>
+                  <dd id="trend-month-surplus"></dd>
+                </div>
+                <div class="chart-value series-saved">
+                  <dt>SAVED</dt>
+                  <dd id="trend-month-saved"></dd>
+                </div>
+              </dl>
+              <div class="line-chart-slot" id="trend-chart"></div>
+              <p class="investments-dates chart-dates" id="trend-dates"></p>
+              <h3 class="dashboard-label slide-section-title">STATISTICS</h3>
+              <table class="trend-statistics">
+                <thead>
+                  <tr>
+                    <td></td>
+                    <th scope="col">SURPLUS</th>
+                    <th scope="col">SAVED</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">MIN</th>
+                    <td id="trend-min-surplus"></td>
+                    <td id="trend-min-saved"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">AVG</th>
+                    <td id="trend-average-surplus"></td>
+                    <td id="trend-average-saved"></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">MAX</th>
+                    <td id="trend-max-surplus"></td>
+                    <td id="trend-max-saved"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="max-note dashboard-empty-note" id="trend-empty" hidden>No income recorded in this range.</p>
+          </section>
+
           <section class="home-panel dashboard-years" aria-labelledby="years-heading">
             <div class="home-panel-header slides-header">
               <h2 class="home-panel-title" id="years-heading">YEARLY PERFORMANCE</h2>
@@ -173,9 +235,73 @@
             <p class="dashboard-rates period-rates" id="year-rates" role="status" hidden></p>
           </section>
 
-          <!-- ===== The other places of Max: a button each, with its icon. INCOMES and EXPENSES open
-               incomes.html and expenses.html; the others are not built yet, so each is marked SOON and goes nowhere
-               (a place gets its href once its page exists, and loses aria-disabled and SOON).
+          <!-- ===== Forecast: liquid net worth over the last 12 months and projected over the next
+               12, grown each month by the average monthly return of the liquid accounts, give or
+               take its spread (js/dashboard.js). Point at the chart for a month's values. ===== -->
+          <section class="home-panel dashboard-forecast" aria-labelledby="forecast-heading">
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="forecast-heading">FORECAST</h2>
+              <span class="portfolio-period">NEXT 12 MONTHS</span>
+            </div>
+            <div class="forecast-content" id="forecast-content" hidden>
+              <div class="chart-point-header">
+                <h3 class="chart-point-name" id="forecast-point-name" aria-live="polite"></h3>
+              </div>
+              <dl class="chart-values">
+                <div class="chart-value series-history">
+                  <dt>HISTORY</dt>
+                  <dd id="forecast-point-history"></dd>
+                </div>
+                <div class="chart-value series-neutral">
+                  <dt>NEUTRAL</dt>
+                  <dd id="forecast-point-neutral"></dd>
+                </div>
+                <div class="chart-value series-pessimistic">
+                  <dt>PESSIMISTIC</dt>
+                  <dd id="forecast-point-pessimistic"></dd>
+                </div>
+                <div class="chart-value series-optimistic">
+                  <dt>OPTIMISTIC</dt>
+                  <dd id="forecast-point-optimistic"></dd>
+                </div>
+              </dl>
+              <div class="line-chart-slot" id="forecast-chart"></div>
+              <p class="investments-dates chart-dates" id="forecast-dates"></p>
+              <dl class="dashboard-figures forecast-figures">
+                <div class="dashboard-figure">
+                  <dt>INITIAL VALUE</dt>
+                  <dd id="forecast-initial"></dd>
+                  <dd class="figure-change" id="forecast-initial-date"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>CURRENT VALUE</dt>
+                  <dd id="forecast-current"></dd>
+                  <dd class="figure-change">TODAY</dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>PROJECTED VALUE</dt>
+                  <dd id="forecast-projected"></dd>
+                  <dd class="figure-change" id="forecast-projected-date"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>PROJECTED GROWTH</dt>
+                  <dd id="forecast-growth"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>AVG MONTHLY RETURN</dt>
+                  <dd id="forecast-return"></dd>
+                  <dd class="figure-change" id="forecast-return-months"></dd>
+                </div>
+              </dl>
+              <p class="max-note forecast-note">Liquid net worth, grown each month by the average monthly return of the liquid accounts (NEUTRAL), minus or plus its standard deviation (PESSIMISTIC, OPTIMISTIC).</p>
+            </div>
+            <p class="max-note dashboard-empty-note" id="forecast-empty" hidden>Not enough liquid net worth history to forecast.</p>
+            <p class="dashboard-rates period-rates" id="forecast-rates" role="status" hidden></p>
+          </section>
+
+          <!-- ===== The other places of Max: a button each, with its icon. INCOMES, EXPENSES, PORTFOLIOS, WALL STREET,
+               GOALS, DEBTS and SETTINGS open incomes.html, expenses.html, portfolios.html, wall-street.html, goals.html,
+               debts.html and settings.html.
                Two columns wide on a computer. ===== -->
           <nav class="home-panel dashboard-places" aria-label="Places">
             <ul class="place-list">
@@ -192,38 +318,33 @@
                 </a>
               </li>
               <li>
-                <a class="place-tile" aria-disabled="true">
+                <a class="place-tile" href="portfolios.html">
                   <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18" /></svg>
                   <span class="place-label">PORTFOLIOS</span>
-                  <span class="place-soon">SOON</span>
                 </a>
               </li>
               <li>
-                <a class="place-tile" aria-disabled="true">
+                <a class="place-tile" href="wall-street.html">
                   <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" /></svg>
                   <span class="place-label">WALL STREET</span>
-                  <span class="place-soon">SOON</span>
                 </a>
               </li>
               <li>
-                <a class="place-tile" aria-disabled="true">
+                <a class="place-tile" href="goals.html">
                   <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle class="place-icon-fill" cx="12" cy="12" r="1.5" /></svg>
                   <span class="place-label">GOALS</span>
-                  <span class="place-soon">SOON</span>
                 </a>
               </li>
               <li>
-                <a class="place-tile" aria-disabled="true">
+                <a class="place-tile" href="debts.html">
                   <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>
                   <span class="place-label">DEBTS</span>
-                  <span class="place-soon">SOON</span>
                 </a>
               </li>
               <li>
-                <a class="place-tile" aria-disabled="true">
+                <a class="place-tile" href="settings.html">
                   <svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" /><circle class="place-icon-knob" cx="9" cy="6" r="2" /><circle class="place-icon-knob" cx="16" cy="12" r="2" /><circle class="place-icon-knob" cx="7" cy="18" r="2" /></svg>
                   <span class="place-label">SETTINGS</span>
-                  <span class="place-soon">SOON</span>
                 </a>
               </li>
             </ul>
@@ -244,13 +365,13 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=8"></script>
+    <script src="js/api-client.js?v=9"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=3"></script>
     <script src="js/format.js?v=2"></script>
-    <script src="js/valuation.js?v=7"></script>
+    <script src="js/valuation.js?v=9"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/dashboard.js?v=13"></script>
+    <script src="js/dashboard.js?v=14"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

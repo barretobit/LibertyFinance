@@ -35,12 +35,17 @@ function loadServiceWorker() {
 
 const maxPages = filesIn('max', '.html');
 
-test('Max has its sign in page, its home page, its dashboard, its incomes page and its expenses page', () => {
+test('Max has its sign in page, its home page, its dashboard, its incomes, expenses and portfolios pages', () => {
   assert.ok(maxPages.includes('max/index.html'), 'no max/index.html');
   assert.ok(maxPages.includes('max/home.html'), 'no max/home.html');
   assert.ok(maxPages.includes('max/dashboard.html'), 'no max/dashboard.html');
   assert.ok(maxPages.includes('max/incomes.html'), 'no max/incomes.html');
   assert.ok(maxPages.includes('max/expenses.html'), 'no max/expenses.html');
+  assert.ok(maxPages.includes('max/portfolios.html'), 'no max/portfolios.html');
+  assert.ok(maxPages.includes('max/goals.html'), 'no max/goals.html');
+  assert.ok(maxPages.includes('max/debts.html'), 'no max/debts.html');
+  assert.ok(maxPages.includes('max/settings.html'), 'no max/settings.html');
+  assert.ok(maxPages.includes('max/wall-street.html'), 'no max/wall-street.html');
 });
 
 test('only the Max sign in page offers installing', () => {
