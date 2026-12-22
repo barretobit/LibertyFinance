@@ -21,10 +21,12 @@
     <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
+    <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
+    <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=31" />
+    <link rel="stylesheet" href="css/app.css?v=32" />
   </head>
   <body>
     <div class="home-shell">
@@ -175,7 +177,7 @@
                     <small class="auth-field-error" id="account-cost-basis-error" data-error-for="openingcostbasis" hidden></small>
                   </div>
                 </div>
-                <p class="auth-hint account-assets-hint" id="account-assets-hint" hidden>Its value comes from its assets (a home, a car), net of any mortgage. Adding them in Max comes later.</p>
+                <p class="auth-hint account-assets-hint" id="account-assets-hint" hidden>Its value comes from its assets (a home, a car), net of any mortgage. + ADD on the account adds them.</p>
                 <fieldset class="form-toggles">
                   <legend class="auth-label">COUNTS IN</legend>
                   <label class="form-toggle"><input type="checkbox" name="innetworth" /> <span>NET WORTH</span></label>
@@ -270,6 +272,94 @@
                 <p class="max-note dashboard-empty-note" id="transactions-empty" hidden>No transactions yet. + ADD adds the first one.</p>
                 <button type="button" class="footer-action money-copy" id="more-transactions" hidden></button>
               </div>
+
+              <!-- The assets of one account (js/asset-panel.js): js/portfolios.js moves this under
+                   the account when its ASSETS button opens it. -->
+              <div class="transactions-panel" id="assets-panel" hidden>
+                <p class="home-announcement" id="assets-status" role="status"></p>
+
+                <!-- New asset, or the one being changed. -->
+                <form id="asset-form" class="auth-form money-form" aria-labelledby="asset-form-title" novalidate hidden>
+                  <h4 class="profile-form-title" id="asset-form-title">NEW ASSET</h4>
+                  <div class="auth-field">
+                    <label class="auth-label" for="asset-name">NAME</label>
+                    <input class="auth-input" id="asset-name" name="name" type="text" autocomplete="off" enterkeyhint="next" maxlength="100" required aria-describedby="asset-name-error" />
+                    <small class="auth-field-error" id="asset-name-error" data-error-for="name" hidden></small>
+                  </div>
+                  <div class="money-amount">
+                    <div class="auth-field">
+                      <label class="auth-label" for="asset-purchase-value">PRICE (100%)</label>
+                      <input class="auth-input" id="asset-purchase-value" name="purchasevalue" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" required aria-describedby="asset-purchase-value-error" />
+                    </div>
+                    <div class="auth-field">
+                      <label class="auth-label" for="asset-currency">CURRENCY</label>
+                      <select class="auth-input auth-select" id="asset-currency" name="currency"></select>
+                    </div>
+                    <small class="auth-field-error" id="asset-purchase-value-error" data-error-for="purchasevalue" hidden></small>
+                  </div>
+                  <div class="auth-field">
+                    <label class="auth-label" for="asset-purchase-date">BOUGHT ON</label>
+                    <input class="auth-input" id="asset-purchase-date" name="purchasedate" type="date" required aria-describedby="asset-purchase-date-error" />
+                    <small class="auth-field-error" id="asset-purchase-date-error" data-error-for="purchasedate" hidden></small>
+                  </div>
+                  <!-- Real estate only. -->
+                  <div class="auth-field" id="asset-mortgage-field" hidden>
+                    <label class="auth-label" for="asset-mortgage">MORTGAGE THEN (100%)</label>
+                    <input class="auth-input" id="asset-mortgage" name="mortgage" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="None" aria-describedby="asset-mortgage-hint asset-mortgage-error" />
+                    <small class="auth-hint" id="asset-mortgage-hint">The whole mortgage when it was bought. Record what is still owed later with +&nbsp;MORTGAGE.</small>
+                    <small class="auth-field-error" id="asset-mortgage-error" data-error-for="mortgage" hidden></small>
+                  </div>
+                  <div class="transaction-pair">
+                    <div class="auth-field">
+                      <label class="auth-label" for="asset-yearly-change">EACH YEAR ITS VALUE</label>
+                      <select class="auth-input auth-select" id="asset-yearly-change" name="yearlychange"></select>
+                    </div>
+                    <div class="auth-field" id="asset-yearly-percent-field" hidden>
+                      <label class="auth-label" for="asset-yearly-percent">PERCENT A YEAR</label>
+                      <input class="auth-input" id="asset-yearly-percent" name="yearlypercent" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="e.g. 20" aria-describedby="asset-yearly-percent-error" />
+                    </div>
+                    <small class="auth-field-error" id="asset-yearly-percent-error" data-error-for="yearlypercent" hidden></small>
+                  </div>
+                  <div class="auth-field">
+                    <label class="auth-label" for="asset-ownership">YOUR SHARE (%)</label>
+                    <input class="auth-input" id="asset-ownership" name="ownership" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="asset-ownership-hint asset-ownership-error" />
+                    <small class="auth-hint" id="asset-ownership-hint">Your part of the value, net of any mortgage, counts in the account.</small>
+                    <small class="auth-field-error" id="asset-ownership-error" data-error-for="ownership" hidden></small>
+                  </div>
+                  <p class="transaction-total" id="asset-value-today" aria-live="polite" hidden></p>
+                  <p class="auth-error" role="alert" hidden></p>
+                  <div class="profile-form-actions">
+                    <button type="button" class="auth-button" data-cancel>CANCEL</button>
+                    <button type="submit" class="auth-button primary">ADD</button>
+                  </div>
+                  <button type="button" class="profile-delete" data-delete hidden>DELETE ASSET</button>
+                </form>
+
+                <!-- A dated value or mortgage of an asset, or its sale. -->
+                <form id="asset-entry-form" class="auth-form money-form" aria-labelledby="asset-entry-form-title" novalidate hidden>
+                  <h4 class="profile-form-title" id="asset-entry-form-title">NEW VALUE</h4>
+                  <div class="auth-field">
+                    <label class="auth-label" for="asset-entry-amount" id="asset-entry-amount-label">VALUE</label>
+                    <input class="auth-input" id="asset-entry-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" required aria-describedby="asset-entry-hint asset-entry-amount-error" />
+                    <small class="auth-hint" id="asset-entry-hint"></small>
+                    <small class="auth-field-error" id="asset-entry-amount-error" data-error-for="amount" hidden></small>
+                  </div>
+                  <div class="auth-field">
+                    <label class="auth-label" for="asset-entry-date">DATE</label>
+                    <input class="auth-input" id="asset-entry-date" name="date" type="date" required aria-describedby="asset-entry-date-error" />
+                    <small class="auth-field-error" id="asset-entry-date-error" data-error-for="date" hidden></small>
+                  </div>
+                  <p class="auth-error" role="alert" hidden></p>
+                  <div class="profile-form-actions">
+                    <button type="button" class="auth-button" data-cancel>CANCEL</button>
+                    <button type="submit" class="auth-button primary">ADD</button>
+                  </div>
+                  <button type="button" class="profile-delete" data-delete hidden>DELETE</button>
+                </form>
+
+                <ul class="money-rows" id="asset-list"></ul>
+                <p class="max-note dashboard-empty-note" id="assets-empty" hidden>No assets yet. + ADD adds the first one.</p>
+              </div>
               <p class="max-note dashboard-empty-note" id="accounts-empty" hidden>No accounts yet. + NEW adds the first one.</p>
             </section>
 
@@ -362,7 +452,7 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=10"></script>
+    <script src="js/api-client.js?v=12"></script>
     <script src="js/forms.js?v=1"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=3"></script>
@@ -371,7 +461,9 @@
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/transactions.js?v=1"></script>
     <script src="js/wall-street-store.js?v=1"></script>
-    <script src="js/portfolios.js?v=6"></script>
+    <script src="js/assets.js?v=1"></script>
+    <script src="js/asset-panel.js?v=1"></script>
+    <script src="js/portfolios.js?v=8"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

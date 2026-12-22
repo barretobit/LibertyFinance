@@ -600,11 +600,9 @@
     loading = true;
     if (!data) showView('loading');
     try {
-      const [profiles, items] = await Promise.all([ApiClient.listProfiles(), ApiClient.listProfileData(profileId, kind)]);
-      const profile = profiles.find((candidate) => candidate.id === profileId);
-      if (!profile) return goHome();
+      const loaded = await ApiClient.loadProfileData(profileId, [kind]);
       MaxCurrentProfile.save(profileId);
-      data = { profile, items: items || [] };
+      data = { profile: loaded.profile, items: loaded[kind] };
 
       // The item being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).
@@ -623,7 +621,7 @@
       saveAddress();
       render();
       showView('content');
-      const needsRates = data.items.some((item) => item.currency !== profile.mainCurrency);
+      const needsRates = data.items.some((item) => item.currency !== data.profile.mainCurrency);
       if (needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();

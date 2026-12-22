@@ -715,20 +715,10 @@
   // The profile: its name, main currency and the shares its accounts hold.
   async function loadProfile(profileId) {
     try {
-      const [profiles, accounts, transactions] = await Promise.all([
-        ApiClient.listProfiles(),
-        ApiClient.listProfileData(profileId, 'accounts'),
-        ApiClient.listProfileData(profileId, 'transactions'),
-      ]);
-      const found = profiles.find((item) => item.id === profileId);
-      if (!found) {
-        MaxCurrentProfile.save(null);
-        goHome();
-        return false;
-      }
+      const loaded = await ApiClient.loadProfileData(profileId, ['accounts', 'transactions']);
       MaxCurrentProfile.save(profileId);
-      profile = found;
-      holdings = Figures.profileHoldings(accounts || [], transactions || [], localToday(), MaxValuation.holdingsOf);
+      profile = loaded.profile;
+      holdings = Figures.profileHoldings(loaded.accounts, loaded.transactions, localToday(), MaxValuation.holdingsOf);
       profileError = null;
     } catch (error) {
       if (error.status === 401) {

@@ -1,3 +1,12 @@
+v2.16 — 22 Dec 2026
+- Pages open faster: each asks the server for everything it shows in one call instead of up to eight, the answers are compressed, and the connection opens while the page still loads
+
+v2.15 — 22 Dec 2026
+- PORTFOLIOS: real estate and tangible asset accounts have an ASSETS button with how many they hold, and + ADD for a new one: its price, the day it was bought, what a year does to its value, your share of it and, for real estate, the mortgage. While you type it says what is yours today
+- Tap an asset for its full value, mortgage, your part and history. + VALUE and + MORTGAGE record a new value or what is still owed on a day; tap one in the history to change or delete it
+- SELL records the price and the day: from then on the asset counts nothing in the account, and its past values stay. CHANGE SALE changes it or takes it back
+- The account's value, the charts and the net worth follow at once
+
 v2.14 — 22 Dec 2026
 - A green light runs around a ring while a page, the markets or the chart of an asset load, or your session is checked, with the words under it
 - Dashboard: the buttons at the bottom are in a new order: PORTFOLIOS, WALL STREET, INCOMES, EXPENSES, GOALS, DEBTS and SETTINGS

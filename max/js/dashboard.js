@@ -32,7 +32,6 @@
   const SIGN_IN_PAGE = './';
   const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses'];
-  const DATA_KEYS = { 'asset-history': 'assetHistory' };
   // The portfolio charts always cover the year so far, whatever period the period card shows.
   const PORTFOLIO_PERIOD = 'ytd';
   // Portfolio chart drawing area, in SVG units; CSS sets its size on screen (same proportions).
@@ -1069,15 +1068,8 @@
     });
     if (!data) showView('loading');
     try {
-      const [profiles, ...lists] = await Promise.all([ApiClient.listProfiles(), ...COLLECTIONS.map((collection) => ApiClient.listProfileData(profileId, collection))]);
-      const profile = profiles.find((item) => item.id === profileId);
-      if (!profile) return goHome();
+      data = await ApiClient.loadProfileData(profileId, COLLECTIONS);
       MaxCurrentProfile.save(profileId);
-
-      data = { profile };
-      COLLECTIONS.forEach((collection, index) => {
-        data[DATA_KEYS[collection] || collection] = lists[index] || [];
-      });
 
       const saved = MaxMarket.savedRates();
       if (saved) rates = saved.rates;

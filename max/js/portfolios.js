@@ -36,7 +36,8 @@
  *     (metal) or the symbol and shares, the price and the fee. The rules: MaxTransactions
  *     (js/transactions.js). Symbols are suggested from Randata's market overview, the copy the
  *     Wall Street page keeps on this device (MaxWallStreetStore).
- * Adding assets in Max comes later.
+ *   - ASSETS on a Real Estate or Tangible Asset account opens its assets the same way: add,
+ *     change, sell and delete them, and record their value and mortgage by date (js/asset-panel.js).
  *
  * The profile: ?profile=<id> in the address, else the current profile. No session: the sign
  * in page. Not one of the user's profiles: home. Refresh: pull the page down (js/pull-refresh.js
@@ -49,7 +50,6 @@
   const SIGN_IN_PAGE = './';
   const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'custodians'];
-  const DATA_KEYS = { 'asset-history': 'assetHistory' };
   // The list's change is always since 1 January; the portfolio's chart has its own period.
   const LIST_PERIOD = 'ytd';
   // Chart drawing area, in SVG units; CSS sets its width on screen (same proportions).
@@ -113,8 +113,8 @@
   // The account form: open or not, and the account it changes (as the API sent it; null: a new one).
   let accountFormOpen = false;
   let editingAccount = null;
-  // The account whose transactions are open, or null, and how many of them show.
-  let transactionsAccountId = null;
+  // The account whose transactions or assets are open, or null, and how many transactions show.
+  let openAccountId = null;
   let transactionsShown = TRANSACTIONS_SHOWN;
   // The transaction form: open or not, and the transaction it changes (null: a new one).
   let transactionFormOpen = false;
@@ -131,7 +131,7 @@
   const newAccountButton = document.getElementById('new-account-button');
   const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
 
-  // The transactions of one account, in the list item of that account. The item stays the same
+  // The transactions or assets of one account, in the list item of that account. The item stays the same
   // while the list is drawn again around it, so typing in the form is never interrupted.
   const transactionsPanel = document.getElementById('transactions-panel');
   const transactionsStatus = document.getElementById('transactions-status');
@@ -141,10 +141,27 @@
   const moreTransactionsButton = document.getElementById('more-transactions');
   const transactionTotal = document.getElementById('transaction-total');
   const symbolHint = document.getElementById('transaction-symbol-hint');
-  const transactionsItem = document.createElement('li');
-  transactionsItem.className = 'account-item';
-  transactionsItem.append(document.createElement('div'), transactionsPanel);
-  transactionsPanel.hidden = false;
+  const openItem = document.createElement('li');
+  openItem.className = 'account-item';
+  const assetPanel = MaxAssetPanel.create({
+    data: () => data,
+    profileId: () => profileId,
+    isChanging: () => changing,
+    setChanging: (flag) => {
+      changing = flag;
+    },
+    apply: (changes) => {
+      data = { ...data, ...changes };
+      render();
+    },
+    render: () => render(),
+    closeOtherForms: () => {
+      accountFormOpen = false;
+      editingAccount = null;
+    },
+    goToSignIn,
+  });
+  openItem.append(document.createElement('div'), transactionsPanel, assetPanel.panel);
 
   // ==================== Navigation ====================
 
@@ -302,9 +319,9 @@
     renderRatesStatus(result);
 
     const portfolio = result.portfolios.find((item) => item.id === shownId);
-    // The account whose transactions were open is not shown any more (another portfolio, or the
+    // The account whose transactions or assets were open is not shown any more (another portfolio, or the
     // account was deleted, closed or moved).
-    if (transactionsAccountId && !(portfolio && portfolio.accounts.some((account) => account.id === transactionsAccountId))) closeTransactions();
+    if (openAccountId && !(portfolio && portfolio.accounts.some((account) => account.id === openAccountId))) closeOpenAccount();
     detailView.hidden = !portfolio;
     if (portfolio) renderDetail(portfolio, currency, today);
     renderForms();
@@ -501,20 +518,26 @@
     const list = document.getElementById('account-list');
     const items = portfolio.accounts.map((account) => {
       const summary = accountSummary(account, currency, gainsById);
-      if (account.id === transactionsAccountId) {
-        transactionsItem.firstElementChild.replaceWith(summary);
-        return transactionsItem;
+      if (account.id === openAccountId) {
+        openItem.firstElementChild.replaceWith(summary);
+        return openItem;
       }
       const item = element('li', 'account-item');
       item.append(summary);
       return item;
     });
-    // Drawn around the item with the open transactions, which never leaves the page.
+    // Drawn around the item of the open account, which never leaves the page.
     [...list.children].filter((child) => !items.includes(child)).forEach((child) => child.remove());
     items.forEach((item, index) => {
       if (list.children[index] !== item) list.insertBefore(item, list.children[index] || null);
     });
-    if (transactionsAccountId) renderTransactions(rawAccount(transactionsAccountId));
+    if (!openAccountId) return;
+    const account = rawAccount(openAccountId);
+    const hasAssets = ASSET_TYPES.includes(account.type);
+    transactionsPanel.hidden = hasAssets;
+    assetPanel.panel.hidden = !hasAssets;
+    if (hasAssets) assetPanel.draw(account);
+    else renderTransactions(account);
   }
 
   function accountSummary(account, currency, gainsById) {
@@ -566,54 +589,56 @@
       item.append(grams);
     }
     if (account.holdings.length) item.append(holdingsList(account));
-    if (MaxTransactions.takesTransactions(account)) {
-      const actions = element('div', 'account-actions');
-      actions.append(transactionsToggle(account), addTransactionButton(account));
-      item.append(actions);
-    }
+    const actions = element('div', 'account-actions');
+    actions.append(contentToggle(account), addButton(account));
+    item.append(actions);
     return item;
   }
 
-  // TRANSACTIONS and how many: opens them under the account, or closes them.
-  function transactionsToggle(account) {
-    const count = data.transactions.filter((transaction) => transaction.accountId === account.id).length;
-    const isOpen = account.id === transactionsAccountId;
+  // TRANSACTIONS or ASSETS, and how many: opens them under the account, or closes them.
+  function contentToggle(account) {
+    const hasAssets = ASSET_TYPES.includes(account.type);
+    const name = hasAssets ? 'Assets' : 'Transactions';
+    const count = (hasAssets ? data.assets : data.transactions).filter((item) => item.accountId === account.id).length;
+    const isOpen = account.id === openAccountId;
     const button = element('button', 'account-transactions-toggle');
     button.type = 'button';
-    button.dataset.transactionsOf = String(account.id);
+    button.dataset.contentOf = String(account.id);
     button.setAttribute('aria-expanded', String(isOpen));
-    button.setAttribute('aria-label', 'Transactions of ' + account.name + ', ' + count);
+    button.setAttribute('aria-label', name + ' of ' + account.name + ', ' + count);
     const arrow = svgElement('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
     arrow.append(svgElement('path', { d: 'M9 6l6 6-6 6' }));
-    button.append(arrow, element('span', '', 'TRANSACTIONS'), element('span', 'account-transactions-count', count.toLocaleString('en-GB')));
+    button.append(arrow, element('span', '', name.toUpperCase()), element('span', 'account-transactions-count', count.toLocaleString('en-GB')));
     button.addEventListener('click', () => {
       if (changing) return;
-      closeTransactions();
-      if (!isOpen) transactionsAccountId = account.id;
+      closeOpenAccount();
+      if (!isOpen) openAccountId = account.id;
       render();
       // The button was drawn again: the keyboard stays on it.
-      const drawnAgain = document.querySelector('[data-transactions-of="' + account.id + '"]');
+      const drawnAgain = document.querySelector('[data-content-of="' + account.id + '"]');
       if (drawnAgain) drawnAgain.focus({ preventScroll: true });
     });
     return button;
   }
 
-  // + ADD: straight to the form of a new transaction of the account, or closes it.
-  function addTransactionButton(account) {
-    const isOpen = account.id === transactionsAccountId && transactionFormOpen && !editingTransaction;
+  // + ADD: straight to the form of a new transaction or asset of the account, or closes it.
+  function addButton(account) {
+    const hasAssets = ASSET_TYPES.includes(account.type);
+    const isOpen = account.id === openAccountId && (hasAssets ? assetPanel.isAdding() : transactionFormOpen && !editingTransaction);
     const button = element('button', 'account-transactions-toggle account-add-transaction', '+ ADD');
     button.type = 'button';
-    button.setAttribute('aria-label', 'Add a transaction to ' + account.name);
-    button.setAttribute('aria-controls', transactionForm.id);
+    button.setAttribute('aria-label', (hasAssets ? 'Add an asset to ' : 'Add a transaction to ') + account.name);
+    button.setAttribute('aria-controls', hasAssets ? 'asset-form' : transactionForm.id);
     button.setAttribute('aria-expanded', String(isOpen));
     button.addEventListener('click', () => {
       if (changing) return;
-      if (isOpen) return closeTransactionForm();
-      if (account.id !== transactionsAccountId) closeTransactions();
-      transactionsAccountId = account.id;
-      // The form finds its fields only once its account's transactions are on the page.
+      if (isOpen) return hasAssets ? assetPanel.cancel() : closeTransactionForm();
+      if (account.id !== openAccountId) closeOpenAccount();
+      openAccountId = account.id;
+      // The form finds its fields only once its account's transactions or assets are on the page.
       render();
-      openTransactionForm(null);
+      if (hasAssets) assetPanel.openNewForm();
+      else openTransactionForm(null);
     });
     return button;
   }
@@ -804,6 +829,7 @@
     editingAccount = null;
     transactionFormOpen = false;
     editingTransaction = null;
+    assetPanel.closeForms();
   }
 
   // Shows the forms as the state says, and the buttons that open them as pressed.
@@ -964,6 +990,7 @@
     if (!shownPortfolioId) return;
     transactionFormOpen = false;
     editingTransaction = null;
+    assetPanel.closeForms();
     accountFormOpen = true;
     editingAccount = account || null;
     clearErrors(accountForm);
@@ -1158,12 +1185,13 @@
 
   // ----- Transactions of an account -----
 
-  function closeTransactions() {
-    transactionsAccountId = null;
+  function closeOpenAccount() {
+    openAccountId = null;
     transactionsShown = TRANSACTIONS_SHOWN;
     transactionFormOpen = false;
     editingTransaction = null;
     transactionsStatus.textContent = '';
+    assetPanel.close();
   }
 
   function renderTransactions(account) {
@@ -1211,7 +1239,7 @@
 
   // transaction: the one to change (as the API sent it), or null for a new one.
   function openTransactionForm(transaction) {
-    const account = rawAccount(transactionsAccountId);
+    const account = rawAccount(openAccountId);
     if (!account) return;
     accountFormOpen = false;
     editingAccount = null;
@@ -1252,7 +1280,7 @@
 
   // Shows the fields that fit the type picked.
   function updateTransactionFields() {
-    const account = rawAccount(transactionsAccountId);
+    const account = rawAccount(openAccountId);
     const type = transactionForm.elements.namedItem('type').value;
     const isTrade = MaxTransactions.isTrade(type);
     const isMetal = MaxTransactions.isMetalAccount(account);
@@ -1278,7 +1306,7 @@
     const input = transactionInput();
     const isComplete = MaxTransactions.isTrade(input.type) && input.quantity > 0 && input.unitPrice > 0 && !Number.isNaN(input.fee);
     const amount = isComplete ? MaxTransactions.tradeAmount(input.type, input.quantity, input.unitPrice, input.fee) : 0;
-    const { currency } = rawAccount(transactionsAccountId);
+    const { currency } = rawAccount(openAccountId);
     transactionTotal.textContent = isComplete ? (input.type === 'buy' ? 'COSTS ' + money(amount, currency) : 'BRINGS ' + money(-amount, currency)) : '';
     transactionTotal.hidden = !isComplete;
   }
@@ -1331,7 +1359,7 @@
 
   async function saveTransaction() {
     if (changing) return;
-    const account = rawAccount(transactionsAccountId);
+    const account = rawAccount(openAccountId);
     const changed = editingTransaction;
     clearErrors(transactionForm);
     const { transaction, fieldErrors } = MaxTransactions.build(account, transactionInput(), { existing: changed, transactions: data.transactions, today: localToday() });
@@ -1355,7 +1383,7 @@
 
   async function deleteTransaction() {
     const transaction = editingTransaction;
-    const account = rawAccount(transactionsAccountId);
+    const account = rawAccount(openAccountId);
     if (changing || !transaction) return;
     const name = MaxTransactions.TYPE_NAMES[transaction.type].toLowerCase() + (transaction.symbol ? ' of ' + transaction.symbol : '');
     const amount = money(Math.abs(transaction.amount), account.currency);
@@ -1418,15 +1446,8 @@
     });
     if (!data) showView('loading');
     try {
-      const [profiles, ...lists] = await Promise.all([ApiClient.listProfiles(), ...COLLECTIONS.map((collection) => ApiClient.listProfileData(profileId, collection))]);
-      const profile = profiles.find((item) => item.id === profileId);
-      if (!profile) return goHome();
+      data = await ApiClient.loadProfileData(profileId, COLLECTIONS);
       MaxCurrentProfile.save(profileId);
-
-      data = { profile };
-      COLLECTIONS.forEach((collection, index) => {
-        data[DATA_KEYS[collection] || collection] = lists[index] || [];
-      });
       // The account being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).
       if (editingAccount) {
@@ -1437,6 +1458,7 @@
         editingTransaction = data.transactions.find((transaction) => transaction.id === editingTransaction.id) || null;
         if (!editingTransaction) transactionFormOpen = false;
       }
+      assetPanel.dataLoaded();
       if (portfolioFormMode === 'change' && !rawPortfolio(shownPortfolioId)) portfolioFormMode = null;
 
       const saved = MaxMarket.savedRates();
@@ -1527,7 +1549,7 @@
 
   moreTransactionsButton.addEventListener('click', () => {
     transactionsShown += TRANSACTIONS_SHOWN;
-    renderTransactions(rawAccount(transactionsAccountId));
+    renderTransactions(rawAccount(openAccountId));
   });
   clearFieldErrorOnInput(transactionForm);
   transactionForm.addEventListener('input', () => {

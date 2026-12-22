@@ -3251,6 +3251,63 @@ a.place-tile[href]:focus-visible {
   }
 }
 
+/* ----- The assets of an account, opened under it by its ASSETS button ----- */
+
+/* What an open asset shows: its figures, buttons and history, set in under its line. */
+.asset-details {
+  display: grid;
+  gap: 16px;
+  padding: 16px 14px 12px;
+}
+
+.asset-details .dashboard-figures {
+  gap: 10px;
+}
+
+.asset-details .dashboard-figure dt {
+  font-size: 13px;
+}
+
+.asset-details .dashboard-figure dd {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.asset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.asset-actions .footer-action {
+  flex: 1 1 auto;
+  min-height: var(--auth-touch);
+  background: transparent;
+  font-family: var(--auth-font-body);
+  cursor: pointer;
+}
+
+/* Four buttons (a mortgage among them): two and two */
+.asset-actions:has(.footer-action:nth-child(4)) .footer-action {
+  flex-basis: 40%;
+}
+
+.asset-history-title {
+  margin: 4px 0 0;
+}
+
+/* Sold: what it brought, not a part of the account any more */
+.money-row-amount.asset-sold {
+  color: var(--auth-text-muted);
+}
+
+@media (hover: hover) {
+  .asset-actions .footer-action:hover {
+    border-color: var(--auth-accent);
+    color: var(--auth-accent);
+  }
+}
+
 /* ----- Forms: a portfolio (name, description) and an account ----- */
 
 /* YTD and + NEW side by side at the right of the PORTFOLIOS heading. */

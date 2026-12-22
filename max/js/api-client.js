@@ -178,12 +178,23 @@ const ApiClient = (() => {
     return '/profiles/' + encodeURIComponent(String(profileId));
   }
 
-  // The data inside a profile, one list per collection (GET /profiles/{id}/{collection}).
+  // The data inside a profile, one list per collection.
   const PROFILE_COLLECTIONS = new Set(['custodians', 'portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'debts', 'goals']);
 
-  function listProfileData(profileId, collection) {
-    if (!PROFILE_COLLECTIONS.has(collection)) return Promise.reject(new ApiError('Unknown profile data: ' + collection, 0));
-    return request('GET', profilePath(profileId) + '/' + collection);
+  // A collection's name in the data of a page, where it differs.
+  const DATA_KEYS = { 'asset-history': 'assetHistory' };
+
+  // The profile and the collections a page needs, in one call: { profile, accounts: [...],
+  // assetHistory: [...], ... }. Fails with status 404 when it is not one of the user's profiles.
+  async function loadProfileData(profileId, collections) {
+    const unknown = collections.find((collection) => !PROFILE_COLLECTIONS.has(collection));
+    if (unknown !== undefined) throw new ApiError('Unknown profile data: ' + unknown, 0);
+    const answer = await request('GET', profilePath(profileId) + '/data?collections=' + collections.join(','));
+    const data = { profile: answer.profile };
+    collections.forEach((collection) => {
+      data[DATA_KEYS[collection] || collection] = answer.collections[collection];
+    });
+    return data;
   }
 
   // ==================== Incomes and expenses ====================
@@ -235,6 +246,29 @@ const ApiClient = (() => {
       notes: account.notes || '',
       disabledOn: account.disabledOn || null,
     };
+  }
+
+  // An asset, sold when saleDate and saleValue are set.
+  // depreciationPercent: what it loses a year, negative when it gains.
+  function assetBody(asset) {
+    const given = (value) => (value == null ? null : value);
+    return {
+      accountId: asset.accountId,
+      name: asset.name,
+      currency: asset.currency,
+      purchaseDate: asset.purchaseDate,
+      purchaseValue: asset.purchaseValue,
+      mortgageAtPurchase: given(asset.mortgageAtPurchase),
+      depreciationPercent: asset.depreciationPercent,
+      ownershipPercent: asset.ownershipPercent,
+      saleDate: asset.saleDate || null,
+      saleValue: given(asset.saleValue),
+    };
+  }
+
+  // kind: 'value' or 'mortgage'; one of each per asset and day.
+  function assetHistoryBody(entry) {
+    return { assetId: entry.assetId, kind: entry.kind, date: entry.date, amount: entry.amount };
   }
 
   // A transaction: { accountId, type: 'deposit', 'withdrawal', 'valuation', 'buy' or 'sell', date:
@@ -289,7 +323,7 @@ const ApiClient = (() => {
     updateProfile: (profileId, profile) => request('PUT', profilePath(profileId), profileBody(profile)),
     // Deletes the profile with everything in it.
     deleteProfile: (profileId) => request('DELETE', profilePath(profileId)),
-    listProfileData,
+    loadProfileData,
     // Each answers with what the API stored (with its id); delete answers nothing.
     createIncome: (profileId, income) => request('POST', itemPath(profileId, 'incomes'), incomeBody(income)),
     updateIncome: (profileId, id, income) => request('PUT', itemPath(profileId, 'incomes', id), incomeBody(income)),
@@ -318,6 +352,13 @@ const ApiClient = (() => {
     createTransaction: (profileId, transaction) => request('POST', itemPath(profileId, 'transactions'), transactionBody(transaction)),
     updateTransaction: (profileId, id, transaction) => request('PUT', itemPath(profileId, 'transactions', id), transactionBody(transaction)),
     deleteTransaction: (profileId, id) => request('DELETE', itemPath(profileId, 'transactions', id)),
+    createAsset: (profileId, asset) => request('POST', itemPath(profileId, 'assets'), assetBody(asset)),
+    updateAsset: (profileId, id, asset) => request('PUT', itemPath(profileId, 'assets', id), assetBody(asset)),
+    // Deletes its history too.
+    deleteAsset: (profileId, id) => request('DELETE', itemPath(profileId, 'assets', id)),
+    createAssetHistory: (profileId, entry) => request('POST', itemPath(profileId, 'asset-history'), assetHistoryBody(entry)),
+    updateAssetHistory: (profileId, id, entry) => request('PUT', itemPath(profileId, 'asset-history', id), assetHistoryBody(entry)),
+    deleteAssetHistory: (profileId, id) => request('DELETE', itemPath(profileId, 'asset-history', id)),
     login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
       startSession('/auth/register', {

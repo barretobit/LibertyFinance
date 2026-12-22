@@ -22,7 +22,7 @@ The landing page (`index.html`) lets you choose which Liberty Finance to open. T
 | 🖥️ **Luc** (v1)  | `luc.html`, root | Local JSON files, no account, works offline            | Desktop · Vaulty game     |
 | 📱 **Max** (v2)  | `max/`           | Online: sign in, data on the LibertyFinance API        | Phone, tablet and desktop · installable as an app |
 
-Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, a card of the months (12 at most) and one of the years (5 at most) since incomes and expenses are registered, with a month or a year at a time to swipe through, and buttons to the other places), keeps each profile's incomes and planned expenses a year at a time (add, change, delete, copy a year's expenses to the next), shows each portfolio with its chart, allocation, accounts and the shares they hold, adds, changes and deletes portfolios, accounts and their transactions, and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer. Adding assets in Max comes next.
+Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, a card of the months (12 at most) and one of the years (5 at most) since incomes and expenses are registered, with a month or a year at a time to swipe through, and buttons to the other places), keeps each profile's incomes and planned expenses a year at a time (add, change, delete, copy a year's expenses to the next), shows each portfolio with its chart, allocation, accounts and the shares they hold, adds, changes and deletes portfolios, accounts, their transactions and their assets (a home, a car: values and mortgages by date, sales), and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer.
 
 ## ✨ Features
 
@@ -288,6 +288,8 @@ LibertyFinance/
 │   ├── js/dashboard.js     # dashboard page: loads a profile's data and draws it (the monthly and yearly cards a slide at a time, the surplus and saved trend and the forecast as line charts)
 │   ├── js/portfolios.js    # portfolios page: the list and one portfolio (list or portfolio on a phone, both on a computer)
 │   ├── js/transactions.js  # the rules of an account's transactions: types per account, what the form makes, how they read (no page access, tested)
+│   ├── js/assets.js        # the rules of an account's assets: what the forms make, what an asset is worth today (no page access, tested)
+│   ├── js/asset-panel.js   # portfolios page: the assets of an account, their forms and history
 │   ├── js/quick-update.js  # the dashboard's UPDATE ACCOUNTS card: a line per account, a short form to add a transaction, on to the next account
 │   ├── js/goals.js         # goals page: the totals, the goals with their accounts, add / change / reorder / delete
 │   ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete

@@ -361,11 +361,8 @@
     loading = true;
     if (!data) showView('loading');
     try {
-      const [profiles, debts] = await Promise.all([ApiClient.listProfiles(), ApiClient.listProfileData(profileId, 'debts')]);
-      const profile = profiles.find((candidate) => candidate.id === profileId);
-      if (!profile) return goHome();
+      data = await ApiClient.loadProfileData(profileId, ['debts']);
       MaxCurrentProfile.save(profileId);
-      data = { profile, debts: debts || [] };
 
       if (editing) {
         const current = data.debts.find((debt) => debt.id === editing.id);
@@ -381,7 +378,7 @@
       showRefreshError(null);
       render();
       showView('content');
-      const needsRates = data.debts.some((debt) => debt.currency !== profile.mainCurrency);
+      const needsRates = data.debts.some((debt) => debt.currency !== data.profile.mainCurrency);
       if (needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();

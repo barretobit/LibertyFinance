@@ -291,17 +291,14 @@
     loading = true;
     if (!data) showView('loading');
     try {
-      const [user, profiles, custodians, accounts] = await Promise.all([
+      const [user, profiles, profileData] = await Promise.all([
         ApiClient.currentUser(),
         ApiClient.listProfiles(),
-        ApiClient.listProfileData(profileId, 'custodians'),
-        ApiClient.listProfileData(profileId, 'accounts'),
+        ApiClient.loadProfileData(profileId, ['custodians', 'accounts']),
       ]);
       if (!user) return goToSignIn();
-      const profile = profiles.find((candidate) => candidate.id === profileId);
-      if (!profile) return goHome();
       MaxCurrentProfile.save(profileId);
-      data = { user, profiles, profile, custodians: custodians || [], accounts: accounts || [] };
+      data = { user, profiles, ...profileData };
 
       // The custodian being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).

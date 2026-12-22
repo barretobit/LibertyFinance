@@ -23,7 +23,6 @@
   const SIGN_IN_PAGE = './';
   const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'goals'];
-  const DATA_KEYS = { 'asset-history': 'assetHistory' };
   const ANNOUNCEMENT_SECONDS = 4;
   const AMOUNT_DECIMALS = 4;
   const LARGEST_AMOUNT = 1e15;
@@ -539,14 +538,8 @@
     loading = true;
     if (!data) showView('loading');
     try {
-      const [profiles, ...lists] = await Promise.all([ApiClient.listProfiles(), ...COLLECTIONS.map((collection) => ApiClient.listProfileData(profileId, collection))]);
-      const profile = profiles.find((candidate) => candidate.id === profileId);
-      if (!profile) return goHome();
+      data = await ApiClient.loadProfileData(profileId, COLLECTIONS);
       MaxCurrentProfile.save(profileId);
-      data = { profile };
-      COLLECTIONS.forEach((collection, index) => {
-        data[DATA_KEYS[collection] || collection] = lists[index] || [];
-      });
 
       // The goal being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).
