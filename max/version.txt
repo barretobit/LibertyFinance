@@ -1,3 +1,35 @@
+v2.24 — 23 Dec 2026
+- Dashboard: the FORECAST has a switch, LIQUID or NET WORTH. NET WORTH counts every account included in net worth
+- In NET WORTH, a home, a car and other assets go on changing by the yearly percent set on each. A mortgage goes down as the amounts you entered show, or stays as it is. Pensions go on growing as they did so far. A new figure, PROPERTY, PENSIONS, shows what they add
+- Money moved to a pension or a home counts as saved in NET WORTH, and as gone in LIQUID
+
+v2.23 — 22 Dec 2026
+- INCOMES: the list is a compact table with the month, the day, the source and the amount on one line, without a box around each income. A month shows a total only when it has several incomes. Long notes are shown in full
+
+v2.22 — 22 Dec 2026
+- Dashboard: the FORECAST counts your money coming in and going out, not only returns. Each of the next 12 months adds what you usually save of the surplus expected: your usual income (last year's bonuses come again in their months) minus the expenses planned for that month
+- How much of the surplus you save comes from your own past: the part that stayed in liquid net worth since you register incomes and expenses, without large one-off moves such as buying a home
+- Returns are the average since your first account (5 years at most) instead of the last 12 months, and of your investments only: a salary arriving in a cash account no longer counts as a return
+- The figures under the chart go from today to the projected value: expected surplus, saved from it, investment gain. Point at a month for its surplus
+- PESSIMISTIC and OPTIMISTIC follow how much your returns and savings really varied. When next year has no expenses yet, this year's stand in, and the card says so
+
+v2.21 — 22 Dec 2026
+- PORTFOLIOS: + VALUE, + MORTGAGE, SELL and EDIT of an asset are small text on one row instead of four large boxes
+
+v2.20 — 22 Dec 2026
+- Dashboard and PORTFOLIOS: each portfolio in the list shows what its investments gained this year, green up and red down, instead of how its value changed. Money moved in or out is no longer shown as a gain or a loss. A dash: no account in it tracks its performance
+- PORTFOLIOS: the gain of each account is green or red too
+- The charts of a portfolio's value, and its CHANGE, are grey, as they count the money moved too
+
+v2.19 — 22 Dec 2026
+- PORTFOLIOS: a portfolio opened on a phone has its name and value at the top of the page, above its accounts. On a computer its name is in the title of its accounts
+
+v2.18 — 22 Dec 2026
+- Less green: the titles of the cards are light grey on every page. Green is kept for the name of the page, the main totals, gains and what you can tap
+- Dashboard: the card with income, expenses and savings has a title of its own, SUMMARY, with the dates in small text under it
+- Dashboard: a positive RETURN shows in green, as on the other cards
+- Offline, Max opens with its latest look and pages. It could show an old style, with broken buttons
+
 v2.17 — 22 Dec 2026
 - Home: the big + NEW button is gone. NEW PROFILE is a quiet row under your profiles, and the form opens in its place
 - Home: each profile is one box with its pencil inside, without a panel around the list, and SIGN OUT is plain text. On a computer the page starts lower on the screen

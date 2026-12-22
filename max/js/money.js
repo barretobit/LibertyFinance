@@ -8,7 +8,8 @@
  *     change against the year before (for the year in progress: over its months so far).
  *     Expenses: what the plan costs over the year, a month on average and the change
  *     against the plan of the year before.
- *   - the list: incomes by month, the latest first, each month with its total; expenses
+ *   - the list: incomes by month, the latest first, as a table (month, day, source, amount),
+ *     with a total for a month that has several; expenses
  *     the costliest first. Tap one to change or delete it; + NEW adds one. The form opens
  *     above the list. An expense is monthly, yearly (in its month, or spread over the year)
  *     or once (a one-off, in its month).
@@ -250,16 +251,14 @@
     ratesStatus.classList.toggle('dashboard-rates-warning', Boolean(message));
   }
 
-  // A row of the list: a button that opens the form to change the item.
-  function itemRow(item, name, meta, amount) {
+  // A row of the list: a button, showing the content, that opens the form to change the item.
+  function itemRow(item, className, ...content) {
     const row = element('li');
-    const button = element('button', 'money-row');
+    const button = element('button', className);
     button.type = 'button';
     button.setAttribute('aria-controls', form.id);
     button.setAttribute('aria-expanded', String(formOpen && editing !== null && editing.id === item.id));
-    const text = element('span', 'money-row-text');
-    text.append(element('span', 'money-row-name', name), element('span', 'money-row-meta', meta));
-    button.append(text, element('span', 'money-row-amount', amount));
+    button.append(...content);
     button.addEventListener('click', () => openForm(item));
     row.append(button);
     return row;
@@ -278,21 +277,27 @@
   function renderIncomes(result) {
     list.replaceChildren(
       ...result.months.map((month) => {
-        const group = element('li', 'money-month');
-        const head = element('div', 'money-month-head');
-        head.append(
-          element('h3', 'money-month-name', monthName(Number(month.month.substring(5, 7)))),
-          element('span', 'money-month-total', money(month.total, result.mainCurrency, { cents: false })),
-        );
-        const rows = element('ul', 'money-rows');
+        const group = element('li', 'income-month');
+        const fullName = monthName(Number(month.month.substring(5, 7)));
+        const name = element('h3', 'income-month-name', fullName.substring(0, 3));
+        name.setAttribute('aria-label', fullName);
+        const rows = element('ul', 'income-rows');
         rows.append(
           ...month.incomes.map((income) => {
-            // "25 DEC": the year is the one shown.
-            const day = income.date ? dayLabel(income.date, income.date).toUpperCase() : 'NO DAY';
-            return itemRow(income, income.source, withNotes(day, income.notes), money(income.amount, income.currency));
+            // Only the day: the month is beside it. A dash when the income has no day.
+            const day = element('span', 'income-day', income.date ? String(Number(income.date.substring(8, 10))) : '–');
+            const content = [day, element('span', 'income-source', income.source), element('span', 'income-amount', money(income.amount, income.currency))];
+            if (income.notes) content.push(element('span', 'income-notes', income.notes));
+            return itemRow(income, 'income-row', ...content);
           }),
         );
-        group.append(head, rows);
+        // The total says something new only with several incomes, or one in another currency.
+        if (month.incomes.length > 1 || month.incomes[0].currency !== result.mainCurrency) {
+          const total = element('li', 'income-total');
+          total.append(element('span', '', 'TOTAL'), element('span', '', money(month.total, result.mainCurrency)));
+          rows.append(total);
+        }
+        group.append(name, rows);
         return group;
       }),
     );
@@ -305,7 +310,9 @@
       ...result.expenses.map((expense) => {
         const paidIn = expense.paymentMonth ? monthName(expense.paymentMonth) : 'SPREAD';
         const when = expense.frequency === 'monthly' ? 'MONTHLY' : (isRecurring(expense) ? 'YEARLY · ' : 'ONCE · ') + paidIn;
-        return itemRow(expense, expense.description, withNotes(when, expense.notes), money(expense.amount, expense.currency));
+        const text = element('span', 'money-row-text');
+        text.append(element('span', 'money-row-name', expense.description), element('span', 'money-row-meta', withNotes(when, expense.notes)));
+        return itemRow(expense, 'money-row', text, element('span', 'money-row-amount', money(expense.amount, expense.currency)));
       }),
     );
     listEmpty.textContent = 'No expense planned for ' + year + '.';

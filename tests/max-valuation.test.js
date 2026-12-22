@@ -444,6 +444,27 @@ test('investment performance per account: metal uses the price of the day before
   assert.strictEqual(investmentsOf({ accounts: [empty] }, 'ytd').accounts[0].percent, null, 'nothing invested: no percent');
 });
 
+test('gains per portfolio: its tracked accounts added up in the main currency, money moved is no gain', () => {
+  const accounts = [
+    account({ portfolioId: 1, type: 'Investment Account', openingDate: '2025-06-01', openingValue: 1000 }),
+    account({ portfolioId: 1, type: 'Investment Account', currency: 'EUR', openingDate: '2025-06-01', openingValue: 1000 }),
+    account({ portfolioId: 1, type: 'Cash Account', trackPerformance: false, openingDate: '2025-06-01', openingValue: 500 }),
+    account({ portfolioId: 2, type: 'Cash Account', trackPerformance: false, openingDate: '2025-06-01', openingValue: 500 }),
+  ];
+  const transactions = [
+    transaction(accounts[0].id, 'withdrawal', '2026-11-01', 900),
+    transaction(accounts[0].id, 'valuation', '2026-12-01', 150),
+    transaction(accounts[1].id, 'valuation', '2026-12-01', 1100),
+    transaction(accounts[3].id, 'deposit', '2026-11-01', 5000),
+  ];
+  const data = { accounts, transactions };
+  const gains = MaxValuation.portfolioGains(data, investmentsOf(data, '3m'));
+  assertNear(gains.get(1).gain, 50 + 100 * (1.1 / 1.25), 'the withdrawal is no loss; EUR at today\'s rate');
+  assertNear(gains.get(1).base, 100 + 1000 * (1.1 / 1.25));
+  assert.deepStrictEqual(gains.get(1).accounts.map((item) => item.id).sort(), [accounts[0].id, accounts[1].id]);
+  assert.strictEqual(gains.has(2), false, 'no account tracks its performance');
+});
+
 // ==================== Incomes and expenses of a year ====================
 
 const CHF_PROFILE = { id: 1, name: 'Test', mainCurrency: 'CHF' };
@@ -975,48 +996,191 @@ function forecastOf(data, ratesByDay = new Map(), today = TODAY) {
   return MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, ratesByDay, today);
 }
 
-test('forecast: today\'s liquid net worth compounded by the average monthly return, give or take its spread', () => {
+const monthEnd = (month) => new Date(Date.UTC(Number(month.substring(0, 4)), Number(month.substring(5, 7)), 0)).toISOString().substring(0, 10);
+
+test('forecast: the investments grow by their compound average return since the start, the spread grows with the square root of time', () => {
   const fund = account({ type: 'Investment Account', openingDate: '2025-01-01', openingValue: 10000 });
-  const pension = account({ type: 'Retirement Fund', valueOnly: true, openingDate: '2025-01-01', openingValue: 1000 });
+  const cash = account({ trackPerformance: false, openingDate: '2025-01-01', openingValue: 1000 });
   const house = account({ type: 'Retirement Fund', openingDate: '2025-01-01', openingValue: 50000, includeInLiquidNetWorth: false });
-  // From December 2025 to November 2026 the fund gains 2% one month and nothing the next.
-  const valuations = [];
+  // From January 2025 to November 2026 (23 months) the fund gains 2% one month and nothing the next.
+  const transactions = [];
   let value = 10000;
-  ['2025-12-31', '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30', '2026-07-31', '2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30'].forEach((date, index) => {
+  for (let index = 0; index < 23; index++) {
     if (index % 2 === 0) value *= 1.02;
-    valuations.push(transaction(fund.id, 'valuation', date, value));
-  });
-  const result = forecastOf({ accounts: [fund, pension, house], transactions: [...valuations, transaction(pension.id, 'deposit', '2026-06-10', 500)] });
+    const month = (2025 + Math.floor(index / 12)) + '-' + String((index % 12) + 1).padStart(2, '0');
+    transactions.push(transaction(fund.id, 'valuation', monthEnd(month), value));
+  }
+  // A salary seen as a new value of the cash account is no return.
+  transactions.push(transaction(cash.id, 'valuation', '2026-06-30', 5000));
+  const result = forecastOf({ accounts: [fund, cash, house], transactions });
 
   assert.strictEqual(result.hasForecast, true);
-  assert.deepStrictEqual(result.returns.map((item) => item.month)[0], '2025-12');
-  assert.strictEqual(result.returns.length, 12, 'the 12 whole months before this one');
-  assertNear(result.meanReturn, 1);
-  assertNear(result.spread, 1, 'the value-only account is not in the returns');
-  assertNear(result.currentValue, value + 1500, 'liquid net worth today: the fund and the value-only account');
-  assertNear(result.initialValue, 10200 + 1000, 'at the end of December 2025');
-  assert.strictEqual(result.initialDate, '2025-12-31');
-  assert.strictEqual(result.history.length, 12);
-  assert.deepStrictEqual([result.history[0].month, result.history[0].date], ['2026-01', '2026-01-31']);
-  assert.deepStrictEqual([result.history[11].month, result.history[11].date], ['2026-12', TODAY]);
+  assert.strictEqual(result.hasSurplus, false, 'no incomes nor expenses: the investments alone');
+  assert.deepStrictEqual([result.returns[0].month, result.returns.length], ['2025-01', 23], 'every whole month since the start');
+  const logMean = (12 / 23) * Math.log(1.02);
+  assertNear(result.meanReturn, (Math.exp(logMean) - 1) * 100);
+  assertNear(result.currentValue, value + 5000, 'liquid net worth today');
+  assertNear(result.investedShare, value / (value + 5000));
+  assert.deepStrictEqual([result.history.length, result.history[0].date, result.history[11].date], [12, '2026-01-31', TODAY]);
 
-  assert.strictEqual(result.projections.length, 12);
-  assert.deepStrictEqual([result.projections[0].month, result.projections[11].month], ['2027-01', '2027-12']);
+  assert.deepStrictEqual([result.projections.length, result.projections[0].month, result.projections[11].month], [12, '2027-01', '2027-12']);
   const last = result.projections[11];
-  assertNear(last.neutral, result.currentValue * Math.pow(1.01, 12));
-  assertNear(last.pessimistic, result.currentValue, 'mean minus spread: no growth');
-  assertNear(last.optimistic, result.currentValue * Math.pow(1.02, 12));
-  assert.strictEqual(result.projectedValue, last.neutral);
+  assertNear(last.neutral, result.currentValue * Math.pow(1 + result.investedShare * (Math.exp(logMean) - 1), 12), 'cash does not grow');
+  assert.ok(last.pessimistic < last.neutral && last.neutral < last.optimistic);
+  assertNear(result.projections[0].optimistic, result.currentValue * (1 + result.investedShare * (Math.exp(logMean + result.spread / 100) - 1)), 'one spread after a month');
+  assertNear(result.totals.gain, last.neutral - result.currentValue);
   assertNear(result.growth.amount, last.neutral - result.currentValue);
-  assertNear(result.growth.percent, (Math.pow(1.01, 12) - 1) * 100);
   assert.deepStrictEqual(result.ratesDays, [], 'all in CHF: no rates of past days needed');
+});
+
+test('forecast: emptying an account does not blow up its return', () => {
+  const fund = account({ type: 'Investment Account', openingDate: '2026-10-01', openingValue: 10000 });
+  const cash = account({ trackPerformance: false, openingDate: '2026-10-01', openingValue: 1000 });
+  const result = forecastOf({ accounts: [fund, cash], transactions: [transaction(fund.id, 'withdrawal', '2026-11-10', 9990), transaction(fund.id, 'valuation', '2026-11-30', 110)] });
+  assertNear(result.returns[1].percent, 1, '100 on the 10000 at work');
+});
+
+// Salary 5000 every month of 2026, 8000 in April; planned: 3000 a month and 1200 in September.
+function cashFlowData(details = {}) {
+  const months = Array.from({ length: 12 }, (unused, index) => '2026-' + String(index + 1).padStart(2, '0'));
+  const cash = account({ trackPerformance: false, openingDate: '2026-01-01', openingValue: 10000 });
+  return {
+    accounts: [cash],
+    transactions: months.slice(0, 11).map((month) => transaction(cash.id, 'deposit', month + '-25', 1000)),
+    incomes: months.map((month) => income(month, null, 'Salary', month === '2026-04' ? 8000 : 5000)),
+    expenses: [expense(2026, 'Living', 3000, 'monthly'), expense(2026, 'Tax', 1200, 'yearly', { paymentMonth: 9 })],
+    ...details,
+  };
+}
+
+test('forecast: adds the share usually saved of the usual income minus the expenses planned for each month', () => {
+  const data = cashFlowData();
+  data.expenses.push(expense(2027, 'Living', 2500, 'monthly'), expense(2027, 'Tax', 1000, 'yearly', { paymentMonth: 9 }));
+  const result = forecastOf(data);
+  const projectionOf = (month) => result.projections.find((item) => item.month === month);
+  assert.strictEqual(result.hasSurplus, true);
+  assert.deepStrictEqual([projectionOf('2027-01').income, projectionOf('2027-01').expenses], [5000, 2500]);
+  assert.strictEqual(projectionOf('2027-04').income, 8000, 'the bonus of April comes again');
+  assert.strictEqual(projectionOf('2027-09').expenses, 3500, 'the tax in its month');
+  assert.deepStrictEqual([result.totals.income, result.totals.expenses, result.totals.surplus], [63000, 31000, 32000]);
+  assert.strictEqual(result.assumedPlanYear, null);
+
+  // January to November 2026: 11000 kept of a surplus of 11 × 2000 + 3000 - 1200.
+  assertNear(result.savedShare, 11000 / 23800);
+  assert.strictEqual(result.savingMonths, 11);
+  assertNear(result.totals.saved, 32000 * (11000 / 23800));
+  assertNear(result.projectedValue, 21000 + result.totals.saved, 'cash earns nothing');
+  assertNear(result.currentValue + result.totals.saved + result.totals.gain, result.projectedValue);
+});
+
+test('forecast: a one-off such as buying a home does not change the share saved', () => {
+  const data = cashFlowData();
+  data.transactions = [...data.transactions, transaction(data.accounts[0].id, 'withdrawal', '2026-10-05', 9000)];
+  const result = forecastOf(data);
+  assert.deepStrictEqual(result.oneOffMonths, ['2026-10']);
+  assertNear(result.savedShare, 10000 / 21800);
+});
+
+test('forecast: a year without a plan takes that of the year before, without its one-off expenses', () => {
+  const data = cashFlowData();
+  data.expenses.push(expense(2026, 'Sofa', 4000, 'once', { paymentMonth: 2 }));
+  const result = forecastOf(data);
+  assert.strictEqual(result.assumedPlanYear, 2026);
+  assert.strictEqual(result.projections[1].expenses, 3000, 'no sofa in February 2027');
+  assert.strictEqual(result.projections[8].expenses, 4200);
+});
+
+test('forecast: expected income follows the current salary, not an old one or a one-off', () => {
+  const incomeFor = (incomes) => forecastOf(cashFlowData({ incomes })).projections.map((item) => item.income);
+  const old = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05'].map((month) => income(month, null, 'Old job', 4000));
+  const current = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'].map((month) => income(month, null, 'New job', 6000));
+  const oneOff = income('2026-10', null, 'Refund', 900);
+  const thirteenth = income('2026-12', null, 'New job', 12000);
+  const expected = incomeFor([...old, ...current, oneOff, thirteenth]);
+  assert.deepStrictEqual(expected, [...Array(11).fill(6000), 12000], 'the double salary of December comes in December only');
+
+  const entered = incomeFor([...current, income('2026-12', null, 'New job', 6000), income('2027-02', null, 'New job', 6500), income('2027-03', null, 'Gift', 300)]);
+  assert.deepStrictEqual(entered.slice(0, 4), [6000, 6500, 6300, 6000], 'income already entered counts');
+
+  const irregular = incomeFor([income('2026-10', null, 'Client A', 1000), income('2026-11', null, 'Client B', 2000), income('2026-12', null, 'Client C', 3000)]);
+  assert.deepStrictEqual(irregular, Array(12).fill(2000), 'no regular source: the average');
+
+  assert.strictEqual(forecastOf(cashFlowData({ incomes: [income('2026-03', null, 'Salary', 5000)] })).hasSurplus, false, 'no recent income');
+  assert.strictEqual(forecastOf(cashFlowData({ expenses: [] })).hasSurplus, false, 'no expenses planned');
+});
+
+test('forecast: a deficit is taken in full', () => {
+  const data = cashFlowData();
+  data.expenses.push(expense(2027, 'Living', 6000, 'monthly'));
+  const result = forecastOf(data);
+  assert.strictEqual(result.savedShare, 1);
+  assert.strictEqual(result.totals.surplus, 63000 - 72000);
+  assertNear(result.projectedValue, 21000 - 9000);
+});
+
+test('forecast of net worth: property by its yearly percent, the mortgage and the pensions by their own trend', () => {
+  const asset = (id, accountId, details) => ({ id, accountId, currency: 'CHF', purchaseDate: '2025-12-17', purchaseValue: 0, mortgageAtPurchase: null, depreciationPercent: 0, ownershipPercent: 100, saleDate: null, ...details });
+  const cash = account({ trackPerformance: false, openingDate: '2025-12-17', openingValue: 1000 });
+  const property = account({ type: 'Real Estate', openingDate: '2025-12-17', includeInLiquidNetWorth: false });
+  const cars = account({ type: 'Tangible Asset', openingDate: '2025-12-17', includeInLiquidNetWorth: false });
+  const employer = account({ type: 'Retirement Fund', valueOnly: true, openingDate: '2025-12-17', openingValue: 10000, includeInLiquidNetWorth: false });
+  const own = account({ type: 'Retirement Fund', trackPerformance: false, openingDate: '2025-12-17', openingValue: 5000, includeInLiquidNetWorth: false });
+  const left = account({ type: 'Retirement Fund', valueOnly: true, openingDate: '2025-12-17', openingValue: 9000, includeInNetWorth: false });
+  const data = {
+    accounts: [cash, property, cars, employer, own, left],
+    assets: [
+      asset(1, property.id, { purchaseValue: 200000, mortgageAtPurchase: 150000, depreciationPercent: -2, ownershipPercent: 50 }),
+      asset(2, cars.id, { purchaseValue: 20000, depreciationPercent: 10 }),
+      asset(3, cars.id, { purchaseValue: 9000, depreciationPercent: 10, saleDate: '2026-06-01' }),
+    ],
+    assetHistory: [{ id: 1, assetId: 1, kind: 'mortgage', date: TODAY, amount: 144000 }],
+    transactions: [
+      transaction(employer.id, 'deposit', '2026-06-17', 1000),
+      transaction(employer.id, 'valuation', TODAY, 12400),
+      transaction(own.id, 'deposit', '2026-06-17', 3000),
+      transaction(own.id, 'valuation', TODAY, 8600),
+    ],
+  };
+  const result = MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'netWorth');
+  assert.deepStrictEqual([result.hasForecast, result.hasProperty, result.hasPensions], [true, true, true]);
+  const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < Math.abs(expected) * 0.002, message + ': ' + actual + ' is not about ' + expected);
+  near(result.currentValue, 1000 + (204000 - 144000) / 2 + 18000 + 12400 + 8600, 'net worth today');
+  // To the end of December 2027 (379 days): the home 4000 a year and the mortgage 6000 a year, half
+  // of them owned; the car -2000 a year.
+  near(result.totals.property, ((4000 + 6000) / 2 - 2000) * (379 / 365.25), 'property');
+  near(result.totals.pensions, 2400 + 600, 'contributions of others count, the user\'s own deposit is saving');
+  assertNear(result.totals.gain, 0, 'nothing invested');
+  assertNear(result.currentValue + result.totals.property + result.totals.pensions, result.projectedValue);
+
+  const liquid = forecastOf(data);
+  assert.deepStrictEqual([liquid.currentValue, liquid.hasForecast, liquid.hasProperty, liquid.hasPensions], [1000, false, false, false], 'cash alone: nothing to project');
+
+  data.assetHistory = [];
+  data.transactions = [transaction(employer.id, 'withdrawal', '2026-11-01', 10000), transaction(own.id, 'withdrawal', '2026-11-01', 5000)];
+  const flat = MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'netWorth');
+  assert.ok(Math.abs(flat.totals.property) < 1, 'without entries the mortgage stays: +2000 of the home, -2000 of the car');
+  assert.strictEqual(flat.totals.pensions, 0, 'an empty pension does not change');
+});
+
+test('forecast of net worth: money moved to a pension or a home counts as saved, in liquid it is gone', () => {
+  const data = cashFlowData();
+  const pension = account({ type: 'Retirement Fund', trackPerformance: false, openingDate: '2026-01-01', includeInLiquidNetWorth: false });
+  const property = account({ type: 'Real Estate', openingDate: '2026-01-01', includeInLiquidNetWorth: false });
+  data.accounts.push(pension, property);
+  data.transactions.push(
+    transaction(data.accounts[0].id, 'withdrawal', '2026-05-26', 1500),
+    transaction(pension.id, 'deposit', '2026-05-26', 1500),
+    transaction(data.accounts[0].id, 'withdrawal', '2026-06-26', 2000),
+  );
+  data.assets = [{ id: 1, accountId: property.id, currency: 'CHF', purchaseDate: '2026-06-26', purchaseValue: 2000, mortgageAtPurchase: null, depreciationPercent: 0, ownershipPercent: 100, saleDate: null }];
+  assertNear(forecastOf(data).savedShare, (11000 - 3500) / 23800);
+  assertNear(MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'netWorth').savedShare, 11000 / 23800);
 });
 
 test('forecast: a new profile uses the month in progress; none without data or liquid net worth', () => {
   const cash = account({ openingDate: '2026-12-01', openingValue: 1000 });
   const result = forecastOf({ accounts: [cash], transactions: [transaction(cash.id, 'valuation', '2026-12-10', 1100)] });
   assert.deepStrictEqual(result.returns, [{ month: '2026-12', percent: 10 }]);
-  assert.strictEqual(result.initialValue, null, 'no data a year ago');
   assert.deepStrictEqual(result.history.map((point) => point.month), ['2026-12'], 'no month end before the first data');
   assertNear(result.projectedValue, 1100 * Math.pow(1.1, 12));
   assert.strictEqual(result.spread, 0);
@@ -1026,12 +1190,7 @@ test('forecast: a new profile uses the month in progress; none without data or l
   assert.strictEqual(forecastOf({ accounts: [locked] }).hasForecast, false, 'no liquid account');
 });
 
-test('forecast: an asset bought is money put in, not a gain; month ends are valued with their own rates', () => {
-  const home = account({ type: 'Real Estate', openingDate: '2025-01-01' });
-  const asset = (id, purchaseDate, purchaseValue) => ({ id, accountId: home.id, currency: 'CHF', purchaseDate, purchaseValue, mortgageAtPurchase: null, depreciationPercent: 0, ownershipPercent: 100, saleDate: null });
-  const result = forecastOf({ accounts: [home], assets: [asset(1, '2025-01-01', 200000), asset(2, '2026-06-15', 100000)] });
-  assert.ok(result.returns.every((item) => Math.abs(item.percent) < 1e-9), 'no month gains from the purchase');
-
+test('forecast: month ends are valued with their own rates, those of liquid accounts only', () => {
   const gold = account({ type: 'Precious Metal', metalType: 'Gold', openingDate: '2026-10-01' });
   const goldOn = (date, usdPerGram) => MaxMarket.createRates({ 'CHFUSD=X': { date, close: 1.25 }, 'GC=F': { date, close: usdPerGram * 31.1034768 } });
   const data = { accounts: [gold], transactions: [transaction(gold.id, 'buy', '2026-10-01', 720, { quantity: 10, unitPrice: 72 })] };
@@ -1040,4 +1199,8 @@ test('forecast: an asset bought is money put in, not a gain; month ends are valu
   assert.deepStrictEqual(loaded.missingDays, ['2026-09-30']);
   assertNear(loaded.history[0].value, 720, '10 g at 72 CHF on 31 October');
   assertNear(loaded.returns[1].percent, (40 / 720) * 100, 'November: 72 to 76 CHF a gram');
+
+  const cash = account({ openingDate: '2026-10-01', openingValue: 1000 });
+  const lockedGold = { ...gold, includeInLiquidNetWorth: false };
+  assert.deepStrictEqual(forecastOf({ ...data, accounts: [lockedGold, cash] }).ratesDays, [], 'gold out of liquid net worth needs no rates');
 });

@@ -3,8 +3,8 @@
  * One profile's portfolios:
  *   - TOTAL: what the portfolios are worth together (net worth), its change since 1 January,
  *     and a bar with each portfolio's share of it.
- *   - PORTFOLIOS: one row each, the largest first, with its share, its value and its change
- *     since 1 January. Tap one to open it.
+ *   - PORTFOLIOS: one row each, the largest first, with its share, its value and what its
+ *     investments gained since 1 January (money moved in or out is no gain). Tap one to open it.
  *   - One portfolio, in this order: its accounts, the largest first, each with its custodian,
  *     its value (also in its own currency), its share of the portfolio, its gain over the
  *     period, the shares it holds (bought minus sold, at their average price) and, for metal,
@@ -14,8 +14,9 @@
  *     share of the total; then its split by account type and by currency (a split that is all
  *     one type or all one currency is left out, and the ALLOCATION section when both are).
  * A phone shows the list or one portfolio (?portfolio=<id>, kept in the address; the back
- * arrow returns to the list). A computer (900px and wider) shows both side by side, the
- * first portfolio when none is picked.
+ * arrow returns to the list), with its name and value at the top of the page. A computer
+ * (900px and wider) shows both side by side, the first portfolio when none is picked, with its
+ * name in the title of its accounts.
  *
  * The numbers come from MaxValuation (js/valuation.js); the exchange rates and metal prices
  * from MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
@@ -50,7 +51,7 @@
   const SIGN_IN_PAGE = './';
   const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'custodians'];
-  // The list's change is always since 1 January; the portfolio's chart has its own period.
+  // The list's gain is always since 1 January; the portfolio's chart has its own period.
   const LIST_PERIOD = 'ytd';
   // Chart drawing area, in SVG units; CSS sets its width on screen (same proportions).
   const CHART_WIDTH = 320;
@@ -246,11 +247,6 @@
     return String(Math.max(SMALLEST_OPACITY, 1 - index * OPACITY_STEP));
   }
 
-  // "+3.2%", or "+CHF 1,200" when the start value was zero.
-  function changeText(history, currency) {
-    return history.percent != null ? signedPercent(history.percent) : signedMoney(history.change, currency, withoutCents);
-  }
-
   // "12.5 shares", "1 share"; up to 4 decimals for fractions.
   function sharesText(shares) {
     const rounded = Number(shares.toFixed(4));
@@ -292,9 +288,6 @@
     const result = MaxValuation.buildPortfolios(data, rates, today);
     const currency = result.mainCurrency;
 
-    setText('profile-name', data.profile.name);
-    document.title = 'Portfolios · ' + data.profile.name + ' · Liberty Finance';
-
     // A portfolio no longer there (deleted, or its accounts closed): back to the list.
     const portfolioIds = result.portfolios.map((portfolio) => portfolio.id);
     if (selectedId && !portfolioIds.includes(selectedId)) {
@@ -315,16 +308,28 @@
 
     const yearHistories = historiesFor(LIST_PERIOD, today);
     renderTotal(result, yearHistories);
-    renderList(result, yearHistories, shownId);
+    renderList(result, yearGains(today), shownId);
     renderRatesStatus(result);
 
     const portfolio = result.portfolios.find((item) => item.id === shownId);
+    renderHeader(isDetailView ? portfolio : null, currency);
     // The account whose transactions or assets were open is not shown any more (another portfolio, or the
     // account was deleted, closed or moved).
     if (openAccountId && !(portfolio && portfolio.accounts.some((account) => account.id === openAccountId))) closeOpenAccount();
     detailView.hidden = !portfolio;
     if (portfolio) renderDetail(portfolio, currency, today);
     renderForms();
+  }
+
+  // The top of the page: the profile and PORTFOLIOS, or the portfolio a phone shows (null: none)
+  // with its value, as its accounts come first and its own card far below them.
+  function renderHeader(portfolio, currency) {
+    setText('profile-name', portfolio ? 'PORTFOLIOS' : data.profile.name);
+    setText('page-title', portfolio ? portfolio.name : 'PORTFOLIOS');
+    const value = document.getElementById('page-value');
+    value.textContent = portfolio ? money(portfolio.value, currency, withoutCents) : '';
+    value.hidden = !portfolio;
+    document.title = (portfolio ? portfolio.name : 'Portfolios') + ' · ' + data.profile.name + ' · Liberty Finance';
   }
 
   // Speaks up only when the amounts are not right yet or cannot be (as on the dashboard).
@@ -375,11 +380,19 @@
     shareBar.hidden = shareBar.children.length === 0;
   }
 
-  function renderList(result, histories, shownId) {
+  // What each portfolio's investments gained since 1 January (see MaxValuation.portfolioGains()).
+  function yearGains(today) {
+    const startDay = MaxValuation.periodStartDay(LIST_PERIOD, today, data);
+    const performance = MaxValuation.buildInvestmentPerformance(data, LIST_PERIOD, rates, pastRatesByDay.get(startDay) || null, today);
+    if (performance.needsStartRates) loadPastRatesOf(startDay, today);
+    return MaxValuation.portfolioGains(data, performance);
+  }
+
+  function renderList(result, gainsByPortfolio, shownId) {
     const currency = result.mainCurrency;
     document.getElementById('portfolios-list').replaceChildren(
       ...result.portfolios.map((portfolio, index) => {
-        const history = histories.get(portfolio.id);
+        const gains = gainsByPortfolio.get(portfolio.id);
         const item = element('li');
         const row = element('button', 'portfolios-row');
         row.type = 'button';
@@ -394,11 +407,10 @@
         );
         const figures = element('span', 'portfolios-row-figures');
         figures.append(element('span', 'portfolios-row-value', money(portfolio.value, currency, withoutCents)));
-        if (history) {
-          const change = element('span', 'portfolios-row-change', changeText(history, currency));
-          colorBySign(change, history.change, smallestShown(false));
-          figures.append(change);
-        }
+        // A dash when no account of it tracks its performance.
+        const gain = element('span', 'portfolios-row-gain', gains ? signedMoney(gains.gain, currency, withoutCents) : '—');
+        colorBySign(gain, gains ? gains.gain : 0, smallestShown(false));
+        figures.append(gain);
         const arrow = svgElement('svg', { class: 'portfolios-row-arrow', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
         arrow.append(svgElement('path', { d: 'M9 5l7 7-7 7' }));
         row.append(element('span', 'share-swatch'), text, figures, arrow);
@@ -414,6 +426,7 @@
 
   function renderDetail(portfolio, currency, today) {
     setText('detail-name', portfolio.name);
+    setText('accounts-heading', WIDE_SCREEN.matches ? portfolio.name + ' · ACCOUNTS' : 'ACCOUNTS');
     const description = document.getElementById('detail-description');
     description.textContent = portfolio.description;
     description.hidden = !portfolio.description;
@@ -425,14 +438,14 @@
 
     document.querySelectorAll('[data-detail-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.detailPeriod === detailPeriod)));
 
-    // The chart and the change over the period.
+    // The chart and the change over the period, without green or red: money put in and taken out
+    // counts in both, so they are no gain or loss.
     const history = historiesFor(detailPeriod, today).get(portfolio.id);
     const chartHolder = document.getElementById('detail-chart');
     const changeValue = document.getElementById('detail-change');
     if (history) {
       setText('detail-dates', rangeLabel(history.points[0].date, today));
       changeValue.textContent = signedMoney(history.change, currency, withoutCents) + (history.percent != null ? ' (' + signedPercent(history.percent) + ')' : '');
-      colorBySign(changeValue, history.change, smallestShown(false));
       // While a day is pointed at: its value and date in place of today's.
       const showPoint = (index) => {
         const point = index == null ? null : history.points[index];
@@ -449,10 +462,7 @@
     // The return of the accounts that track their performance, over the same period.
     const startDay = MaxValuation.periodStartDay(detailPeriod, today, data);
     const performance = MaxValuation.buildInvestmentPerformance(data, detailPeriod, rates, pastRatesByDay.get(startDay) || null, today);
-    const accountIds = new Set(portfolio.accounts.map((account) => account.id));
-    const tracked = performance.accounts.filter((account) => accountIds.has(account.id));
-    const gain = tracked.reduce((sum, account) => sum + account.gainInMain, 0);
-    const base = tracked.reduce((sum, account) => sum + account.baseInMain, 0);
+    const { accounts: tracked, gain, base } = MaxValuation.portfolioGains(data, performance).get(portfolio.id) || { accounts: [], gain: 0, base: 0 };
     const returnValue = document.getElementById('detail-return');
     returnValue.textContent = tracked.length ? signedMoney(gain, currency, withoutCents) + (base > 0 ? ' (' + signedPercent((gain / base) * 100) + ')' : '') : '—';
     colorBySign(returnValue, tracked.length ? gain : 0, smallestShown(false));
@@ -693,7 +703,6 @@
     const line = positions.map((position, index) => (index ? 'L' : 'M') + position.x.toFixed(2) + ' ' + position.y.toFixed(2)).join(' ');
 
     const chart = element('div', 'portfolio-chart detail-chart');
-    chart.classList.add(history.change >= 0.5 ? 'trend-up' : history.change <= -0.5 ? 'trend-down' : 'trend-flat');
     chart.tabIndex = 0;
     chart.setAttribute('role', 'img');
     chart.setAttribute(

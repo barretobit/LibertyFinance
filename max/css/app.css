@@ -498,6 +498,8 @@ body::after {
   margin-bottom: 14px;
 }
 
+/* Card titles are light grey. Green is kept for the name of the page, its main totals, gains and
+   what can be tapped, so these stand out. */
 .home-panel-title {
   margin: 0 0 14px;
   font-family: var(--auth-font-title);
@@ -505,7 +507,7 @@ body::after {
   font-weight: 600;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--auth-accent);
+  color: var(--auth-text);
 }
 
 .home-panel-header .home-panel-title {
@@ -741,7 +743,7 @@ body::after {
 .profile-empty .profile-empty-title {
   margin-bottom: 6px;
   letter-spacing: 1.5px;
-  color: var(--auth-accent);
+  color: var(--auth-text);
 }
 
 .profile-form {
@@ -1030,7 +1032,7 @@ a.profile-card {
 
 /* ----- Period: cash flow and investment performance ----- */
 
-/* The dashboard's cards with a period of their own: the title (or the dates) and the periods to
+/* The dashboard's cards with a period of their own: the title and the periods to
    pick from on one row, or the periods below when they do not fit. The periods stay quiet, so
    the figures come first: plain text, the one shown underlined. */
 .period-header {
@@ -1046,18 +1048,8 @@ a.profile-card {
   margin: 0;
 }
 
-/* The dates change width with the period: on narrow cards always on a row of their own, so
-   the periods do not move when one is picked. */
-.dashboard-period .period-header {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-@media (min-width: 520px) and (max-width: 899px), (min-width: 1024px) {
-  .dashboard-period .period-header {
-    flex-direction: row;
-    align-items: center;
-  }
+.dashboard-period .investments-dates {
+  margin-bottom: 16px;
 }
 
 /* The buttons are larger than their text, to be easy to tap. The extra space hangs out of the
@@ -1109,17 +1101,6 @@ a.profile-card {
   }
 }
 
-.period-dates {
-  margin: 0;
-  font-family: var(--auth-font-title);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--auth-accent);
-}
-
-
 .dashboard-figures {
   display: grid;
   gap: 16px;
@@ -1158,12 +1139,12 @@ a.profile-card {
 
 /* ----- Portfolios: one line each (js/dashboard.js) -----
  *
- * Name | value today and the change | small chart since 1 January. The figures are centered
+ * Name | value today and the gain | small chart since 1 January. The figures are centered
  * in the middle of the line (the name and the chart get equal room on each side), so they
  * line up from one line to the next; the chart sits at the right end.
- * The chart is a line over a faint area in green (up), red (down) or gray (flat), with a
- * dotted line at its start value; the change below the value says the same in words, so
- * color is never alone.
+ * The chart is a grey line over a faint area, with a dotted line at its start value: the value
+ * also moves with the money put in and taken out. Green and red are for the gain alone, which
+ * has its sign too, so color is never alone. (Wall Street's chart, a price, has the colors.)
  * Pointing at the chart (mouse, finger, or arrow keys once focused) shows a hairline there,
  * and the row shows that day's value and date.
  */
@@ -1291,7 +1272,7 @@ a.profile-card {
   white-space: nowrap;
 }
 
-.portfolio-change {
+.portfolio-gain {
   font-size: 12px;
   letter-spacing: 0.5px;
   white-space: nowrap;
@@ -1923,6 +1904,11 @@ a.place-tile[href]:focus-visible {
   font-size: 12px;
 }
 
+/* An amount without a line of its own in the chart */
+.forecast-month-surplus dt::before {
+  display: none;
+}
+
 /* ===== Incomes and expenses (incomes.html, expenses.html) =====
  *
  * One column on a phone, as home. The header: a back arrow to the dashboard on the left, the
@@ -1973,6 +1959,14 @@ a.place-tile[href]:focus-visible {
 .money-title {
   font-size: clamp(15px, 5vw, 22px);
   letter-spacing: 1px;
+}
+
+/* Under the page's name: what the portfolio shown is worth (portfolios.html on a phone). */
+.money-title-value {
+  margin: 0;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--auth-text);
 }
 
 /* ----- The year: ‹ 2026 › ----- */
@@ -2051,9 +2045,106 @@ a.place-tile[href]:focus-visible {
   list-style: none;
 }
 
-/* Incomes: a month heading with its total, then its incomes. */
+/* Incomes, a table: month | day | source, with the notes under it | amount. A line parts the
+   months; a month with several incomes ends with its total. */
 [data-money="incomes"] .money-list {
-  gap: 18px;
+  gap: 0;
+}
+
+.income-month {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  padding: 2px 0;
+  border-top: 1px solid var(--auth-border);
+}
+
+.income-month-name {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 44px;
+  letter-spacing: 1.5px;
+  color: var(--auth-text-secondary);
+}
+
+.income-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line of the open form is enough above the first month. */
+.money-form:not([hidden]) + .money-list .income-month:first-child {
+  border-top: 0;
+}
+
+.income-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--auth-radius-small);
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  font-size: 16px;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s;
+}
+
+.income-row[aria-expanded="true"] {
+  box-shadow: 0 0 0 1px var(--auth-accent) inset;
+}
+
+.income-row:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: -2px;
+}
+
+.income-day {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--auth-text-secondary);
+}
+
+.income-source,
+.income-notes {
+  overflow-wrap: anywhere;
+}
+
+.income-notes {
+  grid-column: 2 / -1;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--auth-text-secondary);
+}
+
+.income-amount {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Under the sources and the amounts: 38px is a row's side space, the day and the gap. */
+.income-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 8px 11px 38px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+  color: var(--auth-text-secondary);
+}
+
+.income-total span:last-child {
+  letter-spacing: 0;
 }
 
 .money-month-head {
@@ -2163,6 +2254,9 @@ a.place-tile[href]:focus-visible {
   }
   .money-row:hover {
     border-color: var(--auth-accent);
+  }
+  .income-row:hover {
+    background: var(--auth-accent-glow);
   }
 }
 
@@ -2593,10 +2687,7 @@ a.place-tile[href]:focus-visible {
   .dashboard-forecast {
     grid-area: forecast;
   }
-  .dashboard-forecast .home-panel-header {
-    margin-bottom: 20px;
-  }
-  /* The chart on the left; on the right the month shown, with the statistics or the note below. */
+  /* The chart on the left; on the right the month shown, with the trend's statistics below. */
   .trend-content,
   .forecast-content {
     display: grid;
@@ -2609,8 +2700,7 @@ a.place-tile[href]:focus-visible {
     grid-row: 1 / span 2;
   }
   .chart-readout,
-  .chart-details,
-  .forecast-note {
+  .chart-details {
     grid-column: 2;
     padding-left: 24px;
     border-left: 1px solid var(--auth-border);
@@ -2618,8 +2708,10 @@ a.place-tile[href]:focus-visible {
   .chart-readout {
     grid-row: 1;
   }
-  .chart-details,
-  .forecast-note {
+  .forecast-content .chart-readout {
+    grid-row: 1 / span 2;
+  }
+  .chart-details {
     grid-row: 2;
     margin: 0;
   }
@@ -2658,6 +2750,9 @@ a.place-tile[href]:focus-visible {
   .chart-value.series-history {
     order: 4;
   }
+  .forecast-month-surplus {
+    order: 5;
+  }
   .chart-details .slide-section-title {
     margin-top: 28px;
   }
@@ -2673,14 +2768,16 @@ a.place-tile[href]:focus-visible {
     display: none;
   }
   .forecast-note {
-    padding-top: 20px;
+    grid-column: 1 / -1;
+    margin-top: 20px;
   }
-  /* The five figures side by side, a line between them: name, value, date. */
+  /* The figures side by side: name, value, and what it is made of. */
   .forecast-figures {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(5, auto);
+    display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0;
+    gap: 16px 20px;
     margin-top: 20px;
     padding-top: 20px;
     border-top: 1px solid var(--auth-border);
@@ -2948,11 +3045,22 @@ a.place-tile[href]:focus-visible {
   white-space: nowrap;
 }
 
-.portfolios-row-change {
+.portfolios-row-gain {
   font-size: 12px;
   letter-spacing: 0.5px;
   white-space: nowrap;
   color: var(--auth-text-muted);
+}
+
+/* Green and red win over the muted color of these two. */
+.portfolios-row-gain.amount-in,
+.account-gain.amount-in {
+  color: var(--auth-accent);
+}
+
+.portfolios-row-gain.amount-out,
+.account-gain.amount-out {
+  color: var(--auth-danger);
 }
 
 .portfolios-row-arrow {
@@ -3247,7 +3355,7 @@ a.place-tile[href]:focus-visible {
 .holding-symbol {
   font-size: 15px;
   letter-spacing: 1px;
-  color: var(--auth-accent);
+  color: var(--auth-text);
 }
 
 .holding-shares,
@@ -3361,7 +3469,7 @@ a.place-tile[href]:focus-visible {
   font-size: 15px;
   letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
-  color: var(--auth-accent);
+  color: var(--auth-text);
 }
 
 @media (hover: hover) {
@@ -3392,23 +3500,37 @@ a.place-tile[href]:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* + VALUE, + MORTGAGE, SELL and, at the right, EDIT: small grey text on one row, as + ADD. The
+   buttons are larger than their text, to be easy to tap: the extra space hangs out of the row. */
 .asset-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  margin: -10px -8px;
 }
 
-.asset-actions .footer-action {
-  flex: 1 1 auto;
-  min-height: var(--auth-touch);
+.asset-action {
+  min-height: 44px;
+  padding: 0 8px;
   background: transparent;
+  border: 0;
+  border-radius: var(--auth-radius-small);
+  color: var(--auth-text-secondary);
   font-family: var(--auth-font-body);
+  font-size: 13px;
+  letter-spacing: 1px;
+  white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.2s;
 }
 
-/* Four buttons (a mortgage among them): two and two */
-.asset-actions:has(.footer-action:nth-child(4)) .footer-action {
-  flex-basis: 40%;
+.asset-action:last-child {
+  margin-left: auto;
+}
+
+.asset-action:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: -4px;
 }
 
 .asset-history-title {
@@ -3421,8 +3543,7 @@ a.place-tile[href]:focus-visible {
 }
 
 @media (hover: hover) {
-  .asset-actions .footer-action:hover {
-    border-color: var(--auth-accent);
+  .asset-action:hover {
     color: var(--auth-accent);
   }
 }
@@ -3633,6 +3754,25 @@ a.place-tile[href]:focus-visible {
 
 /* Very narrow phones (320px). */
 @media (max-width: 359px) {
+  .income-month {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .income-row {
+    column-gap: 8px;
+    padding: 11px 4px;
+    font-size: 14px;
+  }
+  .income-total {
+    padding: 2px 4px 11px 30px;
+  }
+  /* The four buttons of an asset on one row. */
+  .asset-actions {
+    margin: -10px -5px;
+  }
+  .asset-action {
+    padding: 0 5px;
+    letter-spacing: 0;
+  }
   /* Profiles: more room for the name. */
   .profile-card {
     gap: 10px;

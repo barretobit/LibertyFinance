@@ -2,13 +2,14 @@
  *
  * One profile's wealth today and over a period: net worth, liquid net worth, the cash
  * flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), one line per
- * portfolio with its value and a small chart of it since the start of the year, the
+ * portfolio with its value, its gain and a small chart since the start of the year, the
  * performance of each investment account over a period picked in its own card, a line per
  * account to add a transaction to it (UPDATE ACCOUNTS, js/quick-update.js), a card of the
  * last months and one of the last years, a slide each (EARNING PERFORMANCE, YEARLY
  * PERFORMANCE), each month's surplus and saved over a range picked in its card (SURPLUS AND
- * SAVED TREND), liquid net worth projected over the next 12 months (FORECAST), and buttons to the other places of Max (plain markup in dashboard.html,
- * nothing here). The numbers
+ * SAVED TREND), liquid net worth or net worth projected over the next 12 months from past returns
+ * and the surplus expected (FORECAST), and buttons to the other places of Max (plain markup in
+ * dashboard.html, nothing here). The numbers
  * come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
  * MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
  *
@@ -40,6 +41,8 @@
   const SPARKLINE_PADDING = 3;
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
   const DAY_MILLISECONDS = 86400000;
+  const RENDER_DELAY_MILLISECONDS = 100;
+  const PAST_RATES_AT_ONCE = 6;
   // Trend and forecast chart drawing area, in SVG units; CSS sets its size on screen (same
   // proportions): a small one on a phone, a large one with amounts on the left and months below
   // on a computer, where the cards are as wide as the page (the same width as in css/app.css).
@@ -76,11 +79,14 @@
   let trendRange = '1y';
   let trendMonth = null;
   const trendLeftOut = new Set();
+  // What the forecast is of: one of MaxValuation.FORECAST_SCOPES.
+  let forecastScope = MaxValuation.FORECAST_SCOPES[0];
   // Rates of past days, per day ('YYYY-MM-DD'): the day before a period, and the month- and
-  // year-ends of the monthly and yearly cards. The rates, or null when they could not be loaded
+  // year-ends of the monthly and yearly cards and the forecast. The rates, or null when they could not be loaded
   // (asked again on the next refresh).
   const pastRatesByDay = new Map();
   const pastRatesLoading = new Set();
+  const pastRatesWaiting = [];
   // The portfolio histories last computed, and what they were computed from: they are
   // computed again only when the data, the rates or the day change.
   let portfolioHistories = { data: null, rates: null, today: null, histories: null };
@@ -205,14 +211,14 @@
     setText('period-saved', money(result.saved, currency, withoutCents));
     setText('period-savings-rate', result.savingsRate == null ? '—' : percent(result.savingsRate));
 
-    // "+CHF 1,234.56 (+2.9%)"; no account included in performance: nothing to show. A loss shows in red.
+    // "+CHF 1,234.56 (+2.9%)"; no account included in performance: nothing to show. A gain shows in green, a loss in red.
     const performance = result.performance;
     const hasPerformance = performance.accountCount > 0;
     const performanceValue = document.getElementById('period-performance');
     performanceValue.textContent = hasPerformance
       ? signedMoney(performance.gain, currency, withoutCents) + (performance.percent != null ? ' (' + signedPercent(performance.percent) + ')' : '')
       : '—';
-    performanceValue.classList.toggle('amount-out', hasPerformance && performance.gain <= -smallestShown(false));
+    colorBySign(performanceValue, hasPerformance ? performance.gain : 0, smallestShown(false));
 
     showStartRatesStatus(document.getElementById('period-rates'), result.startRatesMissing, startDay, today);
   }
@@ -265,7 +271,7 @@
     showStartRatesStatus(document.getElementById('investments-rates'), result.startRatesMissing, startDay, today);
   }
 
-  // ----- Portfolios: one line each, with how its value went since the start of the year -----
+  // ----- Portfolios: one line each, with its gain and how its value went since the start of the year -----
 
   function historiesFor(today) {
     const cached = portfolioHistories;
@@ -302,7 +308,8 @@
     }));
   }
 
-  // The small chart of one portfolio: its value line over a faint area, a dotted line at the
+  // The small chart of one portfolio, in grey as its value also moves with the money put in and
+  // taken out: its value line over a faint area, a dotted line at the
   // start value, and a dot on today. While the pointer or a finger moves over it (or the
   // arrow keys, once it has focus), a hairline and the dot mark the day under it, and
   // showPoint(index) puts that day's value in the row; showPoint(null) puts today's back.
@@ -314,7 +321,6 @@
     const line = positions.map((position, index) => (index ? 'L' : 'M') + position.x.toFixed(2) + ' ' + position.y.toFixed(2)).join(' ');
 
     const chart = element('div', 'portfolio-chart');
-    chart.classList.add(history.change >= 0.5 ? 'trend-up' : history.change <= -0.5 ? 'trend-down' : 'trend-flat');
     chart.tabIndex = 0;
     chart.setAttribute('role', 'img');
     const currency = data.profile.mainCurrency;
@@ -379,18 +385,19 @@
     return chart;
   }
 
-  // "+3.2%", or "+CHF 1,200" when the start value was zero; red when it went down.
-  function showChange(target, history, currency) {
-    const withoutCents = { cents: false };
-    target.textContent = history.percent != null ? signedPercent(history.percent) : signedMoney(history.change, currency, withoutCents);
-    target.classList.toggle('amount-in', history.change >= 0.5);
-    target.classList.toggle('amount-out', history.change <= -0.5);
+  // "+CHF 1,200", what its investments gained, without the money moved in or out; a dash when
+  // no account of it tracks its performance.
+  function showGain(target, gains, currency) {
+    target.textContent = gains ? signedMoney(gains.gain, currency, { cents: false }) : '—';
+    colorBySign(target, gains ? gains.gain : 0, smallestShown(false));
   }
 
   function renderPortfolios(dashboard, today) {
     const currency = dashboard.mainCurrency;
     const withoutCents = { cents: false };
     const histories = historiesFor(today);
+    const startRates = pastRatesByDay.get(MaxValuation.periodStartDay(PORTFOLIO_PERIOD, today)) || null;
+    const gainsByPortfolio = MaxValuation.portfolioGains(data, MaxValuation.buildInvestmentPerformance(data, PORTFOLIO_PERIOD, rates, startRates, today));
     document.getElementById('portfolio-list').replaceChildren(
       ...dashboard.portfolios.map((portfolio) => {
         const history = histories.get(portfolio.id);
@@ -405,20 +412,21 @@
         name.append(link);
         row.append(name);
         if (history) {
-          const change = element('span', 'portfolio-change');
-          showChange(change, history, currency);
-          figures.append(change);
-          // While a day is pointed at: its value and date in place of today's value and the change.
+          const gains = gainsByPortfolio.get(portfolio.id);
+          const gain = element('span', 'portfolio-gain');
+          showGain(gain, gains, currency);
+          figures.append(gain);
+          // While a day is pointed at: its value and date in place of today's value and the gain.
           const showPoint = (index) => {
             if (index == null) {
               value.textContent = money(portfolio.value, currency, withoutCents);
-              showChange(change, history, currency);
+              showGain(gain, gains, currency);
               return;
             }
             const point = history.points[index];
             value.textContent = money(point.value, currency, withoutCents);
-            change.textContent = dayLabel(point.date, today);
-            change.classList.remove('amount-in', 'amount-out');
+            gain.textContent = dayLabel(point.date, today);
+            gain.classList.remove('amount-in', 'amount-out');
           };
           row.append(figures, portfolioChart(portfolio, history, today, showPoint));
         } else {
@@ -936,12 +944,13 @@
     });
   }
 
-  // The forecast: liquid net worth at the end of each month so far and today, then the three
+  // The forecast: liquid net worth, or net worth, at the end of each month so far and today, then the three
   // projections from today on over a faint band between the lowest and the highest, a dashed
   // line on today. On a computer the amount each projection ends on is beside its end. Pointing
-  // at a month shows its values; without a pointer, those in 12 months.
+  // at a month shows its values, and the surplus expected in it; without a pointer, those in 12 months.
   function renderForecast(currency, today) {
-    const forecast = MaxValuation.buildForecast(data, rates, pastRatesByDay, today);
+    const forecast = MaxValuation.buildForecast(data, rates, pastRatesByDay, today, forecastScope);
+    document.querySelectorAll('[data-forecast-scope]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.forecastScope === forecastScope)));
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
     showForecastRates(forecast, today);
     document.getElementById('forecast-content').hidden = !forecast.hasForecast;
@@ -951,7 +960,7 @@
     const todayIndex = forecast.history.length - 1;
     const columns = [
       ...forecast.history.map((point, index) => ({ month: point.month, history: point.value, ...(index === todayIndex ? { pessimistic: point.value, neutral: point.value, optimistic: point.value } : {}) })),
-      ...forecast.projections,
+      ...forecast.projections.map((item) => (forecast.hasSurplus ? item : { ...item, surplus: null })),
     ];
     const valuesOf = (key) => columns.map((column) => (column[key] == null ? null : column[key]));
     const projected = forecast.projections[forecast.projections.length - 1];
@@ -960,7 +969,7 @@
       months: columns.map((column) => column.month),
       frame,
       series: ['history', 'pessimistic', 'optimistic', 'neutral'].map((name) => ({ name, values: valuesOf(name) })),
-      label: 'Liquid net worth ' + money(forecast.currentValue, currency, withoutCents) + ' today, ' + money(forecast.projectedValue, currency, withoutCents) + ' projected for ' + monthLabel(projected.month),
+      label: (forecastScope === 'netWorth' ? 'Net worth ' : 'Liquid net worth ') + money(forecast.currentValue, currency, withoutCents) + ' today, ' + money(forecast.projectedValue, currency, withoutCents) + ' projected for ' + monthLabel(projected.month),
       decorate: (svg, x, y, topY, bottomY) => {
         const upper = columns.map((column, index) => (column.optimistic == null ? null : { x: x(index), y: y(column.optimistic) })).filter(Boolean);
         const lower = columns.map((column, index) => (column.pessimistic == null ? null : { x: x(index), y: y(column.pessimistic) })).filter(Boolean);
@@ -989,27 +998,51 @@
       const column = columns[index == null ? columns.length - 1 : index];
       chart.mark(index);
       setText('forecast-point-name', index === todayIndex ? 'TODAY' : monthLabel(column.month) + (index == null ? ' · IN 12 MONTHS' : ''));
-      ['history', 'neutral', 'pessimistic', 'optimistic'].forEach((key) => showAmount(document.getElementById('forecast-point-' + key), column[key], currency));
+      ['history', 'neutral', 'pessimistic', 'optimistic', 'surplus'].forEach((key) => showAmount(document.getElementById('forecast-point-' + key), column[key], currency));
     }
     showForecastPoint(null);
 
     setText('forecast-dates', monthLabel(columns[0].month) + ' – ' + monthLabel(projected.month));
-    showAmount(document.getElementById('forecast-initial'), forecast.initialValue, currency);
-    setText('forecast-initial-date', 'END OF ' + monthLabel(forecast.initialDate.substring(0, 7)));
+    renderForecastFigures(forecast, projected.month, currency);
+    renderForecastNote(forecast);
+  }
+
+  // From today's value to the projected one: the surplus expected, the part of it saved, and
+  // what the investments gain and, when they count, how property and pensions change.
+  function renderForecastFigures(forecast, lastMonth, currency) {
+    const { totals, hasSurplus } = forecast;
+    const showSigned = (id, amount) => {
+      const target = document.getElementById(id);
+      target.textContent = amount == null ? '—' : signedMoney(amount, currency, withoutCents);
+      colorBySign(target, amount || 0, smallestShown(false));
+    };
     showAmount(document.getElementById('forecast-current'), forecast.currentValue, currency);
+    showSigned('forecast-surplus', hasSurplus ? totals.surplus : null);
+    setText(
+      'forecast-cash-flow',
+      hasSurplus ? 'IN ' + money(totals.income, currency, withoutCents) + ' · OUT ' + money(totals.expenses, currency, withoutCents) : 'NEEDS RECENT INCOMES AND EXPENSES',
+    );
+    showSigned('forecast-saved', hasSurplus ? totals.saved : null);
+    setText('forecast-saved-share', hasSurplus && totals.surplus > 0 ? percent(forecast.savedShare * 100) + ' OF IT' : '');
+    showSigned('forecast-gain', totals.gain);
+    setText('forecast-return', forecast.returns.length ? signedPercent(forecast.meanReturn) + ' ± ' + percent(forecast.spread) + ' A MONTH' : 'NO RETURNS YET');
+    const others = [forecast.hasProperty && 'PROPERTY', forecast.hasPensions && 'PENSIONS'].filter(Boolean);
+    document.getElementById('forecast-other-figure').hidden = others.length === 0;
+    setText('forecast-other-name', others.join(', '));
+    showSigned('forecast-other', totals.property + totals.pensions);
+    setText('forecast-projected-name', monthLabel(lastMonth));
     showAmount(document.getElementById('forecast-projected'), forecast.projectedValue, currency);
-    setText('forecast-projected-date', monthLabel(projected.month));
     const growth = document.getElementById('forecast-growth');
     growth.textContent = signedMoney(forecast.growth.amount, currency, withoutCents) + ' (' + signedPercent(forecast.growth.percent) + ')';
     colorBySign(growth, forecast.growth.amount, smallestShown(false));
-    const averageReturn = document.getElementById('forecast-return');
-    averageReturn.textContent = signedPercent(forecast.meanReturn) + ' ± ' + percent(forecast.spread);
-    colorBySign(averageReturn, forecast.meanReturn, 0.05);
-    const returnMonths = forecast.returns.length;
-    setText(
-      'forecast-return-months',
-      forecast.returns[0].month === today.substring(0, 7) ? 'THIS MONTH SO FAR' : returnMonths === 1 ? 'LAST MONTH' : 'LAST ' + returnMonths + ' MONTHS',
-    );
+  }
+
+  // Says so when a year without planned expenses takes those of the year before; nothing otherwise.
+  function renderForecastNote(forecast) {
+    const note = document.getElementById('forecast-note');
+    const planYear = forecast.assumedPlanYear;
+    note.textContent = planYear ? 'No expenses are planned for ' + (planYear + 1) + ' yet: those of ' + planYear + ' stand in.' : '';
+    note.hidden = !planYear;
   }
 
   // The forecast values the month ends with their own rates: it says so while they load, and
@@ -1028,23 +1061,40 @@
 
   // ==================== Loading ====================
 
-  // Loads the rates of the day before each period shown (the period card's and the investments
-  // card's), when what it shows needs them.
+  // Loads the rates of the day before each period shown (the period card's, the investments
+  // card's and the portfolios'), when what it shows needs them.
   function loadStartRates() {
     const today = localToday();
     if (MaxValuation.buildPeriod(data, period, rates, null, today).needsStartRates) loadPastRatesOf(MaxValuation.periodStartDay(period, today), today);
     if (MaxValuation.buildInvestmentPerformance(data, investmentsPeriod, rates, null, today).needsStartRates) {
       loadPastRatesOf(MaxValuation.periodStartDay(investmentsPeriod, today), today);
+      loadPastRatesOf(MaxValuation.periodStartDay(PORTFOLIO_PERIOD, today), today);
     }
+  }
+
+  // Rates of many past days arrive close together: the page is drawn once for those of a moment.
+  let renderTimer = null;
+  function renderSoon() {
+    if (renderTimer != null) return;
+    renderTimer = setTimeout(() => {
+      renderTimer = null;
+      render();
+    }, RENDER_DELAY_MILLISECONDS);
   }
 
   async function loadPastRatesOf(day, today) {
     if (pastRatesByDay.has(day) || pastRatesLoading.has(day)) return;
     pastRatesLoading.add(day);
-    const loaded = await MaxMarket.loadOn(day, today);
-    pastRatesLoading.delete(day);
-    pastRatesByDay.set(day, loaded);
-    render();
+    pastRatesWaiting.push(day);
+    // The forecast can need 60 days: only a few are asked at once, the others wait their turn.
+    if (pastRatesLoading.size - pastRatesWaiting.length >= PAST_RATES_AT_ONCE) return;
+    while (pastRatesWaiting.length) {
+      const nextDay = pastRatesWaiting.shift();
+      const loaded = await MaxMarket.loadOn(nextDay, today);
+      pastRatesLoading.delete(nextDay);
+      pastRatesByDay.set(nextDay, loaded);
+      renderSoon();
+    }
   }
 
   async function loadRates() {
@@ -1115,6 +1165,14 @@
       if (!data || button.dataset.trendRange === trendRange) return;
       trendRange = button.dataset.trendRange;
       renderTrend(data.profile.mainCurrency, localToday());
+    });
+  });
+
+  document.querySelectorAll('[data-forecast-scope]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!data || button.dataset.forecastScope === forecastScope) return;
+      forecastScope = button.dataset.forecastScope;
+      renderForecast(data.profile.mainCurrency, localToday());
     });
   });
 

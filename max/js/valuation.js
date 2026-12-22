@@ -4,14 +4,16 @@
  * dashboard shows: what each account is worth today, net worth, liquid net worth,
  * the split by portfolio and by account type (buildDashboard()), the cash flow and
  * investment performance of a period such as YTD (buildPeriod()), the performance of each
- * investment account over a period (buildInvestmentPerformance()), what each
+ * investment account over a period (buildInvestmentPerformance()), added up per portfolio
+ * (portfolioGains()), what each
  * portfolio was worth through a period, for its small chart (buildPortfolioHistory()), each
  * portfolio's accounts, the shares they hold and its split by account type and currency, for
  * the portfolios page (buildPortfolios(), holdingsOf()), the
  * incomes and planned expenses of a year (buildIncomeYear(), buildExpenseYear()), and the
  * figures of each of the last months and years, for the monthly and yearly cards
  * (buildMonthlyPerformance(), buildYearlyPerformance()), each month's surplus and saved over the
- * last 5 years (buildSurplusTrend()), liquid net worth projected over the next 12 months
+ * last 5 years (buildSurplusTrend()), liquid net worth or net worth projected over the next 12 months from past
+ * returns and the surplus expected
  * (buildForecast()), and how far each savings goal is funded (buildGoals()). The API
  * keeps only facts (opening values, transactions, assets); every balance is computed
  * here. No page access: plain functions, tested in tests/max-valuation.test.js.
@@ -478,6 +480,24 @@ const MaxValuation = (() => {
     const needsStartRates = performanceAccounts.some(isMetalAccount);
 
     return { period, startDate, startDay, endDate: today, accounts, needsStartRates, startRatesMissing: needsStartRates && !startRates };
+  }
+
+  // What the accounts of each portfolio gained together, from a buildInvestmentPerformance():
+  // a Map of portfolio id to { accounts, gain, base }, both in the main currency (base: what
+  // a percent counts on). Money moved in or out is no gain. A portfolio without an account
+  // that tracks its performance is not in it.
+  function portfolioGains(data, performance) {
+    const portfolioIds = new Map((data.accounts || []).map((account) => [account.id, account.portfolioId]));
+    const gains = new Map();
+    performance.accounts.forEach((account) => {
+      const portfolioId = portfolioIds.get(account.id);
+      const portfolio = gains.get(portfolioId) || { accounts: [], gain: 0, base: 0 };
+      portfolio.accounts.push(account);
+      portfolio.gain += account.gainInMain;
+      portfolio.base += account.baseInMain;
+      gains.set(portfolioId, portfolio);
+    });
+    return gains;
   }
 
   // ==================== Portfolio history ====================
@@ -994,7 +1014,9 @@ const MaxValuation = (() => {
       };
     }
 
-    return { firstDay, needsDayRates, incomeOf, expensesOf, wealthOn, investedResult, figures };
+    const convertOn = (day, amount, currency) => valuerOn(day).convert(amount, currency, mainCurrency);
+
+    return { firstDay, needsDayRates, convertOn, incomeOf, expensesOf, wealthOn, investedResult, figures };
   }
 
   // The monthly card: one slide per month, the oldest first: the last 12, or those since the first
@@ -1125,78 +1147,303 @@ const MaxValuation = (() => {
   // ==================== Forecast ====================
 
   const FORECAST_MONTHS = 12;
+  // How far back "since the start" goes at most.
+  const FORECAST_PAST_MONTHS = 60;
+  // The latest months with income that show which sources pay regularly, and how much.
+  const REGULAR_INCOME_MONTHS = 3;
+  // A month this much above the months beside it holds a bonus (or a 13th salary).
+  const BONUS_ABOVE = 0.1;
+  // A month that moved more than this many usual surpluses is a one-off (a home bought).
+  const ONE_OFF_SURPLUSES = 3;
+  // Fewer months than this say nothing about how much of the surplus is saved.
+  const SAVING_MONTHS_NEEDED = 3;
+  // Records over fewer months than this show no trend of a pension or a mortgage.
+  const TREND_MONTHS_NEEDED = 3;
+  // What the forecast can be of, in the order of its selector.
+  const FORECAST_SCOPES = ['liquid', 'netWorth'];
 
-  // Luc's FORECAST: liquid net worth over the next 12 months, compounded from today's with the
-  // average monthly return of the liquid accounts over the last 12 whole months (meanReturn),
-  // give or take its standard deviation (spread). NEUTRAL grows by the mean each month,
-  // PESSIMISTIC by the mean minus the spread and OPTIMISTIC by the mean plus it; a month never
-  // loses more than everything.
-  //   - Liquid accounts: those counted in net worth and in liquid net worth, still open. A
-  //     month's return is their gain on the money at work (see investedResult()); value-only
-  //     accounts count in the values but not in the returns (that money is not the user's).
-  //     A month with no money at work is left out; without any whole month, the month in
-  //     progress stands in.
-  //   - history: liquid net worth at the end of each of the 11 months before this one (from the
-  //     profile's first data on) and today; initialValue: on initialDate, the end of the month
-  //     12 months before this one, null when the profile had no data by then.
-  //   - projections: [{ month, pessimistic, neutral, optimistic }] for each of the next 12 months;
-  //     projectedValue: the neutral one in 12 months; growth: it against today's, { amount, percent }.
-  //   - hasForecast: false without a monthly return or without liquid net worth today.
+  const sumOf = (values) => values.reduce((sum, value) => sum + value, 0);
+
+  function averageAndSpread(values) {
+    if (values.length === 0) return { average: 0, spread: 0 };
+    const average = sumOf(values) / values.length;
+    return { average, spread: Math.sqrt(sumOf(values.map((value) => (value - average) * (value - average))) / values.length) };
+  }
+
+  // The middle value; of an even number, the lower of the two in the middle.
+  function lowerMedian(values) {
+    return [...values].sort((first, second) => first - second)[Math.floor((values.length - 1) / 2)];
+  }
+
+  // What income to expect in a month after currentMonth, if the salary stays the same: a function
+  // of the month ('YYYY-MM', up to 12 months ahead), or null without any income in the last 3 months.
+  //   - A source that paid in 2 of the 3 latest months with income (in every one, when there are
+  //     fewer) is regular: it goes on with the median of what it paid in them.
+  //   - A bonus of a regular source comes again in its month: what a month of the last 12 paid
+  //     above the months beside it, when that is more than 10% of the usual amount.
+  //   - Other sources are taken as one-offs; without any regular source, the average income of
+  //     the last 12 months is expected instead.
+  //   - Income already entered for the month replaces what is expected from its source.
+  function expectedIncome(incomes, currentMonth, toMain) {
+    const bySource = new Map();
+    const totalByMonth = new Map();
+    incomes
+      .filter((income) => income.month)
+      .forEach((income) => {
+        const source = (income.source || '').trim().toLowerCase();
+        const amount = toMain(income.amount, income.currency);
+        if (!bySource.has(source)) bySource.set(source, new Map());
+        const months = bySource.get(source);
+        months.set(income.month, (months.get(income.month) || 0) + amount);
+        totalByMonth.set(income.month, (totalByMonth.get(income.month) || 0) + amount);
+      });
+    const pastMonths = [...totalByMonth.keys()].filter((month) => month <= currentMonth && totalByMonth.get(month) > 0).sort();
+    const latest = pastMonths[pastMonths.length - 1];
+    if (!latest || latest < addMonths(currentMonth, -REGULAR_INCOME_MONTHS)) return null;
+
+    const latestMonths = pastMonths.slice(-REGULAR_INCOME_MONTHS);
+    const usualBySource = new Map();
+    bySource.forEach((months, source) => {
+      const amounts = latestMonths.filter((month) => months.get(month) > 0).map((month) => months.get(month));
+      if (amounts.length >= Math.min(2, latestMonths.length)) usualBySource.set(source, lowerMedian(amounts));
+    });
+    const firstCounted = [pastMonths[0], addMonths(latest, 1 - MONTHS_IN_YEAR)].sort()[1];
+    const countedMonths = monthsBetween(firstCounted, latest);
+    const averageIncome = sumOf(countedMonths.map((month) => totalByMonth.get(month) || 0)) / countedMonths.length;
+
+    function bonusOf(source, month) {
+      const months = bySource.get(source);
+      const yearBefore = addMonths(month, -MONTHS_IN_YEAR);
+      const beside = [addMonths(yearBefore, -1), addMonths(yearBefore, 1)].filter((neighbor) => neighbor <= currentMonth && months.get(neighbor) > 0);
+      if (yearBefore > currentMonth || beside.length === 0) return 0;
+      const above = (months.get(yearBefore) || 0) - Math.max(...beside.map((neighbor) => months.get(neighbor)));
+      return above > usualBySource.get(source) * BONUS_ABOVE ? above : 0;
+    }
+
+    return (month) => {
+      const entered = totalByMonth.get(month) || 0;
+      if (usualBySource.size === 0) return entered || averageIncome;
+      const expected = [...usualBySource.keys()].filter((source) => !bySource.get(source).has(month));
+      return entered + sumOf(expected.map((source) => usualBySource.get(source) + bonusOf(source, month)));
+    };
+  }
+
+  // The expenses to expect in a month: those planned for it; when its year has no plan yet, those
+  // of the same month in the latest year before it that has one, without its one-off ones
+  // (planYear says which year was used). null without a plan.
+  function expectedExpenses(expenses, month, toMain) {
+    const year = Number(month.substring(0, 4));
+    const planYears = expenses.map((expense) => expense.year).filter((planYear) => planYear && planYear <= year);
+    if (planYears.length === 0) return null;
+    const planYear = Math.max(...planYears);
+    const counted = planYear === year ? expenses : expenses.filter((expense) => expense.frequency !== 'once');
+    return { planYear, amount: plannedExpenses(counted, planYear + month.substring(4), toMain) };
+  }
+
+  // Accounts whose value moves by itself, without a return to compound: a pension that does not
+  // track its performance, and value-only accounts (others pay into them).
+  function isTrendAccount(account) {
+    return !isAssetAccount(account) && !isPerformanceAccount(account) && (Boolean(account.valueOnly) || account.type === 'Retirement Fund');
+  }
+
+  // What such an account gains in an average month, in its own currency: the change between its
+  // first and its last recorded value of the last 5 years, without the user's own money moved in
+  // or out (that is saving); contributions to a value-only account count, as others pay them.
+  // 0 when it is empty today or its records cover less than 3 months.
+  function trendPerMonth(account, transactions, today) {
+    const valueOn = (date) => recordedBalance(account, transactions, date);
+    const earliest = addMonths(today.substring(0, 7), -FORECAST_PAST_MONTHS) + '-01';
+    const days = [account.openingDate, ...transactions.map((transaction) => transaction.date)].filter((day) => day && day >= earliest && day <= today).sort();
+    const firstDay = days.find((day) => valueOn(day) > 0);
+    const lastDay = days[days.length - 1];
+    if (!firstDay || valueOn(today) <= 0) return 0;
+    const months = yearsBetween(firstDay, lastDay) * MONTHS_IN_YEAR;
+    if (months < TREND_MONTHS_NEEDED) return 0;
+    const moved = account.valueOnly
+      ? 0
+      : sumOf(transactions.filter((transaction) => transaction.date > firstDay && transaction.date <= lastDay).map((transaction) => moneyMoved(account, transaction)));
+    return (valueOn(lastDay) - valueOn(firstDay) - moved) / months;
+  }
+
+  // What an asset owned today will be worth on a later `date`, in its own currency: its value goes
+  // on changing by its yearly percent. Its mortgage goes down as it did on average between the
+  // purchase and the latest amount entered (3 months later at least), else it stays as it is.
+  function projectedAssetValue(asset, history, today, date) {
+    const known = history.filter((entry) => entry.date <= today);
+    const latest = latestHistory(known, 'mortgage', today);
+    const months = latest ? yearsBetween(asset.purchaseDate, latest.date) * MONTHS_IN_YEAR : 0;
+    if (months >= TREND_MONTHS_NEEDED) {
+      const paidPerMonth = Math.max(0, ((asset.mortgageAtPurchase || 0) - latest.amount) / months);
+      const owed = Math.max(0, latest.amount - paidPerMonth * yearsBetween(today, date) * MONTHS_IN_YEAR);
+      known.push({ id: Infinity, kind: 'mortgage', date, amount: owed });
+    }
+    return assetOwnedValue({ ...asset, saleDate: null }, known, date);
+  }
+
+  // Liquid net worth, or net worth, over the next 12 months: what the investments are likely to
+  // gain, from how they did since the start, plus what is likely to be saved of the expected surplus,
+  // plus how property and pensions change by themselves.
+  // scope: 'liquid' counts the accounts in net worth and in liquid net worth, 'netWorth' all those in
+  // net worth. "Since the start" is every whole month since the first account, 60 at most.
+  //   - Return: what the accounts that track their performance (isPerformanceAccount()) gained
+  //     each month, on the money at work in it (their start value plus the money put in). Months
+  //     with no money at work are left out; without any whole month, the month in progress stands
+  //     in. meanReturn is their compound average, spread how much a month differs from it (standard
+  //     deviation). Cash is taken to stay as it is; new money is split between it and the investments
+  //     as today (investedShare).
+  //   - Property: the assets owned today, each as projectedAssetValue(). Pensions: trendPerMonth().
+  //   - Surplus of each month to come: expectedIncome() minus expectedExpenses(). hasSurplus is
+  //     false when either is unknown: the forecast is then of the investments alone.
+  //   - savedShare: the part of the surplus that stayed in the accounts counted since both incomes and
+  //     expenses are registered, from 0 to 1: how much more cash there was, plus the money put in
+  //     investments, pensions and property (their gains and opening values are no saving), over
+  //     the surplus. The rest was spent beyond the plan or, for 'liquid', moved to accounts that
+  //     are not liquid. Months with a one-off (see ONE_OFF_SURPLUSES) are left
+  //     out (oneOffMonths). 1 with fewer than 3 months to tell, or when a deficit is expected.
+  //   - projections: [{ month, income, expenses, surplus, saved, pessimistic, neutral, optimistic }].
+  //     NEUTRAL uses the averages. PESSIMISTIC and OPTIMISTIC are one standard deviation away, of
+  //     both the returns and the money saved; as good and bad months partly cancel out, that
+  //     distance grows with the square root of the number of months.
+  //   - totals over the 12 months: income, expenses, surplus, saved (of the surplus), gain (of the
+  //     investments), property and pensions: currentValue + the last four = projectedValue, the
+  //     neutral one. hasProperty, hasPensions: whether any of the accounts counted is one.
+  //   - assumedPlanYear: the year whose expenses stand in for a year without a plan, or null.
+  //   - history: what the accounts counted were worth at the end of each of the 11 months before this one (from the
+  //     profile's first data on) and today.
+  //   - hasForecast: false without any value today, or with nothing to project it from.
   //   - ratesDays / missingDays: the past days valued with their own rates (the month ends), and
   //     those not loaded yet or that could not be, see createPerformanceContext().
-  function buildForecast(data, rates, ratesByDay, today) {
+  function buildForecast(data, rates, ratesByDay, today, scope = 'liquid') {
     const mainCurrency = data.profile.mainCurrency;
-    const context = createPerformanceContext(data, rates, ratesByDay, today);
+    const isCounted = (account) => account.includeInNetWorth !== false && (scope === 'netWorth' || account.includeInLiquidNetWorth !== false);
+    // Only the accounts counted: the others need no value, nor rates of past days.
+    const accounts = (data.accounts || []).filter(isCounted);
+    const accountIds = new Set(accounts.map((account) => account.id));
+    const countedData = {
+      ...data,
+      accounts,
+      transactions: (data.transactions || []).filter((transaction) => accountIds.has(transaction.accountId)),
+      assets: (data.assets || []).filter((asset) => accountIds.has(asset.accountId)),
+    };
+    const context = createPerformanceContext(countedData, rates, ratesByDay, today);
+    const valuer = createValuer(countedData, rates);
+    const toMain = (amount, currency) => valuer.convert(amount, currency, mainCurrency);
     const currentMonth = today.substring(0, 7);
-    const hasDataBy = (date) => context.firstDay != null && context.firstDay <= date;
+    const firstDay = firstAccountDay(countedData);
     const usedDays = new Set();
     const useDay = (day) => {
       if (day !== today) usedDays.add(day);
     };
-    const liquidValueOn = (date) => {
+    const valueOn = (date) => {
       useDay(date);
-      return context.wealthOn(date).liquidNetWorth;
+      return context.wealthOn(date).netWorth;
     };
 
     const history = [];
     for (let offset = 1 - FORECAST_MONTHS; offset < 0; offset++) {
       const month = addMonths(currentMonth, offset);
       const date = lastDayOfMonth(month);
-      if (hasDataBy(date)) history.push({ month, date, value: liquidValueOn(date) });
+      if (firstDay && firstDay <= date) history.push({ month, date, value: valueOn(date) });
     }
-    const currentValue = liquidValueOn(today);
+    const currentValue = valueOn(today);
     history.push({ month: currentMonth, date: today, value: currentValue });
-    const initialDate = lastDayOfMonth(addMonths(currentMonth, -FORECAST_MONTHS));
-    const initialValue = hasDataBy(initialDate) ? liquidValueOn(initialDate) : null;
 
-    const isLiquid = (account) => account.includeInNetWorth !== false && account.includeInLiquidNetWorth !== false;
-    function returnOf(startDate, endDate) {
-      if (!hasDataBy(endDate)) return null;
-      const accountList = (data.accounts || []).filter((account) => isActive(account, endDate) && isLiquid(account) && !account.valueOnly);
+    // ----- Since the start: the returns, and the money that stayed besides them -----
+
+    // The return of the investments over some days, in percent; null with no money at work.
+    function returnIn(startDate, endDate) {
+      const accountList = accounts.filter((account) => isActive(account, endDate) && isPerformanceAccount(account));
       if (accountList.length === 0) return null;
       const result = context.investedResult(accountList, startDate, endDate);
       useDay(result.startDay);
       useDay(endDate);
-      return result.percent;
+      // Money taken out worked until then: it is not deducted, or emptying an account would
+      // leave next to nothing to count its gain on.
+      const atWork = result.startValue + sumOf(result.flows.map((flow) => Math.max(0, flow.amount)));
+      return atWork > 0 ? (result.gain / atWork) * 100 : null;
     }
+
+    // The part of the surplus that stayed in the accounts counted (see savedShare above).
+    const isCash = (account) => !isPerformanceAccount(account) && !isAssetAccount(account) && !isTrendAccount(account);
+    const cashAccounts = accounts.filter(isCash);
+    const savingAccounts = accounts.filter((account) => !isCash(account) && !account.valueOnly);
+    function keptIn(startDate, endDate) {
+      const openedIn = (accountList) =>
+        sumOf(
+          accountList
+            .filter((account) => account.openingDate >= startDate && account.openingDate <= endDate)
+            .map((account) => context.convertOn(endDate, account.openingValue || 0, account.currency)),
+        );
+      const cash = context.investedResult(cashAccounts, startDate, endDate);
+      const moved = context.investedResult(savingAccounts, startDate, endDate).moneyAdded;
+      useDay(cash.startDay);
+      useDay(endDate);
+      return cash.endValue - cash.startValue - openedIn(cashAccounts) + moved - openedIn(savingAccounts);
+    }
+
+    const earliest = addMonths(currentMonth, -FORECAST_PAST_MONTHS);
+    const firstMonth = firstDay && firstDay.substring(0, 7) > earliest ? firstDay.substring(0, 7) : earliest;
+    const firstCashFlow = firstCashFlowMonth(data);
     let returns = [];
-    for (let offset = -FORECAST_MONTHS; offset < 0; offset++) {
-      const month = addMonths(currentMonth, offset);
-      const percent = returnOf(month + '-01', lastDayOfMonth(month));
+    const savingMonths = [];
+    for (let month = firstMonth; firstDay && month < currentMonth; month = addMonths(month, 1)) {
+      const startDate = month + '-01';
+      const endDate = lastDayOfMonth(month);
+      const percent = returnIn(startDate, endDate);
       if (percent != null) returns.push({ month, percent });
+      if (!firstCashFlow || month < firstCashFlow) continue;
+      const income = sumOf((data.incomes || []).filter((item) => item.month === month).map((item) => toMain(item.amount, item.currency)));
+      if (income <= 0) continue;
+      savingMonths.push({ month, surplus: income - plannedExpenses(data.expenses || [], month, toMain), kept: keptIn(startDate, endDate) });
     }
-    if (returns.length === 0) {
-      const percent = returnOf(currentMonth + '-01', today);
+    if (returns.length === 0 && firstDay && firstDay <= today) {
+      const percent = returnIn(currentMonth + '-01', today);
       if (percent != null) returns = [{ month: currentMonth, percent }];
     }
+
+    const usualSurplus = savingMonths.length ? Math.abs(lowerMedian(savingMonths.map((item) => item.surplus))) : 0;
+    const isOneOff = (item) => Math.abs(item.kept) > usualSurplus * ONE_OFF_SURPLUSES;
+    const oneOffMonths = savingMonths.filter(isOneOff).map((item) => item.month);
+    const countedMonths = savingMonths.filter((item) => !isOneOff(item));
+    const pastSurplus = sumOf(countedMonths.map((item) => item.surplus));
+    const knowsSaving = countedMonths.length >= SAVING_MONTHS_NEEDED && pastSurplus > 0;
+    const pastShare = knowsSaving ? Math.min(1, Math.max(0, sumOf(countedMonths.map((item) => item.kept)) / pastSurplus)) : 1;
+    const savingSpread = knowsSaving ? averageAndSpread(countedMonths.map((item) => item.kept - item.surplus * pastShare)).spread : 0;
+
+    // ----- The surplus of the months to come -----
+
+    const incomeOf = expectedIncome(data.incomes || [], currentMonth, toMain);
+    const monthsToCome = Array.from({ length: FORECAST_MONTHS }, (unused, index) => addMonths(currentMonth, index + 1));
+    const expensesToCome = monthsToCome.map((month) => expectedExpenses(data.expenses || [], month, toMain));
+    const hasSurplus = Boolean(incomeOf) && expensesToCome.every(Boolean);
+    const cashFlow = monthsToCome.map((month, index) => {
+      const income = hasSurplus ? incomeOf(month) : 0;
+      const expenses = hasSurplus ? expensesToCome[index].amount : 0;
+      return { month, income, expenses, surplus: income - expenses };
+    });
+    const totalOf = (key) => sumOf(cashFlow.map((item) => item[key]));
+    const savedShare = totalOf('surplus') > 0 ? pastShare : 1;
+    const assumed = hasSurplus ? monthsToCome.findIndex((month, index) => expensesToCome[index].planYear !== Number(month.substring(0, 4))) : -1;
+
+    // ----- Property and pensions -----
+
+    const openAccounts = accounts.filter((account) => isActive(account, today));
+    const openIds = new Set(openAccounts.map((account) => account.id));
+    const ownedAssets = countedData.assets.filter((asset) => openIds.has(asset.accountId) && asset.purchaseDate <= today && !(asset.saleDate && asset.saleDate <= today));
+    const historyByAsset = groupBy(data.assetHistory || [], 'assetId');
+    const propertyOn = (date) => sumOf(ownedAssets.map((asset) => toMain(projectedAssetValue(asset, historyByAsset.get(asset.id) || [], today, date), asset.currency)));
+    const propertyToday = propertyOn(today);
+    const trendAccounts = openAccounts.filter(isTrendAccount);
+    const pensionsPerMonth = sumOf(trendAccounts.map((account) => toMain(trendPerMonth(account, valuer.transactionsOf(account.id), today), account.currency)));
 
     const ratesDays = context.needsDayRates ? [...usedDays].sort() : [];
     const result = {
       mainCurrency,
-      hasForecast: returns.length > 0 && currentValue > 0,
+      hasForecast: currentValue > 0 && (returns.length > 0 || hasSurplus || ownedAssets.length > 0 || trendAccounts.length > 0),
+      hasSurplus,
+      hasProperty: ownedAssets.length > 0,
+      hasPensions: trendAccounts.length > 0,
       history,
-      initialDate,
-      initialValue,
       currentValue,
       returns,
       ratesDays,
@@ -1204,26 +1451,56 @@ const MaxValuation = (() => {
     };
     if (!result.hasForecast) return result;
 
-    const fractions = returns.map((item) => item.percent / 100);
-    const mean = fractions.reduce((sum, value) => sum + value, 0) / fractions.length;
-    const spread = Math.sqrt(fractions.reduce((sum, value) => sum + (value - mean) * (value - mean), 0) / fractions.length);
-    const projections = [];
-    let pessimistic = currentValue;
-    let neutral = currentValue;
-    let optimistic = currentValue;
-    for (let offset = 1; offset <= FORECAST_MONTHS; offset++) {
-      pessimistic *= Math.max(0, 1 + mean - spread);
-      neutral *= Math.max(0, 1 + mean);
-      optimistic *= 1 + mean + spread;
-      projections.push({ month: addMonths(currentMonth, offset), pessimistic, neutral, optimistic });
+    // ----- Projections -----
+
+    // On logarithms, so that the average compounds to what the investments really did. A month
+    // that lost everything counts as -99%.
+    const { average, spread } = averageAndSpread(returns.map((item) => Math.log(Math.max(0.01, 1 + item.percent / 100))));
+    const valueToday = (accountList) => sumOf(accountList.map((account) => toMain(valuer.accountValue(account, today), account.currency)));
+    const investedToday = valueToday(openAccounts.filter(isPerformanceAccount));
+    const moneyToday = investedToday + valueToday(openAccounts.filter(isCash));
+    const investedShare = moneyToday > 0 ? Math.max(0, investedToday / moneyToday) : 0;
+    // How much property and pensions will have changed after each month.
+    const propertyChanges = monthsToCome.map((month) => propertyOn(lastDayOfMonth(month)) - propertyToday);
+    const pensionChanges = monthsToCome.map((unused, index) => pensionsPerMonth * (index + 1));
+
+    // direction: 0 for the averages, -1 or 1 for one standard deviation below or above.
+    function project(direction) {
+      let money = moneyToday;
+      return cashFlow.map((item, index) => {
+        const deviation = direction * (Math.sqrt(index + 1) - Math.sqrt(index));
+        const growth = Math.exp(average + spread * deviation) - 1;
+        const saved = item.surplus * savedShare + (hasSurplus ? savingSpread * deviation : 0);
+        money = money * Math.max(0, 1 + investedShare * growth) + saved;
+        return currentValue + (money - moneyToday) + propertyChanges[index] + pensionChanges[index];
+      });
     }
-    const growth = neutral - currentValue;
+    const [pessimistic, neutral, optimistic] = [-1, 0, 1].map(project);
+    const projections = cashFlow.map((item, index) => ({
+      ...item,
+      saved: item.surplus * savedShare,
+      pessimistic: pessimistic[index],
+      neutral: neutral[index],
+      optimistic: optimistic[index],
+    }));
+    const projectedValue = neutral[FORECAST_MONTHS - 1];
+    const growth = projectedValue - currentValue;
+    const saved = totalOf('surplus') * savedShare;
+    const property = propertyChanges[FORECAST_MONTHS - 1];
+    const pensions = pensionChanges[FORECAST_MONTHS - 1];
     return {
       ...result,
-      meanReturn: mean * 100,
+      meanReturn: (Math.exp(average) - 1) * 100,
       spread: spread * 100,
+      investedShare,
+      savedShare,
+      savingMonths: countedMonths.length,
+      knowsSaving,
+      oneOffMonths,
+      assumedPlanYear: assumed >= 0 ? expensesToCome[assumed].planYear : null,
       projections,
-      projectedValue: neutral,
+      totals: { income: totalOf('income'), expenses: totalOf('expenses'), surplus: totalOf('surplus'), saved, gain: growth - saved - property - pensions, property, pensions },
+      projectedValue,
       growth: { amount: growth, percent: (growth / currentValue) * 100 },
     };
   }
@@ -1326,6 +1603,7 @@ const MaxValuation = (() => {
     buildDashboard,
     buildPeriod,
     buildInvestmentPerformance,
+    portfolioGains,
     buildPortfolioHistory,
     holdingsOf,
     buildPortfolios,
@@ -1338,6 +1616,7 @@ const MaxValuation = (() => {
     buildSurplusTrend,
     trendRange,
     trendStatistics,
+    FORECAST_SCOPES,
     buildForecast,
     buildGoals,
   };

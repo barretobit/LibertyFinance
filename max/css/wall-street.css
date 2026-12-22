@@ -605,7 +605,7 @@
   border-top: 1px solid var(--auth-border);
   font-size: 14px;
   letter-spacing: 1px;
-  color: var(--auth-accent);
+  color: var(--auth-text);
 }
 
 .asset-holding[hidden] {

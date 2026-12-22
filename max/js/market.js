@@ -11,16 +11,16 @@
  * can take a minute to wake up. Only market prices are kept, never account data.
  *
  * A period's investment performance also needs the rates of the day before it starts, and
- * the monthly and yearly cards those of each month's and year's end (loadOn()): the same
+ * the monthly and yearly cards and the forecast those of each month's and year's end (loadOn()): the same
  * request, ending on that day. A past day's closes do not change, so the latest days asked
- * are kept in this browser for good (enough for every slide of both cards).
+ * are kept in this browser for good (enough for every slide of both cards and the 5 years the forecast looks back).
  */
 
 const MaxMarket = (() => {
   const RANDATA_URL = 'https://randata.onrender.com';
   const STORAGE_KEY = 'liberty-finance-max-market';
   const HISTORY_STORAGE_KEY = 'liberty-finance-max-market-history';
-  const HISTORY_DAYS_KEPT = 32;
+  const HISTORY_DAYS_KEPT = 80;
   // A day this recent may still get its closing bars: it is fetched again rather than kept.
   const SETTLED_AFTER_DAYS = 3;
   const DAYS_BACK = 10;

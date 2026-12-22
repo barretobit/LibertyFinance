@@ -26,19 +26,21 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=42" />
+    <link rel="stylesheet" href="css/app.css?v=55" />
   </head>
   <body>
     <div class="home-shell">
       <!-- Back on the left: to the list of portfolios from one portfolio on a phone, else to the
-           dashboard. The page's name centered with the profile's name above it. -->
+           dashboard. The page's name centered with the profile's name above it; a phone showing
+           one portfolio has that portfolio's name and value there instead (js/portfolios.js). -->
       <header class="home-header money-header">
         <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to the dashboard">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
           <span class="home-brand-badge money-profile" id="profile-name">MAX</span>
-          <h1 class="dashboard-profile money-title">PORTFOLIOS</h1>
+          <h1 class="dashboard-profile money-title" id="page-title">PORTFOLIOS</h1>
+          <p class="money-title-value" id="page-value" hidden></p>
         </div>
       </header>
 
@@ -71,7 +73,7 @@
               <div class="home-panel-header">
                 <h2 class="home-panel-title" id="portfolios-list-heading">PORTFOLIOS</h2>
                 <div class="panel-header-actions">
-                  <abbr class="portfolio-period" title="Year to date: since 1 January">YTD</abbr>
+                  <abbr class="portfolio-period" title="What its investments gained since 1 January, without the money moved in or out">GAIN YTD</abbr>
                   <button type="button" class="home-panel-action" id="new-portfolio-button" aria-controls="portfolio-form" aria-expanded="false">+ NEW</button>
                 </div>
               </div>
@@ -455,15 +457,15 @@
     <script src="js/api-client.js?v=12"></script>
     <script src="js/forms.js?v=1"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=3"></script>
+    <script src="js/market.js?v=4"></script>
     <script src="js/format.js?v=3"></script>
-    <script src="js/valuation.js?v=10"></script>
+    <script src="js/valuation.js?v=13"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/transactions.js?v=1"></script>
     <script src="js/wall-street-store.js?v=2"></script>
     <script src="js/assets.js?v=1"></script>
-    <script src="js/asset-panel.js?v=2"></script>
-    <script src="js/portfolios.js?v=9"></script>
+    <script src="js/asset-panel.js?v=3"></script>
+    <script src="js/portfolios.js?v=11"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

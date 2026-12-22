@@ -24,7 +24,7 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=42" />
+    <link rel="stylesheet" href="css/app.css?v=55" />
   </head>
   <body>
     <div class="home-shell">
@@ -61,9 +61,9 @@
           </section>
 
           <!-- ===== A period: cash flow and investment performance ===== -->
-          <section class="home-panel dashboard-period" aria-labelledby="period-dates">
+          <section class="home-panel dashboard-period" aria-labelledby="period-heading">
             <div class="period-header">
-              <h2 class="period-dates" id="period-dates"></h2>
+              <h2 class="home-panel-title" id="period-heading">SUMMARY</h2>
               <div class="period-picker" role="group" aria-label="Period">
                 <button type="button" class="period-pick" data-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
                 <button type="button" class="period-pick" data-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
@@ -71,6 +71,7 @@
                 <button type="button" class="period-pick" data-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
               </div>
             </div>
+            <p class="investments-dates" id="period-dates"></p>
             <dl class="dashboard-figures">
               <div class="dashboard-figure">
                 <dt>INCOME</dt>
@@ -102,7 +103,7 @@
           <section class="home-panel dashboard-portfolios" aria-labelledby="portfolios-heading">
             <div class="home-panel-header">
               <h2 class="home-panel-title" id="portfolios-heading">PORTFOLIOS</h2>
-              <abbr class="portfolio-period" title="Year to date: since 1 January">YTD</abbr>
+              <abbr class="portfolio-period" title="What its investments gained since 1 January, without the money moved in or out">GAIN YTD</abbr>
             </div>
             <ul class="portfolio-list" id="portfolio-list"></ul>
             <div class="profile-empty" id="accounts-empty" hidden>
@@ -314,15 +315,20 @@
             <p class="max-note dashboard-empty-note" id="trend-empty" hidden>No income recorded in this range.</p>
           </section>
 
-          <!-- ===== Forecast: liquid net worth over the last 12 months and projected over the next
-               12, grown each month by the average monthly return of the liquid accounts, give or
-               take its spread (js/dashboard.js). Point at the chart for a month's values.
+          <!-- ===== Forecast: liquid net worth, or net worth, as picked here, over the last 12
+               months and projected over the next 12: the investments grow as they did since the
+               start, and the part usually saved of the surplus expected (income minus planned
+               expenses) is added, with the change of property and pensions (js/dashboard.js).
+               Point at the chart for a month's values.
                On a computer the card is as wide as the page: the chart on the left, the values
                beside it, the figures in a row below. ===== -->
           <section class="home-panel dashboard-forecast" aria-labelledby="forecast-heading">
-            <div class="home-panel-header">
+            <div class="period-header">
               <h2 class="home-panel-title" id="forecast-heading">FORECAST</h2>
-              <span class="portfolio-period">NEXT 12 MONTHS</span>
+              <div class="period-picker" role="group" aria-label="What to forecast">
+                <button type="button" class="period-pick" data-forecast-scope="liquid" aria-pressed="true" aria-label="Liquid net worth">LIQUID</button>
+                <button type="button" class="period-pick" data-forecast-scope="netWorth" aria-pressed="false">NET WORTH</button>
+              </div>
             </div>
             <div class="forecast-content" id="forecast-content" hidden>
               <div class="chart-readout">
@@ -346,6 +352,10 @@
                     <dt>OPTIMISTIC</dt>
                     <dd id="forecast-point-optimistic"></dd>
                   </div>
+                  <div class="chart-value forecast-month-surplus">
+                    <dt>MONTH’S SURPLUS</dt>
+                    <dd id="forecast-point-surplus"></dd>
+                  </div>
                 </dl>
               </div>
               <div class="chart-plot">
@@ -354,33 +364,37 @@
               </div>
               <dl class="dashboard-figures forecast-figures">
                 <div class="dashboard-figure">
-                  <dt>INITIAL VALUE</dt>
-                  <dd id="forecast-initial"></dd>
-                  <dd class="figure-change" id="forecast-initial-date"></dd>
-                </div>
-                <div class="dashboard-figure">
-                  <dt>CURRENT VALUE</dt>
+                  <dt>TODAY</dt>
                   <dd id="forecast-current"></dd>
-                  <dd class="figure-change">TODAY</dd>
                 </div>
                 <div class="dashboard-figure">
-                  <dt>PROJECTED VALUE</dt>
+                  <dt>EXPECTED SURPLUS</dt>
+                  <dd id="forecast-surplus"></dd>
+                  <dd class="figure-change" id="forecast-cash-flow"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>SAVED FROM IT</dt>
+                  <dd id="forecast-saved"></dd>
+                  <dd class="figure-change" id="forecast-saved-share"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>INVESTMENT GAIN</dt>
+                  <dd id="forecast-gain"></dd>
+                  <dd class="figure-change" id="forecast-return"></dd>
+                </div>
+                <div class="dashboard-figure" id="forecast-other-figure" hidden>
+                  <dt id="forecast-other-name"></dt>
+                  <dd id="forecast-other"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt id="forecast-projected-name"></dt>
                   <dd id="forecast-projected"></dd>
-                  <dd class="figure-change" id="forecast-projected-date"></dd>
-                </div>
-                <div class="dashboard-figure">
-                  <dt>PROJECTED GROWTH</dt>
-                  <dd id="forecast-growth"></dd>
-                </div>
-                <div class="dashboard-figure">
-                  <dt>AVG MONTHLY RETURN</dt>
-                  <dd id="forecast-return"></dd>
-                  <dd class="figure-change" id="forecast-return-months"></dd>
+                  <dd class="figure-change" id="forecast-growth"></dd>
                 </div>
               </dl>
-              <p class="max-note forecast-note">Liquid net worth, grown each month by the average monthly return of the liquid accounts (NEUTRAL), minus or plus its standard deviation (PESSIMISTIC, OPTIMISTIC).</p>
+              <p class="max-note forecast-note" id="forecast-note" hidden></p>
             </div>
-            <p class="max-note dashboard-empty-note" id="forecast-empty" hidden>Not enough liquid net worth history to forecast.</p>
+            <p class="max-note dashboard-empty-note" id="forecast-empty" hidden>Not enough history to forecast.</p>
             <p class="dashboard-rates period-rates" id="forecast-rates" role="status" hidden></p>
           </section>
 
@@ -453,13 +467,13 @@
     <script src="js/api-client.js?v=12"></script>
     <script src="js/forms.js?v=2"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=3"></script>
+    <script src="js/market.js?v=4"></script>
     <script src="js/format.js?v=3"></script>
-    <script src="js/valuation.js?v=10"></script>
+    <script src="js/valuation.js?v=13"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/transactions.js?v=1"></script>
     <script src="js/quick-update.js?v=2"></script>
-    <script src="js/dashboard.js?v=18"></script>
+    <script src="js/dashboard.js?v=23"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

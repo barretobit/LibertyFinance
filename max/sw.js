@@ -9,16 +9,21 @@
  * device first, so a page never draws its text before them: they never change (a new font gets
  * a new file name).
  *
+ * One copy of each file is kept, the latest, whatever follows the "?" in its address: a page asks
+ * for "css/app.css?v=43" and a day later for "?v=44", and both are css/app.css here. Offline,
+ * every page then finds the newest file it had, never one from an older release.
+ *
  * Only Max's own files are cached. Calls to the LibertyFinance API and Randata (other origins)
  * pass straight through: account data is never stored by the service worker.
  *
- * Raise the number in CACHE when FILES changes. Other apps on the same site (Evens, for
+ * Raise the number in CACHE with every release: the device then fetches all FILES again, so
+ * offline also the pages not opened since the release match the new styles. Other apps on the same site (Evens, for
  * example) share the browser's cache storage, so on activate only older Max caches
  * (CACHE_PREFIX) are deleted.
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v10';
+const CACHE = CACHE_PREFIX + 'v17';
 const FILES = [
   './',
   'index.html',
@@ -67,6 +72,12 @@ const FILES = [
   'icons/icon-512.png',
 ];
 
+// The address a file is kept under: without its "?v=43", "?profile=9" or "#register".
+function keptAddress(url) {
+  const { origin, pathname } = new URL(url);
+  return origin + pathname;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
@@ -97,13 +108,13 @@ self.addEventListener('fetch', (event) => {
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          caches.open(CACHE).then((cache) => cache.put(keptAddress(event.request.url), copy));
         }
         return response;
       })
       .catch(() =>
         caches
-          .match(event.request, { ignoreSearch: true })
+          .match(keptAddress(event.request.url))
           .then((cached) => cached || (event.request.mode === 'navigate' ? caches.match('./') : undefined))
           .then((cached) => cached || Response.error()),
       ),

@@ -164,7 +164,7 @@ const MaxAssetPanel = (() => {
 
       const actions = element('div', 'asset-actions');
       const add = (text, name, onClick) => {
-        const action = button('footer-action', text, onClick);
+        const action = button('asset-action', text, onClick);
         action.setAttribute('aria-label', name + ': ' + asset.name);
         actions.append(action);
       };
