@@ -545,7 +545,7 @@
     const head = element('div', 'account-head');
     const editButton = element('button', 'profile-edit account-edit');
     editButton.type = 'button';
-    editButton.setAttribute('aria-label', 'Change ' + account.name);
+    editButton.setAttribute('aria-label', 'Edit ' + account.name);
     editButton.setAttribute('aria-controls', accountForm.id);
     editButton.setAttribute('aria-expanded', String(accountFormOpen && editingAccount !== null && editingAccount.id === account.id));
     editButton.append(pencilIcon());
@@ -851,7 +851,7 @@
     portfolioFormMode = mode;
     document.getElementById(mode === 'new' ? 'portfolio-form-new-slot' : 'portfolio-form-edit-slot').append(portfolioForm);
     clearErrors(portfolioForm);
-    portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'NEW PORTFOLIO' : 'CHANGE PORTFOLIO';
+    portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'NEW PORTFOLIO' : 'EDIT PORTFOLIO';
     portfolioForm.querySelector('[type="submit"]').textContent = mode === 'new' ? 'ADD' : 'SAVE';
     portfolioForm.querySelector('[data-delete]').hidden = mode === 'new';
     portfolioForm.elements.namedItem('name').value = portfolio ? portfolio.name : '';
@@ -995,7 +995,7 @@
     editingAccount = account || null;
     clearErrors(accountForm);
     const fields = accountForm.elements;
-    accountForm.querySelector('.profile-form-title').textContent = account ? 'CHANGE ACCOUNT' : 'NEW ACCOUNT';
+    accountForm.querySelector('.profile-form-title').textContent = account ? 'EDIT ACCOUNT' : 'NEW ACCOUNT';
     accountForm.querySelector('[type="submit"]').textContent = account ? 'SAVE' : 'ADD';
     accountForm.querySelector('[data-change-only]').hidden = !account;
 
@@ -1223,7 +1223,7 @@
     row.setAttribute('aria-expanded', String(transactionFormOpen && editingTransaction !== null && editingTransaction.id === transaction.id));
     const text = element('span', 'money-row-text');
     const name = (MaxTransactions.TYPE_NAMES[transaction.type] || transaction.type.toUpperCase()) + (transaction.symbol ? ' ' + transaction.symbol : '');
-    const meta = [dayLabel(transaction.date, today), tradeText(account, transaction), transaction.notes].filter(Boolean).join(' · ');
+    const meta = [dayLabel(transaction.date, today).toUpperCase(), tradeText(account, transaction), transaction.notes].filter(Boolean).join(' · ');
     text.append(element('span', 'money-row-name', name), element('span', 'money-row-meta', meta));
     const { amount, direction } = MaxTransactions.movement(account, transaction);
     const amountText = element('span', 'money-row-amount', direction === 0 ? money(amount, account.currency) : signedMoney(amount, account.currency));
@@ -1247,7 +1247,7 @@
     editingTransaction = transaction || null;
     clearErrors(transactionForm);
     const fields = transactionForm.elements;
-    transactionForm.querySelector('.profile-form-title').textContent = transaction ? 'CHANGE TRANSACTION' : 'NEW TRANSACTION';
+    transactionForm.querySelector('.profile-form-title').textContent = transaction ? 'EDIT TRANSACTION' : 'NEW TRANSACTION';
     transactionForm.querySelector('[type="submit"]').textContent = transaction ? 'SAVE' : 'ADD';
     transactionForm.querySelector('[data-delete]').hidden = !transaction;
 

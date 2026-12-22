@@ -119,17 +119,23 @@ const MaxWallStreetStore = (() => {
 
   // ==================== The overview ====================
 
+  // Randata answers without any asset while it has no prices loaded: that is not an overview.
+  function hasAssets(overview) {
+    return Boolean(overview) && Array.isArray(overview.assets) && overview.assets.length > 0;
+  }
+
   // The overview kept on this device ({ overview, fetchedAt, isFresh }), or null.
   async function savedOverview() {
     const saved = await read(OVERVIEW_STORE, OVERVIEW_KEY);
-    if (!saved || !saved.overview || !Array.isArray(saved.overview.assets)) return null;
+    if (!saved || !hasAssets(saved.overview)) return null;
     return { ...saved, isFresh: Date.now() - saved.fetchedAt < FRESH_MINUTES * 60 * 1000 };
   }
 
-  // A new overview from Randata, kept on this device. Throws when Randata fails.
+  // A new overview from Randata, kept on this device. Throws when Randata fails or has no
+  // prices: the copy kept stays.
   async function fetchOverview() {
     const overview = await fetchJson('/finance/overview');
-    if (!overview || !Array.isArray(overview.assets)) throw new Error('Randata sent no market overview');
+    if (!hasAssets(overview)) throw new Error('Randata has no market data at the moment');
     const saved = { overview, fetchedAt: Date.now() };
     await write(OVERVIEW_STORE, OVERVIEW_KEY, saved);
     return { ...saved, isFresh: true };

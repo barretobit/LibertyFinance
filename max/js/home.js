@@ -3,7 +3,8 @@
  * The landing page after sign in, kept short: a greeting, the user's profiles and who is
  * signed in.
  *   - profiles: list, create, rename or change the main currency, delete; each row shows
- *     the name and the main currency's code, and a pencil button opens the form to edit it
+ *     the name and the main currency's code, and a pencil button opens the form to edit it.
+ *     NEW PROFILE is the last row; the form takes its place while it is open
  *   - tap a profile to open its dashboard (dashboard.html); the current profile
  *     (js/current-profile.js) is lit up, the first one when none was chosen yet
  *   - account: the username, sign out
@@ -216,10 +217,10 @@
     markOpenFormButton();
   }
 
-  // The button that opened the form shows as pressed: + NEW, or the EDIT of the profile
-  // being edited, so it is clear which profile the form below the list changes.
+  // NEW PROFILE gives its place to the open form. The EDIT button of the profile being
+  // edited shows as pressed, so it is clear which profile the form below the list changes.
   function markOpenFormButton() {
-    newProfileButton.setAttribute('aria-expanded', String(!profileForm.hidden && editingProfileId === null));
+    newProfileButton.hidden = !profileForm.hidden;
     profileList.querySelectorAll('.profile-edit').forEach((button) => {
       button.setAttribute('aria-expanded', String(!profileForm.hidden && Number(button.dataset.profileId) === editingProfileId));
     });
@@ -323,7 +324,7 @@
   profileCancelButton.addEventListener('click', () => {
     const editedId = editingProfileId;
     closeProfileForm();
-    // Back to where the user was: the profile's EDIT button, or + NEW.
+    // Back to where the user was: the profile's EDIT button, or NEW PROFILE.
     const origin = editedId !== null ? profileList.querySelector('.profile-edit[data-profile-id="' + editedId + '"]') : newProfileButton;
     if (origin) origin.focus();
   });

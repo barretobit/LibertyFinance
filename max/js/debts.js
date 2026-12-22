@@ -223,7 +223,7 @@
     editing = debt || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = debt ? 'CHANGE DEBT' : 'NEW DEBT';
+    form.querySelector('.profile-form-title').textContent = debt ? 'EDIT DEBT' : 'NEW DEBT';
     form.querySelector('[type="submit"]').textContent = debt ? 'SAVE' : 'ADD';
     form.querySelector('[data-delete]').hidden = !debt;
     const fields = form.elements;

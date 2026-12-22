@@ -364,7 +364,7 @@
     editing = item || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = (item ? 'CHANGE ' : 'NEW ') + (isIncomes ? 'INCOME' : 'EXPENSE');
+    form.querySelector('.profile-form-title').textContent = (item ? 'EDIT ' : 'NEW ') + (isIncomes ? 'INCOME' : 'EXPENSE');
     form.querySelector('[type="submit"]').textContent = item ? 'SAVE' : 'ADD';
     form.querySelector('[data-delete]').hidden = !item;
     const fields = form.elements;

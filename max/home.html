@@ -23,10 +23,10 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=32" />
+    <link rel="stylesheet" href="css/app.css?v=42" />
   </head>
   <body>
-    <div class="home-shell">
+    <div class="home-shell home-page">
       <header class="home-header">
         <div class="home-brand">
           <span class="home-brand-badge">LCN-87.3 &middot; MAX</span>
@@ -39,7 +39,7 @@
         <p class="auth-status home-loading" id="home-loading" role="status">LOADING&hellip;</p>
         <div class="home-panel" id="home-error" hidden>
           <p class="auth-error" id="home-error-message" role="alert"></p>
-          <button type="button" class="auth-button" id="home-retry">TRY AGAIN</button>
+          <button type="button" class="form-button primary" id="home-retry">TRY AGAIN</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -50,11 +50,8 @@
           <h1 class="home-hello" id="greeting"></h1>
 
           <!-- ===== Profiles ===== -->
-          <section class="home-panel" aria-labelledby="profiles-heading">
-            <div class="home-panel-header">
-              <h2 class="home-panel-title" id="profiles-heading">PROFILES</h2>
-              <button type="button" class="home-panel-action" id="new-profile-button" aria-controls="profile-form" aria-expanded="false">+ NEW</button>
-            </div>
+          <section class="home-profiles" aria-labelledby="profiles-heading">
+            <h2 class="home-profiles-title" id="profiles-heading">YOUR PROFILES</h2>
 
             <p class="home-announcement" id="profiles-status" role="status"></p>
             <ul class="profile-list" id="profile-list" aria-label="Your profiles"></ul>
@@ -64,8 +61,14 @@
               <p>A profile is a separate set of finances with its own main currency: for example Personal, Business or Family.</p>
             </div>
 
+            <!-- The last row of the list; the form takes its place while it is open. -->
+            <button type="button" class="profile-new" id="new-profile-button">
+              <span class="profile-new-sign" aria-hidden="true">+</span>
+              NEW PROFILE
+            </button>
+
             <!-- New profile, or the profile being edited (js/home.js sets the mode). -->
-            <form id="profile-form" class="auth-form profile-form" aria-labelledby="profile-form-title" hidden>
+            <form id="profile-form" class="auth-form home-panel profile-form" aria-labelledby="profile-form-title" hidden>
               <h3 class="profile-form-title" id="profile-form-title">NEW PROFILE</h3>
               <div class="auth-field">
                 <label class="auth-label" for="profile-name">NAME</label>
@@ -85,10 +88,10 @@
               </div>
               <p class="auth-error" role="alert" hidden></p>
               <div class="profile-form-actions">
-                <button type="button" class="auth-button" id="profile-cancel">CANCEL</button>
-                <button type="submit" class="auth-button primary" id="profile-submit">CREATE</button>
+                <button type="submit" class="form-button primary" id="profile-submit">CREATE</button>
+                <button type="button" class="form-button" id="profile-cancel">CANCEL</button>
+                <button type="button" class="profile-delete" id="profile-delete" hidden>DELETE PROFILE</button>
               </div>
-              <button type="button" class="profile-delete" id="profile-delete" hidden>DELETE PROFILE</button>
             </form>
           </section>
 
@@ -113,7 +116,7 @@
     <script src="js/forms.js?v=1"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/home.js?v=4"></script>
+    <script src="js/home.js?v=5"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

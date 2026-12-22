@@ -192,7 +192,7 @@
     formOpen = true;
     editing = custodian || null;
     clearErrors(form);
-    form.querySelector('.profile-form-title').textContent = custodian ? 'CHANGE CUSTODIAN' : 'NEW CUSTODIAN';
+    form.querySelector('.profile-form-title').textContent = custodian ? 'EDIT CUSTODIAN' : 'NEW CUSTODIAN';
     form.querySelector('[type="submit"]').textContent = custodian ? 'SAVE' : 'ADD';
     form.querySelector('[data-delete]').hidden = !custodian;
     form.elements.namedItem('name').value = custodian ? custodian.name : '';

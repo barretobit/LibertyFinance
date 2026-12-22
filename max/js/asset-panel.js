@@ -6,8 +6,8 @@
  *     and yearly change, its history, and its buttons.
  *   - + VALUE and + MORTGAGE record a dated amount; tap one in the history to change or delete it.
  *   - SELL records the sale (the asset is worth nothing in the account from that day on);
- *     CHANGE SALE changes it or takes it back.
- *   - CHANGE opens the asset's form, which also deletes it with its history. + ADD beside ASSETS
+ *     EDIT SALE changes it or takes it back.
+ *   - EDIT opens the asset's form, which also deletes it with its history. + ADD beside ASSETS
  *     opens the same form for a new one. The forms open above the list.
  * The rules: MaxAssets (js/assets.js). Server calls go through ApiClient, form messages through
  * MaxForms. Text that comes from the user or the server is written with textContent only.
@@ -134,7 +134,7 @@ const MaxAssetPanel = (() => {
       row.dataset.asset = String(asset.id);
       row.setAttribute('aria-expanded', String(isOpen));
       const text = element('span', 'money-row-text');
-      const meta = isSold ? 'SOLD ' + day(asset.saleDate) : [asset.ownershipPercent < 100 ? percent(asset.ownershipPercent) + ' YOURS' : '', 'BOUGHT ' + day(asset.purchaseDate)].filter(Boolean).join(' · ');
+      const meta = isSold ? 'SOLD ' + day(asset.saleDate).toUpperCase() : [asset.ownershipPercent < 100 ? percent(asset.ownershipPercent) + ' YOURS' : '', 'BOUGHT ' + day(asset.purchaseDate).toUpperCase()].filter(Boolean).join(' · ');
       text.append(element('span', 'money-row-name', asset.name), element('span', 'money-row-meta', meta));
       row.append(text, element('span', 'money-row-amount' + (isSold ? ' asset-sold' : ''), money(isSold ? asset.saleValue : worth.ownedValue, asset.currency, withoutCents)));
       item.append(row);
@@ -172,9 +172,9 @@ const MaxAssetPanel = (() => {
         add('+ VALUE', 'New value', () => openEntryForm(asset, 'value', null));
         if (takesMortgage) add('+ MORTGAGE', 'New mortgage', () => openEntryForm(asset, 'mortgage', null));
       }
-      if (asset.saleDate) add('CHANGE SALE', 'Change the sale', () => openEntryForm(asset, 'sale', { date: asset.saleDate, amount: asset.saleValue }));
+      if (asset.saleDate) add('EDIT SALE', 'Edit the sale', () => openEntryForm(asset, 'sale', { date: asset.saleDate, amount: asset.saleValue }));
       else add('SELL', 'Sell', () => openEntryForm(asset, 'sale', null));
-      add('CHANGE', 'Change the asset', () => openAssetForm(asset));
+      add('EDIT', 'Edit the asset', () => openAssetForm(asset));
       details.append(figures, actions);
 
       if (entries.length) {
@@ -202,7 +202,7 @@ const MaxAssetPanel = (() => {
       row.setAttribute('aria-controls', entryForm.id);
       row.setAttribute('aria-expanded', String(Boolean(entry && entry.existing && entry.kind !== 'sale' && entry.existing.id === existing.id)));
       const text = element('span', 'money-row-text');
-      text.append(element('span', 'money-row-name', MaxAssets.ENTRY_NAMES[existing.kind]), element('span', 'money-row-meta', day(existing.date)));
+      text.append(element('span', 'money-row-name', MaxAssets.ENTRY_NAMES[existing.kind]), element('span', 'money-row-meta', day(existing.date).toUpperCase()));
       row.append(text, element('span', 'money-row-amount', money(existing.amount, asset.currency)));
       item.append(row);
       return item;
@@ -219,7 +219,7 @@ const MaxAssetPanel = (() => {
       clearErrors(assetForm);
       const fields = assetForm.elements;
       const isRealEstate = account.type === 'Real Estate';
-      assetForm.querySelector('.profile-form-title').textContent = asset ? 'CHANGE ASSET' : 'NEW ASSET';
+      assetForm.querySelector('.profile-form-title').textContent = asset ? 'EDIT ASSET' : 'NEW ASSET';
       assetForm.querySelector('[type="submit"]').textContent = asset ? 'SAVE' : 'ADD';
       assetForm.querySelector('[data-delete]').hidden = !asset;
 
@@ -322,7 +322,7 @@ const MaxAssetPanel = (() => {
       entry = { assetId: asset.id, kind, existing };
       clearErrors(entryForm);
       const fields = entryForm.elements;
-      entryForm.querySelector('.profile-form-title').textContent = (existing ? 'CHANGE ' : 'NEW ') + MaxAssets.ENTRY_NAMES[kind] + ' · ' + asset.name.toUpperCase();
+      entryForm.querySelector('.profile-form-title').textContent = (existing ? 'EDIT ' : 'NEW ') + MaxAssets.ENTRY_NAMES[kind] + ' · ' + asset.name.toUpperCase();
       entryForm.querySelector('[type="submit"]').textContent = existing ? 'SAVE' : kind === 'sale' ? 'SELL' : 'ADD';
       const deleteButton = entryForm.querySelector('[data-delete]');
       deleteButton.hidden = !existing;

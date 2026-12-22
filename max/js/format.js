@@ -57,18 +57,21 @@ const MaxFormat = (() => {
     return (rounded > 0 ? '+' : '') + rounded.toLocaleString('en-GB') + ' PTS';
   }
 
+  // "25 Dec", or "25 Dec 2025" with its year. Three letters for every month: browsers write
+  // "Sept", the charts "SEP".
+  function shortDate(date, withYear) {
+    const options = withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' };
+    return new Date(date + 'T00:00:00').toLocaleDateString('en-GB', options).replace('Sept', 'Sep');
+  }
+
   // "25 Dec" this year, "25 Dec 2025" another year.
   function dayLabel(date, today) {
-    const day = new Date(date + 'T00:00:00');
-    const options = date.substring(0, 4) === today.substring(0, 4) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' };
-    return day.toLocaleDateString('en-GB', options);
+    return shortDate(date, date.substring(0, 4) !== today.substring(0, 4));
   }
 
   // "1 Jan – 18 Dec 2026"; across two years: "1 Oct 2025 – 18 Jan 2026".
   function rangeLabel(startDate, endDate) {
-    const format = (date, withYear) =>
-      new Date(date + 'T00:00:00').toLocaleDateString('en-GB', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
-    return format(startDate, startDate.substring(0, 4) !== endDate.substring(0, 4)) + ' – ' + format(endDate, true);
+    return shortDate(startDate, startDate.substring(0, 4) !== endDate.substring(0, 4)) + ' – ' + shortDate(endDate, true);
   }
 
   // 1 to 12: "JANUARY" to "DECEMBER".
@@ -76,5 +79,5 @@ const MaxFormat = (() => {
     return MONTH_NAMES[monthNumber - 1];
   }
 
-  return { MONTH_NAMES, localToday, smallestShown, money, signedMoney, percent, signedPercent, signedPoints, dayLabel, rangeLabel, monthName };
+  return { MONTH_NAMES, localToday, smallestShown, money, signedMoney, percent, signedPercent, signedPoints, shortDate, dayLabel, rangeLabel, monthName };
 })();

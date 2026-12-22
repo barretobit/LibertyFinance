@@ -793,7 +793,7 @@
   function buildSwitches() {
     document.getElementById('period-switch').replaceChildren(
       ...Figures.PERIODS.map((period) => {
-        const button = element('button', 'auth-switch-button', period.label);
+        const button = element('button', 'period-pick', period.label);
         button.type = 'button';
         button.dataset.period = period.key;
         button.setAttribute('aria-label', 'Changes ' + period.name);
@@ -807,7 +807,7 @@
     );
     document.getElementById('chart-period-switch').replaceChildren(
       ...Figures.CHART_PERIODS.map((period) => {
-        const button = element('button', 'auth-switch-button', period.label);
+        const button = element('button', 'period-pick', period.label);
         button.type = 'button';
         button.dataset.chartPeriod = period.key;
         button.addEventListener('click', () => {

@@ -44,6 +44,8 @@
   --auth-accent: #33ff33;
   --auth-accent-glow: rgba(51, 255, 51, 0.15);
   --auth-danger: #ff5c5c;
+  --auth-warning: #ffb84d;
+  --auth-info: #33ccff;
   --auth-font-title: "Oswald", Arial, sans-serif;
   --auth-font-body: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace;
   --auth-radius-large: 18px;
@@ -63,6 +65,8 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--auth-background);
+  /* Room for the scroll bar also on short pages: every page sits at the same place. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -146,13 +150,6 @@ body::after {
     0 0 80px rgba(51, 255, 51, 0.1);
 }
 
-.auth-subtitle {
-  margin: 0;
-  font-size: 14px;
-  letter-spacing: 3px;
-  color: var(--auth-text-secondary);
-}
-
 .auth-panel {
   padding: clamp(18px, 5.5vw, 28px);
   background: var(--auth-panel);
@@ -179,7 +176,8 @@ body::after {
   text-decoration: none;
 }
 
-/* ===== Sign in / create account switch ===== */
+/* ===== Switch: a choice of two or more (sign in or create account, how often, the type of a
+ * transaction, Wall Street's views). The one picked is tinted, as the SAVE button. ===== */
 
 .auth-switch {
   display: grid;
@@ -209,8 +207,9 @@ body::after {
 }
 
 .auth-switch-button[aria-pressed="true"] {
-  background: var(--auth-accent);
-  color: var(--auth-background);
+  background: var(--auth-accent-glow);
+  box-shadow: 0 0 0 1px var(--auth-accent) inset;
+  color: var(--auth-accent);
 }
 
 /* ===== Fields ===== */
@@ -374,8 +373,8 @@ body::after {
  *
  * One column, 560px at most, from the top of the screen down (no vertical centering:
  * the page grows with the profiles). The footer sits at the bottom of short pages.
- * Kept short: the brand and the greeting centered, one panel with the profiles, then a
- * single line with who is signed in.
+ * Kept short: the brand and the greeting centered, a row per profile with NEW PROFILE as
+ * the last one, then a single line with who is signed in.
  */
 
 .home-shell {
@@ -472,9 +471,9 @@ body::after {
 
 .home-hello {
   margin: 0;
-  padding: 0 4px 4px;
+  padding: 16px 4px 8px;
   font-family: var(--auth-font-title);
-  font-size: clamp(24px, 7vw, 30px);
+  font-size: clamp(26px, 7.5vw, 34px);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: 1.5px;
@@ -513,29 +512,37 @@ body::after {
   margin: 0;
 }
 
+/* + NEW: small text, level with the panel's title. The button is larger than its text, to be
+   easy to tap: the extra space hangs out of the header, so it takes no room. */
 .home-panel-action {
+  flex: none;
   min-height: 44px;
-  padding: 0 16px;
+  margin: -10px -8px -10px 0;
+  padding: 0 8px;
   background: transparent;
-  border: 1px solid var(--auth-accent);
-  border-radius: var(--auth-radius);
+  border: 0;
+  border-radius: var(--auth-radius-small);
   color: var(--auth-accent);
-  font-family: var(--auth-font-title);
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--auth-font-body);
+  font-size: 13px;
   letter-spacing: 1.5px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.2s, color 0.2s;
+  transition: color 0.2s;
 }
 
+/* Its form is open: underlined, as the period shown on the dashboard. */
 .home-panel-action[aria-expanded="true"] {
-  background: var(--auth-accent);
-  color: var(--auth-background);
+  color: var(--auth-text);
+  text-decoration: underline;
+  text-decoration-color: var(--auth-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
 }
 
-#home-error .auth-error {
-  margin-bottom: 16px;
+/* TRY AGAIN under the reason a page could not load. */
+.auth-error + .form-button {
+  margin-top: 14px;
 }
 
 /* A short confirmation under the panel title; takes no room when empty. */
@@ -553,6 +560,27 @@ body::after {
 
 /* ===== Profiles ===== */
 
+.home-profiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.home-profiles-title {
+  margin: 0 0 6px;
+  font-family: var(--auth-font-body);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 3px;
+  text-align: center;
+  color: var(--auth-text-muted);
+}
+
+.home-profiles .home-announcement {
+  margin: 0 0 6px;
+  text-align: center;
+}
+
 .profile-list {
   display: grid;
   gap: 10px;
@@ -561,34 +589,64 @@ body::after {
   list-style: none;
 }
 
+/* A row: the link to the dashboard (initial, name, currency code) and the pencil, in one box. */
 .profile-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  background: var(--auth-panel);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-/* A row: initial, name, currency code. */
+.profile-item:has(.profile-card[aria-current="true"]) {
+  border-color: var(--auth-accent);
+  box-shadow: 0 0 24px var(--auth-accent-glow);
+}
+
 .profile-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 10px 14px 10px 10px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
+  gap: 14px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 11px 12px 11px 11px;
   border-radius: var(--auth-radius);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.profile-card[aria-current="true"] {
-  border-color: var(--auth-accent);
-  box-shadow: 0 0 0 1px var(--auth-accent) inset, 0 0 24px var(--auth-accent-glow);
+/* NEW PROFILE: a quiet, dashed row, its sign under the initials of the profiles. */
+.profile-new {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 11px;
+  background: transparent;
+  border: 1px dashed rgba(51, 255, 51, 0.3);
+  border-radius: var(--auth-radius);
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.profile-new-sign {
+  flex: none;
+  width: 40px;
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+  color: var(--auth-accent);
 }
 
 .profile-initial {
@@ -596,13 +654,13 @@ body::after {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--auth-radius-small);
   background: var(--auth-accent-glow);
   color: var(--auth-accent);
   font-family: var(--auth-font-title);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 600;
 }
 
@@ -662,6 +720,11 @@ body::after {
   background: var(--auth-accent-glow);
 }
 
+/* The profile's box has a border already. */
+.profile-item .profile-edit[aria-expanded="true"] {
+  border-color: transparent;
+}
+
 .profile-empty {
   padding: 16px;
   border: 1px dashed var(--auth-border);
@@ -682,9 +745,7 @@ body::after {
 }
 
 .profile-form {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--auth-border);
+  margin-top: 6px;
 }
 
 .profile-form-title {
@@ -696,27 +757,50 @@ body::after {
   color: var(--auth-text);
 }
 
+/* The buttons of a form on one row: ADD or SAVE, CANCEL, and at the other end DELETE, which goes
+   below when there is no room. As quiet as + NEW: small text, only ADD or SAVE in a box. */
 .profile-form-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 
+.form-button,
 .profile-delete {
-  justify-self: center;
-  min-height: var(--auth-touch);
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 12px;
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--auth-radius);
-  color: var(--auth-danger);
+  color: var(--auth-text-muted);
   font-family: var(--auth-font-body);
   font-size: 14px;
   letter-spacing: 1.5px;
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
+.form-button.primary {
+  min-width: 88px;
+  padding: 0 20px;
+  background: var(--auth-accent-glow);
+  border-color: var(--auth-accent);
+  color: var(--auth-accent);
+}
+
+/* Its text lines up with the right edge of the fields. */
+.profile-delete {
+  margin-left: auto;
+  margin-right: -10px;
+  padding: 0 10px;
+  color: var(--auth-danger);
+  font-size: 13px;
+}
+
+.form-button:disabled,
 .profile-delete:disabled {
   opacity: 0.6;
   cursor: progress;
@@ -726,11 +810,16 @@ body::after {
 
 .home-account {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 4px 12px;
-  padding: 0 4px;
+  margin-top: 8px;
+  padding: 8px 0 0 4px;
+  border-top: 1px solid var(--auth-border);
+}
+
+.home-account .home-sign-out {
+  flex: none;
 }
 
 .home-account-user {
@@ -746,19 +835,20 @@ body::after {
   color: var(--auth-text);
 }
 
+/* Plain text, on the home page and in the settings. */
 .home-sign-out {
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   background: transparent;
-  border: 1px solid var(--auth-border);
+  border: 0;
   border-radius: var(--auth-radius);
   color: var(--auth-text-muted);
   font-family: var(--auth-font-body);
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 1.5px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s, color 0.2s;
+  transition: color 0.2s;
 }
 
 .home-sign-out:disabled {
@@ -788,6 +878,18 @@ body::after {
   margin-top: auto;
   margin-bottom: 0;
   padding-top: 24px;
+}
+
+/* Computers: the page starts lower, so it does not hang from the top of a tall screen. A
+   fixed distance, not centered: nothing moves when the form opens. */
+@media (min-width: 900px) and (min-height: 700px) {
+  .home-page {
+    padding-top: 12vh;
+  }
+  .home-page .home-header,
+  .home-page .home-main {
+    max-width: 480px;
+  }
 }
 
 /* Profile cards are links to the dashboard. */
@@ -923,25 +1025,92 @@ a.profile-card {
 }
 
 .dashboard-rates-warning {
-  color: #ffb84d;
+  color: var(--auth-warning);
 }
 
 /* ----- Period: cash flow and investment performance ----- */
 
-.period-switch {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
-  margin-bottom: 18px;
-  padding: 3px;
+/* The dashboard's cards with a period of their own: the title (or the dates) and the periods to
+   pick from on one row, or the periods below when they do not fit. The periods stay quiet, so
+   the figures come first: plain text, the one shown underlined. */
+.period-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 16px;
 }
 
-.period-switch .auth-switch-button {
-  min-height: 32px;
+.period-header .home-panel-title {
+  margin: 0;
+}
+
+/* The dates change width with the period: on narrow cards always on a row of their own, so
+   the periods do not move when one is picked. */
+.dashboard-period .period-header {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+@media (min-width: 520px) and (max-width: 899px), (min-width: 1024px) {
+  .dashboard-period .period-header {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* The buttons are larger than their text, to be easy to tap. The extra space hangs out of the
+   row: the text lines up with the card's edges, and the title stays level with other cards'. */
+.period-picker {
+  display: flex;
+  margin: -8px -10px;
+}
+
+.period-pick {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--auth-radius-small);
+  color: var(--auth-text-secondary);
+  font-family: var(--auth-font-body);
   font-size: 13px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.2s;
+}
+
+.period-pick[aria-pressed="true"] {
+  color: var(--auth-text);
+  text-decoration: underline;
+  text-decoration-color: var(--auth-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* A row of its own, centered: a portfolio's chart, Wall Street and its asset's chart. Up to
+   eight periods on one row, down to 320px wide. */
+.period-picker-centered {
+  justify-content: center;
+  margin: 0 -10px;
+}
+
+.period-picker-centered .period-pick {
+  min-width: 34px;
+  padding: 0 7px;
+}
+
+@media (min-width: 400px) {
+  .period-picker-centered {
+    gap: 4px;
+  }
 }
 
 .period-dates {
-  margin: 0 0 14px;
+  margin: 0;
   font-family: var(--auth-font-title);
   font-size: 17px;
   font-weight: 600;
@@ -1207,15 +1376,18 @@ a.profile-card {
   text-align: center;
 }
 
-.slides-label {
+/* The month or year shown, here and on the incomes and expenses pages: quiet, so the figures
+   below come first. */
+.slides-label,
+.year-label {
   margin: 0;
   font-family: var(--auth-font-title);
-  font-size: clamp(19px, 6vw, 24px);
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 500;
   letter-spacing: 1.5px;
   font-variant-numeric: tabular-nums;
-  color: var(--auth-accent);
-  text-shadow: 0 0 24px var(--auth-accent-glow);
+  text-align: center;
+  color: var(--auth-text);
 }
 
 .slides-dates {
@@ -1333,8 +1505,7 @@ a.profile-card {
 /* ----- Places: a button with an icon for each other place of Max (dashboard.html) -----
  *
  * Phones: three a row, the last row centered; from 560px wide four, and from 900px (the
- * card is two columns wide there) all seven on one row. A place whose page is not built yet
- * (aria-disabled) says SOON, has no link and does not react.
+ * card is two columns wide there) all seven on one row.
  */
 
 .place-list {
@@ -1371,10 +1542,6 @@ a.profile-card {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.place-tile[aria-disabled="true"] {
-  cursor: default;
-}
-
 /* Line icons drawn in the accent color, 24 units square. */
 .place-icon {
   width: 28px;
@@ -1403,12 +1570,6 @@ a.profile-card {
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: 1px;
-}
-
-.place-soon {
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: var(--auth-text-secondary);
 }
 
 @media (min-width: 560px) {
@@ -1540,22 +1701,6 @@ a.place-tile[href]:focus-visible {
   letter-spacing: 0.5px;
 }
 
-/* SAVE | SAVE & NEXT, or SAVE alone */
-.quick-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.quick-actions .auth-button {
-  flex: 1;
-  min-height: 48px;
-  white-space: nowrap;
-}
-
-.quick-actions .auth-button.primary {
-  flex: 1.8;
-}
-
 /* ----- SURPLUS AND SAVED TREND and FORECAST: line charts of one column per month (js/dashboard.js) -----
  *
  * Above the chart: the month shown and its value on each line, each with the line's color
@@ -1571,7 +1716,7 @@ a.place-tile[href]:focus-visible {
 
 .series-saved,
 .series-neutral {
-  --series-color: #33ccff;
+  --series-color: var(--auth-info);
 }
 
 .series-history {
@@ -1583,7 +1728,7 @@ a.place-tile[href]:focus-visible {
 }
 
 .series-optimistic {
-  --series-color: #ffaa00;
+  --series-color: var(--auth-warning);
 }
 
 .chart-point-header {
@@ -1713,17 +1858,12 @@ a.place-tile[href]:focus-visible {
 
 /* Between the pessimistic and the optimistic projection */
 .forecast-band {
-  fill: #33ccff;
+  fill: var(--auth-info);
   opacity: 0.08;
 }
 
 .chart-dates {
   margin: 8px 0 0;
-}
-
-/* YTD 1Y 2Y 3Y MAX: five on one row. */
-.trend-range-switch {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .footer-action.trend-toggle {
@@ -1845,18 +1985,6 @@ a.place-tile[href]:focus-visible {
   margin-bottom: 18px;
 }
 
-.year-label {
-  margin: 0;
-  font-family: var(--auth-font-title);
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: var(--auth-accent);
-  text-shadow: 0 0 24px var(--auth-accent-glow);
-}
-
 .year-step {
   display: grid;
   place-items: center;
@@ -1864,12 +1992,12 @@ a.place-tile[href]:focus-visible {
   height: 44px;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--auth-border);
+  border: 0;
   border-radius: var(--auth-radius);
-  color: var(--auth-accent);
+  color: var(--auth-text-secondary);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.2s, opacity 0.2s;
+  transition: background 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .year-step:disabled {
@@ -2028,6 +2156,10 @@ a.place-tile[href]:focus-visible {
   }
   .year-step:not(:disabled):hover {
     background: var(--auth-accent-glow);
+  }
+  .year-step:not(:disabled):hover,
+  .period-pick:hover {
+    color: var(--auth-accent);
   }
   .money-row:hover {
     border-color: var(--auth-accent);
@@ -2266,10 +2398,6 @@ a.place-tile[href]:focus-visible {
   align-content: start;
 }
 
-.settings-actions {
-  grid-template-columns: 1fr;
-}
-
 .settings-account .home-account-user {
   margin-bottom: 14px;
 }
@@ -2459,19 +2587,8 @@ a.place-tile[href]:focus-visible {
     grid-area: years;
     align-self: stretch;
   }
-  /* The title and the ranges on one row, the rest below. */
   .dashboard-trend {
     grid-area: trend;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    align-items: center;
-  }
-  .dashboard-trend > :not(.home-panel-title, .trend-range-switch) {
-    grid-column: 1 / -1;
-  }
-  .dashboard-trend > .home-panel-title,
-  .trend-range-switch {
-    margin: 0 0 20px;
   }
   .dashboard-forecast {
     grid-area: forecast;
@@ -2592,20 +2709,32 @@ a.place-tile[href]:focus-visible {
 }
 
 @media (hover: hover) {
-  .profile-card:not([aria-current="true"]):hover {
+  .profile-item:has(.profile-card:hover),
+  .profile-new:hover {
     border-color: var(--auth-accent);
+  }
+  .profile-new:hover {
+    color: var(--auth-accent);
   }
   .profile-edit[aria-expanded="false"]:hover {
     color: var(--auth-accent);
   }
   .home-sign-out:not(:disabled):hover {
-    border-color: var(--auth-danger);
     color: var(--auth-danger);
   }
   .profile-edit[aria-expanded="false"]:hover,
-  .profile-delete:hover,
-  .home-panel-action[aria-expanded="false"]:hover {
-    background: var(--auth-accent-glow);
+  .profile-delete:not(:disabled):hover {
+    color: var(--auth-text);
+  }
+  .form-button:not(.primary):not(:disabled):hover {
+    color: var(--auth-accent);
+  }
+  .form-button.primary:not(:disabled):hover {
+    background: var(--auth-accent);
+    color: var(--auth-background);
+  }
+  .home-panel-action:hover {
+    color: var(--auth-text);
   }
 }
 
@@ -2884,19 +3013,9 @@ a.place-tile[href]:focus-visible {
   color: var(--auth-text-secondary);
 }
 
-.portfolio-overview .period-switch {
-  width: 100%;
-}
-
-/* YTD 3M 6M 1Y 3Y 5Y MAX: seven on one row, down to 320px wide. */
-.detail-period-switch {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.detail-period-switch .auth-switch-button {
-  padding: 0;
-  font-size: 12px;
-  letter-spacing: 0.5px;
+.portfolio-overview .period-picker,
+.asset-overview .period-picker {
+  margin-bottom: 12px;
 }
 
 .portfolio-detail-chart {
@@ -3193,7 +3312,8 @@ a.place-tile[href]:focus-visible {
   transform: rotate(90deg);
 }
 
-/* TRANSACTIONS on the left, + ADD on the right */
+/* TRANSACTIONS on the left, + ADD on the right: as quiet as each other, there is one per
+   account. Green when pointed at or while the form is open. */
 .account-actions {
   display: flex;
   align-items: center;
@@ -3202,9 +3322,8 @@ a.place-tile[href]:focus-visible {
 }
 
 .account-transactions-toggle.account-add-transaction {
-  margin-right: 0;
-  padding: 0 4px;
-  color: var(--auth-accent);
+  margin-right: -8px;
+  padding: 0 8px;
 }
 
 .account-transactions-count {
@@ -3409,12 +3528,16 @@ a.place-tile[href]:focus-visible {
   margin: 0;
 }
 
-/* CLOSE ACCOUNT and DELETE ACCOUNT, quiet, side by side under the buttons. */
+/* CLOSE ACCOUNT and DELETE ACCOUNT, side by side at the end of the row of buttons. */
 .form-quiet-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 12px;
+  justify-content: flex-end;
+  margin: 0 -10px 0 auto;
+}
+
+.form-quiet-actions .profile-delete {
+  margin: 0;
 }
 
 .profile-delete.account-close {
@@ -3480,8 +3603,7 @@ a.place-tile[href]:focus-visible {
   .auth-header {
     padding-bottom: 12px;
   }
-  .auth-badge,
-  .auth-subtitle {
+  .auth-badge {
     display: none;
   }
   .auth-title {
@@ -3501,21 +3623,32 @@ a.place-tile[href]:focus-visible {
   }
 }
 
-/* Very narrow phones (320px): the switch labels must fit on one line. */
-@media (max-width: 359px) {
+/* Phones: the switch labels must fit on one line. */
+@media (max-width: 389px) {
   .auth-switch-button {
     font-size: 13px;
     letter-spacing: 0.5px;
   }
+}
+
+/* Very narrow phones (320px). */
+@media (max-width: 359px) {
   /* Profiles: more room for the name. */
   .profile-card {
     gap: 10px;
-    padding: 8px 12px 8px 8px;
+    padding: 8px;
   }
   .profile-initial {
-    width: 32px;
-    height: 32px;
-    font-size: 16px;
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
+  }
+  .profile-new {
+    gap: 10px;
+    padding: 7px 8px;
+  }
+  .profile-new-sign {
+    width: 36px;
   }
   /* Dashboard: more room for the portfolio's and the account's name. */
   .portfolio-row,

@@ -600,7 +600,7 @@
   // Under the slide's name: "TO DATE · 18 Dec" for the month or year in progress, else its
   // days, "1 – 30 Nov" or "1 Jan – 31 Dec" (the name says the year).
   function slideDates(slide, isYear) {
-    const endDay = new Date(slide.endDate + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const endDay = MaxFormat.shortDate(slide.endDate);
     if (slide.isRunning) return 'TO DATE · ' + endDay;
     return (isYear ? '1 Jan' : '1') + ' – ' + endDay;
   }

@@ -22,6 +22,8 @@ test('percent and dates', () => {
   assert.strictEqual(MaxFormat.dayLabel('2026-12-25', '2026-12-18'), '25 Dec');
   assert.strictEqual(MaxFormat.dayLabel('2025-12-25', '2026-12-18'), '25 Dec 2025');
   assert.strictEqual(MaxFormat.rangeLabel('2026-01-01', '2026-12-18'), '1 Jan – 18 Dec 2026');
+  assert.strictEqual(MaxFormat.rangeLabel('2025-10-01', '2026-01-18'), '1 Oct 2025 – 18 Jan 2026');
+  assert.strictEqual(MaxFormat.shortDate('2026-09-05'), '5 Sep', 'three letters, not "Sept"');
   assert.strictEqual(MaxFormat.monthName(1), 'JANUARY');
   assert.strictEqual(MaxFormat.monthName(12), 'DECEMBER');
   assert.match(MaxFormat.localToday(), /^\d{4}-\d{2}-\d{2}$/);

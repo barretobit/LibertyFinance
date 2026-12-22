@@ -1,7 +1,7 @@
 /* ===== Wall Street (wall-street.html) =====
  *
- * Loaded after css/app.css, whose classes it uses: the incomes page's header, the switches of
- * the period cards, the portfolio chart. A phone shows one view at a time (data-view on
+ * Loaded after css/app.css, whose classes it uses: the incomes page's header, the period
+ * pickers, the switch, the portfolio chart. A phone shows one view at a time (data-view on
  * .wall-street-content): the period, the PULSE / MARKETS / MINE views, or one asset. A computer
  * (900px and wider) shows both: the views on the left, the asset picked on the right, as on
  * the portfolios page. A rise is the accent, a fall red (.amount-in and .amount-out).
@@ -42,6 +42,11 @@
   cursor: pointer;
 }
 
+/* No currencies to pick from until the markets show. */
+.wall-street-currency select:empty {
+  visibility: hidden;
+}
+
 .wall-street-currency select:focus-visible {
   outline: 2px solid var(--auth-accent);
   outline-offset: 2px;
@@ -66,18 +71,6 @@
 .wall-street-content[data-view="list"] .wall-street-detail,
 .wall-street-content[data-view="detail"] .wall-street-side {
   display: none;
-}
-
-/* 1D 1W 1M 3M YTD 1Y 5Y 10Y: eight on one row, down to 320px wide. */
-.wall-street-periods {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  margin: 0;
-}
-
-.wall-street-periods .auth-switch-button {
-  padding: 0;
-  font-size: 12px;
-  letter-spacing: 0.5px;
 }
 
 .wall-street-tabs {
@@ -186,11 +179,11 @@
 }
 
 .fear-gauge[data-tone="normal"] .fear-level {
-  color: #aaccff;
+  color: var(--auth-info);
 }
 
 .fear-gauge[data-tone="nervous"] .fear-level {
-  color: #ffcc00;
+  color: var(--auth-warning);
 }
 
 .fear-gauge[data-tone="fearful"] .fear-level {
@@ -206,7 +199,7 @@
 
 /* 10 to 40: CALM below 15, NORMAL to 20, NERVOUS to 30, FEARFUL above. */
 .fear-bar {
-  background: linear-gradient(90deg, var(--auth-accent) 0%, var(--auth-accent) 16.7%, #aaccff 16.7%, #aaccff 33.3%, #ffcc00 33.3%, #ffcc00 66.7%, var(--auth-danger) 66.7%);
+  background: linear-gradient(90deg, var(--auth-accent) 0%, var(--auth-accent) 16.7%, var(--auth-info) 16.7%, var(--auth-info) 33.3%, var(--auth-warning) 33.3%, var(--auth-warning) 66.7%, var(--auth-danger) 66.7%);
   opacity: 0.85;
 }
 
@@ -312,7 +305,7 @@
   padding: 0 12px;
   background: transparent;
   border: 1px solid var(--auth-border);
-  border-radius: 999px;
+  border-radius: var(--auth-radius);
   color: var(--auth-text-secondary);
   font-family: var(--auth-font-title);
   font-size: 13px;
@@ -323,13 +316,16 @@
 }
 
 .market-class[aria-pressed="true"] {
+  background: var(--auth-accent-glow);
   border-color: var(--auth-accent);
   color: var(--auth-accent);
 }
 
+/* The search on a row of its own, the region and the order side by side under it; all on one
+   row where the card is wide enough (a tablet, or a phone held sideways). */
 .market-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
 }
@@ -340,9 +336,14 @@
   font-size: 15px;
 }
 
+.market-tools .market-search {
+  flex: 1 1 100%;
+}
+
 .market-tools .market-select {
+  flex: 1 1 0;
   width: auto;
-  max-width: 132px;
+  min-width: 0;
   padding-right: 32px;
   font-size: 13px;
   background-position:
@@ -352,6 +353,15 @@
 
 .market-tools .market-select[hidden] {
   display: none;
+}
+
+@media (min-width: 520px) and (max-width: 899px) {
+  .market-tools .market-search {
+    flex: 1 1 0;
+  }
+  .market-tools .market-select {
+    flex: 0 0 auto;
+  }
 }
 
 .market-list {
@@ -511,7 +521,7 @@
   padding: 0 12px;
   background: transparent;
   border: 1px solid var(--auth-border);
-  border-radius: 999px;
+  border-radius: var(--auth-radius);
   color: var(--auth-text-secondary);
   font-family: var(--auth-font-title);
   font-size: 13px;
@@ -522,8 +532,9 @@
 }
 
 .asset-follow[aria-pressed="true"] {
-  border-color: #ffcc00;
-  color: #ffcc00;
+  background: var(--auth-accent-glow);
+  border-color: var(--auth-accent);
+  color: var(--auth-accent);
 }
 
 .asset-symbol {
@@ -553,12 +564,6 @@
   color: var(--auth-text-muted);
 }
 
-/* 1M 3M YTD 1Y 5Y MAX */
-.asset-chart-periods {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  width: 100%;
-}
-
 .asset-chart-box {
   display: grid;
   place-items: center;
@@ -566,7 +571,9 @@
   min-height: 140px;
 }
 
+/* Not the chart's place in the dashboard's rows (.portfolio-chart has grid-area: chart). */
 .asset-chart {
+  grid-area: auto;
   width: 100%;
   justify-self: stretch;
 }
@@ -662,7 +669,7 @@
     max-width: 1040px;
   }
   .wall-street-content {
-    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     align-items: start;
   }
   /* Both views, whichever data-view says. */
@@ -672,6 +679,9 @@
   }
   .movers {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .pulse-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

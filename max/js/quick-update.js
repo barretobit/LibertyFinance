@@ -253,7 +253,7 @@ const MaxQuickUpdate = (() => {
       document.getElementById('quick-amount-field').hidden = isTrade;
       document.getElementById('quick-trade-fields').hidden = !isTrade;
       document.getElementById('quick-symbol-field').hidden = isMetal;
-      document.getElementById('quick-amount-label').textContent = (type === 'valuation' ? 'ACCOUNT VALUE' : 'AMOUNT') + ' (' + account.currency + ')';
+      document.getElementById('quick-amount-label').textContent = (type === 'valuation' ? 'VALUE' : 'AMOUNT') + ' (' + account.currency + ')';
       document.getElementById('quick-quantity-label').textContent = isMetal ? 'GRAMS' : 'SHARES';
       document.getElementById('quick-price-label').textContent = 'PRICE (' + account.currency + ')';
       document.getElementById('quick-fee-label').textContent = 'FEE (' + account.currency + ')';

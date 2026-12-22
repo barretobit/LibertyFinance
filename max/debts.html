@@ -24,7 +24,7 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=32" />
+    <link rel="stylesheet" href="css/app.css?v=42" />
   </head>
   <body data-page="debts">
     <div class="home-shell">
@@ -45,7 +45,7 @@
         <p class="auth-status home-loading" id="money-loading" role="status">LOADING&hellip;</p>
         <div class="home-panel" id="money-error" hidden>
           <p class="auth-error" id="money-error-message" role="alert"></p>
-          <button type="button" class="auth-button" id="money-retry">TRY AGAIN</button>
+          <button type="button" class="form-button primary" id="money-retry">TRY AGAIN</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -54,7 +54,7 @@
         <div class="home-content money-content" id="money-content" hidden>
           <!-- ===== The totals in the main currency (js/debts.js) ===== -->
           <section class="home-panel money-year" aria-labelledby="totals-label">
-            <h2 class="year-label" id="totals-label">TOTALS</h2>
+            <h2 class="home-panel-title" id="totals-label">TOTALS</h2>
             <dl class="dashboard-figures" id="debt-figures"></dl>
             <!-- Only when exchange rates are missing. -->
             <p class="dashboard-rates period-rates" id="rates-status" role="status" hidden></p>
@@ -112,10 +112,10 @@
               </div>
               <p class="auth-error" role="alert" hidden></p>
               <div class="profile-form-actions">
-                <button type="button" class="auth-button" data-cancel>CANCEL</button>
-                <button type="submit" class="auth-button primary">ADD</button>
+                <button type="submit" class="form-button primary">ADD</button>
+                <button type="button" class="form-button" data-cancel>CANCEL</button>
+                <button type="button" class="profile-delete" data-delete hidden>DELETE DEBT</button>
               </div>
-              <button type="button" class="profile-delete" data-delete hidden>DELETE DEBT</button>
             </form>
 
             <ul class="money-list" id="money-list" aria-label="Debts"></ul>
@@ -133,10 +133,10 @@
     <script src="js/forms.js?v=1"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=3"></script>
-    <script src="js/format.js?v=2"></script>
+    <script src="js/format.js?v=3"></script>
     <script src="js/valuation.js?v=10"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/debts.js?v=2"></script>
+    <script src="js/debts.js?v=3"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

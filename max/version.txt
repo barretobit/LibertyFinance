@@ -1,3 +1,18 @@
+v2.17 — 22 Dec 2026
+- Home: the big + NEW button is gone. NEW PROFILE is a quiet row under your profiles, and the form opens in its place
+- Home: each profile is one box with its pencil inside, without a panel around the list, and SIGN OUT is plain text. On a computer the page starts lower on the screen
+- Dashboard: the period selectors are quieter: small text beside the card's title, the period shown underlined, instead of a bar with a bright green button. The month and year of EARNING and YEARLY PERFORMANCE are smaller too, and their arrows have no box
+- PORTFOLIOS, INCOMES, EXPENSES, GOALS, DEBTS and SETTINGS: + NEW is small text beside the title instead of a large button, and + ADD on an account is grey until you point at it or open its form
+- Every form: ADD or SAVE and CANCEL are small buttons on the left instead of two large ones across the form, with DELETE on the same row at the right (below on a narrow phone). Also SAVE & NEXT and SAVE of UPDATE ACCOUNTS
+- PORTFOLIOS and WALL STREET: the periods of the charts are the same small text as on the dashboard, and INCOMES and EXPENSES have the dashboard's quiet year selector
+- Switches (MONTHLY, YEARLY, ONCE; the type of a transaction; PULSE, MARKETS, MINE; SIGN IN) are tinted green instead of filled
+- GOALS and DEBTS: TOTALS is a title like the others. SETTINGS: SIGN OUT is plain text, as on the home page
+- Every form that changes something is titled EDIT, and every date is written alike: 25 DEC, 5 SEP
+- WALL STREET: when Randata has no market data, it says so and keeps the last prices, instead of showing empty lists
+- WALL STREET: the search has a row of its own, as it was squeezed on phones, and the chart of an asset fills its card on a computer
+- TRY AGAIN, when a page could not load, is a small button like SAVE
+- On a computer the page no longer moves sideways between pages with and without a scroll bar
+
 v2.16 — 22 Dec 2026
 - Pages open faster: each asks the server for everything it shows in one call instead of up to eight, the answers are compressed, and the connection opens while the page still loads
 

@@ -343,7 +343,7 @@
     editing = goal || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = goal ? 'CHANGE GOAL' : 'NEW GOAL';
+    form.querySelector('.profile-form-title').textContent = goal ? 'EDIT GOAL' : 'NEW GOAL';
     form.querySelector('[type="submit"]').textContent = goal ? 'SAVE' : 'ADD';
     form.querySelector('[data-delete]').hidden = !goal;
     const fields = form.elements;

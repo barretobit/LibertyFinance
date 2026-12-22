@@ -26,8 +26,8 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=32" />
-    <link rel="stylesheet" href="css/wall-street.css?v=3" />
+    <link rel="stylesheet" href="css/app.css?v=42" />
+    <link rel="stylesheet" href="css/wall-street.css?v=6" />
   </head>
   <body>
     <div class="home-shell">
@@ -52,7 +52,7 @@
         <p class="auth-status home-loading" id="wall-street-loading" role="status">LOADING&hellip;</p>
         <div class="home-panel" id="wall-street-error" hidden>
           <p class="auth-error" id="wall-street-error-message" role="alert"></p>
-          <button type="button" class="auth-button" id="wall-street-retry">TRY AGAIN</button>
+          <button type="button" class="form-button primary" id="wall-street-retry">TRY AGAIN</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -62,7 +62,7 @@
         <div class="home-content wall-street-content" id="wall-street-content" data-view="list" hidden>
           <div class="wall-street-side">
             <!-- The period of every change on the page. -->
-            <div class="auth-switch period-switch wall-street-periods" id="period-switch" role="group" aria-label="Period of the changes"></div>
+            <div class="period-picker period-picker-centered" id="period-switch" role="group" aria-label="Period of the changes"></div>
 
             <div class="auth-switch wall-street-tabs" role="tablist" aria-label="Views">
               <button type="button" class="auth-switch-button" role="tab" id="tab-pulse" data-tab="pulse" aria-controls="pulse-view">PULSE</button>
@@ -157,7 +157,7 @@
               <p class="asset-own-price" id="asset-own-price" hidden></p>
               <p class="asset-change" id="asset-change"></p>
               <p class="portfolio-detail-readout" id="asset-readout"></p>
-              <div class="auth-switch period-switch asset-chart-periods" id="chart-period-switch" role="group" aria-label="Chart period"></div>
+              <div class="period-picker period-picker-centered" id="chart-period-switch" role="group" aria-label="Chart period"></div>
               <div class="asset-chart-box" id="asset-chart"></div>
               <p class="investments-dates asset-chart-note" id="asset-chart-note"></p>
               <dl class="dashboard-figures asset-figures">
@@ -206,12 +206,12 @@
 
     <script src="js/api-client.js?v=12"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/format.js?v=2"></script>
+    <script src="js/format.js?v=3"></script>
     <script src="js/valuation.js?v=10"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/wall-street-figures.js?v=2"></script>
-    <script src="js/wall-street-store.js?v=1"></script>
-    <script src="js/wall-street.js?v=4"></script>
+    <script src="js/wall-street-store.js?v=2"></script>
+    <script src="js/wall-street.js?v=5"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>
