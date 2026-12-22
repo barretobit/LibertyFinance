@@ -539,30 +539,38 @@ test('the year of incomes and expenses agrees with the period card: a whole year
 
 // ==================== Monthly and yearly performance ====================
 
+// The cards start at the first month with both an income and an expense: these say 2020, at no amount.
+const CASH_FLOW_SINCE_2020 = { incomes: [income('2020-01', null, 'Salary', 0)], expenses: [expense(2020, 'Rent', 0, 'monthly')] };
+
 function monthlyOf(data, ratesByDay = new Map(), today = TODAY) {
-  return MaxValuation.buildMonthlyPerformance({ profile: CHF_PROFILE, ...data }, rates, ratesByDay, today);
+  return MaxValuation.buildMonthlyPerformance({ profile: CHF_PROFILE, ...CASH_FLOW_SINCE_2020, ...data }, rates, ratesByDay, today);
 }
 
 function yearlyOf(data, ratesByDay = new Map(), today = TODAY) {
-  return MaxValuation.buildYearlyPerformance({ profile: CHF_PROFILE, ...data }, rates, ratesByDay, today);
+  return MaxValuation.buildYearlyPerformance({ profile: CHF_PROFILE, ...CASH_FLOW_SINCE_2020, ...data }, rates, ratesByDay, today);
 }
 
 function monthOf(result, month) {
   return result.months.find((item) => item.month === month);
 }
 
-test('monthly card: the month in progress and the 12 before it, none before the first data', () => {
+test('monthly card: the last 12 months, none before both incomes and expenses are registered', () => {
   const months = monthlyOf({ accounts: [account({ openingDate: '2024-03-01', openingValue: 100 })] }).months;
   assert.deepStrictEqual(
     months.map((month) => month.month),
-    ['2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'],
+    ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'],
   );
-  assert.deepStrictEqual([months[0].startDay, months[0].startDate, months[0].endDate, months[0].isRunning], ['2025-11-30', '2025-12-01', '2025-12-31', false]);
-  assert.deepStrictEqual([months[12].startDate, months[12].endDate, months[12].isRunning], ['2026-12-01', TODAY, true], 'the month in progress runs to today');
+  assert.deepStrictEqual([months[0].startDay, months[0].startDate, months[0].endDate, months[0].isRunning], ['2025-12-31', '2026-01-01', '2026-01-31', false]);
+  assert.deepStrictEqual([months[11].startDate, months[11].endDate, months[11].isRunning], ['2026-12-01', TODAY, true], 'the month in progress runs to today');
 
-  assert.deepStrictEqual(monthlyOf({ accounts: [account({ openingDate: '2026-10-15' })] }).months.map((month) => month.month), ['2026-10', '2026-11', '2026-12']);
-  assert.deepStrictEqual(monthlyOf({ incomes: [income('2026-11', null, 'Salary', 5000)] }).months.map((month) => month.month), ['2026-11', '2026-12'], 'an income is data too');
-  assert.deepStrictEqual(monthlyOf({}).months, [], 'no data: no month');
+  const accounts = [account({ openingDate: '2024-03-01', openingValue: 100 })];
+  const monthsOf = (incomes, expenses) => monthlyOf({ accounts, incomes, expenses }).months.map((month) => month.month);
+  const salary = income('2026-10', null, 'Salary', 5000);
+  assert.deepStrictEqual(monthsOf([salary], [expense(2026, 'Rent', 900, 'monthly')]), ['2026-10', '2026-11', '2026-12'], 'the first income came after the first expense');
+  assert.deepStrictEqual(monthsOf([salary], [expense(2026, 'Tax', 900, 'once', { paymentMonth: 11 })]), ['2026-11', '2026-12'], 'the first expense came after the first income');
+  assert.deepStrictEqual(monthsOf([salary], []), [], 'no expenses: no month');
+  assert.deepStrictEqual(monthsOf([], [expense(2026, 'Rent', 900, 'monthly')]), [], 'no incomes: no month');
+  assert.deepStrictEqual(monthsOf([income('2027-01', null, 'Salary', 5000)], [expense(2026, 'Rent', 900, 'monthly')]), [], 'only a coming income: no month yet');
 });
 
 test('monthly card: a month\'s cash flow, what was saved and the share of the surplus saved', () => {
@@ -576,7 +584,7 @@ test('monthly card: a month\'s cash flow, what was saved and the share of the su
       transaction(pension.id, 'deposit', '2026-11-10', 800),
       transaction(cash.id, 'deposit', '2026-12-01', 999),
     ],
-    incomes: [income('2026-11', '2026-11-25', 'Salary', 6000), income('2026-11', null, 'Freelance', 1100, 'EUR'), income('2026-12', null, 'Salary', 6000)],
+    incomes: [income('2026-09', null, 'Salary', 6000), income('2026-11', '2026-11-25', 'Salary', 6000), income('2026-11', null, 'Freelance', 1100, 'EUR'), income('2026-12', null, 'Salary', 6000)],
     expenses: [expense(2026, 'Rent', 2000, 'monthly'), expense(2026, 'Insurance', 1200, 'yearly'), expense(2026, 'Tax', 3000, 'yearly', { paymentMonth: 12 })],
   });
   const november = monthOf(result, '2026-11');
@@ -676,11 +684,13 @@ test('monthly card: each day is valued with its own rates, today\'s standing in 
   assert.deepStrictEqual(chfOnly.months[0].ratesDays, [], 'all in CHF: no rates of past days needed');
 });
 
-test('yearly card: from the first year with data, 5 at most; the year in progress runs to today', () => {
+test('yearly card: from the first year with both incomes and expenses, 5 at most; the year in progress runs to today', () => {
   assert.deepStrictEqual(yearlyOf({ accounts: [account({ openingDate: '2020-02-01', openingValue: 100 })] }).years.map((year) => year.year), [2022, 2023, 2024, 2025, 2026]);
-  assert.deepStrictEqual(yearlyOf({ accounts: [account({ openingDate: '2025-07-01' })] }).years.map((year) => year.year), [2025, 2026]);
-  assert.deepStrictEqual(yearlyOf({}).years, []);
-  const years = yearlyOf({ accounts: [account({ openingDate: '2025-07-01' })] }).years;
+  const accounts = [account({ openingDate: '2020-02-01' })];
+  const salary = income('2024-06', null, 'Salary', 5000);
+  assert.deepStrictEqual(yearlyOf({ accounts, incomes: [salary], expenses: [] }).years, [], 'no expenses: no year');
+  const years = yearlyOf({ accounts, incomes: [salary], expenses: [expense(2025, 'Rent', 900, 'monthly')] }).years;
+  assert.deepStrictEqual(years.map((year) => year.year), [2025, 2026]);
   assert.deepStrictEqual([years[0].startDay, years[0].endDate, years[0].isRunning, years[0].monthCount], ['2024-12-31', '2025-12-31', false, 12]);
   assert.deepStrictEqual([years[1].endDate, years[1].isRunning], [TODAY, true]);
 });
@@ -699,9 +709,9 @@ test('yearly card: the year in progress compares its months so far with the same
     expenses: [expense(2025, 'Rent', 900, 'monthly'), expense(2026, 'Rent', 1100, 'monthly')],
   };
   const years = yearlyOf(data, new Map(), '2026-06-15').years;
-  assert.deepStrictEqual(years.map((year) => year.year), [2024, 2025, 2026]);
+  assert.deepStrictEqual(years.map((year) => year.year), [2025, 2026]);
 
-  const thisYear = years[2];
+  const thisYear = years[1];
   assert.strictEqual(thisYear.monthCount, 6);
   assert.strictEqual(thisYear.income, 13200, 'January to June: the August income is not in yet');
   assert.strictEqual(thisYear.expenses, 6600);
@@ -713,12 +723,13 @@ test('yearly card: the year in progress compares its months so far with the same
   assert.strictEqual(change.expenses.amount, 6600 - 5400);
   assertNear(change.surplusRatePoints, 50 - 55, '55% in January to June 2025');
 
-  const lastYear = years[1];
+  const lastYear = years[0];
   assert.strictEqual(lastYear.income, 18000, 'the whole year');
   assert.strictEqual(lastYear.expenses, 10800);
-  assert.strictEqual(lastYear.cashFlowChange.income.percent, null, '2024 had no income: no percent');
-  assert.strictEqual(lastYear.cashFlowChange.surplusRatePoints, null);
-  assert.strictEqual(years[0].cashFlowChange, null, 'no data before 2024');
+  assert.strictEqual(lastYear.cashFlowChange, null, '2024 had no incomes and expenses: nothing to compare with');
+
+  const incomeOnlyIn2025 = { ...data, incomes: data.incomes.filter((item) => item.month.startsWith('2025')) };
+  assert.strictEqual(yearlyOf(incomeOnlyIn2025, new Map(), '2026-06-15').years[1].cashFlowChange.surplusRatePoints, null, 'no income this year: no rate to compare');
 });
 
 test('yearly card: the market (time-weighted) and your (money-weighted) return', () => {
@@ -731,7 +742,7 @@ test('yearly card: the market (time-weighted) and your (money-weighted) return',
       transaction(fund.id, 'valuation', '2026-12-15', 2310),
     ],
   };
-  const [lastYear, thisYear] = yearlyOf(data).years;
+  const [lastYear, thisYear] = yearlyOf(data).years.slice(-2);
   assert.strictEqual(thisYear.performance.gain, 310);
   assertNear(thisYear.performance.timeWeightedReturn, 21, '+10% before the deposit, +10% after it');
   // The deposit counts from the evening of 30 June: 181 of the 351 days from 31 December 2025 to today.
@@ -742,7 +753,7 @@ test('yearly card: the market (time-weighted) and your (money-weighted) return',
   assertNear(lastYear.performance.timeWeightedReturn, 0, 'opened on 1 January, no change since');
   assertNear(lastYear.performance.moneyWeightedReturn, 0);
 
-  const untracked = yearlyOf({ accounts: [account({ trackPerformance: false, openingValue: 500 })] }).years[0].performance;
+  const untracked = yearlyOf({ accounts: [account({ trackPerformance: false, openingValue: 500 })] }).years.at(-1).performance;
   assert.strictEqual(untracked.accountCount, 0);
   assert.strictEqual(untracked.timeWeightedReturn, null, 'nothing invested: no return');
   assert.strictEqual(untracked.moneyWeightedReturn, null);

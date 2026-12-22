@@ -360,3 +360,19 @@ test('debts, goals and custodians: create, update and delete send only the store
   assert.deepStrictEqual(JSON.parse(calls[4].options.body), { name: 'House', target: 60000, priority: 2, allocations: [] });
   assert.deepStrictEqual(JSON.parse(calls[6].options.body), { name: 'UBS', notes: '' });
 });
+
+test('transactions: create, update and delete send only the stored fields', async () => {
+  const { fetch, calls } = fakeFetch(200, {});
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-14' }));
+
+  await ApiClient.createTransaction(3, { accountId: 4, type: 'withdrawal', date: '2026-12-01', amount: -50, id: 9, createdAt: 'ignored' });
+  await ApiClient.updateTransaction(3, 9, { accountId: 4, type: 'buy', date: '2026-12-02', amount: 1005, symbol: 'AAPL', quantity: 4, unitPrice: 250, fee: 5, notes: 'First' });
+  await ApiClient.deleteTransaction(3, 9);
+
+  assert.deepStrictEqual(
+    calls.map((call) => call.options.method + ' ' + call.url.replace('https://libertyfinance.runasp.net', '')),
+    ['POST /profiles/3/transactions', 'PUT /profiles/3/transactions/9', 'DELETE /profiles/3/transactions/9'],
+  );
+  assert.deepStrictEqual(JSON.parse(calls[0].options.body), { accountId: 4, type: 'withdrawal', date: '2026-12-01', amount: -50, symbol: null, quantity: null, unitPrice: null, fee: null, notes: '' });
+  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { accountId: 4, type: 'buy', date: '2026-12-02', amount: 1005, symbol: 'AAPL', quantity: 4, unitPrice: 250, fee: 5, notes: 'First' });
+});

@@ -22,7 +22,7 @@ The landing page (`index.html`) lets you choose which Liberty Finance to open. T
 | 🖥️ **Luc** (v1)  | `luc.html`, root | Local JSON files, no account, works offline            | Desktop · Vaulty game     |
 | 📱 **Max** (v2)  | `max/`           | Online: sign in, data on the LibertyFinance API        | Phone, tablet and desktop · installable as an app |
 
-Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, a card of the last 12 months and one of the last 5 years with a month or a year at a time to swipe through, and buttons to the other places), keeps each profile's incomes and planned expenses a year at a time (add, change, delete, copy a year's expenses to the next), shows each portfolio with its chart, allocation, accounts and the shares they hold, adds, changes and deletes portfolios and accounts, and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer. Adding transactions and assets in Max comes next.
+Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, a card of the months (12 at most) and one of the years (5 at most) since incomes and expenses are registered, with a month or a year at a time to swipe through, and buttons to the other places), keeps each profile's incomes and planned expenses a year at a time (add, change, delete, copy a year's expenses to the next), shows each portfolio with its chart, allocation, accounts and the shares they hold, adds, changes and deletes portfolios, accounts and their transactions, and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer. Adding assets in Max comes next.
 
 ## ✨ Features
 
@@ -279,6 +279,7 @@ LibertyFinance/
 │   ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
 │   ├── settings.html       # settings of one profile: name and main currency, custodians, who is signed in
 │   ├── css/app.css         # Max styles (self-contained, mobile first)
+│   ├── fonts/              # Max's two fonts, Oswald and Share Tech Mono (SIL Open Font License)
 │   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data, incomes, expenses, debts, goals, portfolios, accounts and custodians)
 │   ├── js/forms.js         # form messages and busy buttons shared by the pages
 │   ├── js/app.js           # sign in, create account
@@ -286,6 +287,8 @@ LibertyFinance/
 │   ├── js/current-profile.js # the profile Max opens, kept on the device
 │   ├── js/dashboard.js     # dashboard page: loads a profile's data and draws it (the monthly and yearly cards a slide at a time, the surplus and saved trend and the forecast as line charts)
 │   ├── js/portfolios.js    # portfolios page: the list and one portfolio (list or portfolio on a phone, both on a computer)
+│   ├── js/transactions.js  # the rules of an account's transactions: types per account, what the form makes, how they read (no page access, tested)
+│   ├── js/quick-update.js  # the dashboard's UPDATE ACCOUNTS card: a line per account, a short form to add a transaction, on to the next account
 │   ├── js/goals.js         # goals page: the totals, the goals with their accounts, add / change / reorder / delete
 │   ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete
 │   ├── js/settings.js      # settings page: profile name and currency, custodians, sign out
@@ -298,7 +301,7 @@ LibertyFinance/
 │   ├── js/install.js       # install button / iPhone tip (phones and tablets, sign in page only), service worker registration
 │   ├── sw.js               # offline copy of Max's files (raise CACHE when its file list changes)
 │   ├── manifest.json       # app name, icons and colors for installing
-│   ├── icons/              # app icons: neon dollar sign (node max/tools/make-icons.mjs)
+│   ├── icons/              # app icons and the browser tab's: neon dollar sign (node max/tools/make-icons.mjs)
 │   └── version.txt         # Max's own changelog
 ├── js/
 │   ├── storage.js          # storage layer (folder + file adapters)

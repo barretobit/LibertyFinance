@@ -3,7 +3,8 @@
  * One profile's wealth today and over a period: net worth, liquid net worth, the cash
  * flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), one line per
  * portfolio with its value and a small chart of it since the start of the year, the
- * performance of each investment account over a period picked in its own card, a card of the
+ * performance of each investment account over a period picked in its own card, a line per
+ * account to add a transaction to it (UPDATE ACCOUNTS, js/quick-update.js), a card of the
  * last months and one of the last years, a slide each (EARNING PERFORMANCE, YEARLY
  * PERFORMANCE), each month's surplus and saved over a range picked in its card (SURPLUS AND
  * SAVED TREND), liquid net worth projected over the next 12 months (FORECAST), and buttons to the other places of Max (plain markup in dashboard.html,
@@ -40,10 +41,20 @@
   const SPARKLINE_PADDING = 3;
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
   const DAY_MILLISECONDS = 86400000;
-  // Trend and forecast chart drawing area, in SVG units; CSS sets its size on screen (same proportions).
-  const CHART_WIDTH = 320;
-  const CHART_HEIGHT = 140;
-  const CHART_PADDING = 6;
+  // Trend and forecast chart drawing area, in SVG units; CSS sets its size on screen (same
+  // proportions): a small one on a phone, a large one with amounts on the left and months below
+  // on a computer, where the cards are as wide as the page (the same width as in css/app.css).
+  const PHONE_CHART = { width: 320, height: 140, left: 6, right: 6, top: 6, bottom: 6, hasAxes: false, dotRadius: 2, markerRadius: 3.5 };
+  const COMPUTER_CHART = { width: 660, height: 300, left: 58, right: 14, top: 22, bottom: 44, hasAxes: true, dotRadius: 3, markerRadius: 4.5 };
+  // The forecast keeps room on the right for the amount each projection ends on.
+  const COMPUTER_FORECAST_CHART = { ...COMPUTER_CHART, right: 64 };
+  const COMPUTER_LAYOUT = window.matchMedia('(min-width: 900px)');
+  // On a computer: about this many lines across the chart, and at most this many months named below.
+  const AXIS_LINES = 4;
+  const AXIS_MONTHS = 12;
+  // Amounts beside the ends of the projections are at least this far apart (SVG units), or only
+  // the neutral one shows.
+  const END_LABEL_GAP = 15;
   // The trend draws a dot on each month while it shows this many months at most.
   const TREND_DOTS_UP_TO = 24;
 
@@ -74,6 +85,19 @@
   // The portfolio histories last computed, and what they were computed from: they are
   // computed again only when the data, the rates or the day change.
   let portfolioHistories = { data: null, rates: null, today: null, histories: null };
+
+  // UPDATE ACCOUNTS: a transaction it saved or deleted changes everything the page shows.
+  const quickUpdate = MaxQuickUpdate.connect({
+    onSaved: (transaction) => changeTransactions([...data.transactions, transaction]),
+    onDeleted: (id) => changeTransactions(data.transactions.filter((transaction) => transaction.id !== id)),
+    onSignedOut: goToSignIn,
+  });
+
+  function changeTransactions(transactions) {
+    data = { ...data, transactions };
+    render();
+    loadStartRates();
+  }
 
   // ==================== Navigation ====================
 
@@ -144,6 +168,7 @@
     renderPeriod(currency, today);
     renderPortfolios(dashboard, today);
     renderInvestments(today);
+    quickUpdate.render(data, dashboard);
     renderPerformanceCards(currency, today);
     renderTrend(currency, today);
     renderForecast(currency, today);
@@ -504,36 +529,35 @@
   }
 
   // One line of a slide: its label and value. signed: { value, smallest }, the value in green
-  // when up and red when down; negative: the same, red when below zero only. change: a line
-  // under the value with its change against the period before ({ text, value, smallest,
-  // lowerIsBetter }), green when better and red when worse.
+  // when up and red when down; negative: the same, red when below zero only. change: a second
+  // line, set in under the first, with its change against the period before ({ label, text,
+  // value, smallest, lowerIsBetter }), green when better and red when worse. Returns the lines.
   function slideFigure(label, text, { signed, negative, change } = {}) {
     const figure = element('div', 'dashboard-figure');
     const value = element('dd', null, text);
     if (signed) colorBySign(value, signed.value, signed.smallest);
     if (negative) value.classList.toggle('amount-out', negative.value <= -negative.smallest);
     figure.append(element('dt', null, label), value);
-    if (change) {
-      const changeLine = element('dd', 'figure-change', change.text);
-      colorBySign(changeLine, change.lowerIsBetter ? -change.value : change.value, change.smallest);
-      figure.append(changeLine);
-    }
-    return figure;
+    if (!change) return [figure];
+    const better = change.lowerIsBetter ? -change.value : change.value;
+    const [changeFigure] = slideFigure(change.label, change.text, { signed: { value: better, smallest: change.smallest } });
+    changeFigure.classList.add('slide-subfigure');
+    return [figure, changeFigure];
   }
 
   function slideSection(title, figures) {
     const section = element('section', 'slide-section');
     const list = element('dl', 'dashboard-figures slide-figures');
-    list.append(...figures);
+    list.append(...figures.flat());
     section.append(element('h4', 'dashboard-label slide-section-title', title), list);
     return section;
   }
 
-  // "+CHF 1,200 (+4.1%) VS NOV"; no change to show: null.
+  // "VS NOV" and "+CHF 1,200 (+4.1%)"; no change to show: null.
   function moneyChange(change, currency, versus, lowerIsBetter = false) {
     if (!change) return null;
     const share = change.percent != null ? ' (' + signedPercent(change.percent) + ')' : '';
-    return { text: signedMoney(change.amount, currency, withoutCents) + share + ' ' + versus, value: change.amount, smallest: smallestShown(false), lowerIsBetter };
+    return { label: versus, text: signedMoney(change.amount, currency, withoutCents) + share, value: change.amount, smallest: smallestShown(false), lowerIsBetter };
   }
 
   function rateText(value) {
@@ -541,7 +565,7 @@
   }
 
   // CASH FLOW, SAVING, INVESTING and WEALTH, the same on a month's slide and a year's.
-  // changes: optional change lines under income, expenses and surplus rate; returns: the
+  // changes: optional lines under income, expenses and surplus rate; returns: the
   // investment returns after GAIN, [label, percent]; versus: what the wealth change compares with.
   function slideContent(slide, currency, { changes = {}, returns, wealthEnd, versus }) {
     const smallestMoney = smallestShown(false);
@@ -603,7 +627,7 @@
       changes.income = moneyChange(against.income, currency, versus);
       changes.expenses = moneyChange(against.expenses, currency, versus, true);
       if (against.surplusRatePoints != null) {
-        changes.surplusRate = { text: MaxFormat.signedPoints(against.surplusRatePoints) + ' ' + versus, value: against.surplusRatePoints, smallest: 0.05 };
+        changes.surplusRate = { label: versus, text: MaxFormat.signedPoints(against.surplusRatePoints), value: against.surplusRatePoints, smallest: 0.05 };
       }
     }
     return {
@@ -680,17 +704,55 @@
   }
 
   // Where the column `index` of `count` sits across the chart; a single one sits in the middle.
-  function columnX(index, count) {
-    return count > 1 ? CHART_PADDING + (index / (count - 1)) * (CHART_WIDTH - 2 * CHART_PADDING) : CHART_WIDTH / 2;
+  function columnX(index, count, frame) {
+    const innerWidth = frame.width - frame.left - frame.right;
+    return frame.left + (count > 1 ? index / (count - 1) : 0.5) * innerWidth;
   }
 
-  // Where a value sits up the chart: the lowest of `values` at the bottom, the highest at the
-  // top; values that differ by less than half a unit are drawn across the middle.
-  function valueScale(values) {
-    const lowest = Math.min(...values);
-    const range = Math.max(...values) - lowest;
-    const innerHeight = CHART_HEIGHT - 2 * CHART_PADDING;
-    return (value) => (range >= 0.5 ? CHART_PADDING + (1 - (value - lowest) / range) * innerHeight : CHART_HEIGHT / 2);
+  // Where a value sits up the chart: `lowest` at the bottom, `highest` at the top; values that
+  // differ by less than half a unit are drawn across the middle.
+  function valueScale(lowest, highest, frame) {
+    const range = highest - lowest;
+    const innerHeight = frame.height - frame.top - frame.bottom;
+    return (value) => frame.top + (range >= 0.5 ? 1 - (value - lowest) / range : 0.5) * innerHeight;
+  }
+
+  // Round amounts for the lines across the chart, from the one below `lowest` to the one above
+  // `highest`, in steps of 1, 2, 2.5 or 5 times a power of ten.
+  function axisAmounts(lowest, highest) {
+    const range = highest - lowest >= 0.5 ? highest - lowest : Math.max(1, Math.abs(highest) * 0.1);
+    const roughStep = Math.max(1, range / AXIS_LINES);
+    const power = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= roughStep * 0.999);
+    const first = Math.floor(lowest / step);
+    const last = Math.max(first + 1, Math.ceil(highest / step));
+    return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * step);
+  }
+
+  // "2.5K", "232.5K", "1.25M": an amount beside the chart, without its currency (written in capitals).
+  const axisAmountFormat = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 4 });
+  // The same, rounded, for an amount that is not a round one.
+  const endAmountFormat = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumSignificantDigits: 4 });
+
+  // The lines across the chart with their amounts (the one at zero brighter), and the months
+  // below: each, or every 2nd, 3rd, 6th or 12th, with the year under the first and each January.
+  function drawAxes(svg, amounts, months, x, y, frame) {
+    amounts.forEach((amount) => {
+      const label = svgElement('text', { class: 'chart-axis-label', x: frame.left - 12, y: y(amount) + 4, 'text-anchor': 'end' });
+      label.textContent = axisAmountFormat.format(amount).toUpperCase();
+      svg.append(svgElement('line', { class: 'chart-grid' + (amount === 0 ? ' chart-grid-zero' : ''), x1: frame.left, x2: frame.width - frame.right, y1: y(amount), y2: y(amount) }), label);
+    });
+    const step = [1, 2, 3, 6, 12].find((candidate) => months.length / candidate <= AXIS_MONTHS) || 12;
+    const named = months.map((month, index) => ({ month, index })).filter(({ month }) => (Number(month.substring(5, 7)) - 1) % step === 0);
+    named.forEach(({ month, index }, position) => {
+      const name = svgElement('text', { class: 'chart-axis-label', x: x(index), y: frame.height - frame.bottom + 22, 'text-anchor': 'middle' });
+      name.textContent = shortMonthName(month);
+      svg.append(name);
+      if (position > 0 && named[position - 1].month.substring(0, 4) === month.substring(0, 4)) return;
+      const year = svgElement('text', { class: 'chart-axis-label chart-axis-year', x: x(index), y: frame.height - frame.bottom + 38, 'text-anchor': 'middle' });
+      year.textContent = month.substring(0, 4);
+      svg.append(year);
+    });
   }
 
   // A path through `points` ({ x, y }), in order.
@@ -698,30 +760,39 @@
     return points.map((point, index) => (index ? 'L' : 'M') + point.x.toFixed(2) + ' ' + point.y.toFixed(2)).join(' ');
   }
 
-  // A line chart of `count` columns. series: [{ name, values }], values[index]: the value of a
-  // column, null where the series has none (its line goes on to the next value). The chart is
+  // A line chart of one column per month ('YYYY-MM'), drawn in `frame` (PHONE_CHART or one of the
+  // computer's, with axes). series: [{ name, values }], values[index]: the value of a column,
+  // null where the series has none (its line goes on to the next value). The chart is
   // drawn in a box that takes the pointer and the arrow keys (once it has focus): pointing at
-  // a column (pressing, for a mouse) or moving to it calls onPoint(index, { pointer }); the
-  // caller then calls mark(index) to show it, or mark(null) to show none. leave(): the pointer
-  // or a finger went away (or the focus did). Before the lines: decorate(svg, x, y).
-  function lineChart({ count, series, label, extraValues = [], decorate, onPoint, onLeave, followsHover }) {
+  // a column or moving to it calls onPoint(index, isPreview), isPreview for a mouse that only
+  // passes over it; the caller then calls mark(index) to show it, or mark(null) to show none.
+  // onLeave(): the pointer or a finger went away (or the focus did). Before the lines:
+  // decorate(svg, x, y).
+  function lineChart({ months, frame, series, label, extraValues = [], decorate, onPoint, onLeave }) {
+    const count = months.length;
     const values = [...extraValues, ...series.flatMap((line) => line.values.filter((value) => value != null))];
-    const y = valueScale(values.length ? values : [0]);
-    const x = (index) => columnX(index, count);
+    if (!values.length) values.push(0);
+    const amounts = frame.hasAxes ? axisAmounts(Math.min(...values), Math.max(...values)) : values;
+    const y = valueScale(Math.min(...amounts), Math.max(...amounts), frame);
+    const x = (index) => columnX(index, count, frame);
+    // Lines up and down the chart: from edge to edge, or down to the months.
+    const topY = frame.hasAxes ? frame.top : 0;
+    const bottomY = frame.hasAxes ? frame.height - frame.bottom : frame.height;
 
     const box = element('div', 'line-chart');
     box.tabIndex = 0;
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', label);
-    const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + CHART_WIDTH + ' ' + CHART_HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
-    if (decorate) decorate(svg, x, y);
+    const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + frame.width + ' ' + frame.height, 'aria-hidden': 'true', focusable: 'false' });
+    if (frame.hasAxes) drawAxes(svg, amounts, months, x, y, frame);
+    if (decorate) decorate(svg, x, y, topY, bottomY);
     series.forEach((line) => {
       const points = line.values.map((value, index) => (value == null ? null : { x: x(index), y: y(value) })).filter(Boolean);
       if (points.length) svg.append(svgElement('path', { class: 'chart-line series-' + line.name, d: linePath(points) }));
-      if (line.dots) points.forEach((point) => svg.append(svgElement('circle', { class: 'chart-dot series-' + line.name, cx: point.x, cy: point.y, r: 2 })));
+      if (line.dots) points.forEach((point) => svg.append(svgElement('circle', { class: 'chart-dot series-' + line.name, cx: point.x, cy: point.y, r: frame.dotRadius })));
     });
-    const hairline = svgElement('line', { class: 'sparkline-hairline', y1: 0, y2: CHART_HEIGHT, visibility: 'hidden' });
-    const markers = series.map((line) => svgElement('circle', { class: 'sparkline-dot series-' + line.name, r: 3.5, visibility: 'hidden' }));
+    const hairline = svgElement('line', { class: 'sparkline-hairline', y1: topY, y2: bottomY, visibility: 'hidden' });
+    const markers = series.map((line) => svgElement('circle', { class: 'sparkline-dot series-' + line.name, r: frame.markerRadius, visibility: 'hidden' }));
     svg.append(hairline, ...markers);
     box.append(svg);
 
@@ -745,7 +816,7 @@
 
     function columnAt(clientX) {
       const bounds = svg.getBoundingClientRect();
-      const pointerX = ((clientX - bounds.left) / bounds.width) * CHART_WIDTH;
+      const pointerX = ((clientX - bounds.left) / bounds.width) * frame.width;
       let nearest = 0;
       for (let index = 1; index < count; index++) {
         if (Math.abs(x(index) - pointerX) < Math.abs(x(nearest) - pointerX)) nearest = index;
@@ -753,10 +824,8 @@
       return nearest;
     }
 
-    box.addEventListener('pointerdown', (event) => onPoint(columnAt(event.clientX)));
-    box.addEventListener('pointermove', (event) => {
-      if (event.buttons || event.pointerType !== 'mouse' || followsHover) onPoint(columnAt(event.clientX));
-    });
+    box.addEventListener('pointerdown', (event) => onPoint(columnAt(event.clientX), false));
+    box.addEventListener('pointermove', (event) => onPoint(columnAt(event.clientX), event.pointerType === 'mouse' && !event.buttons));
     box.addEventListener('pointerleave', () => onLeave && onLeave());
     box.addEventListener('pointercancel', () => onLeave && onLeave());
     box.addEventListener('pointerup', (event) => {
@@ -768,10 +837,18 @@
       const moves = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: lastIndex };
       if (!(event.key in moves)) return;
       event.preventDefault();
-      onPoint(Math.min(lastIndex, Math.max(0, moves[event.key])));
+      onPoint(Math.min(lastIndex, Math.max(0, moves[event.key])), false);
     });
     box.addEventListener('blur', () => onLeave && onLeave());
     return { box, mark };
+  }
+
+  // The space between the line of `values` and zero, faintly filled.
+  function areaToZero(name, values, x, y) {
+    const points = values.map((value, index) => (value == null ? null : { x: x(index), y: y(value) })).filter(Boolean);
+    if (points.length < 2) return [];
+    const edge = [{ x: points[points.length - 1].x, y: y(0) }, { x: points[0].x, y: y(0) }];
+    return [svgElement('path', { class: 'chart-area series-' + name, d: linePath([...points, ...edge]) + ' Z' })];
   }
 
   // An amount in a chart's values or statistics: whole, red below zero; '—' without one.
@@ -781,8 +858,9 @@
   }
 
   // The trend: a line for the surplus and one for what was saved, a dot on each month (up to
-  // TREND_DOTS_UP_TO months), a dashed line at zero and a red one on each month left out. The
-  // month shown stays marked; tapping or moving along the chart shows another.
+  // TREND_DOTS_UP_TO months), a line at zero and a red one on each month left out. The month
+  // picked stays marked; tapping, clicking or sliding along the chart picks another, and a mouse
+  // that passes over a month shows its figures until it leaves the chart.
   function renderTrend(currency, today) {
     const trend = MaxValuation.buildSurplusTrend(data, rates, today);
     const months = MaxValuation.trendRange(trend.months, trendRange);
@@ -794,28 +872,40 @@
     const counted = months.filter((item) => !trendLeftOut.has(item.month));
     const valuesOf = (key) => months.map((item) => (trendLeftOut.has(item.month) ? null : item[key]));
     const withDots = months.length <= TREND_DOTS_UP_TO;
+    const frame = COMPUTER_LAYOUT.matches ? COMPUTER_CHART : PHONE_CHART;
     const chart = lineChart({
-      count: months.length,
+      months: months.map((item) => item.month),
+      frame,
       series: [
         { name: 'saved', values: valuesOf('saved'), dots: withDots },
         { name: 'surplus', values: valuesOf('surplus'), dots: withDots },
       ],
       extraValues: [0],
       label: 'Surplus and saved, ' + monthLabel(months[0].month) + ' to ' + monthLabel(months[months.length - 1].month),
-      decorate: (svg, x, y) => {
-        svg.append(svgElement('line', { class: 'sparkline-start', x1: CHART_PADDING, x2: CHART_WIDTH - CHART_PADDING, y1: y(0), y2: y(0) }));
+      decorate: (svg, x, y, topY, bottomY) => {
+        if (frame.hasAxes) svg.append(...areaToZero('surplus', valuesOf('surplus'), x, y));
+        else svg.append(svgElement('line', { class: 'sparkline-start', x1: frame.left, x2: frame.width - frame.right, y1: y(0), y2: y(0) }));
         months.forEach((item, index) => {
-          if (trendLeftOut.has(item.month)) svg.append(svgElement('line', { class: 'chart-left-out', x1: x(index), x2: x(index), y1: 0, y2: CHART_HEIGHT }));
+          if (trendLeftOut.has(item.month)) svg.append(svgElement('line', { class: 'chart-left-out', x1: x(index), x2: x(index), y1: topY, y2: bottomY }));
         });
       },
-      onPoint: (index) => showTrendMonth(index),
+      onPoint: (index, isPreview) => {
+        if (!isPreview) trendMonth = months[index].month;
+        showTrendMonth(index);
+      },
+      onLeave: () => showTrendMonth(pickedIndex()),
     });
     document.getElementById('trend-chart').replaceChildren(chart.box);
+
+    // The month picked, or the latest when it is not in the range.
+    function pickedIndex() {
+      const index = months.findIndex((item) => item.month === trendMonth);
+      return index >= 0 ? index : months.length - 1;
+    }
 
     function showTrendMonth(index) {
       const item = months[index];
       const isLeftOut = trendLeftOut.has(item.month);
-      trendMonth = item.month;
       chart.mark(index);
       setText('trend-month-name', monthLabel(item.month) + (isLeftOut ? ' · LEFT OUT' : ''));
       document.getElementById('trend-month-values').classList.toggle('chart-values-left-out', isLeftOut);
@@ -825,8 +915,8 @@
       toggle.textContent = isLeftOut ? 'COUNT IN' : 'LEAVE OUT';
       toggle.setAttribute('aria-label', (isLeftOut ? 'Count ' : 'Leave ') + monthLabel(item.month) + (isLeftOut ? ' in the trend' : ' out of the trend'));
     }
-    const shownIndex = months.findIndex((item) => item.month === trendMonth);
-    showTrendMonth(shownIndex >= 0 ? shownIndex : months.length - 1);
+    trendMonth = months[pickedIndex()].month;
+    showTrendMonth(pickedIndex());
 
     const first = monthLabel(months[0].month);
     const last = monthLabel(months[months.length - 1].month);
@@ -849,7 +939,8 @@
 
   // The forecast: liquid net worth at the end of each month so far and today, then the three
   // projections from today on over a faint band between the lowest and the highest, a dashed
-  // line on today. Pointing at a month shows its values; without a pointer, those in 12 months.
+  // line on today. On a computer the amount each projection ends on is beside its end. Pointing
+  // at a month shows its values; without a pointer, those in 12 months.
   function renderForecast(currency, today) {
     const forecast = MaxValuation.buildForecast(data, rates, pastRatesByDay, today);
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
@@ -865,21 +956,33 @@
     ];
     const valuesOf = (key) => columns.map((column) => (column[key] == null ? null : column[key]));
     const projected = forecast.projections[forecast.projections.length - 1];
+    const frame = COMPUTER_LAYOUT.matches ? COMPUTER_FORECAST_CHART : PHONE_CHART;
     const chart = lineChart({
-      count: columns.length,
+      months: columns.map((column) => column.month),
+      frame,
       series: ['history', 'pessimistic', 'optimistic', 'neutral'].map((name) => ({ name, values: valuesOf(name) })),
       label: 'Liquid net worth ' + money(forecast.currentValue, currency, withoutCents) + ' today, ' + money(forecast.projectedValue, currency, withoutCents) + ' projected for ' + monthLabel(projected.month),
-      decorate: (svg, x, y) => {
+      decorate: (svg, x, y, topY, bottomY) => {
         const upper = columns.map((column, index) => (column.optimistic == null ? null : { x: x(index), y: y(column.optimistic) })).filter(Boolean);
         const lower = columns.map((column, index) => (column.pessimistic == null ? null : { x: x(index), y: y(column.pessimistic) })).filter(Boolean);
         svg.append(
           svgElement('path', { class: 'forecast-band', d: linePath([...upper, ...lower.reverse()]) + ' Z' }),
-          svgElement('line', { class: 'sparkline-start', x1: x(todayIndex), x2: x(todayIndex), y1: 0, y2: CHART_HEIGHT }),
+          svgElement('line', { class: 'sparkline-start', x1: x(todayIndex), x2: x(todayIndex), y1: topY, y2: bottomY }),
         );
+        if (!frame.hasAxes) return;
+        const todayLabel = svgElement('text', { class: 'chart-axis-label', x: x(todayIndex), y: topY - 8, 'text-anchor': 'middle' });
+        todayLabel.textContent = 'TODAY';
+        svg.append(todayLabel);
+        const areApart = y(projected.pessimistic) - y(projected.neutral) >= END_LABEL_GAP && y(projected.neutral) - y(projected.optimistic) >= END_LABEL_GAP;
+        (areApart ? ['pessimistic', 'optimistic', 'neutral'] : ['neutral']).forEach((name) => {
+          const endX = x(columns.length - 1);
+          const endLabel = svgElement('text', { class: 'chart-end-label', x: endX + 10, y: y(projected[name]) + 4 });
+          endLabel.textContent = endAmountFormat.format(projected[name]).toUpperCase();
+          svg.append(svgElement('circle', { class: 'chart-dot series-' + name, cx: endX, cy: y(projected[name]), r: frame.dotRadius }), endLabel);
+        });
       },
       onPoint: (index) => showForecastPoint(index),
       onLeave: () => showForecastPoint(null),
-      followsHover: true,
     });
     document.getElementById('forecast-chart').replaceChildren(chart.box);
 
@@ -1004,7 +1107,7 @@
   document.getElementById('dashboard-retry').addEventListener('click', start);
 
   // The installed app has no browser pull to refresh: pulling the page down fetches the data again.
-  MaxPullRefresh.enable({ refresh: start, isBusy: () => loading });
+  MaxPullRefresh.enable({ refresh: start, isBusy: () => loading || quickUpdate.isBusy() });
 
   document.querySelectorAll('[data-period]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -1023,7 +1126,12 @@
     });
   });
 
-  // LEAVE OUT / COUNT IN: the month shown leaves the trend's lines and statistics, or comes back.
+  // The charts of the trend and the forecast are drawn for a phone or for a computer.
+  COMPUTER_LAYOUT.addEventListener('change', () => {
+    if (data) render();
+  });
+
+  // LEAVE OUT / COUNT IN: the month picked leaves the trend's lines and statistics, or comes back.
   document.getElementById('trend-toggle').addEventListener('click', () => {
     if (!data || !trendMonth) return;
     if (trendLeftOut.has(trendMonth)) trendLeftOut.delete(trendMonth);

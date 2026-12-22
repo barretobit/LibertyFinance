@@ -67,6 +67,16 @@ test('every file a Max page loads is inside max/ and exists', () => {
   }
 });
 
+test('every Max page preloads the fonts of css/app.css and asks none from another site', () => {
+  const fonts = [...read('max/css/app.css').matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)].map((match) => match[1]);
+  assert.strictEqual(fonts.length, 2);
+  for (const page of maxPages) {
+    const html = read(page);
+    for (const font of fonts) assert.ok(html.includes('<link rel="preload" href="' + font + '" as="font" type="font/woff2" crossorigin />'), page + ' does not preload ' + font);
+    assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(html), page + ' loads a font from Google');
+  }
+});
+
 test("Luc's pages load nothing from max/", () => {
   const lucPages = filesIn('.', '.html').filter((file) => file !== 'index.html');
   for (const page of lucPages) {

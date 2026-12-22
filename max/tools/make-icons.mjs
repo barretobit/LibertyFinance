@@ -4,9 +4,10 @@
 // distance fields, written as PNG with node:zlib.
 //   node max/tools/make-icons.mjs
 //
-// Each icon is a full opaque square: iOS wants opaque touch icons, and Android crops
+// Each app icon is a full opaque square: iOS wants opaque touch icons, and Android crops
 // "maskable" icons to its own shape (circle, squircle...). The prompt and its glow stay
 // inside the maskable safe zone, a centered circle of 80% of the width.
+// The favicon has its own round corners, see-through outside them: browsers show it as it is.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -29,6 +30,8 @@ const SCANLINES = 40; // scanline pairs from top to bottom
 const SCANLINE_DEPTH_BACKGROUND = 0.3; // how much darker the dark half of a scanline is
 const SCANLINE_DEPTH_SIGN = 0.1; // less on the sign and cursor, so they stay sharp when small
 const VIGNETTE_DEPTH = 0.45; // the corners of the screen, darker
+const FAVICON_SIZE = 96; // sharp in a tab on any screen
+const FAVICON_CORNERS = { left: 0, top: 0, right: 1, bottom: 1, radius: 0.24 };
 
 // ==================== PNG ====================
 
@@ -53,17 +56,18 @@ function pngChunk(type, data) {
   return Buffer.concat([length, body, checksum]);
 }
 
-export function encodePng(width, height, rgb) {
+// pixels: 3 bytes each (RGB, opaque), or 4 with hasAlpha (RGB and how solid it is).
+export function encodePng(width, height, pixels, hasAlpha = false) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
   header[8] = 8; // bit depth
-  header[9] = 2; // RGB, opaque
-  const rowLength = width * 3;
+  header[9] = hasAlpha ? 6 : 2; // RGBA or RGB
+  const rowLength = width * (hasAlpha ? 4 : 3);
   const raw = Buffer.alloc((rowLength + 1) * height);
   for (let row = 0; row < height; row++) {
     raw[row * (rowLength + 1)] = 0; // filter: none
-    rgb.copy(raw, row * (rowLength + 1) + 1, row * rowLength, (row + 1) * rowLength);
+    pixels.copy(raw, row * (rowLength + 1) + 1, row * rowLength, (row + 1) * rowLength);
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -215,14 +219,27 @@ export function renderIcon(size) {
   return rgb;
 }
 
+// The icon as RGBA bytes with round corners, anti-aliased over one pixel.
+export function renderFavicon(size) {
+  const rgb = renderIcon(size);
+  const rgba = Buffer.alloc(size * size * 4);
+  for (let index = 0; index < size * size; index++) {
+    const x = ((index % size) + 0.5) / size;
+    const y = (Math.floor(index / size) + 0.5) / size;
+    rgb.copy(rgba, index * 4, index * 3, index * 3 + 3);
+    rgba[index * 4 + 3] = Math.round(255 * clamp(0.5 - distanceToRoundRectangle(x, y, FAVICON_CORNERS) * size, 0, 1));
+  }
+  return rgba;
+}
+
 // ==================== Write ====================
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  for (const size of [180, 192, 512]) {
-    const relativePath = 'icons/icon-' + size + '.png';
+  const icons = [180, 192, 512].map((size) => ['icons/icon-' + size + '.png', encodePng(size, size, renderIcon(size))]);
+  icons.push(['icons/favicon-' + FAVICON_SIZE + '.png', encodePng(FAVICON_SIZE, FAVICON_SIZE, renderFavicon(FAVICON_SIZE), true)]);
+  for (const [relativePath, png] of icons) {
     const fullPath = join(MAX_FOLDER, relativePath);
     mkdirSync(dirname(fullPath), { recursive: true });
-    const png = encodePng(size, size, renderIcon(size));
     writeFileSync(fullPath, png);
     console.log(relativePath + '  ' + png.length + ' bytes');
   }

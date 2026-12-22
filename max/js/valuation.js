@@ -737,9 +737,9 @@ const MaxValuation = (() => {
 
   // ==================== Monthly and yearly performance ====================
 
-  // The monthly card goes back 12 months before the month in progress, the yearly card 4 years
-  // before the year in progress; neither goes back before the profile's first data.
-  const PERFORMANCE_MONTHS = 13;
+  // The monthly card shows 12 months at most, the yearly card 5 years, the ones in progress
+  // included; neither goes back before the first cash flow month (see firstCashFlowMonth()).
+  const PERFORMANCE_MONTHS = 12;
   const PERFORMANCE_YEARS = 5;
 
   // 'YYYY-MM' `count` months after `month` (before it when negative).
@@ -767,6 +767,21 @@ const MaxValuation = (() => {
       ...(data.expenses || []).map((expense) => expense.year && expense.year + '-01-01'),
     ].filter(Boolean);
     return days.length ? days.reduce((first, day) => (day < first ? day : first)) : null;
+  }
+
+  // The first month ('YYYY-MM') with both incomes and expenses registered: that of the first
+  // income or of the first planned expense, whichever is later. An expense starts in its payment
+  // month, or in January of its year when it has none. null without incomes or without expenses.
+  function firstCashFlowMonth(data) {
+    const earliest = (months) => (months.length ? months.reduce((first, month) => (month < first ? month : first)) : null);
+    const firstIncome = earliest((data.incomes || []).map((income) => income.month).filter(Boolean));
+    const firstExpense = earliest(
+      (data.expenses || [])
+        .filter((expense) => expense.year)
+        .map((expense) => expense.year + '-' + String((expense.frequency !== 'monthly' && expense.paymentMonth) || 1).padStart(2, '0')),
+    );
+    if (!firstIncome || !firstExpense) return null;
+    return firstIncome > firstExpense ? firstIncome : firstExpense;
   }
 
   // Time-weighted return, in percent: how investments worth `startValue` at the start grew to
@@ -842,6 +857,7 @@ const MaxValuation = (() => {
     const needsDayRates =
       accounts.some((account) => account.currency !== mainCurrency || isMetalAccount(account)) || (data.assets || []).some((asset) => asset.currency !== mainCurrency);
     const firstDay = firstDataDay(data);
+    const firstWealthDay = firstAccountDay(data);
 
     const incomeOf = (months) =>
       (data.incomes || []).filter((income) => months.includes(income.month)).reduce((sum, income) => sum + toMain(income.amount, income.currency), 0);
@@ -925,8 +941,8 @@ const MaxValuation = (() => {
     //     the gain on that start value plus the money added. withReturns: also the time- and
     //     money-weighted returns (see timeWeightedReturn(), moneyWeightedReturn()), each day
     //     between valued with endDate's rates.
-    //   - Wealth on endDate and its change since the day before startDate; null when the profile
-    //     had no data by then.
+    //   - Wealth on endDate and its change since the day before startDate; null when the
+    //     accounts held nothing by then.
     //   - ratesDays: the past days whose rates the figures use (none when they need none);
     //     missingDays: those of them not loaded yet or that could not be.
     function figures(startDate, endDate, months, { withReturns = false } = {}) {
@@ -954,7 +970,7 @@ const MaxValuation = (() => {
       }
 
       const wealth = wealthOn(endDate);
-      const previousWealth = firstDay != null && firstDay <= startDay ? wealthOn(startDay) : null;
+      const previousWealth = firstWealthDay != null && firstWealthDay <= startDay ? wealthOn(startDay) : null;
       const ratesDays = needsDayRates ? [startDay, endDate].filter((day) => day !== today) : [];
 
       return {
@@ -981,17 +997,16 @@ const MaxValuation = (() => {
     return { firstDay, needsDayRates, incomeOf, expensesOf, wealthOn, investedResult, figures };
   }
 
-  // The monthly card: one slide per month, the oldest first, from 12 months before the month in
-  // progress (or from the profile's first month with data, when later) to the month in progress,
-  // which runs to today. Each month: { month: 'YYYY-MM', ...the figures of createPerformanceContext() }.
+  // The monthly card: one slide per month, the oldest first: the last 12, or those since the first
+  // cash flow month when fewer (none without one), to the month in progress, which runs to today. Each month: { month: 'YYYY-MM', ...the figures of createPerformanceContext() }.
   // rates: today's; ratesByDay: those of past days, see createPerformanceContext().
   function buildMonthlyPerformance(data, rates, ratesByDay, today) {
     const context = createPerformanceContext(data, rates, ratesByDay, today);
     const currentMonth = today.substring(0, 7);
     const months = [];
-    if (context.firstDay) {
+    const firstMonth = firstCashFlowMonth(data);
+    if (firstMonth) {
       const earliest = addMonths(currentMonth, 1 - PERFORMANCE_MONTHS);
-      const firstMonth = context.firstDay.substring(0, 7);
       for (let month = firstMonth > earliest ? firstMonth : earliest; month <= currentMonth; month = addMonths(month, 1)) {
         months.push({ month, ...context.figures(month + '-01', month === currentMonth ? today : lastDayOfMonth(month), [month]) });
       }
@@ -999,28 +1014,29 @@ const MaxValuation = (() => {
     return { mainCurrency: data.profile.mainCurrency, months, needsDayRates: context.needsDayRates };
   }
 
-  // The yearly card: one slide per calendar year, the oldest first, from 4 years before the year
-  // in progress (or from the profile's first year with data, when later) to the year in progress,
+  // The yearly card: one slide per calendar year, the oldest first: the last 5, or those since the
+  // year of the first cash flow month when fewer (none without one), to the year in progress,
   // which runs to today. Each year: { year, ...the figures of createPerformanceContext(), with the
   // time- and money-weighted returns }; for the year in progress, incomes and expenses count
   // through the month in progress (monthCount: how many months count). cashFlowChange: against
   // the same months of the year before, { year, monthCount, income, expenses ({ amount, percent }),
-  // surplusRatePoints (null without a rate in either year) }; null when the profile had no data
-  // by the end of the year before.
+  // surplusRatePoints (null without a rate in either year) }; null when the year before is
+  // earlier than the first cash flow month's.
   function buildYearlyPerformance(data, rates, ratesByDay, today) {
     const context = createPerformanceContext(data, rates, ratesByDay, today);
     const currentYear = Number(today.substring(0, 4));
     const years = [];
-    if (context.firstDay) {
-      const firstYear = Math.max(Number(context.firstDay.substring(0, 4)), currentYear - PERFORMANCE_YEARS + 1);
-      for (let year = firstYear; year <= currentYear; year++) {
+    const firstMonth = firstCashFlowMonth(data);
+    if (firstMonth) {
+      const firstYear = Number(firstMonth.substring(0, 4));
+      for (let year = Math.max(firstYear, currentYear - PERFORMANCE_YEARS + 1); year <= currentYear; year++) {
         const isCurrentYear = year === currentYear;
         const monthCount = isCurrentYear ? Number(today.substring(5, 7)) : MONTHS_IN_YEAR;
         const monthsOf = (someYear) => Array.from({ length: monthCount }, (unused, index) => someYear + '-' + String(index + 1).padStart(2, '0'));
         const result = context.figures(year + '-01-01', isCurrentYear ? today : year + '-12-31', monthsOf(year), { withReturns: true });
 
         let cashFlowChange = null;
-        if (context.firstDay <= result.startDay) {
+        if (year > firstYear) {
           const previousIncome = context.incomeOf(monthsOf(year - 1));
           const previousExpenses = context.expensesOf(monthsOf(year - 1));
           const previousRate = previousIncome > 0 ? ((previousIncome - previousExpenses) / previousIncome) * 100 : null;

@@ -15,6 +15,24 @@
  * spacing so the monospace font stays easy to read.
  */
 
+/* The fonts are Max's own files (from Google Fonts, SIL Open Font License, Latin letters), so
+   they are there before the text is drawn and without a connection. Every page preloads them,
+   and sw.js answers them from the device: give a font that changes a new file name.
+   block: text waits for its font instead of showing in another one first. */
+@font-face {
+  font-family: "Oswald";
+  font-weight: 500 600;
+  font-display: block;
+  src: url("../fonts/oswald.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Share Tech Mono";
+  font-weight: 400;
+  font-display: block;
+  src: url("../fonts/share-tech-mono.woff2") format("woff2");
+}
+
 :root {
   --auth-background: #050505;
   --auth-panel: rgba(0, 0, 0, 0.6);
@@ -419,9 +437,37 @@ body::after {
   gap: 16px;
 }
 
+/* While something loads: a green light that runs around a dark ring, the words under it.
+   .home-loading: a whole page; .loading-message: part of one. */
+.home-loading,
+.loading-message {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
 .home-loading {
   margin: 48px 0;
-  text-align: center;
+}
+
+.home-loading::before,
+.loading-message::before {
+  --ring-width: 3px;
+  content: "";
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: conic-gradient(var(--auth-border) 25%, var(--auth-accent));
+  /* Only the ring shows, not the disc inside it. */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-width) - 0.5px), #000 calc(100% - var(--ring-width)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-width) - 0.5px), #000 calc(100% - var(--ring-width)));
+  animation: spin 0.9s linear infinite;
+}
+
+.loading-message::before {
+  width: 32px;
+  height: 32px;
 }
 
 .home-hello {
@@ -752,8 +798,8 @@ a.profile-card {
 /* ===== Dashboard (dashboard.html) =====
  *
  * Phones: one column. From 900px wide: two columns, side by side: wealth and the period,
- * portfolios and investments performance, earning and yearly performance, then the places
- * card across both columns.
+ * portfolios and investments performance, the update card across both, earning and yearly
+ * performance, then the trend, the forecast and the places card, each across both columns.
  */
 
 /* The header holds the profile's name alone, centered on phones and computers. */
@@ -1150,12 +1196,6 @@ a.profile-card {
  * CASH FLOW, SAVING, INVESTING and WEALTH, titled like the wealth card's labels.
  */
 
-/* The note (LAST 12 MONTHS) goes under the title when both do not fit on one line. */
-.slides-header {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
 .slides-stepper {
   margin-bottom: 6px;
 }
@@ -1238,7 +1278,23 @@ a.profile-card {
   font-size: 16px;
 }
 
-/* The change against the period before, on its own line under the value. */
+/* The change against the period before: a line like the others, set in under its figure. */
+.slide-subfigure {
+  padding-left: 16px;
+}
+
+/* On a phone, smaller text keeps a long change on one line, so every line has the same height. */
+@media (max-width: 440px) {
+  .slide-figures dt {
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .slide-figures dd {
+    font-size: 14px;
+  }
+}
+
+/* A note on its own line under the value (the forecast's dates). */
 .dashboard-figure .figure-change {
   flex-basis: 100%;
   margin: 0;
@@ -1385,12 +1441,129 @@ a.place-tile[href]:focus-visible {
   margin: 0;
 }
 
+/* ----- UPDATE ACCOUNTS (js/quick-update.js): a line per account, the form under the one tapped ----- */
+
+#quick-progress {
+  white-space: nowrap;
+}
+
+/* A ring for an account that waits, a green dot once it is updated this month. */
+.quick-mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--auth-text-secondary);
+  border-radius: 50%;
+}
+
+.quick-mark-done {
+  background: var(--auth-accent);
+  border-color: var(--auth-accent);
+}
+
+/* What was saved, with UNDO beside it */
+.quick-saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quick-saved .home-announcement,
+.quick-saved .quick-undo {
+  margin-bottom: 12px;
+}
+
+.footer-action.quick-undo {
+  flex: none;
+  background: transparent;
+  font-family: var(--auth-font-body);
+  cursor: pointer;
+}
+
+.quick-form {
+  gap: 14px;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+}
+
+/* As many types as the account takes, on one row, each as wide as its name needs */
+.quick-types {
+  grid-template-columns: repeat(var(--type-count, 3), auto);
+  gap: 3px;
+  margin-bottom: 0;
+  padding: 3px;
+}
+
+.quick-types .auth-switch-button {
+  padding: 0 2px;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+
+/* Two fields side by side: amount and date; or shares and price, fee and date (the symbol above).
+   The second column is a little wider: a date needs it on a phone. */
+.quick-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 14px 10px;
+}
+
+.quick-form .auth-field {
+  align-content: start;
+  min-width: 0;
+}
+
+.quick-form .auth-input {
+  min-width: 0;
+  padding: 11px 12px;
+}
+
+.quick-trade:not([hidden]) {
+  display: contents;
+}
+
+#quick-symbol-field {
+  grid-column: 1 / -1;
+}
+
+.quick-form .auth-input[type="date"] {
+  padding: 11px 8px;
+  font-size: 16px;
+}
+
+.transaction-total.quick-outcome {
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+/* SAVE | SAVE & NEXT, or SAVE alone */
+.quick-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.quick-actions .auth-button {
+  flex: 1;
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.quick-actions .auth-button.primary {
+  flex: 1.8;
+}
+
 /* ----- SURPLUS AND SAVED TREND and FORECAST: line charts of one column per month (js/dashboard.js) -----
  *
  * Above the chart: the month shown and its value on each line, each with the line's color
  * (they double as the legend). Under it: the months it covers. Each line has its color in
  * --series-color: the surplus green, saved blue; history in the text color, the pessimistic
- * projection red, the neutral one blue, the optimistic one orange.
+ * projection red, the neutral one blue, the optimistic one orange. On a computer (below, at
+ * 900px) each card is as wide as the page, with a larger chart that has amounts and months on
+ * its axes, and the values beside it.
  */
 .series-surplus {
   --series-color: var(--auth-accent);
@@ -1495,6 +1668,39 @@ a.place-tile[href]:focus-visible {
 .chart-dot,
 .line-chart .sparkline-dot {
   fill: var(--series-color);
+}
+
+/* On a computer: thin lines across the chart, the one at zero brighter, amounts and months. */
+.chart-grid {
+  stroke: var(--auth-text);
+  stroke-width: 1;
+  opacity: 0.1;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-grid-zero {
+  opacity: 0.4;
+}
+
+.chart-axis-label,
+.chart-end-label {
+  fill: var(--auth-text-secondary);
+  font-family: var(--auth-font-body);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.chart-axis-year {
+  opacity: 0.75;
+}
+
+.chart-end-label {
+  fill: var(--auth-text);
+}
+
+.chart-area {
+  fill: var(--series-color);
+  opacity: 0.08;
 }
 
 /* A month left out of the trend: a faint red line across the chart */
@@ -2178,10 +2384,11 @@ a.place-tile[href]:focus-visible {
 }
 
 .pull-refresh-loading .pull-refresh-icon {
-  animation: pull-refresh-spin 0.8s linear infinite;
+  animation: spin 0.8s linear infinite;
 }
 
-@keyframes pull-refresh-spin {
+/* Also the ring of .home-loading. */
+@keyframes spin {
   from {
     transform: rotate(0deg);
   }
@@ -2207,8 +2414,10 @@ a.place-tile[href]:focus-visible {
     grid-template-areas:
       "wealth period"
       "portfolios investments"
+      "update update"
       "months years"
-      "trend forecast"
+      "trend trend"
+      "forecast forecast"
       "places places"
       "rates rates";
     align-items: start;
@@ -2234,6 +2443,14 @@ a.place-tile[href]:focus-visible {
     grid-area: investments;
     align-self: stretch;
   }
+  .dashboard-update {
+    grid-area: update;
+  }
+  .quick-list {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 16px;
+  }
   .dashboard-months {
     grid-area: months;
     align-self: stretch;
@@ -2242,13 +2459,129 @@ a.place-tile[href]:focus-visible {
     grid-area: years;
     align-self: stretch;
   }
+  /* The title and the ranges on one row, the rest below. */
   .dashboard-trend {
     grid-area: trend;
-    align-self: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: center;
+  }
+  .dashboard-trend > :not(.home-panel-title, .trend-range-switch) {
+    grid-column: 1 / -1;
+  }
+  .dashboard-trend > .home-panel-title,
+  .trend-range-switch {
+    margin: 0 0 20px;
   }
   .dashboard-forecast {
     grid-area: forecast;
-    align-self: stretch;
+  }
+  .dashboard-forecast .home-panel-header {
+    margin-bottom: 20px;
+  }
+  /* The chart on the left; on the right the month shown, with the statistics or the note below. */
+  .trend-content,
+  .forecast-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+  }
+  .chart-plot {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .chart-readout,
+  .chart-details,
+  .forecast-note {
+    grid-column: 2;
+    padding-left: 24px;
+    border-left: 1px solid var(--auth-border);
+  }
+  .chart-readout {
+    grid-row: 1;
+  }
+  .chart-details,
+  .forecast-note {
+    grid-row: 2;
+    margin: 0;
+  }
+  .chart-readout .chart-point-header {
+    margin-top: 0;
+  }
+  /* One value per row: its line's color and name, the amount on the right. */
+  .chart-readout .chart-values {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 12px 0 0;
+  }
+  .chart-readout .chart-value {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-readout .chart-value dt {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .chart-readout .chart-value dd {
+    font-size: 17px;
+    text-align: right;
+  }
+  /* From the highest line of the chart to the lowest. */
+  .chart-value.series-optimistic {
+    order: 1;
+  }
+  .chart-value.series-neutral {
+    order: 2;
+  }
+  .chart-value.series-pessimistic {
+    order: 3;
+  }
+  .chart-value.series-history {
+    order: 4;
+  }
+  .chart-details .slide-section-title {
+    margin-top: 28px;
+  }
+  .trend-statistics th,
+  .trend-statistics td {
+    padding: 9px 0;
+  }
+  .trend-statistics tbody td {
+    font-size: 15px;
+  }
+  /* The months under the chart say it already. */
+  #forecast-dates {
+    display: none;
+  }
+  .forecast-note {
+    padding-top: 20px;
+  }
+  /* The five figures side by side, a line between them: name, value, date. */
+  .forecast-figures {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(5, auto);
+    justify-content: space-between;
+    gap: 0;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--auth-border);
+  }
+  .forecast-figures .dashboard-figure {
+    display: block;
+  }
+  .forecast-figures dt {
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .forecast-figures dd,
+  .forecast-figures .figure-change {
+    margin: 0;
+    text-align: left;
+  }
+  .forecast-figures .figure-change {
+    margin-top: 4px;
   }
   .dashboard-places {
     grid-area: places;
@@ -2813,6 +3146,111 @@ a.place-tile[href]:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* ----- The transactions of an account, opened under it by its TRANSACTIONS button ----- */
+
+.account-summary {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.account-transactions-toggle {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: var(--auth-touch);
+  margin: 0 0 -8px -4px;
+  padding: 0 8px 0 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--auth-radius-small);
+  color: var(--auth-text-secondary);
+  font-family: var(--auth-font-body);
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.2s;
+}
+
+.account-transactions-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s;
+}
+
+.account-transactions-toggle[aria-expanded="true"] {
+  color: var(--auth-accent);
+}
+
+.account-transactions-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+/* TRANSACTIONS on the left, + ADD on the right */
+.account-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-transactions-toggle.account-add-transaction {
+  margin-right: 0;
+  padding: 0 4px;
+  color: var(--auth-accent);
+}
+
+.account-transactions-count {
+  color: var(--auth-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.transactions-panel {
+  min-width: 0;
+  padding-bottom: 6px;
+}
+
+/* Type and date: one under the other on a phone (a date needs the width), else side by side
+   with the date's message under both. */
+.transaction-pair {
+  display: grid;
+  gap: 18px 10px;
+}
+
+.transaction-pair .auth-field-error {
+  margin-top: -10px;
+}
+
+@media (min-width: 480px) {
+  .transaction-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .transaction-pair .auth-field-error {
+    grid-column: 1 / -1;
+  }
+}
+
+.transaction-total {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  color: var(--auth-accent);
+}
+
+@media (hover: hover) {
+  .account-transactions-toggle:hover {
+    color: var(--auth-accent);
+  }
+}
+
 /* ----- Forms: a portfolio (name, description) and an account ----- */
 
 /* YTD and + NEW side by side at the right of the PORTFOLIOS heading. */
@@ -2967,6 +3405,10 @@ a.place-tile[href]:focus-visible {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     align-items: start;
   }
+  /* The line about missing rates goes below both, not into the dashboard's area for it. */
+  .money-main > .dashboard-rates {
+    grid-area: auto;
+  }
   /* Both views, whichever data-view says. */
   .portfolios-content[data-view] .portfolios-side,
   .portfolios-content[data-view] .portfolio-detail {
@@ -2991,6 +3433,14 @@ a.place-tile[href]:focus-visible {
   }
   .auth-title br {
     display: none;
+  }
+}
+
+/* Narrower than the full dashboard, its charts are drawn smaller: larger letters make up for it. */
+@media (min-width: 900px) and (max-width: 1023px) {
+  .chart-axis-label,
+  .chart-end-label {
+    font-size: 14px;
   }
 }
 
@@ -3027,7 +3477,9 @@ a.place-tile[href]:focus-visible {
   * {
     transition: none !important;
   }
-  /* The badge stays still while the dashboard loads; it still lights up. */
+  /* The badge stays still while the dashboard loads; it still lights up. So does the loading ring. */
+  .home-loading::before,
+  .loading-message::before,
   .pull-refresh-loading .pull-refresh-icon {
     animation: none;
   }

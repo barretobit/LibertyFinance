@@ -6,6 +6,9 @@
  */
 
 const MaxForms = (() => {
+  // Larger numbers do not fit the API's fields.
+  const LARGEST_AMOUNT = 1e15;
+
   function generalError(form) {
     return form.querySelector('.auth-error');
   }
@@ -63,9 +66,26 @@ const MaxForms = (() => {
     form.setAttribute('aria-busy', String(busy));
   }
 
+  // A number typed in a field, from 0 up, rounded to `decimals`: "1250.50", "1'250,50" and
+  // "1,250.50" alike. null for an empty field, NaN for anything else or a number too large.
+  function parseNumber(text, decimals) {
+    let cleaned = text.trim().replace(/[\s'’]/g, '');
+    if (!cleaned) return null;
+    const lastComma = cleaned.lastIndexOf(',');
+    const lastDot = cleaned.lastIndexOf('.');
+    const commaCount = cleaned.split(',').length - 1;
+    // The last separator is the decimal one; commas alone are, when there is one only.
+    if (lastComma > lastDot && (lastDot >= 0 || commaCount === 1)) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+    else cleaned = cleaned.replace(/,/g, '');
+    if (!/^\d+(\.\d+)?$/.test(cleaned)) return NaN;
+    const factor = 10 ** decimals;
+    const number = Math.round(Number(cleaned) * factor) / factor;
+    return number < LARGEST_AMOUNT ? number : NaN;
+  }
+
   function fieldValue(form, name) {
     return form.elements.namedItem(name).value;
   }
 
-  return { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, fieldValue };
+  return { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, fieldValue };
 })();

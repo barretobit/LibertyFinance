@@ -14,15 +14,17 @@
     <title>Liberty Finance · Max</title>
 
     <link rel="manifest" href="manifest.json" />
-    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/app.css?v=25" />
+    <!-- The fonts load before the text is drawn (css/app.css names them). -->
+    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/app.css?v=31" />
   </head>
   <body>
     <div class="home-shell">
@@ -198,6 +200,76 @@
               </form>
 
               <ul class="account-list" id="account-list"></ul>
+
+              <!-- The transactions of one account: js/portfolios.js moves this under the account
+                   when its TRANSACTIONS button opens it. -->
+              <div class="transactions-panel" id="transactions-panel" hidden>
+                <p class="home-announcement" id="transactions-status" role="status"></p>
+
+                <!-- New transaction, or the one being changed: the fields that fit its type. -->
+                <form id="transaction-form" class="auth-form money-form" aria-labelledby="transaction-form-title" novalidate hidden>
+                  <h4 class="profile-form-title" id="transaction-form-title">NEW TRANSACTION</h4>
+                  <div class="transaction-pair">
+                    <div class="auth-field">
+                      <label class="auth-label" for="transaction-type">TYPE</label>
+                      <select class="auth-input auth-select" id="transaction-type" name="type" aria-describedby="transaction-hint"></select>
+                    </div>
+                    <div class="auth-field">
+                      <label class="auth-label" for="transaction-date">DATE</label>
+                      <input class="auth-input" id="transaction-date" name="date" type="date" required aria-describedby="transaction-date-error" />
+                    </div>
+                    <small class="auth-field-error" id="transaction-date-error" data-error-for="date" hidden></small>
+                  </div>
+                  <small class="auth-hint" id="transaction-hint" hidden></small>
+                  <!-- Deposit, withdrawal and valuation. -->
+                  <div class="auth-field" id="transaction-amount-field">
+                    <label class="auth-label" for="transaction-amount" id="transaction-amount-label">AMOUNT</label>
+                    <input class="auth-input" id="transaction-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-describedby="transaction-amount-error" />
+                    <small class="auth-field-error" id="transaction-amount-error" data-error-for="amount" hidden></small>
+                  </div>
+                  <!-- Buy and sell. -->
+                  <div class="form-group" id="transaction-trade-fields" hidden>
+                    <!-- Shares only. -->
+                    <div class="auth-field" id="transaction-symbol-field">
+                      <label class="auth-label" for="transaction-symbol">SYMBOL</label>
+                      <input class="auth-input" id="transaction-symbol" name="symbol" type="text" list="transaction-symbols" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" placeholder="e.g. AAPL" aria-describedby="transaction-symbol-hint transaction-symbol-error" />
+                      <datalist id="transaction-symbols"></datalist>
+                      <small class="auth-hint" id="transaction-symbol-hint"></small>
+                      <small class="auth-field-error" id="transaction-symbol-error" data-error-for="symbol" hidden></small>
+                    </div>
+                    <div class="auth-field">
+                      <label class="auth-label" for="transaction-quantity" id="transaction-quantity-label">SHARES</label>
+                      <input class="auth-input" id="transaction-quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" aria-describedby="transaction-quantity-error" />
+                      <small class="auth-field-error" id="transaction-quantity-error" data-error-for="quantity" hidden></small>
+                    </div>
+                    <div class="auth-field">
+                      <label class="auth-label" for="transaction-price" id="transaction-price-label">PRICE PER SHARE</label>
+                      <input class="auth-input" id="transaction-price" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="transaction-price-error" />
+                      <small class="auth-field-error" id="transaction-price-error" data-error-for="unitprice" hidden></small>
+                    </div>
+                    <div class="auth-field">
+                      <label class="auth-label" for="transaction-fee" id="transaction-fee-label">FEE</label>
+                      <input class="auth-input" id="transaction-fee" name="fee" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Optional" aria-describedby="transaction-fee-error" />
+                      <small class="auth-field-error" id="transaction-fee-error" data-error-for="fee" hidden></small>
+                    </div>
+                    <p class="transaction-total" id="transaction-total" aria-live="polite" hidden></p>
+                  </div>
+                  <div class="auth-field">
+                    <label class="auth-label" for="transaction-notes">NOTES</label>
+                    <textarea class="auth-input money-notes" id="transaction-notes" name="notes" rows="2" maxlength="500" placeholder="Optional"></textarea>
+                  </div>
+                  <p class="auth-error" role="alert" hidden></p>
+                  <div class="profile-form-actions">
+                    <button type="button" class="auth-button" data-cancel>CANCEL</button>
+                    <button type="submit" class="auth-button primary">ADD</button>
+                  </div>
+                  <button type="button" class="profile-delete" data-delete hidden>DELETE TRANSACTION</button>
+                </form>
+
+                <ul class="money-rows" id="transaction-list"></ul>
+                <p class="max-note dashboard-empty-note" id="transactions-empty" hidden>No transactions yet. + ADD adds the first one.</p>
+                <button type="button" class="footer-action money-copy" id="more-transactions" hidden></button>
+              </div>
               <p class="max-note dashboard-empty-note" id="accounts-empty" hidden>No accounts yet. + NEW adds the first one.</p>
             </section>
 
@@ -290,14 +362,16 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=9"></script>
+    <script src="js/api-client.js?v=10"></script>
     <script src="js/forms.js?v=1"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=3"></script>
     <script src="js/format.js?v=2"></script>
-    <script src="js/valuation.js?v=9"></script>
+    <script src="js/valuation.js?v=10"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/portfolios.js?v=4"></script>
+    <script src="js/transactions.js?v=1"></script>
+    <script src="js/wall-street-store.js?v=1"></script>
+    <script src="js/portfolios.js?v=6"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

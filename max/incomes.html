@@ -13,15 +13,17 @@
     <title>Liberty Finance · Max</title>
 
     <link rel="manifest" href="manifest.json" />
-    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/app.css?v=25" />
+    <!-- The fonts load before the text is drawn (css/app.css names them). -->
+    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/app.css?v=31" />
   </head>
   <body data-money="incomes">
     <div class="home-shell">
@@ -125,12 +127,12 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=9"></script>
+    <script src="js/api-client.js?v=10"></script>
     <script src="js/forms.js?v=1"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=3"></script>
     <script src="js/format.js?v=2"></script>
-    <script src="js/valuation.js?v=9"></script>
+    <script src="js/valuation.js?v=10"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/money.js?v=3"></script>
     <script src="js/install.js?v=2"></script>

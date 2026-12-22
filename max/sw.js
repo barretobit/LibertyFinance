@@ -5,10 +5,12 @@
  * Network first, cache fallback: the latest version when online, still opens offline.
  * GitHub Pages lets browsers reuse files for 10 minutes (max-age=600), which can mix a new
  * index.html with an old app.js right after a deploy. So every fetch here asks the server
- * ("no-cache"): unchanged files come back as a cheap 304.
+ * ("no-cache"): unchanged files come back as a cheap 304. Only the fonts are answered from the
+ * device first, so a page never draws its text before them: they never change (a new font gets
+ * a new file name).
  *
  * Only Max's own files are cached. Calls to the LibertyFinance API and Randata (other origins)
- * and the web fonts pass straight through: account data is never stored by the service worker.
+ * pass straight through: account data is never stored by the service worker.
  *
  * Raise the number in CACHE when FILES changes. Other apps on the same site (Evens, for
  * example) share the browser's cache storage, so on activate only older Max caches
@@ -16,7 +18,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v7';
+const CACHE = CACHE_PREFIX + 'v9';
 const FILES = [
   './',
   'index.html',
@@ -32,6 +34,8 @@ const FILES = [
   'manifest.json',
   'version.txt',
   'css/app.css',
+  'fonts/oswald.woff2',
+  'fonts/share-tech-mono.woff2',
   'css/wall-street.css',
   'js/api-client.js',
   'js/forms.js',
@@ -44,6 +48,8 @@ const FILES = [
   'js/dashboard.js',
   'js/format.js',
   'js/money.js',
+  'js/transactions.js',
+  'js/quick-update.js',
   'js/portfolios.js',
   'js/debts.js',
   'js/goals.js',
@@ -53,6 +59,7 @@ const FILES = [
   'js/wall-street.js',
   'js/install.js',
   'js/version.js',
+  'icons/favicon-96.png',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -78,6 +85,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
+  if (event.request.destination === 'font') {
+    event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+    return;
+  }
   event.respondWith(
     // The URL, not the request: a navigation request cannot take the cache option.
     fetch(event.request.url, { cache: 'no-cache' })

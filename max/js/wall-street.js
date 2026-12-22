@@ -593,7 +593,8 @@
     const figures = { 'asset-chart-change': '—', 'asset-high': '—', 'asset-low': '—', 'asset-drawdown': '—', 'asset-volatility': '—' };
     if (!span) {
       readout.textContent = 'TODAY';
-      box.replaceChildren(element('p', 'asset-chart-message', entry && entry.error ? 'No chart: ' + entry.error.message : 'LOADING THE CHART…'));
+      const hasFailed = Boolean(entry && entry.error);
+      box.replaceChildren(element('p', 'asset-chart-message' + (hasFailed ? '' : ' loading-message'), hasFailed ? 'No chart: ' + entry.error.message : 'LOADING THE CHART…'));
       note.textContent = '';
       Object.entries(figures).forEach(([id, text]) => setText(id, text));
       document.getElementById('asset-chart-change').classList.remove('amount-in', 'amount-out');

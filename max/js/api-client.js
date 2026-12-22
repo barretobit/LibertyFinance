@@ -237,6 +237,24 @@ const ApiClient = (() => {
     };
   }
 
+  // A transaction: { accountId, type: 'deposit', 'withdrawal', 'valuation', 'buy' or 'sell', date:
+  // 'YYYY-MM-DD', amount (signed), symbol, quantity, unitPrice, fee, notes }. The trade fields are
+  // null when not given (see js/transactions.js).
+  function transactionBody(transaction) {
+    const given = (value) => (value == null ? null : value);
+    return {
+      accountId: transaction.accountId,
+      type: transaction.type,
+      date: transaction.date,
+      amount: transaction.amount,
+      symbol: transaction.symbol || null,
+      quantity: given(transaction.quantity),
+      unitPrice: given(transaction.unitPrice),
+      fee: given(transaction.fee),
+      notes: transaction.notes || '',
+    };
+  }
+
   // A debt: { description, person, direction: 'owe' (the user owes) or 'owed' (owed to the
   // user), amount, currency, date: 'YYYY-MM-DD', notes }.
   function debtBody(debt) {
@@ -297,6 +315,9 @@ const ApiClient = (() => {
     createAccount: (profileId, account) => request('POST', itemPath(profileId, 'accounts'), accountBody(account)),
     updateAccount: (profileId, id, account) => request('PUT', itemPath(profileId, 'accounts', id), accountBody(account)),
     deleteAccount: (profileId, id) => request('DELETE', itemPath(profileId, 'accounts', id)),
+    createTransaction: (profileId, transaction) => request('POST', itemPath(profileId, 'transactions'), transactionBody(transaction)),
+    updateTransaction: (profileId, id, transaction) => request('PUT', itemPath(profileId, 'transactions', id), transactionBody(transaction)),
+    deleteTransaction: (profileId, id) => request('DELETE', itemPath(profileId, 'transactions', id)),
     login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
       startSession('/auth/register', {

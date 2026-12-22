@@ -1,3 +1,38 @@
+v2.14 — 22 Dec 2026
+- A green light runs around a ring while a page, the markets or the chart of an asset load, or your session is checked, with the words under it
+- Dashboard: the buttons at the bottom are in a new order: PORTFOLIOS, WALL STREET, INCOMES, EXPENSES, GOALS, DEBTS and SETTINGS
+- The icon in the browser tab has round corners, as the installed app
+
+v2.13 — 22 Dec 2026
+- The text no longer shows in another font for a moment when a page opens: Max brings its own fonts and keeps them on the device, also offline. Nothing is asked from Google any more
+
+v2.12 — 22 Dec 2026
+- Dashboard: EARNING PERFORMANCE shows the months, and YEARLY PERFORMANCE the years, since both incomes and expenses are registered, 12 months and 5 years at most
+- YEARLY PERFORMANCE: the first year with incomes and expenses no longer compares them with a year without
+
+v2.11 — 22 Dec 2026
+- Dashboard, EARNING PERFORMANCE and YEARLY PERFORMANCE: every line has the same height. The change against the period before (VS NOV, VS 2025) has its own line, set in under its figure
+
+v2.10 — 22 Dec 2026
+- Dashboard: new UPDATE ACCOUNTS card, a line per account with its value and the day it was last updated, the ones used last first and those without activity for long at the end, and how many are updated this month. The first 6 show; SHOW ALL shows the rest
+- Tap an account to add a transaction right there: the type it used last is picked already, today is the day. While you type it says what the account will be worth, or what a trade costs or brings
+- SAVE & NEXT saves and opens the next account not updated this month, so you go through all of them in one go (Enter does the same). A day you change stays for the next accounts
+- UNDO removes the last transaction saved
+
+v2.09 — 22 Dec 2026
+- PORTFOLIOS: each account has a TRANSACTIONS button with how many it has. It opens them under the account, the latest first, 10 at a time
+- + ADD, beside TRANSACTIONS on every account, opens the form of a new transaction at once; tap a transaction to change or delete it. The account's value, the charts and the returns follow at once
+- Cash accounts take a deposit, a withdrawal or a valuation (what the account is worth that day); investment and retirement accounts also a buy or a sell of shares; precious metal accounts a buy or a sell in grams
+- A buy or a sell takes the shares or grams, the price and an optional fee, and shows what it costs or brings. Symbols are suggested from Wall Street's stocks and ETFs, with the name of the one typed
+- Buying or selling shares moves money inside the account, so its value stays the same: a valuation updates it
+- A date after today, one before the account's opening value and selling more metal than the account held are refused
+
+v2.08 — 22 Dec 2026
+- Dashboard on a phone: YEARLY PERFORMANCE comes right after EARNING PERFORMANCE, then SURPLUS AND SAVED TREND and FORECAST
+- Dashboard on a computer: SURPLUS AND SAVED TREND and FORECAST are each as wide as the page, one under the other, with a larger chart that shows amounts on the left and months below. The figures of the month sit beside the chart, with the statistics (trend) or the explanation (forecast)
+- SURPLUS AND SAVED TREND: pass the mouse over a month for its figures, click it to keep it (and LEAVE OUT or COUNT IN); the space between the surplus and zero is lightly filled
+- FORECAST: TODAY is marked on the chart, each projection ends with its amount, and the five figures sit side by side under the chart
+
 v2.07 — 21 Dec 2026
 - New WALL STREET page, opened from the dashboard's WALL STREET button (no longer SOON): the markets at a glance
 - One period for the whole page (1D, 1W, 1M, 3M, YTD, 1Y, 5Y, 10Y) and one currency (the profile's main currency until you pick another in the header). Stocks, ETFs, commodities and crypto show in that currency, their changes with the exchange rate of the period's first day too; indexes and FX rates stay in points and rates
