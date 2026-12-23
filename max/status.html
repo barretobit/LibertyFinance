@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max status: whether Randata, the market data API, works. Opens with Randata's admin key only
+         (asked for in settings.html); without it: back to the settings. Reads only, changes nothing.
+         Scripts: js/status-report.js (the key, the questions and the rules), js/status.js.
+         Like every Max page it loads only files in this max/ folder (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- The fonts load before the text is drawn (css/app.css names them). -->
+    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/app.css?v=59" />
+    <link rel="stylesheet" href="css/status.css?v=1" />
+  </head>
+  <body data-page="status">
+    <div class="home-shell">
+      <header class="home-header money-header">
+        <a class="money-back" href="settings.html" aria-label="Back to the settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+        </a>
+        <div class="dashboard-heading">
+          <span class="home-brand-badge money-profile">RANDATA</span>
+          <h1 class="dashboard-profile money-title">STATUS</h1>
+        </div>
+      </header>
+
+      <main class="home-main money-main">
+        <p class="auth-status home-loading" id="status-loading" role="status">LOADING&hellip;</p>
+
+        <div class="home-content settings-content" id="status-content" hidden>
+          <div class="settings-column">
+            <!-- ===== The answer in one word, and why ===== -->
+            <section class="home-panel status-verdict" id="verdict" aria-labelledby="verdict-title">
+              <div class="home-panel-header">
+                <h2 class="status-title" id="verdict-title" role="status"></h2>
+                <button type="button" class="home-panel-action" id="refresh-button">REFRESH</button>
+              </div>
+              <ul class="status-reasons" id="reasons"></ul>
+              <p class="status-checked" id="checked"></p>
+            </section>
+
+            <!-- ===== The nightly run: the last 7 nights, then the last run ===== -->
+            <section class="home-panel" id="run-panel" aria-labelledby="run-heading">
+              <h2 class="home-panel-title" id="run-heading">NIGHTLY RUN</h2>
+              <ol class="status-nights" id="nights" aria-label="The last 7 nights"></ol>
+              <p class="status-legend" id="nights-legend"></p>
+              <dl class="status-facts" id="run-facts"></dl>
+            </section>
+          </div>
+
+          <div class="settings-column">
+            <section class="home-panel" aria-labelledby="server-heading">
+              <h2 class="home-panel-title" id="server-heading">SERVER AND PRICES</h2>
+              <dl class="status-facts" id="server-facts"></dl>
+            </section>
+
+            <!-- ===== What the runs wrote down in 7 days: errors in full, warnings counted ===== -->
+            <section class="home-panel" id="messages-panel" aria-labelledby="messages-heading">
+              <h2 class="home-panel-title" id="messages-heading">MESSAGES, 7 DAYS</h2>
+              <ul class="status-messages" id="messages"></ul>
+              <p class="setting-value" id="messages-empty">None.</p>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <div class="footer-actions">
+          <!-- Adds assets and downloads histories. It asks for the key again. -->
+          <a class="footer-action" href="../randata.html">CONSOLE</a>
+          <button type="button" class="footer-action status-lock" id="lock-button">LOCK</button>
+        </div>
+        <span class="max-version" id="max-version">MAX</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=14"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/format.js?v=3"></script>
+    <script src="js/status-report.js?v=1"></script>
+    <script src="js/status.js?v=1"></script>
+    <script src="js/version.js?v=1"></script>
+  </body>
+</html>

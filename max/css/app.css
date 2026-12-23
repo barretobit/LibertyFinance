@@ -3035,6 +3035,23 @@ a.home-panel-action {
   color: var(--auth-text-secondary);
 }
 
+/* On the settings page the version is a button that looks like the text of the other pages. */
+button.max-version {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: default;
+  touch-action: manipulation;
+}
+
+.key-form {
+  gap: 12px;
+  width: min(320px, 100vw - 32px);
+  margin-top: 14px;
+}
+
 /* ===== Portfolios (portfolios.html) =====
  *
  * The header of the incomes page (back arrow, the page's name). A phone shows one view at a

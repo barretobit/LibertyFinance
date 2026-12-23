@@ -11,6 +11,8 @@
  *   - YOUR DATA: EXPORT downloads everything in all profiles as CSV files in one zip
  *     (js/export.js). DELETE EVERYTHING deletes the user with all profiles, for good; it asks for
  *     the username and the password.
+ * The version at the bottom is a button, on this page only: it opens the status page (status.html)
+ * once Randata accepts the key typed in the form under it, or at once while the key is kept.
  * Server calls go through ApiClient, form messages through MaxForms. Changing or deleting the login
  * needs the current password, which is sent to the API and never kept.
  *
@@ -23,6 +25,7 @@
 (() => {
   const SIGN_IN_PAGE = './';
   const HOME_PAGE = 'home.html';
+  const STATUS_PAGE = 'status.html';
   const ANNOUNCEMENT_SECONDS = 4;
 
   const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, connectPasswordReveals, hidePasswords, fieldValue } = MaxForms;
@@ -46,6 +49,8 @@
   const list = document.getElementById('custodian-list');
   const listEmpty = document.getElementById('list-empty');
   const form = document.getElementById('custodian-form');
+  const versionButton = document.getElementById('max-version');
+  const keyForm = document.getElementById('key-form');
 
   let profileId = null;
   // { user, profiles, profile, custodians, accounts } as the API answered, kept up to date
@@ -440,6 +445,34 @@
     announce(listStatus, 'Deleted: ' + custodian.name + '.');
   }
 
+  // ==================== The key of the status page ====================
+
+  function showKeyForm(isOpen) {
+    keyForm.hidden = !isOpen;
+    keyForm.reset();
+    clearErrors(keyForm);
+    if (!isOpen) return;
+    keyForm.scrollIntoView({ block: 'nearest' });
+    keyForm.elements.namedItem('key').focus();
+  }
+
+  // The messages do not tell what the key is for.
+  async function openStatus() {
+    const key = fieldValue(keyForm, 'key').trim();
+    if (!key) return;
+    clearErrors(keyForm);
+    setBusy(keyForm, true, 'CHECKING…');
+    const answer = await MaxStatus.checkKey(key);
+    setBusy(keyForm, false);
+    if (answer !== 'valid') {
+      const message = answer === 'invalid' ? 'NOT VALID' : 'Cannot be checked now. Try again later.';
+      return showErrors(keyForm, { message, fieldErrors: { key: message } });
+    }
+    MaxStatus.saveKey(key, keyForm.elements.namedItem('remember').checked);
+    showKeyForm(false);
+    location.assign(STATUS_PAGE);
+  }
+
   // ==================== Loading ====================
 
   async function start() {
@@ -530,6 +563,17 @@
   });
   form.querySelector('[data-cancel]').addEventListener('click', closeForm);
   form.querySelector('[data-delete]').addEventListener('click', removeCustodian);
+
+  versionButton.addEventListener('click', () => {
+    if (MaxStatus.readKey()) location.assign(STATUS_PAGE);
+    else showKeyForm(keyForm.hidden);
+  });
+  clearFieldErrorOnInput(keyForm);
+  keyForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    openStatus();
+  });
+  keyForm.querySelector('[data-cancel]').addEventListener('click', () => showKeyForm(false));
 
   // Signs out even when the server cannot be reached (see ApiClient.logout).
   logoutButton.addEventListener('click', async () => {

@@ -1,3 +1,6 @@
+v2.30 — 23 Dec 2026
+- Maintenance: a page to check the market data server. Nothing changes in your profiles
+
 v2.29 — 23 Dec 2026
 - Dashboard: a new GOALS card shows how far each goal is and the month it is likely to be reached. The month comes from what the accounts that fund it usually change in a month, over the last 24 months at most, without large one-off moves. It needs 3 whole months of history
 - Accounts can be AUTOMATIC VALUE: Max works out what they are worth every day from their shares or grams at the market price. Precious metal always is, an investment account when you turn it on. You enter only what you buy and sell; they no longer show in UPDATE ACCOUNTS. Each share shows its value and gain

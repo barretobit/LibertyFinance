@@ -25,7 +25,7 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=58" />
+    <link rel="stylesheet" href="css/app.css?v=59" />
   </head>
   <body data-page="settings">
     <div class="home-shell">
@@ -314,17 +314,31 @@
           <!-- Hidden in the installed app, which shows Max only. -->
           <a class="footer-action" id="change-app-link" href="../">CHANGE APP</a>
         </div>
-        <span class="max-version" id="max-version">MAX</span>
+        <!-- Looks like the version on every page, but opens the status page (status.html), with its key. -->
+        <button type="button" class="max-version" id="max-version">MAX</button>
+        <form id="key-form" class="auth-form key-form" aria-label="Key" novalidate hidden>
+          <div class="auth-field">
+            <input class="auth-input" id="key-input" name="key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="200" aria-label="Key" aria-describedby="key-error" />
+            <small class="auth-field-error" id="key-error" data-error-for="key" role="alert" hidden></small>
+          </div>
+          <label class="form-toggle"><input type="checkbox" name="remember" /> <span>REMEMBER ON THIS DEVICE</span></label>
+          <p class="auth-error" role="alert" hidden></p>
+          <div class="profile-form-actions">
+            <button type="submit" class="form-button primary">OPEN</button>
+            <button type="button" class="form-button" data-cancel>CANCEL</button>
+          </div>
+        </form>
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=13"></script>
+    <script src="js/api-client.js?v=14"></script>
     <script src="js/forms.js?v=2"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/format.js?v=3"></script>
     <script src="js/export.js?v=1"></script>
-    <script src="js/settings.js?v=4"></script>
+    <script src="js/status-report.js?v=1"></script>
+    <script src="js/settings.js?v=5"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

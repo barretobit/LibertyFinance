@@ -23,7 +23,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v22';
+const CACHE = CACHE_PREFIX + 'v23';
 const FILES = [
   './',
   'index.html',
@@ -36,12 +36,14 @@ const FILES = [
   'goals.html',
   'settings.html',
   'wall-street.html',
+  'status.html',
   'manifest.json',
   'version.txt',
   'css/app.css',
   'fonts/oswald.woff2',
   'fonts/share-tech-mono.woff2',
   'css/wall-street.css',
+  'css/status.css',
   'js/api-client.js',
   'js/forms.js',
   'js/current-profile.js',
@@ -65,6 +67,8 @@ const FILES = [
   'js/wall-street-figures.js',
   'js/wall-street-store.js',
   'js/wall-street.js',
+  'js/status-report.js',
+  'js/status.js',
   'js/install.js',
   'js/version.js',
   'icons/favicon-96.png',

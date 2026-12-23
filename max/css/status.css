@@ -1,0 +1,207 @@
+/* ===== Status (status.html) =====
+ *
+ * Loaded after css/app.css, whose panels, header and two columns of the settings page it uses.
+ * Good is the accent, what needs a look the warning color, a problem red. A sign or a word
+ * always says the same.
+ */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ----- The answer in one word ----- */
+
+.status-verdict {
+  --level-color: var(--auth-accent);
+  border-color: var(--level-color);
+}
+
+.status-verdict[data-level="attention"] {
+  --level-color: var(--auth-warning);
+}
+
+.status-verdict[data-level="problem"] {
+  --level-color: var(--auth-danger);
+}
+
+.status-title {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 1.5px;
+  color: var(--level-color);
+}
+
+.status-reasons {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.status-reasons:empty {
+  display: none;
+}
+
+.status-reasons li {
+  padding-left: 12px;
+  border-left: 2px solid var(--auth-warning);
+}
+
+.status-reasons li[data-level="problem"] {
+  border-color: var(--auth-danger);
+}
+
+.status-checked,
+.status-legend {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--auth-text-secondary);
+}
+
+/* ----- The last 7 nights ----- */
+
+.status-nights {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-night {
+  --state-color: var(--auth-accent);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.status-night[data-state="failures"] {
+  --state-color: var(--auth-warning);
+}
+
+.status-night[data-state="missing"] {
+  --state-color: var(--auth-danger);
+}
+
+.status-night[data-state="waiting"] {
+  --state-color: var(--auth-text-secondary);
+}
+
+.status-night-sign {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--state-color);
+  border-radius: var(--auth-radius-small);
+  font-size: 17px;
+  color: var(--state-color);
+}
+
+.status-night-day {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--auth-text-secondary);
+}
+
+.status-legend {
+  margin-top: 10px;
+}
+
+.status-legend:empty {
+  display: none;
+}
+
+/* ----- A name and its value on a line ----- */
+
+.status-facts {
+  display: grid;
+  margin: 0;
+}
+
+.status-nights ~ .status-facts {
+  margin-top: 14px;
+}
+
+.status-fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--auth-border);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.status-fact:last-child {
+  padding-bottom: 0;
+}
+
+.status-fact dt {
+  flex: none;
+  letter-spacing: 1px;
+  color: var(--auth-text-secondary);
+}
+
+.status-fact dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ----- Messages ----- */
+
+.status-messages {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-message {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--auth-border);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.status-message:last-child {
+  padding-bottom: 0;
+}
+
+.status-message-title {
+  font-size: 14px;
+}
+
+.status-message[data-level="problem"] .status-message-title {
+  color: var(--auth-danger);
+}
+
+.status-message-text {
+  font-size: 13px;
+  color: var(--auth-text-secondary);
+}
+
+/* LOCK is a button beside a link: both classes, .footer-action alone is for links. */
+.footer-action.status-lock {
+  background: transparent;
+  font-family: var(--auth-font-body);
+  cursor: pointer;
+}

@@ -19,6 +19,8 @@
 const ApiClient = (() => {
   const LIVE_API_URL = 'https://libertyfinance.runasp.net';
   const SESSION_KEY_STORAGE = 'liberty-finance-session-key';
+  // The key of the status page (js/status-report.js). It goes with the session.
+  const STATUS_KEY_STORAGE = 'liberty-finance-max-status-key';
 
   function resolveBaseUrl(pageLocation) {
     return pageLocation.origin === LIVE_API_URL ? '' : LIVE_API_URL;
@@ -53,6 +55,8 @@ const ApiClient = (() => {
     sessionKeyInMemory = null;
     try {
       localStorage.removeItem(SESSION_KEY_STORAGE);
+      localStorage.removeItem(STATUS_KEY_STORAGE);
+      sessionStorage.removeItem(STATUS_KEY_STORAGE);
     } catch (storageError) {
       // nothing stored
     }

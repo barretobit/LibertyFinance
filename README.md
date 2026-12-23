@@ -278,6 +278,7 @@ LibertyFinance/
 │   ├── goals.html          # savings goals of one profile, funded from its accounts in priority order; add, change, reorder and delete goals
 │   ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
 │   ├── settings.html       # settings: this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
+│   ├── status.html         # status of Randata at a glance: nightly runs, prices, server, messages; read only, opens with Randata's admin key
 │   ├── css/app.css         # Max styles (self-contained, mobile first)
 │   ├── fonts/              # Max's two fonts, Oswald and Share Tech Mono (SIL Open Font License)
 │   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data, incomes, expenses, debts, goals, portfolios, accounts and custodians)
@@ -294,6 +295,8 @@ LibertyFinance/
 │   ├── js/goals.js         # goals page: the totals, the goals with their accounts, add / change / reorder / delete
 │   ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete
 │   ├── js/settings.js      # settings page: profile, custodians, login details, password, devices, export and delete everything
+│   ├── js/status-report.js # the status page's key, its questions to Randata and the rules for good, needs a look and problem (no page access, tested)
+│   ├── js/status.js        # status page: draws the report, refresh, lock
 │   ├── js/export.js        # everything a user has as CSV files in one zip
 │   ├── js/money.js         # incomes and expenses pages (one script for both): the year's totals, the list, add / change / delete, copy expenses to the next year
 │   ├── js/format.js        # money, percentages and dates as the pages write them
