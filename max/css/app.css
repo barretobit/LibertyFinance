@@ -1030,6 +1030,23 @@ a.profile-card {
   color: var(--auth-warning);
 }
 
+/* Figures that need the rates of past days. While those load (.rates-loading) they are faded, but
+   only when that takes more than a moment. @starting-style: so also when they have just appeared. */
+.awaits-rates {
+  transition: opacity 0.25s;
+}
+
+.awaits-rates.rates-loading {
+  opacity: 0.45;
+  transition-delay: 0.4s;
+}
+
+@starting-style {
+  .awaits-rates.rates-loading {
+    opacity: 1;
+  }
+}
+
 /* ----- Period: cash flow and investment performance ----- */
 
 /* The dashboard's cards with a period of their own: the title and the periods to
@@ -3815,6 +3832,10 @@ a.place-tile[href]:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+  /* No fading, but still only after a moment. */
+  .awaits-rates.rates-loading {
+    transition: opacity 0s 0.4s !important;
   }
   /* The badge stays still while the dashboard loads; it still lights up. So does the loading ring. */
   .home-loading::before,

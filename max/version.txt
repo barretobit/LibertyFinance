@@ -1,3 +1,13 @@
+v2.28 — 23 Dec 2026
+- WALL STREET has a new view for laptops and larger screens: everything at once in one window, without tabs. The main markets and the VIX are on top; below them the table of the markets, the asset picked, and your shares, what you follow and the movers
+- On a laptop MARKETS is a table with the change over four periods side by side, with two decimals. Click a column to order by it, again to turn the order around
+- On a laptop the chart fills the room it has and shows prices and dates on its axes. Point at it for the close of a day, or drag over it for the change between two days
+- Keys on a laptop: / to search (Enter opens the first one found, Escape clears), up and down to go through the table
+- The search in MARKETS looks in every class at once, on phones too
+
+v2.27 — 23 Dec 2026
+- Dashboard and PORTFOLIOS: another month, year, period or forecast shows its final figures right away, without a loading text that comes and goes. The past exchange rates and metal prices they need load together when the page opens; if that takes a moment, the figures are faded until they are final. A text shows only when the rates could not be loaded
+
 v2.26 — 23 Dec 2026
 - Exchange rates, metal prices and the WALL STREET data come from Randata's new server
 - Dashboard: the first visit on a device downloads the past rates of your own currencies and metals only, about 50 KB instead of almost 4 MB

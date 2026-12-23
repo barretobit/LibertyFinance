@@ -5,6 +5,8 @@
  * .wall-street-content): the period, the PULSE / MARKETS / MINE views, or one asset. A computer
  * (900px and wider) shows both: the views on the left, the asset picked on the right, as on
  * the portfolios page. A rise is the accent, a fall red (.amount-in and .amount-out).
+ * A laptop or larger (1200px and wider, 600px and taller) shows everything at once and fills the
+ * window, each pane scrolling on its own: see "The laptop's terminal" at the end.
  */
 
 .visually-hidden {
@@ -52,11 +54,21 @@
   outline-offset: 2px;
 }
 
+/* The period of every change, on a row under the name. */
+.wall-street-period {
+  grid-column: 1 / -1;
+}
+
+.wall-street-period[hidden] {
+  display: none;
+}
+
 /* ----- Layout ----- */
 
 .wall-street-content,
 .wall-street-side,
 .wall-street-detail,
+.wall-street-movers,
 .wall-street-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -147,6 +159,13 @@
 .pulse-card-change {
   font-size: 14px;
   color: var(--auth-text-muted);
+}
+
+/* Only on a laptop: the year's chart in a main market's card, the table's column titles, the keys. */
+.pulse-card .market-spark,
+.market-columns,
+.wall-street-keys {
+  display: none;
 }
 
 /* The VIX: a bar from calm (accent) to fearful (red), a marker at today's level. */
@@ -705,4 +724,626 @@
 
 .wall-street-main .amount-out {
   color: var(--auth-danger);
+}
+
+/* ----- The laptop's terminal -----
+ *
+ * Everything at once, as high as the window (js/wall-street.js, TERMINAL_SCREEN: the same
+ * condition). One line of header, the main markets and the VIX, then three panes: the table of
+ * the markets, the asset picked, and MINE over the movers. .wall-street-side and .pulse-view
+ * take no part in the layout (display: contents), so their parts are placed in the grid here.
+ */
+
+@media (min-width: 1200px) and (min-height: 600px) {
+  /* The page itself never scrolls: no room for its scroll bar. */
+  html:has(.wall-street-shell) {
+    scrollbar-gutter: auto;
+  }
+  .wall-street-shell {
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .wall-street-shell .wall-street-header,
+  .wall-street-shell .wall-street-main {
+    max-width: 1840px;
+  }
+
+  /* back | name | period | currency */
+  .wall-street-shell .wall-street-header {
+    grid-template-columns: 36px minmax(0, 1fr) auto 64px;
+    padding: 0 0 6px;
+  }
+  .wall-street-header .money-back {
+    width: 36px;
+    height: 36px;
+  }
+  .wall-street-header .dashboard-heading {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 14px;
+  }
+  .wall-street-header .money-title {
+    flex: none;
+    font-size: 19px;
+  }
+  .wall-street-period {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+  }
+  .wall-street-currency {
+    grid-column: 4;
+  }
+
+  /* A flex column: the content takes the height the messages above it leave. */
+  .wall-street-shell .wall-street-main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .wall-street-shell .wall-street-content:not([hidden]) {
+    flex: 1 1 0;
+    grid-template-areas:
+      "cards cards fear"
+      "markets detail mine"
+      "markets detail movers"
+      "status status status";
+    grid-template-columns: minmax(436px, 34fr) minmax(0, 44fr) minmax(264px, 22fr);
+    grid-template-rows: auto fit-content(50%) minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 8px;
+    min-height: 0;
+  }
+  .wall-street-shell .wall-street-content[data-view] .wall-street-side,
+  .wall-street-shell #pulse-view {
+    display: contents;
+  }
+  .wall-street-tabs {
+    display: none;
+  }
+  .wall-street-shell .home-panel {
+    padding: 12px;
+    border-radius: var(--auth-radius);
+  }
+  .wall-street-shell .home-panel-title {
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .wall-street-shell .home-panel-header {
+    margin-bottom: 10px;
+  }
+  .wall-street-shell .home-panel-header .home-panel-title {
+    margin: 0;
+  }
+  .wall-street-shell .dashboard-empty-note {
+    margin: 0;
+    font-size: 12px;
+  }
+  .wall-street-shell .wall-street-status {
+    grid-area: status;
+    font-size: 11px;
+  }
+  /* The last line: the keys on the left, the day of the prices, the version on the right. */
+  .wall-street-shell .wall-street-status,
+  .wall-street-keys {
+    line-height: 16px;
+  }
+  .wall-street-keys {
+    display: block;
+    grid-area: status;
+    justify-self: start;
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    color: var(--auth-text-secondary);
+  }
+  .wall-street-shell .max-footer.home-footer {
+    position: absolute;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(6px, env(safe-area-inset-bottom));
+    margin: 0;
+    padding: 0;
+  }
+  .wall-street-shell .max-version {
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  /* The panes scroll on their own, with a thin bar. */
+  .wall-street-shell .market-list,
+  .wall-street-shell #mine-view,
+  .wall-street-movers,
+  .wall-street-shell .wall-street-detail {
+    scrollbar-width: thin;
+    scrollbar-color: var(--auth-border) transparent;
+  }
+  .wall-street-shell #mine-view,
+  .wall-street-movers {
+    align-content: start;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .wall-street-shell #mine-view {
+    grid-area: mine;
+  }
+  .wall-street-movers {
+    grid-area: movers;
+  }
+
+  /* The main markets: name and change over price and the year's chart. */
+  .wall-street-shell .pulse-cards {
+    grid-area: cards;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .wall-street-shell .pulse-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    height: 100%;
+    padding: 8px 10px;
+  }
+  .pulse-card-name {
+    grid-area: 1 / 1;
+  }
+  .wall-street-shell .pulse-card-name {
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .wall-street-shell .pulse-card-price {
+    grid-area: 2 / 1;
+    font-size: 16px;
+  }
+  .wall-street-shell .pulse-card-change {
+    grid-area: 1 / 2;
+    font-size: 12px;
+    text-align: right;
+  }
+  .pulse-card .market-spark {
+    display: block;
+    grid-area: 2 / 2;
+    justify-self: end;
+    width: 48px;
+    height: 18px;
+  }
+  .wall-street-shell .fear-gauge {
+    grid-area: fear;
+    align-content: center;
+    padding: 8px 12px;
+  }
+  .wall-street-shell .fear-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+  .wall-street-shell .fear-title::before,
+  .wall-street-shell .fear-title::after,
+  .wall-street-shell .fear-scale {
+    display: none;
+  }
+  .wall-street-shell .fear-level {
+    font-size: 14px;
+  }
+
+  /* ----- The table ----- */
+
+  .wall-street-shell #markets-view {
+    grid-area: markets;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    min-height: 0;
+    padding: 12px 0 0;
+    overflow: hidden;
+  }
+  .wall-street-shell .market-classes {
+    gap: 2px;
+    margin: 0 8px 8px;
+  }
+  .wall-street-shell .market-class {
+    flex: 1 0 auto;
+    min-height: 28px;
+    padding: 0 7px;
+    border-color: transparent;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .wall-street-shell .market-class[aria-pressed="true"] {
+    border-color: var(--auth-accent);
+  }
+  .wall-street-shell .market-tools {
+    flex-wrap: nowrap;
+    margin: 0 12px 6px;
+  }
+  .wall-street-shell .market-tools .auth-input {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .wall-street-shell .market-tools .market-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .wall-street-shell .market-tools .market-select {
+    flex: 0 1 150px;
+    padding-right: 28px;
+    font-size: 12px;
+  }
+  .wall-street-shell #market-sort {
+    display: none;
+  }
+
+  /* name | price | four changes. The titles leave the list's scroll bar its room. */
+  .market-columns,
+  .wall-street-shell .market-row-table {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px repeat(4, 51px);
+    align-items: center;
+    gap: 4px;
+  }
+  .market-columns {
+    padding: 0 12px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--auth-border);
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .market-column,
+  .market-column-price {
+    padding: 0;
+    font-family: var(--auth-font-body);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--auth-text-secondary);
+  }
+  .market-column {
+    min-height: 28px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+  .market-column[data-column="name"] {
+    text-align: left;
+  }
+  .market-column[aria-pressed="true"] {
+    color: var(--auth-accent);
+  }
+  .market-column:hover {
+    color: var(--auth-text);
+  }
+  .market-column:focus-visible,
+  .wall-street-shell .market-row:focus-visible {
+    outline: 1px solid var(--auth-accent);
+    outline-offset: -1px;
+  }
+  .wall-street-shell #market-list {
+    align-content: start;
+    gap: 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+  .wall-street-shell #market-empty {
+    padding: 12px;
+  }
+
+  /* Rows of every list: lines instead of boxes. */
+  .wall-street-shell .market-row {
+    min-height: 30px;
+    padding: 4px 6px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    transition: none;
+  }
+  .wall-street-shell .market-row-table {
+    min-height: 38px;
+    padding: 4px 12px;
+  }
+  .wall-street-shell button.market-row:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .wall-street-shell .market-row[aria-current="true"] {
+    background: var(--auth-accent-glow);
+    box-shadow: inset 2px 0 0 var(--auth-accent);
+  }
+  .wall-street-shell .market-list {
+    gap: 0;
+  }
+  .wall-street-shell .market-row-text {
+    gap: 1px;
+  }
+  .wall-street-shell .market-row-name {
+    font-size: 13px;
+    letter-spacing: 0.3px;
+  }
+  .wall-street-shell .market-row-meta {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+  .wall-street-shell .market-row-price,
+  .wall-street-shell .market-row-change {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .market-row-table .market-row-change:not(.market-cell-picked) {
+    opacity: 0.72;
+  }
+
+  /* MINE and the movers: name | price | change, on one line. */
+  .wall-street-shell #mine-view .market-row,
+  .wall-street-movers .market-row {
+    grid-template-columns: minmax(0, 1fr) auto 58px;
+    gap: 8px;
+  }
+  .wall-street-shell #mine-view .market-row-static {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wall-street-shell #mine-view .market-spark,
+  .wall-street-movers .market-spark,
+  .wall-street-movers .market-row-meta,
+  #watchlist .market-row-meta {
+    display: none;
+  }
+  .wall-street-shell #mine-view .market-row-figures,
+  .wall-street-movers .market-row-figures {
+    display: contents;
+  }
+  .wall-street-shell .holdings-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .wall-street-shell .holdings-total[hidden] {
+    display: none;
+  }
+  .wall-street-shell .holdings-total .dashboard-total {
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .wall-street-shell .holdings-total .portfolios-total-change {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-align: right;
+  }
+  .wall-street-shell .movers {
+    gap: 12px;
+  }
+  .wall-street-shell .movers-title {
+    margin-bottom: 4px;
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+  .wall-street-shell .breadth-list {
+    gap: 8px;
+  }
+  .wall-street-shell .breadth-row {
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ----- The asset: its chart takes the height the rest leaves ----- */
+
+  .wall-street-shell .wall-street-content[data-view] .wall-street-detail:not([hidden]) {
+    grid-area: detail;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .wall-street-shell .asset-overview {
+    grid-column: 1 / -1;
+    grid-template-areas:
+      "name follow price"
+      "symbol symbol change"
+      "kind kind own"
+      "periods periods note"
+      "chart chart chart"
+      "figures figures figures"
+      "holding holding holding";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto auto minmax(150px, 1fr) auto auto;
+    align-items: center;
+    justify-items: start;
+    column-gap: 12px;
+    padding: 12px 16px;
+    text-align: left;
+  }
+  .wall-street-shell .asset-top {
+    display: contents;
+  }
+  .wall-street-shell .asset-kind {
+    grid-area: kind;
+  }
+  .wall-street-shell .asset-follow {
+    grid-area: follow;
+    min-height: 26px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .wall-street-shell .portfolio-detail-name {
+    grid-area: name;
+    padding: 0;
+    letter-spacing: 1px;
+  }
+  .wall-street-shell .asset-symbol {
+    grid-area: symbol;
+    margin: 0;
+  }
+  .wall-street-shell .asset-price {
+    grid-area: price;
+    justify-self: end;
+    margin: 0;
+    font-size: 28px;
+  }
+  .wall-street-shell .asset-change {
+    grid-area: change;
+    justify-self: end;
+    margin: 0;
+  }
+  .wall-street-shell .asset-own-price {
+    grid-area: own;
+    justify-self: end;
+    margin: 0;
+    font-size: 12px;
+  }
+  /* The day pointed at is written in the chart. */
+  .wall-street-shell .portfolio-detail-readout {
+    display: none;
+  }
+  .wall-street-shell .asset-overview .period-picker {
+    grid-area: periods;
+    margin: 4px 0 4px -7px;
+  }
+  .wall-street-shell .asset-overview .period-pick {
+    min-height: 30px;
+  }
+  .wall-street-shell .asset-chart-note {
+    grid-area: note;
+    justify-self: end;
+    margin: 0;
+    font-size: 11px;
+  }
+  .wall-street-shell .asset-chart-box {
+    position: relative;
+    grid-area: chart;
+    align-self: stretch;
+    min-height: 0;
+  }
+  .wall-street-shell .asset-chart {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+  }
+  .wall-street-shell .asset-chart .sparkline {
+    height: 100%;
+  }
+  .wall-street-shell .asset-chart .sparkline-line {
+    stroke-width: 1.5;
+  }
+  .wall-street-shell .asset-figures {
+    display: flex;
+    grid-area: figures;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .wall-street-shell .asset-figures .dashboard-figure {
+    display: grid;
+    gap: 2px;
+  }
+  .wall-street-shell .asset-figures dt {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+  .wall-street-shell .asset-figures dd {
+    margin: 0;
+    font-size: 15px;
+    text-align: left;
+  }
+  .wall-street-shell .asset-holding {
+    grid-area: holding;
+    margin-top: 10px;
+    padding-top: 8px;
+    font-size: 12px;
+  }
+  /* An asset without a 52-week range: its returns take the whole row. */
+  .wall-street-shell #asset-range[hidden] + .home-panel {
+    grid-column: 1 / -1;
+  }
+  .wall-street-shell .returns-grid {
+    gap: 8px 4px;
+  }
+  .wall-street-shell .returns-cell dt {
+    letter-spacing: 1px;
+  }
+  .wall-street-shell .returns-cell dd {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .wall-street-shell .range-ends {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Smaller laptops: the price needs the room. */
+  @media (max-width: 1439px) {
+    .pulse-card .market-spark {
+      width: 32px;
+    }
+    .wall-street-shell .pulse-card-price {
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+  }
+
+  /* A touch screen this large: rows a finger can hit. */
+  @media (pointer: coarse) {
+    .wall-street-shell .market-row,
+    .market-column,
+    .wall-street-shell .market-class {
+      min-height: 44px;
+    }
+  }
+}
+
+/* The axes of the laptop's chart and what the pointer marks on it. */
+.asset-chart-grid {
+  stroke: var(--auth-border);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.asset-chart-label,
+.asset-chart-tag-text,
+.asset-chart-measure {
+  font-family: var(--auth-font-body);
+  font-size: 11px;
+}
+
+.asset-chart-label {
+  fill: var(--auth-text-secondary);
+}
+
+.asset-chart-tag {
+  fill: var(--auth-text);
+}
+
+.asset-chart-tag-text {
+  fill: var(--auth-background);
+}
+
+.asset-chart-band {
+  fill: var(--auth-text);
+  opacity: 0.1;
+}
+
+/* Readable over the line: ringed in the page color. */
+.asset-chart-measure {
+  fill: currentColor;
+  font-size: 13px;
+  paint-order: stroke;
+  stroke: var(--auth-background);
+  stroke-width: 4px;
 }

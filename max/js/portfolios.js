@@ -43,7 +43,10 @@
  * The profile: ?profile=<id> in the address, else the current profile. No session: the sign
  * in page. Not one of the user's profiles: home. Refresh: pull the page down (js/pull-refresh.js
  * in the installed app). Rates load as on the dashboard: the amounts show 1:1 until Randata
- * answers; the return of a period with metal waits for the rates of the day before it.
+ * answers; the return of a period with metal waits for the rates of the day before it. Those of
+ * every period load when the page opens, so another period shows its final return right away.
+ * While they load the return is faded, without a text; a text says so only when they could not be
+ * loaded.
  * Text that comes from the user or the server is written with textContent only.
  */
 
@@ -386,7 +389,10 @@
   function yearGains(today) {
     const startDay = MaxValuation.periodStartDay(LIST_PERIOD, today, data);
     const performance = MaxValuation.buildInvestmentPerformance(data, LIST_PERIOD, rates, pastRatesByDay.get(startDay) || null, today);
-    if (performance.needsStartRates) loadPastRatesOf(startDay, today);
+    // Those of the periods of a portfolio's chart too, before one is picked.
+    if (performance.needsStartRates) {
+      [...MaxValuation.PERIODS, ...MaxValuation.LONG_PERIODS].forEach((period) => loadPastRatesOf(MaxValuation.periodStartDay(period, today, data), today));
+    }
     return MaxValuation.portfolioGains(data, performance);
   }
 
@@ -469,8 +475,7 @@
     returnValue.textContent = tracked.length ? signedMoney(gain, currency, withoutCents) + (base > 0 ? ' (' + signedPercent((gain / base) * 100) + ')' : '') : '—';
     colorBySign(returnValue, tracked.length ? gain : 0, smallestShown(false));
     const startRatesMissing = performance.startRatesMissing && tracked.some((account) => account.type === 'Precious Metal');
-    showStartRatesStatus(document.getElementById('detail-rates'), startRatesMissing, startDay, today);
-    if (performance.needsStartRates) loadPastRatesOf(startDay, today);
+    showStartRates(document.getElementById('detail-rates'), returnValue, startRatesMissing, startDay, today);
 
     setText('detail-share', percent(portfolio.share));
     setText('detail-account-count', String(portfolio.accounts.length));
@@ -486,17 +491,17 @@
     document.getElementById('accounts-empty').hidden = portfolio.accounts.length > 0;
   }
 
-  // The return waits for the rates of the day before the period; today's stand in until then.
-  function showStartRatesStatus(status, startRatesMissing, startDay, today) {
-    let message = '';
-    if (startRatesMissing) {
-      message = pastRatesByDay.has(startDay)
-        ? 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.'
-        : 'Loading the rates of ' + dayLabel(startDay, today) + '… Today’s stand in until then.';
-    }
-    status.textContent = message;
-    status.hidden = !message;
-    status.classList.toggle('dashboard-rates-warning', pastRatesByDay.has(startDay) && !pastRatesByDay.get(startDay));
+  // The return waits for the rates of the day before the period; today's stand in until then: it is
+  // faded when that takes more than a moment (css: .rates-loading), and `status` says in orange
+  // when they could not be loaded.
+  function showStartRates(status, returnValue, startRatesMissing, startDay, today) {
+    const isLoading = startRatesMissing && !pastRatesByDay.has(startDay);
+    const hasFailed = startRatesMissing && !isLoading;
+    returnValue.classList.toggle('rates-loading', isLoading);
+    returnValue.setAttribute('aria-busy', String(isLoading));
+    status.textContent = hasFailed ? 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.' : '';
+    status.hidden = !hasFailed;
+    status.classList.toggle('dashboard-rates-warning', hasFailed);
   }
 
   // A split says something only when the money is in more than one group: 100% in one
@@ -1427,6 +1432,16 @@
 
   // ==================== Loading ====================
 
+  // Rates of many past days arrive together: the page is drawn once for all of them.
+  let renderTimer = null;
+  function renderSoon() {
+    if (renderTimer != null) return;
+    renderTimer = setTimeout(() => {
+      renderTimer = null;
+      render();
+    });
+  }
+
   async function loadPastRatesOf(day, today) {
     const symbols = MaxMarket.symbolsOf(data);
     const symbolsText = symbols.join(' ');
@@ -1443,7 +1458,7 @@
     if (symbolsText !== pastRatesSymbols) return;
     pastRatesLoading.delete(day);
     pastRatesByDay.set(day, loaded);
-    render();
+    renderSoon();
   }
 
   async function loadRates() {

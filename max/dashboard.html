@@ -24,7 +24,7 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=56" />
+    <link rel="stylesheet" href="css/app.css?v=57" />
   </head>
   <body>
     <div class="home-shell">
@@ -91,7 +91,7 @@
               </div>
               <div class="dashboard-figure">
                 <dt>RETURN</dt>
-                <dd id="period-performance"></dd>
+                <dd class="awaits-rates" id="period-performance"></dd>
               </div>
             </dl>
             <p class="dashboard-rates period-rates" id="period-rates" role="status" hidden></p>
@@ -125,7 +125,7 @@
               </div>
             </div>
             <p class="investments-dates" id="investments-dates"></p>
-            <ul class="investment-list" id="investment-list" aria-label="Gain of each investment account"></ul>
+            <ul class="investment-list awaits-rates" id="investment-list" aria-label="Gain of each investment account"></ul>
             <p class="max-note dashboard-empty-note" id="investments-empty" hidden>No account tracks its performance.</p>
             <p class="dashboard-rates period-rates" id="investments-rates" role="status" hidden></p>
           </section>
@@ -337,7 +337,7 @@
                 </div>
               </div>
             </div>
-            <div class="forecast-content" id="forecast-content" hidden>
+            <div class="forecast-content awaits-rates" id="forecast-content" hidden>
               <div class="chart-readout">
                 <div class="chart-point-header">
                   <h3 class="chart-point-name" id="forecast-point-name" aria-live="polite"></h3>
@@ -480,7 +480,7 @@
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/transactions.js?v=1"></script>
     <script src="js/quick-update.js?v=2"></script>
-    <script src="js/dashboard.js?v=25"></script>
+    <script src="js/dashboard.js?v=26"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

@@ -37,6 +37,11 @@ const MaxWallStreetFigures = (() => {
     { key: '5y', label: '5Y', days: 1826 },
     { key: 'max', label: 'MAX' },
   ];
+  // The changes a row of the desktop table shows; another period picked takes the place of the
+  // one closest to it.
+  const TABLE_PERIODS = ['1d', '1m', 'ytd', '1y'];
+  const TABLE_PERIOD_REPLACED = { '1w': '1m', '3m': '1m', '5y': '1y', '10y': '1y' };
+  const MONTH_LABELS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   const CLASSES = [
     { key: 'index', label: 'INDEXES', one: 'INDEX' },
     { key: 'stock', label: 'STOCKS', one: 'STOCK' },
@@ -199,6 +204,11 @@ const MaxWallStreetFigures = (() => {
       if (first.change == null || second.change == null) return (first.change == null) - (second.change == null);
       return direction * (first.change - second.change) || first.name.localeCompare(second.name);
     });
+  }
+
+  // The periods of the desktop table's columns, the picked one always among them.
+  function tablePeriods(picked) {
+    return TABLE_PERIODS.map((key) => (TABLE_PERIOD_REPLACED[picked] === key ? picked : key));
   }
 
   // The regions of a list of stocks, the most listed first.
@@ -372,6 +382,42 @@ const MaxWallStreetFigures = (() => {
     };
   }
 
+  // Round values between two prices for the chart's axis (steps of 1, 2, 2.5 or 5 times a power
+  // of ten), about `count` of them: { ticks, decimals }, decimals: enough to write the step.
+  function priceTicks(lowest, highest, count) {
+    if (!(highest > lowest) || !(count > 0)) return { ticks: [], decimals: 2 };
+    const roughStep = (highest - lowest) / count;
+    const power = 10 ** Math.floor(Math.log10(roughStep));
+    const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= roughStep * 0.999);
+    const ticks = [];
+    for (let multiple = Math.ceil(lowest / step); multiple * step <= highest; multiple++) ticks.push(multiple * step);
+    let decimals = 0;
+    while (decimals < 8 && Math.abs(step * 10 ** decimals - Math.round(step * 10 ** decimals)) > 1e-6) decimals++;
+    return { ticks, decimals };
+  }
+
+  // The days to write under a chart, `maximumCount` at most: [{ index, label }]. Days for some
+  // weeks, the first close of a month up to about two years (January as its year), else of a year.
+  function dateTicks(points, maximumCount) {
+    if (points.length < 2 || !(maximumCount > 0)) return [];
+    const days = (Date.parse(points[points.length - 1].date) - Date.parse(points[0].date)) / DAY_MILLISECONDS;
+    const yearOf = (point) => Number(point.date.substring(0, 4));
+    const monthOf = (point) => Number(point.date.substring(5, 7));
+    if (days <= 45) {
+      const step = Math.ceil(points.length / maximumCount);
+      return points
+        .map((point, index) => ({ index, label: Number(point.date.substring(8, 10)) + ' ' + MONTH_LABELS[monthOf(point) - 1] }))
+        .filter((tick) => tick.index % step === 0);
+    }
+    const byYear = days > 800;
+    const numberOf = byYear ? yearOf : (point) => yearOf(point) * 12 + monthOf(point) - 1;
+    const starts = points.map((point, index) => ({ index, number: numberOf(point) })).filter((start) => start.index > 0 && start.number !== numberOf(points[start.index - 1]));
+    const step = (byYear ? [1, 2, 5, 10] : [1, 2, 3, 6, 12]).find((candidate) => starts.filter((start) => start.number % candidate === 0).length <= maximumCount);
+    return starts
+      .filter((start) => step && start.number % step === 0)
+      .map(({ index, number }) => ({ index, label: byYear || number % 12 === 0 ? String(yearOf(points[index])) : MONTH_LABELS[number % 12] }));
+  }
+
   return {
     PERIODS,
     RETURN_PERIODS,
@@ -392,6 +438,7 @@ const MaxWallStreetFigures = (() => {
     buildItems,
     matches,
     sortItems,
+    tablePeriods,
     regionsOf,
     movers,
     breadth,
@@ -401,5 +448,7 @@ const MaxWallStreetFigures = (() => {
     valueHoldings,
     chartStart,
     chartWindow,
+    priceTicks,
+    dateTicks,
   };
 })();

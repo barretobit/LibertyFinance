@@ -17,11 +17,13 @@
  * it the current one. No session: the sign in page. Not one of the user's profiles: home.
  * The page shows the API data at once; when it needs rates and has no recent copy, it
  * shows the amounts 1:1 meanwhile and draws everything again once Randata answers. The
- * period's investment performance also asks for the rates of the day before the period,
+ * period's investment performance also asks for the rates of the day before each period,
  * when an investment is in another currency or is metal; today's stand in meanwhile. So does
- * the investments card for its own period, when an account is metal, and the slide shown in
- * the monthly and yearly cards for the end of its month or year and of the one before, and the
- * forecast for the end of each of the last 13 months.
+ * the investments card, when an account is metal, and the monthly and yearly cards for the end
+ * of every month and year they show and of the one before, and the forecast for the past month
+ * ends it can use. All of them load when the page opens, so another period, month or range shows
+ * its final figures right away. While they load the figures are faded, without a text; a text
+ * says so only when rates could not be loaded.
  * Text that comes from the user or the server is written with textContent only.
  *
  * No buttons in the header, only the profile's name. Refresh: pull the page down
@@ -103,7 +105,7 @@
   function changeTransactions(transactions) {
     data = { ...data, transactions };
     render();
-    loadStartRates();
+    loadPickableRates();
   }
 
   // ==================== Navigation ====================
@@ -222,21 +224,37 @@
       : '—';
     colorBySign(performanceValue, hasPerformance ? performance.gain : 0, smallestShown(false));
 
-    showStartRatesStatus(document.getElementById('period-rates'), result.startRatesMissing, startDay, today);
+    showStartRates('period-rates', performanceValue, result.startRatesMissing, startDay, today);
   }
 
-  // The start value needs the rates of the day before the period; today's stand in until then.
-  // Says so in `status` while they load, and in orange when they could not be loaded.
-  function showStartRatesStatus(status, startRatesMissing, startDay, today) {
-    let message = '';
-    if (startRatesMissing) {
-      message = pastRatesByDay.has(startDay)
-        ? 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.'
-        : 'Loading the rates of ' + dayLabel(startDay, today) + '… Today’s stand in until then.';
-    }
-    status.textContent = message;
-    status.hidden = !message;
-    status.classList.toggle('dashboard-rates-warning', pastRatesByDay.has(startDay) && !pastRatesByDay.get(startDay));
+  // Whether Randata has not answered yet for some of these days.
+  function hasLoadingDays(days) {
+    return days.some((day) => !pastRatesByDay.has(day));
+  }
+
+  // Figures not final yet: faded when that takes more than a moment (css: .rates-loading).
+  function showRatesLoading(figures, isLoading) {
+    figures.classList.toggle('rates-loading', isLoading);
+    figures.setAttribute('aria-busy', String(isLoading));
+  }
+
+  // Says in orange, with messageOf(days), which of the days without rates could not be loaded.
+  // Nothing while some still load: a text that comes and goes at once only confuses.
+  function showFailedRates(statusId, missingDays, messageOf) {
+    // Rates that just arrived, a moment before the page is drawn with them, did not fail.
+    const failedDays = hasLoadingDays(missingDays) ? [] : missingDays.filter((day) => !pastRatesByDay.get(day));
+    const status = document.getElementById(statusId);
+    status.textContent = failedDays.length ? messageOf(failedDays) : '';
+    status.hidden = failedDays.length === 0;
+    status.classList.toggle('dashboard-rates-warning', failedDays.length > 0);
+  }
+
+  // The start value needs the rates of the day before the period; today's stand in until then,
+  // in `figures`.
+  function showStartRates(statusId, figures, startRatesMissing, startDay, today) {
+    const missingDays = startRatesMissing ? [startDay] : [];
+    showRatesLoading(figures, hasLoadingDays(missingDays));
+    showFailedRates(statusId, missingDays, () => 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.');
   }
 
   // ----- Investments performance: one line per account that tracks its performance -----
@@ -270,7 +288,7 @@
       }),
     );
     document.getElementById('investments-empty').hidden = result.accounts.length > 0;
-    showStartRatesStatus(document.getElementById('investments-rates'), result.startRatesMissing, startDay, today);
+    showStartRates('investments-rates', document.getElementById('investment-list'), result.startRatesMissing, startDay, today);
   }
 
   // ----- Portfolios: one line each, with its gain and how its value went since the start of the year -----
@@ -499,9 +517,10 @@
     // resized) scrolls back onto the slide shown.
     new ResizeObserver(() => scrollToSlide(shownIndex, 'auto')).observe(track);
 
-    // newSlides: [{ key, label, dates, content: [nodes] }], the oldest first. The slide shown
-    // stays shown while it is still there, else the latest shows. The same slides as before
-    // are filled again in place, so the track does not move.
+    // newSlides: [{ key, label, dates, isLoading, content: [nodes] }], the oldest first. The slide
+    // shown stays shown while it is still there, else the latest shows. The same slides as before
+    // are filled again in place, so the track does not move. isLoading: its figures are not final
+    // yet (see showRatesLoading()).
     function render(newSlides) {
       const shownKey = slides[shownIndex] ? slides[shownIndex].key : null;
       const sameSlides = newSlides.length === slides.length && newSlides.every((slide, index) => slide.key === slides[index].key);
@@ -511,7 +530,7 @@
       } else {
         track.replaceChildren(
           ...newSlides.map((slide) => {
-            const item = element('li', 'slide');
+            const item = element('li', 'slide awaits-rates');
             item.setAttribute('aria-label', slide.label);
             item.append(...slide.content);
             return item;
@@ -519,6 +538,7 @@
         );
         dots.replaceChildren(...newSlides.map(() => element('span', 'slides-dot')));
       }
+      newSlides.forEach((slide, index) => showRatesLoading(track.children[index], slide.isLoading));
       const keptIndex = newSlides.findIndex((slide) => slide.key === shownKey);
       const index = keptIndex >= 0 ? keptIndex : newSlides.length - 1;
       if (!sameSlides) scrollToSlide(index, 'auto');
@@ -662,7 +682,7 @@
     const card = {
       root: document.getElementById(name + '-slides'),
       empty: document.getElementById(name + '-empty'),
-      status: document.getElementById(name + '-rates'),
+      statusId: name + '-rates',
       figuresByKey: new Map(),
     };
     card.slides = createSlides(card.root, () => showSlideRates(card));
@@ -672,37 +692,30 @@
   const monthCard = performanceCard('month');
   const yearCard = performanceCard('year');
 
-  function renderPerformanceCard(card, slides) {
+  // Every slide values its days with their own rates. Those of all the slides load at once (each
+  // day once), not when a slide shows, so another month or year shows its final figures right away.
+  function renderPerformanceCard(card, slides, today) {
+    slides.forEach((slide) => slide.figures.ratesDays.forEach((day) => loadPastRatesOf(day, today)));
     card.figuresByKey = new Map(slides.map((slide) => [slide.key, slide.figures]));
     card.root.hidden = slides.length === 0;
     card.empty.hidden = slides.length > 0;
-    if (slides.length) card.slides.render(slides);
-    else card.status.hidden = true;
+    if (slides.length) card.slides.render(slides.map((slide) => ({ ...slide, isLoading: hasLoadingDays(slide.figures.missingDays) })));
+    else showFailedRates(card.statusId, [], null);
   }
 
   function renderPerformanceCards(currency, today) {
     const monthly = MaxValuation.buildMonthlyPerformance(data, rates, pastRatesByDay, today);
-    renderPerformanceCard(monthCard, monthly.months.map((month) => monthSlide(month, currency)));
+    renderPerformanceCard(monthCard, monthly.months.map((month) => monthSlide(month, currency)), today);
     const yearly = MaxValuation.buildYearlyPerformance(data, rates, pastRatesByDay, today);
-    renderPerformanceCard(yearCard, yearly.years.map((year) => yearSlide(year, currency)));
+    renderPerformanceCard(yearCard, yearly.years.map((year) => yearSlide(year, currency)), today);
   }
 
-  // The slide shown values its days with their own rates: they load (once each), and the card
-  // says so while they load, and in orange when they could not be loaded; today's stand in.
+  // Says so when the rates of the slide shown could not be loaded and today's stand in.
   function showSlideRates(card) {
     const figures = card.figuresByKey.get(card.slides.shownKey());
     if (!figures) return;
     const today = localToday();
-    figures.ratesDays.forEach((day) => loadPastRatesOf(day, today));
-    const failed = figures.missingDays.filter((day) => pastRatesByDay.has(day));
-    const loadingDays = figures.missingDays.filter((day) => !pastRatesByDay.has(day));
-    const daysText = (days) => days.map((day) => dayLabel(day, today)).join(' and ');
-    let message = '';
-    if (loadingDays.length) message = 'Loading the rates of ' + daysText(loadingDays) + '… Today’s stand in until then.';
-    else if (failed.length) message = 'The rates of ' + daysText(failed) + ' could not be loaded: today’s stand in.';
-    card.status.textContent = message;
-    card.status.hidden = !message;
-    card.status.classList.toggle('dashboard-rates-warning', !loadingDays.length && failed.length > 0);
+    showFailedRates(card.statusId, figures.missingDays, (days) => 'The rates of ' + days.map((day) => dayLabel(day, today)).join(' and ') + ' could not be loaded: today’s stand in.');
   }
 
   // ----- Surplus and saved trend, and forecast: line charts of one column per month -----
@@ -959,7 +972,7 @@
     maxButton.hidden = forecast.maxMonths <= 12;
     maxButton.setAttribute('aria-label', 'Next ' + forecast.maxMonths + ' months');
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
-    showForecastRates(forecast, today);
+    showForecastRates(forecast);
     document.getElementById('forecast-content').hidden = !forecast.hasForecast;
     document.getElementById('forecast-empty').hidden = forecast.hasForecast;
     if (!forecast.hasForecast) return;
@@ -1053,31 +1066,26 @@
     note.hidden = !planYear;
   }
 
-  // The forecast values the month ends with their own rates: it says so while they load, and
-  // in orange when some could not be loaded; today's stand in.
-  function showForecastRates(forecast, today) {
-    const status = document.getElementById('forecast-rates');
-    const loading = forecast.missingDays.some((day) => !pastRatesByDay.has(day));
-    const failed = forecast.missingDays.some((day) => pastRatesByDay.has(day));
-    let message = '';
-    if (loading) message = 'Loading the rates of past month ends… Today’s stand in until then.';
-    else if (failed) message = 'The rates of some past month ends could not be loaded: today’s stand in.';
-    status.textContent = message;
-    status.hidden = !message || !forecast.hasForecast;
-    status.classList.toggle('dashboard-rates-warning', !loading && failed);
+  // The forecast values the month ends with their own rates; today's stand in for those that
+  // still load or could not be loaded.
+  function showForecastRates(forecast) {
+    const missingDays = forecast.hasForecast ? forecast.missingDays : [];
+    showRatesLoading(document.getElementById('forecast-content'), hasLoadingDays(missingDays));
+    showFailedRates('forecast-rates', missingDays, () => 'The rates of some past month ends could not be loaded: today’s stand in.');
   }
 
   // ==================== Loading ====================
 
-  // Loads the rates of the day before each period shown (the period card's, the investments
-  // card's and the portfolios'), when what it shows needs them.
-  function loadStartRates() {
+  // Loads the rates of past days before they are asked for, when the figures need them: the day
+  // before each period to pick from (the period card's, the investments card's and the
+  // portfolios'), and the month ends of the longest forecast, which uses those of all the others.
+  function loadPickableRates() {
     const today = localToday();
-    if (MaxValuation.buildPeriod(data, period, rates, null, today).needsStartRates) loadPastRatesOf(MaxValuation.periodStartDay(period, today), today);
-    if (MaxValuation.buildInvestmentPerformance(data, investmentsPeriod, rates, null, today).needsStartRates) {
-      loadPastRatesOf(MaxValuation.periodStartDay(investmentsPeriod, today), today);
-      loadPastRatesOf(MaxValuation.periodStartDay(PORTFOLIO_PERIOD, today), today);
+    // A metal account, all the investments card needs rates for, needs them in the period card too.
+    if (MaxValuation.buildPeriod(data, period, rates, null, today).needsStartRates) {
+      MaxValuation.PERIODS.forEach((item) => loadPastRatesOf(MaxValuation.periodStartDay(item, today), today));
     }
+    MaxValuation.buildForecast(data, rates, pastRatesByDay, today, 'netWorth', 'max').ratesDays.forEach((day) => loadPastRatesOf(day, today));
   }
 
   // Rates of many past days arrive close together: the page is drawn once for those of a moment.
@@ -1138,7 +1146,7 @@
       showRefreshError(null);
       render();
       showView('content');
-      loadStartRates();
+      loadPickableRates();
       // Rates are asked only when something is in another currency or is metal.
       if (MaxValuation.buildDashboard(data, rates, localToday()).needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
@@ -1168,7 +1176,7 @@
       if (!data || button.dataset.period === period) return;
       period = button.dataset.period;
       render();
-      loadStartRates();
+      loadPickableRates();
     });
   });
 
@@ -1214,7 +1222,7 @@
       if (!data || button.dataset.investmentsPeriod === investmentsPeriod) return;
       investmentsPeriod = button.dataset.investmentsPeriod;
       render();
-      loadStartRates();
+      loadPickableRates();
     });
   });
 

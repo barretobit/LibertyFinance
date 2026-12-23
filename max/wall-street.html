@@ -26,13 +26,14 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=56" />
-    <link rel="stylesheet" href="css/wall-street.css?v=7" />
+    <link rel="stylesheet" href="css/app.css?v=57" />
+    <link rel="stylesheet" href="css/wall-street.css?v=8" />
   </head>
   <body>
-    <div class="home-shell">
+    <div class="home-shell wall-street-shell">
       <!-- Back on the left: to the lists from one asset on a phone, else to the dashboard. The
-           page's name centered with the profile's name above it, the currency on the right. -->
+           page's name centered with the profile's name above it, the currency on the right; under
+           them the period of every change on the page. A laptop has them all on one line. -->
       <header class="home-header money-header wall-street-header">
         <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to the dashboard">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
@@ -45,6 +46,7 @@
           <span class="visually-hidden">Currency</span>
           <select id="currency-select" aria-label="Currency of prices and changes"></select>
         </label>
+        <div class="period-picker period-picker-centered wall-street-period" id="period-switch" role="group" aria-label="Period of the changes" hidden></div>
       </header>
 
       <main class="home-main money-main wall-street-main">
@@ -58,12 +60,11 @@
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
 
         <!-- A phone shows the lists (data-view="list") or one asset (data-view="detail"); a
-             computer shows both: the lists on the left, the asset picked on the right. -->
+             computer shows both: the lists on the left, the asset picked on the right. A laptop
+             or larger (1200px and wider) shows everything at once, without tabs: the main markets
+             on top, then the table of the markets, the asset picked, and MINE over the movers. -->
         <div class="home-content wall-street-content" id="wall-street-content" data-view="list" hidden>
           <div class="wall-street-side">
-            <!-- The period of every change on the page. -->
-            <div class="period-picker period-picker-centered" id="period-switch" role="group" aria-label="Period of the changes"></div>
-
             <div class="auth-switch wall-street-tabs" role="tablist" aria-label="Views">
               <button type="button" class="auth-switch-button" role="tab" id="tab-pulse" data-tab="pulse" aria-controls="pulse-view">PULSE</button>
               <button type="button" class="auth-switch-button" role="tab" id="tab-markets" data-tab="markets" aria-controls="markets-view">MARKETS</button>
@@ -83,24 +84,26 @@
                 <p class="fear-scale" aria-hidden="true"><span>CALM</span><span>15</span><span>20</span><span>30</span><span>FEARFUL</span></p>
               </section>
 
-              <section class="home-panel" aria-labelledby="movers-heading">
-                <h2 class="home-panel-title" id="movers-heading">MOVERS</h2>
-                <div class="movers">
-                  <div>
-                    <h3 class="dashboard-label movers-title">ROSE MOST</h3>
-                    <ul class="market-list" id="movers-rises"></ul>
+              <div class="wall-street-movers">
+                <section class="home-panel" aria-labelledby="movers-heading">
+                  <h2 class="home-panel-title" id="movers-heading">MOVERS</h2>
+                  <div class="movers">
+                    <div>
+                      <h3 class="dashboard-label movers-title">ROSE MOST</h3>
+                      <ul class="market-list" id="movers-rises"></ul>
+                    </div>
+                    <div>
+                      <h3 class="dashboard-label movers-title">FELL MOST</h3>
+                      <ul class="market-list" id="movers-falls"></ul>
+                    </div>
                   </div>
-                  <div>
-                    <h3 class="dashboard-label movers-title">FELL MOST</h3>
-                    <ul class="market-list" id="movers-falls"></ul>
-                  </div>
-                </div>
-              </section>
+                </section>
 
-              <section class="home-panel" aria-labelledby="breadth-heading">
-                <h2 class="home-panel-title" id="breadth-heading">ROSE VS FELL</h2>
-                <ul class="breadth-list" id="breadth-list"></ul>
-              </section>
+                <section class="home-panel" aria-labelledby="breadth-heading">
+                  <h2 class="home-panel-title" id="breadth-heading">ROSE VS FELL</h2>
+                  <ul class="breadth-list" id="breadth-list"></ul>
+                </section>
+              </div>
             </div>
 
             <!-- ===== MARKETS: one class at a time, searched, filtered and sorted ===== -->
@@ -115,6 +118,8 @@
                   <option value="name">NAME</option>
                 </select>
               </div>
+              <!-- The table's columns on a laptop: click one to order by it. -->
+              <div class="market-columns" id="market-columns" role="group" aria-label="Order"></div>
               <ul class="market-list" id="market-list"></ul>
               <p class="max-note dashboard-empty-note" id="market-empty" hidden>Nothing matches.</p>
             </section>
@@ -142,6 +147,7 @@
             </div>
 
             <p class="dashboard-rates wall-street-status" id="market-status" role="status"></p>
+            <p class="wall-street-keys" aria-hidden="true">/ SEARCH &middot; &uarr;&darr; NEXT ASSET &middot; DRAG ON THE CHART TO MEASURE</p>
           </div>
 
           <!-- ===== One asset (js/wall-street.js) ===== -->
@@ -209,9 +215,9 @@
     <script src="js/format.js?v=3"></script>
     <script src="js/valuation.js?v=14"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/wall-street-figures.js?v=2"></script>
+    <script src="js/wall-street-figures.js?v=3"></script>
     <script src="js/wall-street-store.js?v=3"></script>
-    <script src="js/wall-street.js?v=6"></script>
+    <script src="js/wall-street.js?v=7"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

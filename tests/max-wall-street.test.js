@@ -153,3 +153,30 @@ test('one asset\'s chart: its window, change, high, low, drawdown and volatility
   assert.strictEqual(Figures.chartWindow(series, '1m', 'stock').points[0].date, '2026-09-01');
   assert.strictEqual(Figures.chartWindow({ date: ['2026-12-18'], close: [1] }, 'max', 'stock'), null);
 });
+
+test('the laptop table: four periods, the picked one always among them', () => {
+  assert.deepStrictEqual([...Figures.tablePeriods('1d')], ['1d', '1m', 'ytd', '1y']);
+  assert.deepStrictEqual([...Figures.tablePeriods('1w')], ['1d', '1w', 'ytd', '1y']);
+  assert.deepStrictEqual([...Figures.tablePeriods('10y')], ['1d', '1m', 'ytd', '10y']);
+  Figures.PERIODS.forEach((period) => assert.ok(Figures.tablePeriods(period.key).includes(period.key), period.key));
+});
+
+test('the chart\'s price axis: round values inside the range, with the decimals of their step', () => {
+  const large = Figures.priceTicks(6343, 7818, 6);
+  assert.deepStrictEqual([...large.ticks], [6500, 6750, 7000, 7250, 7500, 7750]);
+  assert.strictEqual(large.decimals, 0);
+  const small = Figures.priceTicks(1.04, 1.11, 3);
+  assert.strictEqual(small.decimals, 3);
+  assert.ok(small.ticks.every((tick) => tick >= 1.04 && tick <= 1.11));
+  assert.strictEqual(Figures.priceTicks(5, 5, 4).ticks.length, 0);
+});
+
+test('the chart\'s days: days for a month, months for a year, else years, never too many', () => {
+  const daily = (first, count) => Array.from({ length: count }, (unused, index) => ({ date: new Date(Date.parse(first) + index * 86400000).toISOString().substring(0, 10), value: 1 }));
+  const labels = (points, count) => Figures.dateTicks(points, count).map((tick) => tick.label);
+  assert.deepStrictEqual(labels(daily('2026-06-01', 30), 3), ['1 JUN', '11 JUN', '21 JUN']);
+  assert.deepStrictEqual(labels(daily('2025-12-20', 365), 12), ['2026', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']);
+  assert.deepStrictEqual(labels(daily('2025-12-20', 365), 4), ['2026', 'APR', 'JUL', 'OCT']);
+  assert.deepStrictEqual(labels(daily('2021-12-20', 1826), 5), ['2022', '2023', '2024', '2025', '2026']);
+  assert.ok(labels(daily('2016-12-20', 3650), 3).length <= 3);
+});

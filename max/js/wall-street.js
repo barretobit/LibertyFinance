@@ -5,9 +5,9 @@
  * currency until another is picked). Three views:
  *   - PULSE: the main markets (S&P 500, Nasdaq, SMI, Euro Stoxx 50, gold, bitcoin), the fear
  *     gauge (the VIX), the assets that rose and fell most, and per class how many rose and fell.
- *   - MARKETS: one class at a time (indexes, stocks, ETFs, commodities, crypto, FX), searched by
- *     name or symbol, stocks and ETFs by listing region, sorted by rise, fall or name. Each row:
- *     a small chart of the last year, the price and the change.
+ *   - MARKETS: one class at a time (indexes, stocks, ETFs, commodities, crypto, FX), stocks and
+ *     ETFs by listing region, sorted by rise, fall or name; a search by name or symbol looks in
+ *     every class. Each row: a small chart of the last year, the price and the change.
  *   - MINE: the shares the profile's open accounts hold (bought minus sold), what they are worth
  *     and gained over the period, and the assets followed on this device (☆ on an asset).
  * Tap an asset to open it: its price (also in its own currency), its chart with its own period
@@ -16,6 +16,12 @@
  * over every period and the shares held. A phone shows the views or one asset
  * (?asset=<symbol>, kept in the address; the back arrow returns); a computer (900px and wider)
  * both side by side, the S&P 500 when none is picked.
+ *
+ * A laptop or larger (TERMINAL_SCREEN) shows all three views and the asset at once, in panes that
+ * scroll on their own. MARKETS is then a table with the change over four periods: click a column
+ * to order by it (which also picks its period), again to turn the order around. The chart fills
+ * the room it has and has axes; drag over it for the change between two days. Keys: / to search
+ * (Enter opens the first one found, Escape clears), up and down to go through the table.
  *
  * Market data: MaxWallStreetStore (js/wall-street-store.js) keeps it on this device, so the page
  * shows the last copy at once and fetches a new one in the background. The figures:
@@ -33,9 +39,12 @@
   const DEFAULT_ASSET = '^GSPC';
   const MOVERS_SHOWN = 5;
   // Chart drawing area, in SVG units; CSS sets its width on screen (same proportions).
-  const CHART_WIDTH = 320;
-  const CHART_HEIGHT = 130;
-  const CHART_PADDING = 6;
+  const CHART_FRAME = { width: 320, height: 130, left: 6, right: 6, top: 6, bottom: 6, hasAxes: false };
+  // On a laptop: in pixels, as large as its box, with room for the prices and the days.
+  const TERMINAL_CHART_MARGINS = { left: 4, right: 66, top: 14, bottom: 24, hasAxes: true };
+  const TERMINAL_CHART_LEAST = { width: 280, height: 130 };
+  // Going through the table with the keys: an asset's chart loads once it stays this long.
+  const KEYS_CHART_DELAY = 250;
   const SPARK_WIDTH = 64;
   const SPARK_HEIGHT = 24;
   // The VIX scale of the fear gauge: 10 at the left, 40 and above at the right.
@@ -43,6 +52,8 @@
   const FEAR_HIGHEST = 40;
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
   const WIDE_SCREEN = window.matchMedia('(min-width: 900px)');
+  // The same condition as in css/wall-street.css.
+  const TERMINAL_SCREEN = window.matchMedia('(min-width: 1200px) and (min-height: 600px)');
 
   const Figures = MaxWallStreetFigures;
   const Store = MaxWallStreetStore;
@@ -59,6 +70,9 @@
   const regionSelect = document.getElementById('market-region');
   const sortSelect = document.getElementById('market-sort');
   const followButton = document.getElementById('asset-follow');
+  const periodSwitch = document.getElementById('period-switch');
+  const marketList = document.getElementById('market-list');
+  const chartBox = document.getElementById('asset-chart');
 
   const preferences = readPreferences();
   let profile = null;
@@ -79,6 +93,11 @@
   const closesLoading = new Set();
   // The items of the last render, per symbol.
   let itemsBySymbol = new Map();
+  // The symbols the MARKETS list shows, in its order.
+  let listedSymbols = [];
+  let closesTimer = null;
+  // The size of the chart box when its chart was drawn.
+  let chartBoxSize = '';
 
   // ==================== Preferences ====================
 
@@ -187,15 +206,21 @@
     return node;
   }
 
-  // A rise in green, a fall in red, plain when it rounds to zero.
+  // A rise in green, a fall in red, plain when it rounds to zero as it is written (changeText()).
   function colorBySign(target, value) {
-    const rounded = value == null ? 0 : Math.round(value * 10) / 10;
+    const steps = TERMINAL_SCREEN.matches ? 100 : 10;
+    const rounded = value == null ? 0 : Math.round(value * steps) / steps;
     target.classList.toggle('amount-in', rounded > 0);
     target.classList.toggle('amount-out', rounded < 0);
   }
 
+  // A laptop has room for two decimals, always written so the columns line up: +4.60%, +224.6%.
   function changeText(change) {
-    return change == null ? '—' : signedPercent(change);
+    if (change == null) return '—';
+    if (!TERMINAL_SCREEN.matches) return signedPercent(change);
+    const size = Math.abs(change);
+    const text = formatted(size, null, size >= 1000 ? 0 : size >= 100 ? 1 : 2);
+    return (Math.round(size * 100) === 0 ? '' : change > 0 ? '+' : '-') + text + '%';
   }
 
   // Enough decimals for any price: 2, none from 10,000, more below 1 (crypto at fractions of a cent).
@@ -251,6 +276,7 @@
     loadingView.hidden = view !== 'loading';
     errorView.hidden = view !== 'error';
     contentView.hidden = view !== 'content';
+    if (view !== 'content') periodSwitch.hidden = true;
   }
 
   function showLoadError(message) {
@@ -291,9 +317,7 @@
   // meta: the line under the name (the symbol and region by default).
   function assetRow(item, { meta, figures } = {}) {
     const listItem = element('li');
-    const row = element('button', 'market-row');
-    row.type = 'button';
-    if (item.symbol === shownSymbol() && WIDE_SCREEN.matches) row.setAttribute('aria-current', 'true');
+    const row = rowButton(item, 'market-row');
     const text = element('span', 'market-row-text');
     text.append(element('span', 'market-row-name', item.name), element('span', 'market-row-meta', meta || metaText(item)));
     const numbers = element('span', 'market-row-figures');
@@ -305,7 +329,36 @@
       numbers.append(change);
     }
     row.append(text, sparkline(item.asset.weekly), numbers);
-    row.addEventListener('click', () => openAsset(item.symbol));
+    listItem.append(row);
+    return listItem;
+  }
+
+  // A button that opens an asset, marked when it is the one shown beside the views.
+  function rowButton(item, className) {
+    const button = element('button', className);
+    button.type = 'button';
+    button.dataset.symbol = item.symbol;
+    button.title = item.name + ' · ' + item.symbol;
+    if (item.symbol === shownSymbol() && WIDE_SCREEN.matches) button.setAttribute('aria-current', 'true');
+    button.addEventListener('click', () => openAsset(item.symbol));
+    return button;
+  }
+
+  // One asset as a line of the laptop's table: name and symbol, price, the change per period. The
+  // currency is written only when it is not the one picked.
+  function tableRow(item, periods, converter) {
+    const listItem = element('li');
+    const row = rowButton(item, 'market-row market-row-table');
+    const text = element('span', 'market-row-text');
+    text.append(element('span', 'market-row-name', item.name), element('span', 'market-row-meta', metaText(item)));
+    const priceCurrency = item.price.currency === currency() ? null : item.price.currency;
+    row.append(text, element('span', 'market-row-price', priceText(item.price.value, priceCurrency, item.type)));
+    periods.forEach((period) => {
+      const change = Figures.changeOf(item.asset, period, currency(), converter);
+      const cell = element('span', 'market-row-change' + (period === preferences.period ? ' market-cell-picked' : ''), changeText(change));
+      colorBySign(cell, change);
+      row.append(cell);
+    });
     listItem.append(row);
     return listItem;
   }
@@ -338,23 +391,41 @@
     setText('profile-name', profile ? profile.name : 'MAX');
     document.title = 'Wall Street · ' + (profile ? profile.name + ' · ' : '') + 'Liberty Finance';
     renderControls();
+    const focused = focusedRow();
 
     const isDetailView = Boolean(selectedSymbol) && !WIDE_SCREEN.matches;
     contentView.dataset.view = isDetailView ? 'detail' : 'list';
     backLink.setAttribute('aria-label', isDetailView ? 'Back to the markets' : 'Back to the dashboard');
 
-    document.getElementById('pulse-view').hidden = preferences.tab !== 'pulse';
-    document.getElementById('markets-view').hidden = preferences.tab !== 'markets';
-    document.getElementById('mine-view').hidden = preferences.tab !== 'mine';
-    if (preferences.tab === 'pulse') renderPulse(items);
-    if (preferences.tab === 'markets') renderMarkets(items);
-    if (preferences.tab === 'mine') renderMine(overview);
+    periodSwitch.hidden = isDetailView;
+
+    const isShown = (tab) => TERMINAL_SCREEN.matches || preferences.tab === tab;
+    document.getElementById('pulse-view').hidden = !isShown('pulse');
+    document.getElementById('markets-view').hidden = !isShown('markets');
+    document.getElementById('mine-view').hidden = !isShown('mine');
+    if (isShown('pulse')) renderPulse(items);
+    if (isShown('markets')) renderMarkets(items, overview);
+    if (isShown('mine')) renderMine(overview);
     renderStatus(overview);
+    if (focused) focused.restore();
 
     const symbol = shownSymbol();
     const item = symbol ? itemsBySymbol.get(symbol) : null;
     detailView.hidden = !item;
     if (item) renderDetail(item);
+  }
+
+  // Drawing a list again replaces its rows: the row that had the focus gets it back.
+  function focusedRow() {
+    const row = document.activeElement;
+    const list = row && row.dataset && row.dataset.symbol ? row.closest('ul') : null;
+    if (!list) return null;
+    return {
+      restore() {
+        const replacement = [...list.querySelectorAll('[data-symbol]')].find((button) => button.dataset.symbol === row.dataset.symbol);
+        if (replacement) replacement.focus({ preventScroll: true });
+      },
+    };
   }
 
   function renderControls() {
@@ -369,7 +440,7 @@
       button.setAttribute('aria-pressed', String(selected));
       button.setAttribute('aria-selected', String(selected));
     });
-    document.querySelectorAll('[data-class]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.class === preferences.assetClass)));
+    document.querySelectorAll('[data-class]').forEach((button) => button.setAttribute('aria-pressed', String(!isSearching() && button.dataset.class === preferences.assetClass)));
     document.querySelectorAll('[data-chart-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.chartPeriod === preferences.chartPeriod)));
     sortSelect.value = preferences.sort;
   }
@@ -381,13 +452,10 @@
     document.getElementById('pulse-cards').replaceChildren(
       ...cards.map((item) => {
         const listItem = element('li');
-        const card = element('button', 'pulse-card');
-        card.type = 'button';
-        if (item.symbol === shownSymbol() && WIDE_SCREEN.matches) card.setAttribute('aria-current', 'true');
+        const card = rowButton(item, 'pulse-card');
         const change = element('span', 'pulse-card-change', changeText(item.change));
         colorBySign(change, item.change);
-        card.append(element('span', 'pulse-card-name', item.name), element('span', 'pulse-card-price', priceText(item.price.value, item.price.currency, item.type)), change);
-        card.addEventListener('click', () => openAsset(item.symbol));
+        card.append(element('span', 'pulse-card-name', item.name), element('span', 'pulse-card-price', priceText(item.price.value, item.price.currency, item.type)), change, sparkline(item.asset.weekly));
         listItem.append(card);
         return listItem;
       }),
@@ -428,9 +496,14 @@
 
   // ----- MARKETS -----
 
-  function renderMarkets(items) {
-    const ofClass = items.filter((item) => item.type === preferences.assetClass);
-    const byRegion = preferences.assetClass === 'stock' || preferences.assetClass === 'etf';
+  function isSearching() {
+    return query.trim() !== '';
+  }
+
+  // A search looks in every class and region.
+  function renderMarkets(items, overview) {
+    const ofClass = isSearching() ? items : items.filter((item) => item.type === preferences.assetClass);
+    const byRegion = !isSearching() && (preferences.assetClass === 'stock' || preferences.assetClass === 'etf');
     const regions = byRegion ? Figures.regionsOf(ofClass) : [];
     regionSelect.hidden = regions.length < 2;
     regionSelect.replaceChildren(new Option('ALL REGIONS', ''), ...regions.map((region) => new Option(regionName(region), region)));
@@ -441,8 +514,54 @@
       ofClass.filter((item) => (!region || !byRegion || item.region === region) && Figures.matches(item, query)),
       preferences.sort,
     );
-    document.getElementById('market-list').replaceChildren(...shown.map((item) => assetRow(item)));
+    listedSymbols = shown.map((item) => item.symbol);
+    if (TERMINAL_SCREEN.matches) {
+      const periods = Figures.tablePeriods(preferences.period);
+      const converter = Figures.createConverter(overview.assets);
+      renderColumns(periods);
+      marketList.replaceChildren(...shown.map((item) => tableRow(item, periods, converter)));
+    } else {
+      marketList.replaceChildren(...shown.map((item) => assetRow(item)));
+    }
     document.getElementById('market-empty').hidden = shown.length > 0;
+  }
+
+  // The table's column titles. A period: its change orders the table, the largest rise first,
+  // then (clicked again) the largest fall. It becomes the period of the whole page.
+  function renderColumns(periods) {
+    const columns = document.getElementById('market-columns');
+    const focusedColumn = columns.contains(document.activeElement) ? document.activeElement.dataset.column : null;
+    const column = (key, label, name, isSorted, onClick) => {
+      const button = element('button', 'market-column', label + (isSorted && key !== 'name' ? (preferences.sort === 'fall' ? ' ▴' : ' ▾') : ''));
+      button.type = 'button';
+      button.dataset.column = key;
+      button.setAttribute('aria-label', name);
+      button.setAttribute('aria-pressed', String(isSorted));
+      button.addEventListener('click', () => {
+        onClick();
+        savePreferences();
+        marketList.scrollTop = 0;
+        render();
+      });
+      return button;
+    };
+    const isMoneyClass = !isSearching() && ['stock', 'etf', 'metal', 'crypto'].includes(preferences.assetClass);
+    columns.replaceChildren(
+      column('name', 'NAME', 'By name', preferences.sort === 'name', () => {
+        preferences.sort = 'name';
+      }),
+      element('span', 'market-column-price', isMoneyClass ? 'PRICE ' + currency() : 'PRICE'),
+      ...periods.map((key) => {
+        const period = Figures.PERIODS.find((item) => item.key === key);
+        const isSorted = preferences.sort !== 'name' && preferences.period === key;
+        return column(key, period.label, 'By change ' + period.name, isSorted, () => {
+          preferences.sort = isSorted && preferences.sort === 'rise' ? 'fall' : 'rise';
+          preferences.period = key;
+        });
+      }),
+    );
+    const refocused = focusedColumn && [...columns.children].find((child) => child.dataset.column === focusedColumn);
+    if (refocused) refocused.focus({ preventScroll: true });
   }
 
   // ----- MINE -----
@@ -579,11 +698,25 @@
 
   // ----- The chart of one asset -----
 
+  // The drawing area of the chart: on a laptop the pixels of its box.
+  function chartFrame() {
+    if (!TERMINAL_SCREEN.matches) return CHART_FRAME;
+    return {
+      ...TERMINAL_CHART_MARGINS,
+      width: Math.max(TERMINAL_CHART_LEAST.width, chartBox.clientWidth),
+      height: Math.max(TERMINAL_CHART_LEAST.height, chartBox.clientHeight),
+    };
+  }
+
+  function sizeOfChartBox() {
+    return chartBox.clientWidth + 'x' + chartBox.clientHeight;
+  }
+
   function renderChart(item) {
-    const box = document.getElementById('asset-chart');
+    chartBoxSize = sizeOfChartBox();
     const note = document.getElementById('asset-chart-note');
     const entry = closesBySymbol.get(item.symbol);
-    if (!entry) loadCloses(item.symbol);
+    if (!entry && closesTimer == null) loadCloses(item.symbol);
     const span = entry && entry.series ? Figures.chartWindow(entry.series, preferences.chartPeriod, item.type) : null;
     const own = Figures.priceCurrencyOf(item.asset);
     const ownCurrency = Figures.isMoney(item.asset) ? own.currency : null;
@@ -594,7 +727,7 @@
     if (!span) {
       readout.textContent = 'TODAY';
       const hasFailed = Boolean(entry && entry.error);
-      box.replaceChildren(element('p', 'asset-chart-message' + (hasFailed ? '' : ' loading-message'), hasFailed ? 'No chart: ' + entry.error.message : 'LOADING THE CHART…'));
+      chartBox.replaceChildren(element('p', 'asset-chart-message' + (hasFailed ? '' : ' loading-message'), hasFailed ? 'No chart: ' + entry.error.message : 'LOADING THE CHART…'));
       note.textContent = '';
       Object.entries(figures).forEach(([id, text]) => setText(id, text));
       document.getElementById('asset-chart-change').classList.remove('amount-in', 'amount-out');
@@ -602,14 +735,14 @@
     }
     const today = localToday();
     readout.textContent = 'TODAY';
-    box.replaceChildren(
-      valueChart(item, span, (index) => {
+    chartBox.replaceChildren(
+      valueChart(item, span, own.scale, (index) => {
         if (index == null) readout.textContent = 'TODAY';
         else readout.textContent = dayLabel(span.points[index].date, today).toUpperCase() + ' · ' + show(span.points[index].value);
       }),
     );
     note.textContent = rangeLabel(span.points[0].date, span.points[span.points.length - 1].date).toUpperCase() + (ownCurrency ? ' · IN ' + ownCurrency : '');
-    setText('asset-chart-change', signedPercent(span.change));
+    setText('asset-chart-change', changeText(span.change));
     colorBySign(document.getElementById('asset-chart-change'), span.change);
     setText('asset-high', show(span.high));
     setText('asset-low', show(span.low));
@@ -617,27 +750,107 @@
     setText('asset-volatility', span.volatility != null ? percent(span.volatility) : '—');
   }
 
-  function chartPositions(points) {
+  // Where each close sits in the frame, and where any price would.
+  function chartPositions(points, frame) {
     const values = points.map((point) => point.value);
     const lowest = Math.min(...values);
     const range = Math.max(...values) - lowest;
-    const innerWidth = CHART_WIDTH - 2 * CHART_PADDING;
-    const innerHeight = CHART_HEIGHT - 2 * CHART_PADDING;
+    const innerWidth = frame.width - frame.left - frame.right;
+    const innerHeight = frame.height - frame.top - frame.bottom;
+    const heightOf = (value) => (range > 0 ? frame.top + (1 - (value - lowest) / range) * innerHeight : frame.top + innerHeight / 2);
     // Trading days side by side: weekends and holidays leave no gaps.
-    return points.map((point, index) => ({
-      x: CHART_PADDING + (index / Math.max(1, points.length - 1)) * innerWidth,
-      y: range > 0 ? CHART_PADDING + (1 - (point.value - lowest) / range) * innerHeight : CHART_HEIGHT / 2,
+    const positions = points.map((point, index) => ({
+      x: frame.left + (index / Math.max(1, points.length - 1)) * innerWidth,
+      y: heightOf(point.value),
     }));
+    return { positions, heightOf };
+  }
+
+  function svgText(className, x, y, text, anchor) {
+    const node = svgElement('text', { class: className, x, y, 'text-anchor': anchor });
+    node.textContent = text;
+    return node;
+  }
+
+  // The laptop chart's grid: round prices on the right, days below. scale: pence to pounds.
+  function chartAxes(span, frame, positions, heightOf, scale) {
+    const group = svgElement('g', { class: 'asset-chart-axes' });
+    const right = frame.width - frame.right;
+    const bottom = frame.height - frame.bottom;
+    const { ticks, decimals } = Figures.priceTicks(span.low * scale, span.high * scale, Math.max(2, Math.round((bottom - frame.top) / 48)));
+    ticks.forEach((tick) => {
+      const y = heightOf(tick / scale);
+      group.append(svgElement('line', { class: 'asset-chart-grid', x1: frame.left, x2: right, y1: y, y2: y }), svgText('asset-chart-label', right + 8, y + 4, formatted(tick, null, decimals), 'start'));
+    });
+    Figures.dateTicks(span.points, Math.max(2, Math.floor((right - frame.left) / 64))).forEach((tick) => {
+      const { x } = positions[tick.index];
+      if (x < 24 || x > right - 20) return;
+      group.append(svgElement('line', { class: 'asset-chart-grid', x1: x, x2: x, y1: frame.top, y2: bottom }), svgText('asset-chart-label', x, frame.height - 6, tick.label, 'middle'));
+    });
+    return group;
+  }
+
+  // What the pointer marks on the laptop chart: a level line with its price on the axis, its day
+  // below, and while dragging the change since the day the drag started.
+  function chartCursor(item, span, frame, positions, scale) {
+    const group = svgElement('g', { class: 'asset-chart-cursor', visibility: 'hidden' });
+    const right = frame.width - frame.right;
+    const bottom = frame.height - frame.bottom;
+    const today = localToday();
+    const dayWidth = 92;
+    const band = svgElement('rect', { class: 'asset-chart-band', y: frame.top, height: bottom - frame.top });
+    const level = svgElement('line', { class: 'sparkline-start', x1: frame.left, x2: right });
+    const priceTag = svgElement('rect', { class: 'asset-chart-tag', x: right + 2, width: frame.right - 2, height: 18, rx: 3 });
+    const price = svgText('asset-chart-tag-text', right + 8, 0, '', 'start');
+    const dayTag = svgElement('rect', { class: 'asset-chart-tag', y: frame.height - 20, width: dayWidth, height: 18, rx: 3 });
+    const day = svgText('asset-chart-tag-text', 0, frame.height - 7, '', 'middle');
+    const measure = svgText('asset-chart-measure', 0, frame.top + 12, '', 'middle');
+    group.append(band, level, priceTag, price, dayTag, day, measure);
+
+    // anchorIndex: the day a drag started on, or null.
+    function show(index, anchorIndex) {
+      group.setAttribute('visibility', index == null ? 'hidden' : 'visible');
+      if (index == null) return;
+      const { x, y } = positions[index];
+      const point = span.points[index];
+      level.setAttribute('y1', y);
+      level.setAttribute('y2', y);
+      priceTag.setAttribute('y', y - 9);
+      price.setAttribute('y', y + 4);
+      price.textContent = priceText(point.value * scale, null, item.type);
+      const dayCenter = Math.min(right - dayWidth / 2, Math.max(frame.left + dayWidth / 2, x));
+      dayTag.setAttribute('x', dayCenter - dayWidth / 2);
+      day.setAttribute('x', dayCenter);
+      day.textContent = dayLabel(point.date, today).toUpperCase();
+
+      const isMeasuring = anchorIndex != null && anchorIndex !== index;
+      band.setAttribute('width', 0);
+      measure.textContent = '';
+      if (!isMeasuring) return;
+      const from = Math.min(index, anchorIndex);
+      const to = Math.max(index, anchorIndex);
+      const change = (span.points[to].value / span.points[from].value - 1) * 100;
+      band.setAttribute('x', positions[from].x);
+      band.setAttribute('width', positions[to].x - positions[from].x);
+      measure.setAttribute('x', Math.min(right - 130, Math.max(frame.left + 130, (positions[from].x + positions[to].x) / 2)));
+      measure.textContent = changeText(change) + ' · ' + rangeLabel(span.points[from].date, span.points[to].date).toUpperCase();
+      colorBySign(measure, change);
+    }
+
+    return { group, show };
   }
 
   // The closes over the chart period: a line over a faint area, a dotted line at the first
   // close and a dot on the last, as the portfolio chart. While the pointer or a finger moves
   // over it (or the arrow keys, once it has focus) a hairline and the dot mark the day under it
-  // and showPoint(index) shows its close; showPoint(null) the latest.
-  function valueChart(item, span, showPoint) {
-    const positions = chartPositions(span.points);
+  // and showPoint(index) shows its close; showPoint(null) the latest. On a laptop it also has
+  // axes, and a mouse dragged over it measures the change between two days.
+  function valueChart(item, span, scale, showPoint) {
+    const frame = chartFrame();
+    const { positions, heightOf } = chartPositions(span.points, frame);
     const first = positions[0];
     const last = positions[positions.length - 1];
+    const bottom = frame.hasAxes ? frame.height - frame.bottom : frame.height;
     const line = positions.map((position, index) => (index ? 'L' : 'M') + position.x.toFixed(2) + ' ' + position.y.toFixed(2)).join(' ');
 
     const chart = element('div', 'portfolio-chart asset-chart');
@@ -646,44 +859,59 @@
     chart.setAttribute('role', 'img');
     chart.setAttribute('aria-label', item.name + ': ' + signedPercent(span.change) + ' from ' + span.points[0].date + ' to ' + span.points[span.points.length - 1].date);
 
-    const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + CHART_WIDTH + ' ' + CHART_HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
-    const hairline = svgElement('line', { class: 'sparkline-hairline', y1: 0, y2: CHART_HEIGHT, visibility: 'hidden' });
+    const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + frame.width + ' ' + frame.height, 'aria-hidden': 'true', focusable: 'false' });
+    const hairline = svgElement('line', { class: 'sparkline-hairline', y1: 0, y2: bottom, visibility: 'hidden' });
     const dot = svgElement('circle', { class: 'sparkline-dot', cx: last.x, cy: last.y, r: 3.5 });
+    const cursor = frame.hasAxes ? chartCursor(item, span, frame, positions, scale) : null;
+    if (frame.hasAxes) svg.append(chartAxes(span, frame, positions, heightOf, scale));
     svg.append(
-      svgElement('path', { class: 'sparkline-area', d: line + ' L' + last.x.toFixed(2) + ' ' + CHART_HEIGHT + ' L' + first.x.toFixed(2) + ' ' + CHART_HEIGHT + ' Z' }),
-      svgElement('line', { class: 'sparkline-start', x1: first.x, x2: CHART_WIDTH - CHART_PADDING, y1: first.y, y2: first.y }),
+      svgElement('path', { class: 'sparkline-area', d: line + ' L' + last.x.toFixed(2) + ' ' + bottom + ' L' + first.x.toFixed(2) + ' ' + bottom + ' Z' }),
+      svgElement('line', { class: 'sparkline-start', x1: first.x, x2: frame.width - frame.right, y1: first.y, y2: first.y }),
       svgElement('path', { class: 'sparkline-line', d: line }),
       hairline,
-      dot,
     );
+    if (cursor) svg.append(cursor.group);
+    svg.append(dot);
     chart.append(svg);
 
     let shownIndex = null;
+    // The day a mouse was pressed on, while it drags over the laptop's chart.
+    let anchorIndex = null;
     function mark(index) {
       shownIndex = index;
+      if (index == null) anchorIndex = null;
       const position = positions[index == null ? positions.length - 1 : index];
       hairline.setAttribute('x1', position.x);
       hairline.setAttribute('x2', position.x);
       hairline.setAttribute('visibility', index == null ? 'hidden' : 'visible');
       dot.setAttribute('cx', position.x);
       dot.setAttribute('cy', position.y);
+      if (cursor) cursor.show(index, anchorIndex);
       showPoint(index);
     }
 
     function indexAt(clientX) {
       const box = svg.getBoundingClientRect();
-      const x = ((clientX - box.left) / box.width) * CHART_WIDTH;
-      const fraction = (x - CHART_PADDING) / (CHART_WIDTH - 2 * CHART_PADDING);
+      const x = ((clientX - box.left) / box.width) * frame.width;
+      const fraction = (x - frame.left) / (frame.width - frame.left - frame.right);
       return Math.min(positions.length - 1, Math.max(0, Math.round(fraction * (positions.length - 1))));
     }
 
-    chart.addEventListener('pointerdown', (event) => mark(indexAt(event.clientX)));
+    chart.addEventListener('pointerdown', (event) => {
+      const index = indexAt(event.clientX);
+      if (cursor && event.pointerType === 'mouse' && event.button === 0) {
+        anchorIndex = index;
+        chart.setPointerCapture(event.pointerId);
+      }
+      mark(index);
+    });
     chart.addEventListener('pointermove', (event) => mark(indexAt(event.clientX)));
     chart.addEventListener('pointerleave', () => mark(null));
     chart.addEventListener('pointercancel', () => mark(null));
     // A finger lifted: back to the latest close. A mouse keeps showing the day under it.
     chart.addEventListener('pointerup', (event) => {
-      if (event.pointerType !== 'mouse') mark(null);
+      anchorIndex = null;
+      mark(event.pointerType === 'mouse' ? indexAt(event.clientX) : null);
     });
     chart.addEventListener('keydown', (event) => {
       const lastIndex = positions.length - 1;
@@ -791,7 +1019,7 @@
   // ==================== Events ====================
 
   function buildSwitches() {
-    document.getElementById('period-switch').replaceChildren(
+    periodSwitch.replaceChildren(
       ...Figures.PERIODS.map((period) => {
         const button = element('button', 'period-pick', period.label);
         button.type = 'button';
@@ -825,6 +1053,8 @@
         button.dataset.class = assetClass.key;
         button.addEventListener('click', () => {
           preferences.assetClass = assetClass.key;
+          clearSearch();
+          marketList.scrollTop = 0;
           savePreferences();
           render();
         });
@@ -850,9 +1080,55 @@
     render();
   });
 
+  function clearSearch() {
+    query = '';
+    searchInput.value = '';
+  }
+
   searchInput.addEventListener('input', () => {
     query = searchInput.value;
+    marketList.scrollTop = 0;
     render();
+  });
+  searchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && isSearching() && listedSymbols.length) openAsset(listedSymbols[0]);
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    clearSearch();
+    searchInput.blur();
+    render();
+  });
+
+  // The next (step 1) or previous (step -1) asset of the table; its first one when the asset shown
+  // is not in it. The chart waits until the keys rest, so passing by loads nothing.
+  function openNext(step) {
+    const index = listedSymbols.indexOf(shownSymbol());
+    const symbol = listedSymbols[index < 0 ? 0 : Math.min(listedSymbols.length - 1, Math.max(0, index + step))];
+    if (!symbol || symbol === shownSymbol()) return;
+    clearTimeout(closesTimer);
+    closesTimer = setTimeout(() => {
+      closesTimer = null;
+      const item = itemsBySymbol.get(shownSymbol());
+      if (item && !closesBySymbol.has(item.symbol)) renderChart(item);
+    }, KEYS_CHART_DELAY);
+    openAsset(symbol);
+    const row = marketList.querySelector('[aria-current="true"]');
+    if (!row) return;
+    row.scrollIntoView({ block: 'nearest' });
+    if (marketList.contains(document.activeElement)) row.focus({ preventScroll: true });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (!TERMINAL_SCREEN.matches || contentView.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target instanceof HTMLSelectElement) return;
+    if (event.key === '/' && event.target !== searchInput) {
+      event.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      openNext(event.key === 'ArrowDown' ? 1 : -1);
+    }
   });
   regionSelect.addEventListener('change', () => {
     preferences.region = regionSelect.value;
@@ -893,8 +1169,17 @@
     render();
   });
 
-  // A phone turned or a window resized across 900px: one view or both.
+  // A phone turned or a window resized across 900px: one view or both. Across the laptop's size:
+  // all views or one.
   WIDE_SCREEN.addEventListener('change', render);
+  TERMINAL_SCREEN.addEventListener('change', render);
+
+  // On a laptop the chart is drawn for the size of its box: again when that changes.
+  new ResizeObserver(() => {
+    if (!TERMINAL_SCREEN.matches || chartBoxSize === sizeOfChartBox()) return;
+    const item = itemsBySymbol.get(shownSymbol());
+    if (item && !contentView.hidden) renderChart(item);
+  }).observe(chartBox);
 
   start(false);
 })();
