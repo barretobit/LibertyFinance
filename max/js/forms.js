@@ -83,9 +83,28 @@ const MaxForms = (() => {
     return number < LARGEST_AMOUNT ? number : NaN;
   }
 
+  // SHOW / HIDE inside a password field.
+  function setPasswordVisible(button, visible) {
+    const input = button.parentElement.querySelector('input');
+    input.type = visible ? 'text' : 'password';
+    button.textContent = visible ? 'HIDE' : 'SHOW';
+    button.setAttribute('aria-pressed', String(visible));
+    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  }
+
+  function connectPasswordReveals(form) {
+    form.querySelectorAll('.auth-reveal').forEach((button) => {
+      button.addEventListener('click', () => setPasswordVisible(button, button.getAttribute('aria-pressed') !== 'true'));
+    });
+  }
+
+  function hidePasswords(form) {
+    form.querySelectorAll('.auth-reveal').forEach((button) => setPasswordVisible(button, false));
+  }
+
   function fieldValue(form, name) {
     return form.elements.namedItem(name).value;
   }
 
-  return { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, fieldValue };
+  return { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, connectPasswordReveals, hidePasswords, fieldValue };
 })();

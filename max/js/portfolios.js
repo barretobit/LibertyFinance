@@ -5,10 +5,12 @@
  *     and a bar with each portfolio's share of it.
  *   - PORTFOLIOS: one row each, the largest first, with its share, its value and what its
  *     investments gained since 1 January (money moved in or out is no gain). Tap one to open it.
+ *     CLOSED ACCOUNTS below them, when there are any: each with what it was worth when it was
+ *     closed; REOPEN brings it back with its history.
  *   - One portfolio, in this order: its accounts, the largest first, each with its custodian,
  *     its value (also in its own currency), its share of the portfolio, its gain over the
- *     period, the shares it holds (bought minus sold, at their average price) and, for metal,
- *     its grams; then its value, a chart of it over the period picked (YTD, 3M, 6M, 1Y, 3Y,
+ *     period, the shares it holds (bought minus sold, at their average price; at today's price
+ *     too when the account has automatic values) and, for metal, its grams; then its value, a chart of it over the period picked (YTD, 3M, 6M, 1Y, 3Y,
  *     5Y, or MAX from the first day of the accounts; point at it for the value of a day), the
  *     period's change and return (the gain of its accounts that track their performance), its
  *     share of the total; then its split by account type and by currency (a split that is all
@@ -23,10 +25,12 @@
  *
  * Changing them, through ApiClient (form messages through MaxForms):
  *   - + NEW on PORTFOLIOS adds a portfolio (name, description), then opens it; the pencil on a
- *     portfolio renames it or deletes it with its accounts. The one form moves to where it opens.
+ *     portfolio renames it, or deletes it once it has no accounts. The one form moves to where it opens.
  *   - + NEW on ACCOUNTS adds an account to the portfolio shown; the pencil on an account changes
- *     it (also to another portfolio), closes it (DisabledOn today: it leaves Max's figures and
- *     keeps its history) or deletes it with its transactions and assets. The form shows the
+ *     it (also to another portfolio) or closes it (DisabledOn today: it leaves Max's figures and
+ *     keeps its history). Only an account that never held anything can be deleted. AUTOMATIC VALUE
+ *     on an investment account makes it worth its shares at the market price, as metal is worth
+ *     its grams: it then takes buys and sells only. The form shows the
  *     fields of the account's type: the metal for Precious Metal, what it held on the day Max
  *     starts following it (grams for metal, the own money in it for investments), nothing for
  *     Real Estate and Tangible Asset (valued from their assets). A custodian is picked from the
@@ -107,7 +111,11 @@
   // The currencies and metals they were loaded for (MaxMarket.symbolsOf()).
   let pastRatesSymbols = '';
   // Portfolio histories per period, computed again only when the data, the rates or the day change.
-  let historyCache = { data: null, rates: null, today: null, byPeriod: new Map() };
+  let historyCache = { data: null, rates: null, today: null, closesOn: null, byPeriod: new Map() };
+  // What metals and shares cost on each day the charts draw.
+  const priceHistory = MaxMarket.createPriceHistory(() => renderSoon());
+  // Open at once when the settings page links to them.
+  let showsClosedAccounts = location.hash === '#closed-accounts';
   // The portfolio shown in the detail (on a computer, the first when none is picked), or null.
   let shownPortfolioId = null;
 
@@ -281,15 +289,23 @@
   // ==================== Rendering ====================
 
   function historiesFor(period, today) {
-    if (historyCache.data !== data || historyCache.rates !== rates || historyCache.today !== today) {
-      historyCache = { data, rates, today, byPeriod: new Map() };
+    const closesOn = priceHistory.closesOn();
+    if (historyCache.data !== data || historyCache.rates !== rates || historyCache.today !== today || historyCache.closesOn !== closesOn) {
+      historyCache = { data, rates, today, closesOn, byPeriod: new Map() };
     }
-    if (!historyCache.byPeriod.has(period)) historyCache.byPeriod.set(period, MaxValuation.buildPortfolioHistory(data, period, rates, today));
+    if (!historyCache.byPeriod.has(period)) historyCache.byPeriod.set(period, MaxValuation.buildPortfolioHistory(data, period, rates, today, closesOn));
     return historyCache.byPeriod.get(period);
+  }
+
+  // Figures that wait for the prices of past days: faded when that takes more than a moment.
+  function showPricesLoading(target) {
+    target.classList.toggle('rates-loading', priceHistory.isLoading());
+    target.setAttribute('aria-busy', String(priceHistory.isLoading()));
   }
 
   function render() {
     const today = localToday();
+    priceHistory.ask(data, today);
     const result = MaxValuation.buildPortfolios(data, rates, today);
     const currency = result.mainCurrency;
 
@@ -314,6 +330,7 @@
     const yearHistories = historiesFor(LIST_PERIOD, today);
     renderTotal(result, yearHistories);
     renderList(result, yearGains(today), shownId);
+    renderClosedAccounts(today);
     renderRatesStatus(result);
 
     const portfolio = result.portfolios.find((item) => item.id === shownId);
@@ -347,11 +364,12 @@
       else {
         if (result.missingRates.length) messages.push('No rate for ' + result.missingRates.join(', ') + ': counted 1:1.');
         if (result.missingMetalPrice) messages.push('No metal price: metals use their last trade price.');
+        if (result.missingSharePrices.length) messages.push('No market price for ' + result.missingSharePrices.join(', ') + ': the price of the last trade counts.');
       }
     }
     status.textContent = messages.join(' ');
     status.hidden = messages.length === 0;
-    status.classList.toggle('dashboard-rates-warning', Boolean(result.needsRates && (!rates || result.missingRates.length || result.missingMetalPrice)));
+    status.classList.toggle('dashboard-rates-warning', messages.length > 0 && ratesState !== 'loading');
   }
 
   // ----- All portfolios -----
@@ -368,6 +386,7 @@
     changeLine.hidden = all.length === 0;
     changeLine.textContent = signedMoney(change, currency, withoutCents) + (startValue > 0 ? ' (' + signedPercent((change / startValue) * 100) + ')' : '') + ' YTD';
     colorBySign(changeLine, change, smallestShown(false));
+    showPricesLoading(changeLine);
 
     // Portfolios worth nothing (no accounts yet) take no room.
     const shareBar = document.getElementById('portfolios-share-bar');
@@ -430,6 +449,56 @@
     document.getElementById('portfolios-empty').hidden = result.portfolios.length > 0;
   }
 
+  // ----- Closed accounts -----
+
+  function renderClosedAccounts(today) {
+    const accounts = MaxValuation.buildClosedAccounts(data, rates, today);
+    document.getElementById('closed-accounts').hidden = accounts.length === 0;
+    setText('closed-count', String(accounts.length));
+    const toggle = document.getElementById('closed-toggle');
+    toggle.setAttribute('aria-expanded', String(showsClosedAccounts));
+    const list = document.getElementById('closed-list');
+    list.hidden = !showsClosedAccounts;
+    list.replaceChildren(
+      ...accounts.map((account) => {
+        const item = element('li', 'closed-account');
+        const text = element('span', 'portfolios-row-text');
+        text.append(
+          element('span', 'portfolios-row-name', account.name),
+          element('span', 'closed-account-meta', account.portfolioName.toUpperCase() + ' · CLOSED ' + dayLabel(account.closedOn, today).toUpperCase() + ' · ' + money(account.value, account.currency, withoutCents)),
+        );
+        const button = element('button', 'home-panel-action', 'REOPEN');
+        button.type = 'button';
+        button.setAttribute('aria-label', 'Reopen ' + account.name);
+        button.addEventListener('click', () => reopenAccount(account.id, button));
+        item.append(text, button);
+        return item;
+      }),
+    );
+  }
+
+  // Back in its portfolio, with everything it had.
+  async function reopenAccount(accountId, button) {
+    const account = rawAccount(accountId);
+    if (changing || !account) return;
+    changing = true;
+    button.disabled = true;
+    button.textContent = 'REOPENING…';
+    try {
+      const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: null });
+      data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
+      render();
+      announce('portfolios-status', 'Reopened: ' + saved.name + ', in ' + rawPortfolio(saved.portfolioId).name + '.');
+    } catch (error) {
+      if (error.status === 401) return goToSignIn();
+      announce('portfolios-status', 'Not reopened: ' + error.message);
+      button.disabled = false;
+      button.textContent = 'REOPEN';
+    } finally {
+      changing = false;
+    }
+  }
+
   // ----- One portfolio -----
 
   function renderDetail(portfolio, currency, today) {
@@ -466,6 +535,8 @@
       changeValue.textContent = '—';
       chartHolder.replaceChildren();
     }
+    showPricesLoading(chartHolder);
+    showPricesLoading(changeValue);
 
     // The return of the accounts that track their performance, over the same period.
     const startDay = MaxValuation.periodStartDay(detailPeriod, today, data);
@@ -474,7 +545,7 @@
     const returnValue = document.getElementById('detail-return');
     returnValue.textContent = tracked.length ? signedMoney(gain, currency, withoutCents) + (base > 0 ? ' (' + signedPercent((gain / base) * 100) + ')' : '') : '—';
     colorBySign(returnValue, tracked.length ? gain : 0, smallestShown(false));
-    const startRatesMissing = performance.startRatesMissing && tracked.some((account) => account.type === 'Precious Metal');
+    const startRatesMissing = performance.startRatesMissing && tracked.some((account) => MaxValuation.isMarketAccount(rawAccount(account.id)));
     showStartRates(document.getElementById('detail-rates'), returnValue, startRatesMissing, startDay, today);
 
     setText('detail-share', percent(portfolio.share));
@@ -590,6 +661,7 @@
     if (!account.inNetWorth) flags.push('NOT IN NET WORTH');
     else if (!account.inLiquidNetWorth) flags.push('NOT LIQUID');
     if (account.valueOnly) flags.push('VALUE ONLY');
+    if (account.automaticValues) flags.push('AUTOMATIC VALUE');
     flags.forEach((flag) => notes.append(element('span', 'account-flag', flag)));
 
     item.append(head, details);
@@ -660,7 +732,8 @@
     return button;
   }
 
-  // The shares an account holds: symbol, how many, and what they cost (average price).
+  // The shares an account holds: symbol, how many, and what they cost (average price), or, in an
+  // account with automatic values, what they are worth and gained since they were bought.
   function holdingsList(account) {
     const list = element('ul', 'holding-list');
     list.setAttribute('aria-label', 'Shares held in ' + account.name);
@@ -668,9 +741,16 @@
       const row = element('li', 'holding-row');
       const text = element('span', 'holding-text');
       text.append(element('span', 'holding-symbol', holding.symbol), element('span', 'holding-shares', sharesText(holding.shares) + ' · AVG ' + money(holding.averagePrice, account.currency)));
-      const cost = element('span', 'holding-cost');
-      cost.append(element('span', 'holding-cost-label', 'COST'), element('span', 'holding-cost-value', money(holding.cost, account.currency, withoutCents)));
-      row.append(text, cost);
+      const figure = element('span', 'holding-cost');
+      if (holding.value == null) {
+        figure.append(element('span', 'holding-cost-label', 'COST'), element('span', 'holding-cost-value', money(holding.cost, account.currency, withoutCents)));
+      } else {
+        const gainPercent = holding.cost > 0 ? ' (' + signedPercent((holding.gain / holding.cost) * 100) + ')' : '';
+        const gain = element('span', 'holding-cost-label', signedMoney(holding.gain, account.currency, withoutCents) + gainPercent);
+        colorBySign(gain, holding.gain, smallestShown(false));
+        figure.append(element('span', 'holding-cost-value', money(holding.value, account.currency, withoutCents)), gain);
+      }
+      row.append(text, figure);
       list.append(row);
     });
     return list;
@@ -869,7 +949,9 @@
     clearErrors(portfolioForm);
     portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'NEW PORTFOLIO' : 'EDIT PORTFOLIO';
     portfolioForm.querySelector('[type="submit"]').textContent = mode === 'new' ? 'ADD' : 'SAVE';
-    portfolioForm.querySelector('[data-delete]').hidden = mode === 'new';
+    const hasAccounts = Boolean(portfolio) && data.accounts.some((account) => account.portfolioId === portfolio.id);
+    portfolioForm.querySelector('[data-delete]').hidden = mode === 'new' || hasAccounts;
+    document.getElementById('portfolio-delete-hint').hidden = !hasAccounts;
     portfolioForm.elements.namedItem('name').value = portfolio ? portfolio.name : '';
     portfolioForm.elements.namedItem('description').value = portfolio ? portfolio.description || '' : '';
     renderForms();
@@ -914,11 +996,7 @@
   async function deletePortfolio() {
     const portfolio = rawPortfolio(shownPortfolioId);
     if (changing || !portfolio) return;
-    const accountCount = data.accounts.filter((account) => account.portfolioId === portfolio.id).length;
-    const what = accountCount
-      ? '\n\n' + (accountCount === 1 ? 'Its account is deleted too, with all its' : 'Its ' + accountCount + ' accounts are deleted too, with all their') + ' transactions and assets.'
-      : '';
-    if (!confirm('Delete the portfolio "' + portfolio.name + '"?' + what + '\n\nThis cannot be undone.')) return;
+    if (!confirm('Delete the portfolio "' + portfolio.name + '"? It has no accounts.\n\nThis cannot be undone.')) return;
 
     const deleteButton = portfolioForm.querySelector('[data-delete]');
     changing = true;
@@ -939,18 +1017,9 @@
     }
   }
 
-  // Drops a portfolio and everything in it from what the page holds, then shows the list.
+  // Drops a portfolio (it has no accounts) from what the page holds, then shows the list.
   function forgetPortfolio(portfolio) {
-    const accountIds = new Set(data.accounts.filter((account) => account.portfolioId === portfolio.id).map((account) => account.id));
-    const assetIds = new Set(data.assets.filter((asset) => accountIds.has(asset.accountId)).map((asset) => asset.id));
-    data = {
-      ...data,
-      portfolios: data.portfolios.filter((item) => item.id !== portfolio.id),
-      accounts: data.accounts.filter((account) => !accountIds.has(account.id)),
-      transactions: data.transactions.filter((transaction) => !accountIds.has(transaction.accountId)),
-      assets: data.assets.filter((asset) => !assetIds.has(asset.id)),
-      assetHistory: data.assetHistory.filter((entry) => !assetIds.has(entry.assetId)),
-    };
+    data = { ...data, portfolios: data.portfolios.filter((item) => item.id !== portfolio.id) };
     closeForms();
     if (selectedId === portfolio.id && !WIDE_SCREEN.matches) closePortfolio();
     else {
@@ -963,6 +1032,30 @@
 
   // ----- Account -----
 
+  // Worth its shares at the market price, as the form says.
+  function isAutomaticInForm() {
+    return accountForm.elements.namedItem('type').value === 'Investment Account' && accountForm.elements.namedItem('automaticvalues').checked;
+  }
+
+  // Such an account starts with its first buy. What one updated by hand held when Max began to
+  // follow it stays, as part of its history.
+  function hasOpeningFields() {
+    if (ASSET_TYPES.includes(accountForm.elements.namedItem('type').value)) return false;
+    return !isAutomaticInForm() || Boolean(editingAccount && editingAccount.openingValue > 0);
+  }
+
+  // What AUTOMATIC VALUE does, and for an account that is there already, what it will be worth.
+  function automaticHint() {
+    const what = 'Max works out its value every day: its shares at their market price. You enter only what you buy and sell. Cash in the account does not count.';
+    if (!editingAccount || !isAutomaticInForm() || editingAccount.automaticValues) return what;
+    const { id, currency } = editingAccount;
+    const ownTransactions = data.transactions.filter((transaction) => transaction.accountId === id);
+    if (MaxValuation.holdingsOf(ownTransactions, localToday()).length === 0) return what + ' This account has no shares yet: its value stays as it is until you add a BUY.';
+    const switched = { ...data, accounts: data.accounts.map((account) => (account.id === id ? { ...account, automaticValues: true } : account)) };
+    const valueIn = (someData) => MaxValuation.buildDashboard(someData, rates, localToday()).portfolios.flatMap((portfolio) => portfolio.accounts).find((account) => account.id === id).value;
+    return what + ' Its value goes from ' + money(valueIn(data), currency, withoutCents) + ' to ' + money(valueIn(switched), currency, withoutCents) + '. The values entered so far stay in its history.';
+  }
+
   // Shows the fields that fit the type picked; on a new account the switches take the type's
   // defaults (a home is not liquid; a home or a car is no investment).
   function updateAccountFields(setDefaults) {
@@ -971,7 +1064,9 @@
     const isAsset = ASSET_TYPES.includes(type);
     const isMetal = type === 'Precious Metal';
     document.getElementById('account-metal-field').hidden = !isMetal;
-    document.getElementById('account-opening-fields').hidden = isAsset;
+    document.getElementById('account-automatic-field').hidden = type !== 'Investment Account';
+    setText('account-automatic-hint', automaticHint());
+    document.getElementById('account-opening-fields').hidden = !hasOpeningFields();
     document.getElementById('account-assets-hint').hidden = !isAsset;
     document.getElementById('account-opening-quantity-field').hidden = !isMetal;
     document.getElementById('account-cost-basis-field').hidden = !COST_BASIS_TYPES.includes(type);
@@ -1014,10 +1109,12 @@
     accountForm.querySelector('.profile-form-title').textContent = account ? 'EDIT ACCOUNT' : 'NEW ACCOUNT';
     accountForm.querySelector('[type="submit"]').textContent = account ? 'SAVE' : 'ADD';
     accountForm.querySelector('[data-change-only]').hidden = !account;
+    accountForm.querySelector('[data-delete]').hidden = !account || hasHistory(account);
 
     fields.namedItem('name').value = account ? account.name : '';
     fields.namedItem('type').value = account ? account.type : 'Cash Account';
     fields.namedItem('metaltype').value = account && account.metalType ? account.metalType : 'Gold';
+    fields.namedItem('automaticvalues').checked = Boolean(account && account.automaticValues);
     setCurrency(fields.namedItem('currency'), account ? account.currency : data.profile.mainCurrency);
 
     const portfolios = [...data.portfolios].sort((first, second) => first.name.localeCompare(second.name));
@@ -1065,9 +1162,10 @@
     const custodianChoice = fields.namedItem('custodian').value;
     const custodianName = fields.namedItem('custodianname').value.trim();
     const openingDate = fields.namedItem('openingdate').value;
-    const openingValue = isAsset ? 0 : parseNumber(fields.namedItem('openingvalue').value, AMOUNT_DECIMALS);
+    const hasOpening = hasOpeningFields();
+    const openingValue = hasOpening ? parseNumber(fields.namedItem('openingvalue').value, AMOUNT_DECIMALS) : 0;
     const openingQuantity = isMetal ? parseNumber(fields.namedItem('openingquantity').value, QUANTITY_DECIMALS) : null;
-    const openingCostBasis = COST_BASIS_TYPES.includes(type) ? parseNumber(fields.namedItem('openingcostbasis').value, AMOUNT_DECIMALS) : null;
+    const openingCostBasis = hasOpening && COST_BASIS_TYPES.includes(type) ? parseNumber(fields.namedItem('openingcostbasis').value, AMOUNT_DECIMALS) : null;
 
     if (!name) fieldErrors.name = 'Enter a name for the account.';
     if (custodianChoice === NEW_CUSTODIAN && !custodianName) fieldErrors.custodianname = 'Enter the custodian’s name, or pick NONE.';
@@ -1087,6 +1185,7 @@
       type,
       currency: fields.namedItem('currency').value,
       metalType: isMetal ? fields.namedItem('metaltype').value : null,
+      automaticValues: isMetal || isAutomaticInForm(),
       openingDate,
       openingValue: openingValue || 0,
       openingQuantity: isMetal ? openingQuantity || 0 : null,
@@ -1129,6 +1228,7 @@
       accountFormOpen = false;
       editingAccount = null;
       render();
+      loadNeededRates();
       const movedTo = saved.portfolioId !== shownPortfolioId ? rawPortfolio(saved.portfolioId) : null;
       announce('accounts-status', movedTo ? 'Moved ' + saved.name + ' to ' + movedTo.name + '.' : (changed ? 'Saved: ' : 'Added: ') + saved.name + '.');
     } catch (error) {
@@ -1144,20 +1244,27 @@
   async function closeAccount() {
     const account = editingAccount;
     if (changing || !account) return;
-    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves Max’s figures from today on and keeps its history.')) return;
+    const { value } = MaxValuation.buildPortfolios(data, rates, localToday()).portfolios.flatMap((portfolio) => portfolio.accounts).find((item) => item.id === account.id);
+    const stillWorth = Math.abs(value) < smallestShown(true) ? '' : '\n\nIt is still worth ' + money(value, account.currency) + ', which leaves your totals. If you moved that money, enter it first.';
+    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves Max’s figures from today on and keeps its history. You can reopen it under CLOSED ACCOUNTS.' + stillWorth)) return;
     await changeAccountWith(accountForm.querySelector('[data-close]'), 'CLOSING…', async () => {
       const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: localToday() });
       data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
-      return 'Closed: ' + account.name + '.';
+      return 'Closed: ' + account.name + '. It is under CLOSED ACCOUNTS, below the list of portfolios.';
     });
   }
 
+  // Whether it ever held anything: it can then be closed, not deleted (the API refuses it too).
+  function hasHistory(account) {
+    const isOfAccount = (item) => item.accountId === account.id;
+    return account.openingValue > 0 || account.openingQuantity > 0 || data.transactions.some(isOfAccount) || data.assets.some(isOfAccount);
+  }
+
+  // Only one added by mistake (see hasHistory()).
   async function deleteAccount() {
     const account = editingAccount;
     if (changing || !account) return;
-    const transactionCount = data.transactions.filter((transaction) => transaction.accountId === account.id).length;
-    const withTransactions = transactionCount ? ' with its ' + (transactionCount === 1 ? 'transaction' : transactionCount + ' transactions') : '';
-    if (!confirm('Delete the account "' + account.name + '"' + withTransactions + '?\n\nThis cannot be undone. To keep its history, close it instead.')) return;
+    if (!confirm('Delete the account "' + account.name + '"? It never held anything.\n\nThis cannot be undone.')) return;
     await changeAccountWith(accountForm.querySelector('[data-delete]'), 'DELETING…', async () => {
       try {
         await ApiClient.deleteAccount(profileId, account.id);
@@ -1165,14 +1272,7 @@
         // Deleted meanwhile (on another device, for example): gone all the same.
         if (error.status !== 404) throw error;
       }
-      const assetIds = new Set(data.assets.filter((asset) => asset.accountId === account.id).map((asset) => asset.id));
-      data = {
-        ...data,
-        accounts: data.accounts.filter((existing) => existing.id !== account.id),
-        transactions: data.transactions.filter((transaction) => transaction.accountId !== account.id),
-        assets: data.assets.filter((asset) => !assetIds.has(asset.id)),
-        assetHistory: data.assetHistory.filter((entry) => !assetIds.has(entry.assetId)),
-      };
+      data = { ...data, accounts: data.accounts.filter((existing) => existing.id !== account.id) };
       return 'Deleted: ' + account.name + '.';
     });
   }
@@ -1309,6 +1409,7 @@
     document.getElementById('transaction-fee-label').textContent = 'FEE (' + account.currency + ')';
     const hint = document.getElementById('transaction-hint');
     if (type === 'valuation') hint.textContent = 'What the whole account is worth that day. The change counts as a gain or a loss, not as money put in.';
+    else if (isTrade && !isMetal && MaxTransactions.hasAutomaticValues(account)) hint.textContent = 'What you buy counts as money put into the account, what you sell as money taken out. Its value follows the market.';
     else if (isTrade && !isMetal) hint.textContent = 'Shares are bought and sold with money already in the account, so its value stays the same. A valuation updates it.';
     else hint.textContent = '';
     hint.hidden = !hint.textContent;
@@ -1350,7 +1451,9 @@
     const asset = marketAssets && marketAssets.get(symbol);
     if (!symbol) symbolHint.textContent = 'As on Wall Street: AAPL, or NESN.SW for a Swiss share.';
     else if (asset) symbolHint.textContent = asset.name || asset.symbol;
-    else symbolHint.textContent = marketAssets ? 'Not one of Wall Street’s symbols: no market price will show for it.' : '';
+    else if (!marketAssets) symbolHint.textContent = '';
+    else if (MaxTransactions.hasAutomaticValues(rawAccount(openAccountId))) symbolHint.textContent = 'Max has no market price for this symbol: it would stay at the price of its last trade.';
+    else symbolHint.textContent = 'Not one of Wall Street’s symbols: no market price will show for it.';
   }
 
   // The form's fields; a number is null when empty and NaN when it is not one.
@@ -1469,6 +1572,14 @@
     render();
   }
 
+  // Asked only when something is in another currency or is priced by the market, and there is no
+  // recent copy: when the page opens, and once an account or a transaction needs them first.
+  async function loadNeededRates() {
+    const saved = MaxMarket.savedRates();
+    if (ratesState === 'loading' || (rates && saved && saved.isFresh)) return;
+    if (MaxValuation.buildDashboard(data, rates, localToday()).needsRates) await loadRates();
+  }
+
   async function start() {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
@@ -1480,6 +1591,7 @@
     pastRatesByDay.forEach((loaded, day) => {
       if (!loaded) pastRatesByDay.delete(day);
     });
+    priceHistory.askAgain();
     if (!data) showView('loading');
     try {
       data = await ApiClient.loadProfileData(profileId, COLLECTIONS);
@@ -1502,8 +1614,7 @@
       showRefreshError(null);
       render();
       showView('content');
-      // Rates are asked only when something is in another currency or is metal.
-      if (MaxValuation.buildDashboard(data, rates, localToday()).needsRates && !(saved && saved.isFresh)) await loadRates();
+      await loadNeededRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       // Not one of the user's profiles (deleted, or another user's).
@@ -1565,6 +1676,12 @@
   portfolioForm.querySelector('[data-cancel]').addEventListener('click', closePortfolioForm);
   portfolioForm.querySelector('[data-delete]').addEventListener('click', deletePortfolio);
 
+  document.getElementById('closed-toggle').addEventListener('click', () => {
+    if (!data || changing) return;
+    showsClosedAccounts = !showsClosedAccounts;
+    renderClosedAccounts(localToday());
+  });
+
   newAccountButton.addEventListener('click', () => {
     if (!data || changing) return;
     if (accountFormOpen && !editingAccount) closeAccountForm();
@@ -1572,6 +1689,7 @@
   });
   clearFieldErrorOnInput(accountForm);
   accountForm.elements.namedItem('type').addEventListener('change', () => updateAccountFields(!editingAccount));
+  accountForm.elements.namedItem('automaticvalues').addEventListener('change', () => updateAccountFields(false));
   accountForm.elements.namedItem('innetworth').addEventListener('change', updateAccountSwitches);
   accountForm.elements.namedItem('valueonly').addEventListener('change', updateAccountSwitches);
   accountForm.elements.namedItem('custodian').addEventListener('change', updateCustodianField);

@@ -1,12 +1,18 @@
 /* ===== Max settings (max/settings.html) =====
  *
- * The settings of one profile, and of the account signed in:
- *   - PROFILE: the profile's name and main currency (the same as its pencil on home).
+ * A setting is a line with what it is now and a button; its form opens under it, one at a time.
+ *   - THIS PROFILE: the profile's name and main currency (the same as its pencil on home), its
+ *     closed accounts (reopened on the portfolios page), SWITCH to the other profiles (home).
  *   - CUSTODIANS: the banks, brokers and other institutions that hold the profile's accounts,
- *     each with how many accounts it holds. + NEW adds one; tap one to rename it, change its
+ *     each with how many open accounts it holds. + NEW adds one; tap one to rename it, change its
  *     notes or delete it (its accounts stay, without a custodian).
- *   - ACCOUNT: who is signed in, CHANGE PROFILE (home) and SIGN OUT.
- * Server calls go through ApiClient, form messages through MaxForms.
+ *   - YOUR LOGIN: the name, email and username of the user signed in, the password (a new one
+ *     signs out the other devices), SIGN OUT of the other devices or of this one.
+ *   - YOUR DATA: EXPORT downloads everything in all profiles as CSV files in one zip
+ *     (js/export.js). DELETE EVERYTHING deletes the user with all profiles, for good; it asks for
+ *     the username and the password.
+ * Server calls go through ApiClient, form messages through MaxForms. Changing or deleting the login
+ * needs the current password, which is sent to the API and never kept.
  *
  * The profile: ?profile=<id> in the address, else the current profile. No session: the
  * sign in page. Not one of the user's profiles: home. Refresh: pull the page down; an open
@@ -19,14 +25,21 @@
   const HOME_PAGE = 'home.html';
   const ANNOUNCEMENT_SECONDS = 4;
 
-  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
+  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, connectPasswordReveals, hidePasswords, fieldValue } = MaxForms;
+  const SHORTEST_PASSWORD = 12;
 
   const loadingView = document.getElementById('money-loading');
   const errorView = document.getElementById('money-error');
   const contentView = document.getElementById('money-content');
   const profileForm = document.getElementById('profile-form');
   const profileStatus = document.getElementById('profile-status');
-  const username = document.getElementById('user-username');
+  const userForm = document.getElementById('user-form');
+  const passwordForm = document.getElementById('password-form');
+  const deleteForm = document.getElementById('delete-form');
+  const loginStatus = document.getElementById('login-status');
+  const dataStatus = document.getElementById('data-status');
+  const otherDevicesButton = document.getElementById('other-devices-button');
+  const exportButton = document.getElementById('export-button');
   const logoutButton = document.getElementById('logout-button');
   const listStatus = document.getElementById('list-status');
   const newButton = document.getElementById('new-button');
@@ -40,8 +53,8 @@
   let data = null;
   let loading = false;
   let changing = false;
-  // The profile form keeps what was typed while a refresh loads (cleared once it is saved).
-  let profileTyped = false;
+  // The setting whose form is open, or null. A refresh leaves it as it is, with what was typed.
+  let openSettingForm = null;
   let formOpen = false;
   // The custodian being changed, or null for a new one.
   let editing = null;
@@ -102,12 +115,27 @@
     if (!data) return;
     document.getElementById('profile-name').textContent = data.profile.name;
     document.title = 'Settings · ' + data.profile.name + ' · Liberty Finance';
-    username.textContent = data.user ? data.user.username : '';
+    setText('profile-value', data.profile.name + ' · ' + data.profile.mainCurrency);
+    const closedCount = data.accounts.filter(isClosed).length;
+    document.getElementById('closed-accounts-setting').hidden = closedCount === 0;
+    setText('closed-accounts-value', closedCount === 1 ? '1 account, with its history.' : closedCount + ' accounts, with their history.');
+    const otherNames = data.profiles.filter((profile) => profile.id !== profileId).map((profile) => profile.name);
+    setText('other-profiles-value', otherNames.length ? otherNames.join(', ') : 'None yet.');
 
-    if (!profileTyped) {
-      profileForm.elements.namedItem('name').value = data.profile.name;
-      setCurrency(profileForm.elements.namedItem('mainCurrency'), data.profile.mainCurrency);
-    }
+    const { user } = data;
+    setText('user-name', user.name);
+    setText('user-value', user.username + ' · ' + user.email);
+    const profileNames = data.profiles.map((profile) => profile.name).join(', ');
+    setText(
+      'delete-warning',
+      'This deletes the login ' + user.username + ', ' + (data.profiles.length === 1 ? 'its profile (' : 'its ' + data.profiles.length + ' profiles (') + profileNames + ') and everything in ' + (data.profiles.length === 1 ? 'it' : 'them') + '. It is gone at once and cannot be brought back. Export your data first if you may want it.',
+    );
+
+    document.querySelectorAll('[data-opens]').forEach((button) => {
+      const isOpen = button.dataset.opens === openSettingForm;
+      button.setAttribute('aria-expanded', String(isOpen));
+      document.getElementById(button.dataset.opens).hidden = !isOpen;
+    });
 
     newButton.setAttribute('aria-expanded', String(formOpen && !editing));
     const custodians = [...data.custodians].sort((first, second) => first.name.localeCompare(second.name));
@@ -116,13 +144,21 @@
     form.hidden = !formOpen;
   }
 
+  function setText(id, text) {
+    document.getElementById(id).textContent = text;
+  }
+
+  function isClosed(account) {
+    return Boolean(account.disabledOn) && account.disabledOn <= MaxFormat.localToday();
+  }
+
   function setCurrency(select, currency) {
     if (![...select.options].some((option) => option.value === currency)) select.add(new Option(currency, currency));
     select.value = currency;
   }
 
   function accountCount(custodianId) {
-    return data.accounts.filter((account) => account.custodianId === custodianId).length;
+    return data.accounts.filter((account) => account.custodianId === custodianId && !isClosed(account)).length;
   }
 
   function accountsText(count) {
@@ -142,6 +178,131 @@
     button.addEventListener('click', () => openForm(custodian));
     row.append(button);
     return row;
+  }
+
+  // ==================== The form of a setting ====================
+
+  // Opens the form with what is there now, and closes the one that was open; null closes it.
+  function openSetting(formId) {
+    openSettingForm = formId;
+    [profileForm, userForm, passwordForm, deleteForm].forEach((settingForm) => {
+      clearErrors(settingForm);
+      settingForm.reset();
+      hidePasswords(settingForm);
+    });
+    profileForm.elements.namedItem('name').value = data.profile.name;
+    setCurrency(profileForm.elements.namedItem('mainCurrency'), data.profile.mainCurrency);
+    ['name', 'email', 'username'].forEach((field) => {
+      userForm.elements.namedItem(field).value = data.user[field];
+    });
+    passwordForm.elements.namedItem('username').value = data.user.username;
+    render();
+    if (formId) document.getElementById(formId).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  // Runs save() for a setting's form: its button says busyText meanwhile, a refusal shows in it.
+  // Answers whether it was saved.
+  async function submitSetting(settingForm, busyText, save) {
+    if (changing) return false;
+    changing = true;
+    setBusy(settingForm, true, busyText);
+    try {
+      await save();
+      return true;
+    } catch (error) {
+      if (error.status === 401) goToSignIn();
+      else showErrors(settingForm, error);
+      return false;
+    } finally {
+      changing = false;
+      setBusy(settingForm, false);
+    }
+  }
+
+  function refuse(settingForm, field, message) {
+    showErrors(settingForm, { message, fieldErrors: { [field]: message } });
+    settingForm.elements.namedItem(field).focus();
+  }
+
+  // ==================== Your login ====================
+
+  async function saveUser() {
+    clearErrors(userForm);
+    const details = { name: fieldValue(userForm, 'name').trim(), email: fieldValue(userForm, 'email').trim(), username: fieldValue(userForm, 'username').trim() };
+    if (!fieldValue(userForm, 'currentpassword')) return refuse(userForm, 'currentpassword', 'Enter your current password.');
+    const isSaved = await submitSetting(userForm, 'SAVING…', async () => {
+      data.user = await ApiClient.updateUser(details, fieldValue(userForm, 'currentpassword'));
+    });
+    if (!isSaved) return;
+    openSetting(null);
+    announce(loginStatus, 'Saved. Sign in with ' + data.user.username + ' or ' + data.user.email + '.');
+  }
+
+  async function savePassword() {
+    clearErrors(passwordForm);
+    const newPassword = fieldValue(passwordForm, 'newpassword');
+    if (!fieldValue(passwordForm, 'currentpassword')) return refuse(passwordForm, 'currentpassword', 'Enter your current password.');
+    if (newPassword.length < SHORTEST_PASSWORD) return refuse(passwordForm, 'newpassword', 'Enter at least ' + SHORTEST_PASSWORD + ' characters.');
+    if (newPassword !== fieldValue(passwordForm, 'repeatpassword')) return refuse(passwordForm, 'repeatpassword', 'This is not the same as the new password.');
+    let endedCount = 0;
+    const isSaved = await submitSetting(passwordForm, 'SAVING…', async () => {
+      ({ endedCount } = await ApiClient.changePassword(fieldValue(passwordForm, 'currentpassword'), newPassword));
+    });
+    if (!isSaved) return;
+    openSetting(null);
+    announce(loginStatus, 'Password changed.' + (endedCount ? ' ' + devicesText(endedCount) : ''));
+  }
+
+  function devicesText(count) {
+    if (count === 0) return 'No other device was signed in.';
+    return count === 1 ? '1 other device was signed out.' : count + ' other devices were signed out.';
+  }
+
+  // Runs action() with `button` busy, and says in `where` how it went.
+  async function runWith(button, busyText, where, action) {
+    if (changing || !data) return;
+    const idleText = button.textContent;
+    changing = true;
+    button.disabled = true;
+    button.textContent = busyText;
+    try {
+      announce(where, await action());
+    } catch (error) {
+      if (error.status === 401) return goToSignIn();
+      announce(where, 'That did not work: ' + error.message);
+    } finally {
+      changing = false;
+      button.disabled = false;
+      button.textContent = idleText;
+    }
+  }
+
+  // ==================== Your data ====================
+
+  async function exportEverything() {
+    const [user, profiles] = await Promise.all([ApiClient.currentUser(), ApiClient.listProfiles()]);
+    const profilesData = await Promise.all(profiles.map((profile) => ApiClient.loadWholeProfile(profile.id)));
+    const files = MaxExport.filesOf({ name: user.name, email: user.email, username: user.username }, profilesData);
+    const address = URL.createObjectURL(new Blob([MaxExport.zipOf(files, new Date())], { type: 'application/zip' }));
+    const link = element('a');
+    link.href = address;
+    link.download = 'liberty-finance-' + MaxFormat.localToday() + '.zip';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // Once the browser has taken it.
+    setTimeout(() => URL.revokeObjectURL(address), 60000);
+    return 'Exported: ' + files.length + ' files in ' + link.download + '.';
+  }
+
+  async function deleteEverything() {
+    clearErrors(deleteForm);
+    if (fieldValue(deleteForm, 'username').trim().toLowerCase() !== data.user.username.toLowerCase()) return refuse(deleteForm, 'username', 'Type your username, ' + data.user.username + ', to go on.');
+    if (!fieldValue(deleteForm, 'currentpassword')) return refuse(deleteForm, 'currentpassword', 'Enter your current password.');
+    const isDeleted = await submitSetting(deleteForm, 'DELETING…', () => ApiClient.deleteUser(fieldValue(deleteForm, 'currentpassword')));
+    if (!isDeleted) return;
+    MaxCurrentProfile.save(null);
+    goToSignIn();
   }
 
   // ==================== Profile ====================
@@ -168,8 +329,7 @@
       const saved = await ApiClient.updateProfile(profileId, { name, mainCurrency });
       data.profile = saved;
       data.profiles = data.profiles.map((profile) => (profile.id === saved.id ? saved : profile));
-      profileTyped = false;
-      render();
+      openSetting(null);
       announce(profileStatus, 'Saved: ' + saved.name + ', in ' + saved.mainCurrency + '.');
     } catch (error) {
       if (error.status === 401) return goToSignIn();
@@ -332,14 +492,30 @@
   document.getElementById('money-retry').addEventListener('click', start);
   MaxPullRefresh.enable({ refresh: start, isBusy: () => loading || changing });
 
-  clearFieldErrorOnInput(profileForm);
-  profileForm.addEventListener('input', () => {
-    profileTyped = true;
+  [
+    [profileForm, saveProfile],
+    [userForm, saveUser],
+    [passwordForm, savePassword],
+    [deleteForm, deleteEverything],
+  ].forEach(([settingForm, submit]) => {
+    clearFieldErrorOnInput(settingForm);
+    connectPasswordReveals(settingForm);
+    settingForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      submit();
+    });
+    settingForm.querySelector('[data-cancel]').addEventListener('click', () => {
+      if (!changing) openSetting(null);
+    });
   });
-  profileForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    saveProfile();
+  document.querySelectorAll('[data-opens]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (data && !changing) openSetting(openSettingForm === button.dataset.opens ? null : button.dataset.opens);
+    });
   });
+
+  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'SIGNING OUT…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
+  exportButton.addEventListener('click', () => runWith(exportButton, 'EXPORTING…', dataStatus, exportEverything));
 
   newButton.addEventListener('click', () => {
     if (!data) return;

@@ -40,15 +40,16 @@ function dashboardOf(data, withRates = rates) {
   return MaxValuation.buildDashboard({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, withRates, TODAY);
 }
 
-test('market: the latest close of each exchange rate and metal, nothing else', () => {
+test('market: the latest close of each symbol, without the indexes', () => {
   const closes = MaxMarket.latestCloses([
     { symbol: 'EURUSD=X', date: '2026-12-15', close: 1.17 },
     { symbol: 'EURUSD=X', date: '2026-12-11', close: 1.16 },
     { symbol: 'GC=F', date: '2026-12-15', close: 3700 },
     { symbol: 'AAPL', date: '2026-12-15', close: 250 },
+    { symbol: '^GSPC', date: '2026-12-15', close: 7000 },
     { symbol: 'CHFUSD=X', date: '2026-12-16', close: 0 },
   ]);
-  assert.deepStrictEqual(closes, { 'EURUSD=X': { date: '2026-12-15', close: 1.17 }, 'GC=F': { date: '2026-12-15', close: 3700 } });
+  assert.deepStrictEqual(closes, { 'EURUSD=X': { date: '2026-12-15', close: 1.17 }, 'GC=F': { date: '2026-12-15', close: 3700 }, AAPL: { date: '2026-12-15', close: 250 } });
 });
 
 test('market: rates go through the dollar, metals are priced per gram', () => {

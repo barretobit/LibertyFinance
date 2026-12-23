@@ -112,6 +112,38 @@ test('logout ends the session on the server and forgets the key', async () => {
   assert.strictEqual(SESSION_KEY_STORAGE in storage.items, false);
 });
 
+test('a change of the login sends the current password in the body', async () => {
+  const { fetch, calls } = fakeFetch(200, { endedCount: 2 });
+  const storage = fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-1' });
+  const ApiClient = loadClient(fetch, storage);
+
+  await ApiClient.updateUser({ ...user, extra: 'dropped' }, 'the current one');
+  assert.deepStrictEqual(await ApiClient.changePassword('the current one', 'the next long one'), { endedCount: 2 });
+  await ApiClient.endOtherSessions();
+  assert.deepStrictEqual(
+    calls.map((call) => call.options.method + ' ' + call.url.replace(ApiClient.baseUrl, '') + ' ' + (call.options.body || '')),
+    [
+      'PUT /auth/me {"name":"Test","email":"test@example.com","username":"test","currentPassword":"the current one"}',
+      'PUT /auth/password {"currentPassword":"the current one","newPassword":"the next long one"}',
+      'DELETE /auth/sessions ',
+    ],
+  );
+  assert.strictEqual(ApiClient.hasSession(), true, 'this device stays signed in');
+});
+
+test('deleting the user forgets the session key, unless the API refused it', async () => {
+  const storage = fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-1' });
+  const refusing = loadClient(fakeFetch(400, { errors: { currentPassword: ['This is not your current password.'] } }).fetch, storage);
+  await assert.rejects(refusing.deleteUser('wrong'), (error) => error.fieldErrors.currentpassword === 'This is not your current password.');
+  assert.strictEqual(refusing.hasSession(), true);
+
+  const { fetch, calls } = fakeFetch(204);
+  const ApiClient = loadClient(fetch, storage);
+  await ApiClient.deleteUser('the current one');
+  assert.strictEqual(calls[0].options.method + ' ' + calls[0].url.replace(ApiClient.baseUrl, '') + ' ' + calls[0].options.body, 'DELETE /auth/me {"currentPassword":"the current one"}');
+  assert.strictEqual(ApiClient.hasSession(), false);
+});
+
 test('logout still signs out in the browser when the server cannot be reached', async () => {
   const storage = fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-2' });
   const ApiClient = loadClient(async () => {
@@ -309,6 +341,7 @@ test('portfolios, custodians and accounts: create, update and delete send only t
     openingQuantity: null,
     trackPerformance: true,
     valueOnly: false,
+    automaticValues: false,
     includeInNetWorth: true,
     includeInLiquidNetWorth: false,
     notes: 'Main broker',

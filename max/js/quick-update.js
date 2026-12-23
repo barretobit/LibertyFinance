@@ -1,7 +1,7 @@
 /* ===== Max quick update (max/js/quick-update.js) =====
  *
- * The UPDATE ACCOUNTS card of the dashboard: every open account that takes transactions, one
- * line each, with its value and the day of its latest transaction. Tap one and a short form
+ * The UPDATE ACCOUNTS card of the dashboard: every open account whose value is entered by hand
+ * (those with automatic values, metal among them, follow the market), one line each, with its value and the day of its latest transaction. Tap one and a short form
  * opens under it: the type (the one the account used last), the amount and the day (today, or
  * the last day used on this visit). While typing it says what the account will be worth.
  *   - SAVE & NEXT saves and opens the next account without a transaction this month, so the
@@ -23,7 +23,7 @@ const MaxQuickUpdate = (() => {
   // Short enough for five side by side on a phone.
   const SHORT_TYPE_NAMES = { deposit: 'DEPOSIT', withdrawal: 'WITHDRAW', valuation: 'VALUE', buy: 'BUY', sell: 'SELL' };
   // The type offered first on an account without transactions.
-  const FIRST_TYPES = { 'Cash Account': 'deposit', 'Precious Metal': 'buy' };
+  const FIRST_TYPES = { 'Cash Account': 'deposit' };
 
   // ==================== Rules ====================
 
@@ -42,7 +42,7 @@ const MaxQuickUpdate = (() => {
     return dashboard.portfolios.flatMap((portfolio) =>
       portfolio.accounts
         .map(({ id, value }) => ({ account: accountsById.get(id), value }))
-        .filter(({ account }) => MaxTransactions.takesTransactions(account))
+        .filter(({ account }) => MaxTransactions.takesTransactions(account) && !MaxTransactions.hasAutomaticValues(account))
         .map(({ account, value }) => {
           const latest = latestTransactions.get(account.id);
           const updatedOn = latest ? latest.date : account.openingDate;
@@ -75,15 +75,13 @@ const MaxQuickUpdate = (() => {
     return next ? next.account.id : null;
   }
 
-  // What a new transaction makes of the account today: { before, after } in its currency, or in
-  // grams for metal; isReplaced: a later valuation already says what the account is worth.
+  // What a new transaction makes of the account today: { before, after } in its currency; isReplaced: a later valuation already says what the account is worth.
   function outcomeOf(account, transaction, transactions, today) {
     const own = transactions.filter((other) => other.accountId === account.id);
     const withNew = [...own, { ...transaction, id: Infinity }];
-    const measure = MaxTransactions.isMetalAccount(account) ? MaxValuation.metalGrams : MaxValuation.recordedBalance;
     return {
-      before: measure(account, own, today),
-      after: measure(account, withNew, today),
+      before: MaxValuation.recordedBalance(account, own, today),
+      after: MaxValuation.recordedBalance(account, withNew, today),
       isReplaced: !MaxTransactions.isTrade(transaction.type) && own.some((other) => other.type === 'valuation' && other.date > transaction.date && other.date <= today),
     };
   }
@@ -238,9 +236,7 @@ const MaxQuickUpdate = (() => {
     }
 
     function focusFirstField() {
-      const isTrade = MaxTransactions.isTrade(type);
-      const needsSymbol = isTrade && !MaxTransactions.isMetalAccount(lineOf(openAccountId).account);
-      fields.namedItem(needsSymbol ? 'symbol' : isTrade ? 'quantity' : 'amount').focus({ preventScroll: true });
+      fields.namedItem(MaxTransactions.isTrade(type) ? 'symbol' : 'amount').focus({ preventScroll: true });
     }
 
     // Shows the fields that fit the type.
@@ -248,13 +244,10 @@ const MaxQuickUpdate = (() => {
       type = name;
       const { account } = lineOf(openAccountId);
       const isTrade = MaxTransactions.isTrade(type);
-      const isMetal = MaxTransactions.isMetalAccount(account);
       [...types.children].forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.type === type)));
       document.getElementById('quick-amount-field').hidden = isTrade;
       document.getElementById('quick-trade-fields').hidden = !isTrade;
-      document.getElementById('quick-symbol-field').hidden = isMetal;
       document.getElementById('quick-amount-label').textContent = (type === 'valuation' ? 'VALUE' : 'AMOUNT') + ' (' + account.currency + ')';
-      document.getElementById('quick-quantity-label').textContent = isMetal ? 'GRAMS' : 'SHARES';
       document.getElementById('quick-price-label').textContent = 'PRICE (' + account.currency + ')';
       document.getElementById('quick-fee-label').textContent = 'FEE (' + account.currency + ')';
       showOutcome();
@@ -293,10 +286,7 @@ const MaxQuickUpdate = (() => {
     function outcomeText(account, transaction) {
       const { before, after, isReplaced } = outcomeOf(account, transaction, data.transactions, localToday());
       if (isReplaced) return 'VALUE STAYS ' + money(before, account.currency) + ': A LATER VALUATION COUNTS';
-      if (MaxTransactions.isTrade(transaction.type)) {
-        const cost = (transaction.type === 'buy' ? 'COSTS ' : 'BRINGS ') + money(Math.abs(transaction.amount), account.currency);
-        return MaxTransactions.isMetalAccount(account) ? cost + ' · THEN ' + Number(after.toFixed(2)).toLocaleString('en-GB') + ' g' : cost;
-      }
+      if (MaxTransactions.isTrade(transaction.type)) return (transaction.type === 'buy' ? 'COSTS ' : 'BRINGS ') + money(Math.abs(transaction.amount), account.currency);
       const change = after - before;
       const changePercent = transaction.type === 'valuation' && before > 0 ? ' (' + signedPercent((change / before) * 100) + ')' : '';
       const changeText = Math.abs(change) < smallestShown(true) ? 'NO CHANGE' : signedMoney(change, account.currency) + changePercent;

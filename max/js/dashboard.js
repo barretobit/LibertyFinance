@@ -4,7 +4,8 @@
  * flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), one line per
  * portfolio with its value, its gain and a small chart since the start of the year, the
  * performance of each investment account over a period picked in its own card, a line per
- * account to add a transaction to it (UPDATE ACCOUNTS, js/quick-update.js), a card of the
+ * account to add a transaction to it (UPDATE ACCOUNTS, js/quick-update.js), how far each savings
+ * goal is and the month it is likely to be reached (GOALS), a card of the
  * last months and one of the last years, a slide each (EARNING PERFORMANCE, YEARLY
  * PERFORMANCE), each month's surplus and saved over a range picked in its card (SURPLUS AND
  * SAVED TREND), liquid net worth or net worth projected over the next months from past returns
@@ -18,8 +19,9 @@
  * The page shows the API data at once; when it needs rates and has no recent copy, it
  * shows the amounts 1:1 meanwhile and draws everything again once Randata answers. The
  * period's investment performance also asks for the rates of the day before each period,
- * when an investment is in another currency or is metal; today's stand in meanwhile. So does
- * the investments card, when an account is metal, and the monthly and yearly cards for the end
+ * when an investment is in another currency or is priced by the market (metal, and accounts with
+ * automatic values); today's stand in meanwhile. So does the investments card, when an account is
+ * priced by the market, the portfolio charts for each day they draw, the goals card, and the monthly and yearly cards for the end
  * of every month and year they show and of the one before, and the forecast for the past month
  * ends it can use. All of them load when the page opens, so another period, month or range shows
  * its final figures right away. While they load the figures are faded, without a text; a text
@@ -34,7 +36,7 @@
 (() => {
   const SIGN_IN_PAGE = './';
   const HOME_PAGE = 'home.html';
-  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses'];
+  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'goals'];
   // The portfolio charts always cover the year so far, whatever period the period card shows.
   const PORTFOLIO_PERIOD = 'ytd';
   // Portfolio chart drawing area, in SVG units; CSS sets its size on screen (same proportions).
@@ -93,7 +95,9 @@
   let pastRatesSymbols = '';
   // The portfolio histories last computed, and what they were computed from: they are
   // computed again only when the data, the rates or the day change.
-  let portfolioHistories = { data: null, rates: null, today: null, histories: null };
+  let portfolioHistories = { data: null, rates: null, today: null, closesOn: null, histories: null };
+  // What metals and shares cost on each day the portfolio charts draw.
+  const priceHistory = MaxMarket.createPriceHistory(() => renderSoon());
 
   // UPDATE ACCOUNTS: a transaction it saved or deleted changes everything the page shows.
   const quickUpdate = MaxQuickUpdate.connect({
@@ -161,6 +165,7 @@
 
   function render() {
     const today = localToday();
+    priceHistory.ask(data, today);
     const dashboard = MaxValuation.buildDashboard(data, rates, today);
     const currency = dashboard.mainCurrency;
 
@@ -178,6 +183,7 @@
     renderPortfolios(dashboard, today);
     renderInvestments(today);
     quickUpdate.render(data, dashboard);
+    renderGoals(currency, today);
     renderPerformanceCards(currency, today);
     renderTrend(currency, today);
     renderForecast(currency, today);
@@ -195,11 +201,12 @@
       else {
         if (dashboard.missingRates.length) messages.push('No rate for ' + dashboard.missingRates.join(', ') + ': counted 1:1.');
         if (dashboard.missingMetalPrice) messages.push('No metal price: metals use their last trade price.');
+        if (dashboard.missingSharePrices.length) messages.push('No market price for ' + dashboard.missingSharePrices.join(', ') + ': the price of the last trade counts.');
       }
     }
     status.textContent = messages.join(' ');
     status.hidden = messages.length === 0;
-    status.classList.toggle('dashboard-rates-warning', Boolean(dashboard.needsRates && (!rates || dashboard.missingRates.length || dashboard.missingMetalPrice)));
+    status.classList.toggle('dashboard-rates-warning', messages.length > 0 && ratesState !== 'loading');
   }
 
   function renderPeriod(currency, today) {
@@ -295,8 +302,9 @@
 
   function historiesFor(today) {
     const cached = portfolioHistories;
-    if (cached.data !== data || cached.rates !== rates || cached.today !== today) {
-      portfolioHistories = { data, rates, today, histories: MaxValuation.buildPortfolioHistory(data, PORTFOLIO_PERIOD, rates, today) };
+    const closesOn = priceHistory.closesOn();
+    if (cached.data !== data || cached.rates !== rates || cached.today !== today || cached.closesOn !== closesOn) {
+      portfolioHistories = { data, rates, today, closesOn, histories: MaxValuation.buildPortfolioHistory(data, PORTFOLIO_PERIOD, rates, today, closesOn) };
     }
     return portfolioHistories.histories;
   }
@@ -456,6 +464,56 @@
       }),
     );
     document.getElementById('accounts-empty').hidden = dashboard.portfolios.length > 0;
+  }
+
+  // ----- Goals: how far each one is, and the month it is likely to be reached -----
+
+  // "5 MONTHS", "1 YEAR 3 MONTHS"
+  function monthsText(count) {
+    const years = Math.floor(count / 12);
+    const months = count % 12;
+    return [years && years + (years === 1 ? ' YEAR' : ' YEARS'), months && months + (months === 1 ? ' MONTH' : ' MONTHS')].filter(Boolean).join(' ');
+  }
+
+  function goalOutlook(goal) {
+    if (goal.outlook === 'reached') return 'REACHED';
+    if (goal.allocations.length === 0) return 'NO ACCOUNT FUNDS IT';
+    if (goal.outlook === 'predicted') return 'ABOUT ' + monthLabel(goal.reachedMonth) + ' · IN ' + monthsText(goal.monthsAhead);
+    if (goal.outlook === 'tooFar') return 'MORE THAN 30 YEARS AWAY';
+    return goal.outlook === 'tooEarly' ? 'TOO EARLY TO TELL' : 'NOT AT THIS PACE';
+  }
+
+  function goalRow(goal, currency) {
+    const item = element('li', 'goal-progress' + (goal.reached ? ' is-reached' : ''));
+    const head = element('div', 'goal-row-head');
+    head.append(element('span', 'goal-place', '#' + goal.place), element('span', 'goal-name', goal.name), element('span', 'goal-percent', percent(goal.percent)));
+    const bar = element('span', 'goal-bar');
+    bar.style.setProperty('--goal-percent', goal.percent + '%');
+    bar.append(element('span', 'goal-bar-fill'));
+    const figures = element('div', 'goal-row-figures');
+    const withoutCents = { cents: false };
+    figures.append(element('span', '', money(goal.available, currency, withoutCents) + ' OF ' + money(goal.target, currency, withoutCents)), element('span', 'goal-outlook', goalOutlook(goal)));
+    item.append(head, bar, figures);
+    return item;
+  }
+
+  function renderGoals(currency, today) {
+    const card = document.getElementById('goals-card');
+    card.hidden = data.goals.length === 0;
+    if (card.hidden) return;
+    const forecast = MaxValuation.buildGoalForecast(data, rates, pastRatesByDay, today);
+    forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
+    setText('goals-reached', forecast.reachedCount + ' OF ' + forecast.goals.length + ' REACHED');
+    const list = document.getElementById('goals-progress');
+    list.replaceChildren(...forecast.goals.map((goal) => goalRow(goal, currency)));
+
+    // Where the months come from, when there is one to explain.
+    const pace = document.getElementById('goals-pace');
+    pace.hidden = forecast.monthsKnown === 0 || forecast.goals.every((goal) => goal.reached);
+    pace.textContent =
+      'If the accounts that fund the goals go on as in the last ' + forecast.monthsKnown + ' months: ' + signedMoney(forecast.changePerMonth, currency, { cents: false }) + ' a month together, one-off moves left out. Goal 1 is funded first.';
+    showRatesLoading(list, hasLoadingDays(forecast.missingDays));
+    showFailedRates('goals-rates', forecast.missingDays, () => 'Some past prices could not be loaded: today’s stand in, so the months may be off.');
   }
 
   // ----- Slides: a card that shows one month or one year at a time -----
@@ -1136,6 +1194,7 @@
     pastRatesByDay.forEach((loaded, day) => {
       if (!loaded) pastRatesByDay.delete(day);
     });
+    priceHistory.askAgain();
     if (!data) showView('loading');
     try {
       data = await ApiClient.loadProfileData(profileId, COLLECTIONS);

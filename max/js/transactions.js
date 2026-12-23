@@ -11,8 +11,10 @@
  *   - buy, sell: metal by the gram, or shares with a symbol (as Randata names it). Quantity and
  *     UnitPrice are above 0, the price in the account's currency. Amount includes the fee: a buy
  *     is what it cost in all, a sell what it brought, negative.
- * Trading shares moves money inside the account, so it does not change its value (see
- * js/valuation.js); real estate and tangible assets are valued from their assets and take none.
+ * Trading shares moves money inside the account, so it does not change its value; an account with
+ * automatic values (metal, or an investment account that follows its shares) is worth what it
+ * holds at the market price instead, so it takes buys and sells only (see js/valuation.js). Real
+ * estate and tangible assets are valued from their assets and take none.
  */
 
 const MaxTransactions = (() => {
@@ -32,6 +34,11 @@ const MaxTransactions = (() => {
     return account.type === 'Precious Metal';
   }
 
+  // Its value comes from the market: none can be typed in.
+  function hasAutomaticValues(account) {
+    return MaxValuation.isMarketAccount(account);
+  }
+
   function takesTransactions(account) {
     return !ASSET_ACCOUNT_TYPES.includes(account.type);
   }
@@ -41,7 +48,7 @@ const MaxTransactions = (() => {
   function typesFor(account, existing) {
     let types = [...MONEY_TYPES, ...TRADE_TYPES];
     if (!takesTransactions(account)) types = [];
-    else if (isMetalAccount(account)) types = [...TRADE_TYPES];
+    else if (hasAutomaticValues(account)) types = [...TRADE_TYPES];
     else if (account.type === 'Cash Account') types = [...MONEY_TYPES];
     if (existing && !types.includes(existing.type)) types.push(existing.type);
     return types;
@@ -67,8 +74,8 @@ const MaxTransactions = (() => {
     const size = Math.abs(transaction.amount || 0);
     const { type } = transaction;
     if (type === 'valuation') return { amount: transaction.amount || 0, direction: 0 };
-    if (type === 'deposit' || (type === 'buy' && isMetalAccount(account))) return { amount: size, direction: 1 };
-    if (type === 'withdrawal' || (type === 'sell' && isMetalAccount(account))) return { amount: -size, direction: -1 };
+    if (type === 'deposit' || (type === 'buy' && hasAutomaticValues(account))) return { amount: size, direction: 1 };
+    if (type === 'withdrawal' || (type === 'sell' && hasAutomaticValues(account))) return { amount: -size, direction: -1 };
     return { amount: size, direction: 0 };
   }
 
@@ -98,11 +105,13 @@ const MaxTransactions = (() => {
       const symbol = isMetal ? null : (input.symbol || '').trim().toUpperCase();
       if (!isMetal && !symbol) fieldErrors.symbol = 'Enter the symbol, for example AAPL or NESN.SW.';
       if (!(quantity > 0)) fieldErrors.quantity = isMetal ? 'Enter the grams, for example 31.1.' : 'Enter how many shares, for example 12.';
-      else if (isMetal && type === 'sell' && date) {
-        // A metal account's grams are all recorded (its opening ones too), so more cannot be sold.
+      else if (hasAutomaticValues(account) && type === 'sell' && date) {
+        // What such an account holds is all recorded (its opening grams too), so more cannot be sold.
         const others = transactions.filter((other) => other.accountId === account.id && !(existing && other.id === existing.id));
-        const held = MaxValuation.metalGrams(account, others, date);
-        if (quantity > held + SMALLEST_QUANTITY) fieldErrors.quantity = 'The account held ' + Number(held.toFixed(6)).toLocaleString('en-GB', { maximumFractionDigits: 6 }) + ' g that day.';
+        const holding = MaxValuation.holdingsOf(others, date).find((item) => item.symbol === symbol);
+        const held = isMetal ? MaxValuation.metalGrams(account, others, date) : holding ? holding.shares : 0;
+        const heldText = Number(held.toFixed(6)).toLocaleString('en-GB', { maximumFractionDigits: 6 }) + (isMetal ? ' g' : ' of ' + (symbol || 'these shares'));
+        if (quantity > held + SMALLEST_QUANTITY) fieldErrors.quantity = 'The account held ' + heldText + ' that day.';
       }
       if (!(unitPrice > 0)) fieldErrors.unitprice = 'Enter a price above 0.';
       if (Number.isNaN(fee)) fieldErrors.fee = 'Enter the fee from 0 up, or leave it empty.';
@@ -123,5 +132,5 @@ const MaxTransactions = (() => {
     return Object.keys(fieldErrors).length ? { fieldErrors } : { transaction };
   }
 
-  return { TYPE_NAMES, isTrade, isMetalAccount, takesTransactions, typesFor, tradeAmount, latestFirst, movement, build };
+  return { TYPE_NAMES, isTrade, isMetalAccount, hasAutomaticValues, takesTransactions, typesFor, tradeAmount, latestFirst, movement, build };
 })();

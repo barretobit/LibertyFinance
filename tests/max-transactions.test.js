@@ -7,6 +7,7 @@ const TODAY = '2026-12-22';
 const cash = { id: 1, type: 'Cash Account', currency: 'CHF', openingDate: '2026-01-01', openingValue: 1000 };
 const broker = { id: 2, type: 'Investment Account', currency: 'USD', openingDate: '2026-01-01', openingValue: 0 };
 const gold = { id: 3, type: 'Precious Metal', currency: 'CHF', metalType: 'Gold', openingDate: '2026-01-01', openingValue: 800, openingQuantity: 10 };
+const shares = { id: 5, type: 'Investment Account', currency: 'USD', automaticValues: true, openingDate: '2026-01-01', openingValue: 0 };
 const flat = { id: 4, type: 'Real Estate', currency: 'CHF', openingDate: '2026-01-01', openingValue: 0 };
 
 // The form's fields: empty ones are null.
@@ -27,6 +28,8 @@ test('transactions: the types that fit each account', () => {
   assert.deepStrictEqual(typesFor(cash), ['deposit', 'withdrawal', 'valuation']);
   assert.deepStrictEqual(typesFor(broker), ['deposit', 'withdrawal', 'valuation', 'buy', 'sell']);
   assert.deepStrictEqual(typesFor(gold), ['buy', 'sell']);
+  assert.deepStrictEqual(typesFor(shares), ['buy', 'sell'], 'the market says what its shares are worth');
+  assert.deepStrictEqual(typesFor(shares, { type: 'valuation' }), ['buy', 'sell', 'valuation'], 'one typed before stays as it is');
   assert.deepStrictEqual(typesFor(flat), []);
   assert.deepStrictEqual(typesFor(gold, { type: 'valuation' }), ['buy', 'sell', 'valuation'], 'one being changed keeps its type');
 });
@@ -72,6 +75,18 @@ test('transactions: no date after today, nor before what the opening value cover
   assert.ok(build(cash, { amount: 6, date: '2025-12-31' }, { existing }).transaction, 'a stored date can stay');
 });
 
+test('transactions: an account that follows its shares cannot sell more than it holds that day', () => {
+  const transactions = [
+    { id: 1, accountId: 5, type: 'buy', date: '2026-03-01', symbol: 'AAPL', quantity: 10, amount: 2000 },
+    { id: 2, accountId: 5, type: 'buy', date: '2026-06-01', symbol: 'AAPL', quantity: 5, amount: 1000 },
+  ];
+  const sell = (details) => build(shares, { type: 'sell', symbol: 'aapl', quantity: 12, unitPrice: 250, ...details }, { transactions });
+  assert.strictEqual(sell({ date: '2026-07-01' }).transaction.quantity, 12);
+  assert.strictEqual(sell({ date: '2026-04-01' }).fieldErrors.quantity, 'The account held 10 of AAPL that day.');
+  assert.strictEqual(sell({ date: '2026-07-01', symbol: 'MSFT' }).fieldErrors.quantity, 'The account held 0 of MSFT that day.');
+  assert.ok(build(broker, { type: 'sell', symbol: 'AAPL', quantity: 12, unitPrice: 250 }).transaction, 'one updated by hand may not have every buy');
+});
+
 test('transactions: metal sold cannot be more than the grams held that day', () => {
   const transactions = [
     { id: 5, accountId: 3, type: 'buy', date: '2026-06-01', quantity: 5, unitPrice: 80 },
@@ -95,5 +110,6 @@ test('transactions: the latest first, and which way the money goes', () => {
   const movement = (account, type, amount) => ({ ...MaxTransactions.movement(account, { type, amount }) });
   assert.deepStrictEqual(movement(cash, 'withdrawal', -50), { amount: -50, direction: -1 });
   assert.deepStrictEqual(movement(gold, 'buy', 160), { amount: 160, direction: 1 });
+  assert.deepStrictEqual(movement(shares, 'sell', -995), { amount: -995, direction: -1 });
   assert.deepStrictEqual(movement(broker, 'sell', -995), { amount: 995, direction: 0 }, 'a share trade stays inside the account');
 });

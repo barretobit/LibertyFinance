@@ -1,21 +1,23 @@
 /* ===== Max market rates (max/js/market.js) =====
  *
- * Exchange rates and precious metal prices from Randata, the market data API
- * (repository Randata). Randata quotes every currency in US dollars per unit
- * ("EURUSD=X") and the metals as futures in US dollars per troy ounce ("GC=F").
+ * Exchange rates, precious metal prices and share prices from Randata, the market data
+ * API (repository Randata). Randata quotes every currency in US dollars per unit
+ * ("EURUSD=X"), the metals as futures in US dollars per troy ounce ("GC=F") and a share
+ * in the currency of its exchange ("NESN.SW" in francs).
  *
  * Max needs only today's rates: it asks Randata for the bars of the last days
  * (GET /finance/history/range, served from Randata's memory) and keeps the latest
- * close of every exchange rate and metal. That small set is kept in this browser
+ * close of every symbol but the indexes. That small set is kept in this browser
  * for a few hours, so opening the dashboard again does not wait for Randata, which
  * can take a moment to wake up. Only market prices are kept, never account data.
  *
  * A period's investment performance also needs the rates of the day before it starts, and
  * the monthly and yearly cards and the forecast those of each month's and year's end (loadOn()).
- * Those can be 60 days, so they come from the whole history of each currency and metal the
+ * Those can be 60 days, so they come from the whole history of each currency, metal and share the
  * profile uses (GET /finance/overview/{symbol}, about 16 KB each), asked once per page. A past
  * day's closes do not change, so the latest days asked are kept in this browser for good
- * (enough for every slide of both cards and the 5 years the forecast looks back).
+ * (enough for every slide of both cards and the 5 years the forecast looks back). The charts of
+ * the portfolios use the same histories for the price of each day they draw (loadPriceHistory()).
  */
 
 const MaxMarket = (() => {
@@ -32,9 +34,25 @@ const MaxMarket = (() => {
   // Randata's futures symbol for each metal type of a Precious Metal account.
   const METAL_SYMBOLS = { Gold: 'GC=F', Silver: 'SI=F', Platinum: 'PL=F', Palladium: 'PA=F' };
 
-  // Exchange rates ("...=X") and metal futures ("...=F"): the only symbols Max uses.
-  function isRateSymbol(symbol) {
-    return /=X$/.test(symbol) || /=F$/.test(symbol);
+  // The currency each exchange quotes its shares in, by the end of their symbols; US dollars for
+  // the others (New York, and crypto such as BTC-USD). The same as on the Wall Street page.
+  const QUOTE_CURRENCIES = {
+    '.SW': 'CHF', '.DE': 'EUR', '.T': 'JPY', '.KS': 'KRW', '.HK': 'HKD', '.PA': 'EUR', '.L': 'GBP', '.MI': 'EUR', '.NS': 'INR',
+    '.MC': 'EUR', '.CO': 'DKK', '.AS': 'EUR', '.BR': 'EUR', '.ST': 'SEK', '.OL': 'NOK', '.TO': 'CAD', '.AX': 'AUD',
+    '.TW': 'TWD', '.SS': 'CNY', '.SZ': 'CNY', '.SR': 'SAR', '.SI': 'SGD',
+  };
+  // London quotes pence.
+  const QUOTE_SCALES = { '.L': 0.01 };
+
+  // An index ("^GSPC") is nothing one can hold.
+  function isIndexSymbol(symbol) {
+    return /^\^/.test(symbol);
+  }
+
+  // The currency of a share's prices and the factor to it.
+  function quoteOf(symbol) {
+    const ending = (/\.[A-Z]+$/.exec(symbol) || [''])[0];
+    return { currency: QUOTE_CURRENCIES[ending] || 'USD', scale: QUOTE_SCALES[ending] || 1 };
   }
 
   // Calendar date `days` before `date` ('YYYY-MM-DD').
@@ -42,12 +60,12 @@ const MaxMarket = (() => {
     return new Date(Date.parse(date + 'T00:00:00Z') - days * 86400000).toISOString().substring(0, 10);
   }
 
-  // Latest close per symbol from Randata bars ({ symbol, date, close }), rate symbols only:
-  // { 'EURUSD=X': { date, close }, ... }
+  // Latest close per symbol from Randata bars ({ symbol, date, close }), without the indexes:
+  // { 'EURUSD=X': { date, close }, 'AAPL': { date, close }, ... }
   function latestCloses(bars) {
     const closes = {};
     (bars || []).forEach((bar) => {
-      if (!bar || !isRateSymbol(bar.symbol) || !bar.date || !(bar.close > 0)) return;
+      if (!bar || !bar.symbol || isIndexSymbol(bar.symbol) || !bar.date || !(bar.close > 0)) return;
       const known = closes[bar.symbol];
       if (!known || bar.date >= known.date) closes[bar.symbol] = { date: bar.date, close: bar.close };
     });
@@ -80,11 +98,22 @@ const MaxMarket = (() => {
       return quote.close / GRAMS_PER_TROY_OUNCE / currencyInUsd;
     }
 
+    // Price of one share (or ETF, or crypto coin) in `currency`.
+    function sharePrice(symbol, currency) {
+      const latest = known[symbol];
+      const quote = quoteOf(symbol);
+      const factor = rate(quote.currency, currency);
+      return latest && factor != null ? latest.close * quote.scale * factor : null;
+    }
+
     // The date of the newest price used: "rates of <date>".
     const dates = Object.values(known).map((quote) => quote.date).sort();
     return {
       rate,
       metalPerGram,
+      sharePrice,
+      // The same rates with these closes in place of theirs: the prices of another day.
+      withCloses: (otherCloses) => createRates({ ...known, ...otherCloses }),
       knows: (currency) => usdPerUnit(currency) != null,
       asOf: dates.length ? dates[dates.length - 1] : null,
     };
@@ -103,14 +132,15 @@ const MaxMarket = (() => {
 
   function save(closes) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ fetchedAt: Date.now(), closes }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ fetchedAt: Date.now(), hasShares: true, closes }));
     } catch (error) {
       // fetched again next time
     }
   }
 
+  // A copy from before Max kept share prices (hasShares) is asked again at once.
   function isFresh(saved) {
-    return Boolean(saved) && Date.now() - saved.fetchedAt < FRESH_HOURS * 3600 * 1000;
+    return Boolean(saved) && Boolean(saved.hasShares) && Date.now() - saved.fetchedAt < FRESH_HOURS * 3600 * 1000;
   }
 
   // ==================== Randata ====================
@@ -180,13 +210,25 @@ const MaxMarket = (() => {
     }
   }
 
-  // The symbols that value a profile's accounts and assets ({ profile, accounts, assets }) in its
-  // main currency: their currencies (the US dollar needs none) and metals.
-  function symbolsOf(data) {
+  // The symbols of what a profile's accounts are worth by the market: their metals, and every share
+  // ever traded in an account that follows its shares (automaticValues).
+  function pricedSymbolsOf(data) {
     const accounts = data.accounts || [];
-    const currencies = [data.profile, ...accounts, ...(data.assets || [])].map((item) => item.mainCurrency || item.currency);
     const metals = accounts.map((account) => METAL_SYMBOLS[account.metalType]);
-    return [...new Set([...currencies.filter((currency) => currency && currency !== 'USD').map((currency) => currency + 'USD=X'), ...metals.filter(Boolean)])].sort();
+    const automaticIds = new Set(accounts.filter((account) => account.automaticValues && !account.metalType).map((account) => account.id));
+    const shares = (data.transactions || []).filter((transaction) => automaticIds.has(transaction.accountId)).map((transaction) => transaction.symbol);
+    return [...new Set([...metals, ...shares].filter(Boolean))].sort();
+  }
+
+  // The symbols that value a profile's accounts and assets ({ profile, accounts, transactions,
+  // assets }) in its main currency: their currencies (the US dollar needs none), metals and shares.
+  function symbolsOf(data) {
+    const priced = pricedSymbolsOf(data);
+    const currencies = [
+      ...[data.profile, ...(data.accounts || []), ...(data.assets || [])].map((item) => item.mainCurrency || item.currency),
+      ...priced.map((symbol) => quoteOf(symbol).currency),
+    ];
+    return [...new Set([...currencies.filter((currency) => currency && currency !== 'USD').map((currency) => currency + 'USD=X'), ...priced])].sort();
   }
 
   // Every daily close of the symbols asked on this page, by today's date and symbol: promises, so
@@ -241,5 +283,50 @@ const MaxMarket = (() => {
     }
   }
 
-  return { METAL_SYMBOLS, latestCloses, createRates, savedRates, load, symbolsOf, loadOn };
+  // The metal and share prices of a profile's accounts through time: a function of the day
+  // ('YYYY-MM-DD') that gives the closes of that day, for rates.withCloses(). null when the
+  // profile has none, or when Randata cannot be reached.
+  async function loadPriceHistory(data, today) {
+    const symbols = pricedSymbolsOf(data);
+    if (!symbols.length) return null;
+    try {
+      const allSeries = await Promise.all(symbols.map((symbol) => seriesOf(symbol, today)));
+      return (date) => Object.fromEntries(symbols.map((symbol, index) => [symbol, closeOn(allSeries[index], date)]).filter(([, close]) => close));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  // The price history a page draws its charts with. ask(data, today): loads it, unless it is there
+  // or on its way for the same metals and shares; onLoaded() runs once it is there.
+  // askAgain(): one that could not be loaded is asked for the next time.
+  function createPriceHistory(onLoaded) {
+    let askedFor = '';
+    let closesOn = null;
+    let isLoading = false;
+
+    async function ask(data, today) {
+      const symbols = pricedSymbolsOf(data).join(' ');
+      if (symbols === askedFor) return;
+      askedFor = symbols;
+      isLoading = true;
+      const loaded = await loadPriceHistory(data, today);
+      // Asked again meanwhile, for other metals or shares.
+      if (symbols !== askedFor) return;
+      isLoading = false;
+      closesOn = loaded;
+      onLoaded();
+    }
+
+    return {
+      ask,
+      askAgain: () => {
+        if (!closesOn && !isLoading) askedFor = '';
+      },
+      closesOn: () => closesOn,
+      isLoading: () => isLoading,
+    };
+  }
+
+  return { METAL_SYMBOLS, latestCloses, quoteOf, createRates, savedRates, load, pricedSymbolsOf, symbolsOf, loadOn, loadPriceHistory, createPriceHistory };
 })();

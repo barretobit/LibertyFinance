@@ -740,7 +740,11 @@ body::after {
   margin: 0;
 }
 
-.profile-empty .profile-empty-title {
+.profile-empty .profile-empty a {
+  color: var(--auth-accent);
+}
+
+.profile-empty-title {
   margin-bottom: 6px;
   letter-spacing: 1.5px;
   color: var(--auth-text);
@@ -2291,6 +2295,9 @@ a.place-tile[href]:focus-visible {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     align-items: start;
   }
+  .settings-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
   /* The year and its totals stay in view while the list scrolls. */
   .money-year {
     position: sticky;
@@ -2384,7 +2391,7 @@ a.place-tile[href]:focus-visible {
   opacity: 0.7;
 }
 
-.goal-row.is-reached .goal-bar-fill {
+.is-reached .goal-bar-fill {
   opacity: 1;
   box-shadow: 0 0 12px var(--auth-accent-glow);
 }
@@ -2398,6 +2405,31 @@ a.place-tile[href]:focus-visible {
   font-variant-numeric: tabular-nums;
   letter-spacing: 1px;
   color: var(--auth-text-secondary);
+}
+
+/* The dashboard's GOALS card: the same without the box and the accounts, with the month each goal
+   is likely to be reached. */
+.goals-progress {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-progress {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.goal-outlook {
+  color: var(--auth-text);
+}
+
+.is-reached .goal-outlook {
+  color: var(--auth-accent);
 }
 
 .goal-accounts {
@@ -2506,7 +2538,7 @@ a.place-tile[href]:focus-visible {
   cursor: pointer;
 }
 
-/* ----- Settings: the profile and the account in one column ----- */
+/* ----- Settings: a line per setting (name, what it is now, a button), its form under it ----- */
 
 .settings-column {
   display: grid;
@@ -2514,13 +2546,82 @@ a.place-tile[href]:focus-visible {
   align-content: start;
 }
 
-.settings-account .home-account-user {
-  margin-bottom: 14px;
+.settings-content {
+  align-items: start;
 }
 
-.footer-actions.settings-account-actions {
-  justify-content: flex-start;
-  margin-bottom: 0;
+.setting {
+  padding: 14px 0;
+  border-top: 1px solid var(--auth-border);
+}
+
+.setting:last-child {
+  padding-bottom: 0;
+}
+
+.setting-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.setting-text {
+  min-width: 0;
+}
+
+.setting-name {
+  margin: 0 0 4px;
+  font-family: var(--auth-font-body);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  color: var(--auth-text);
+  overflow-wrap: anywhere;
+}
+
+.setting-value {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: 0.5px;
+  color: var(--auth-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* A link here looks like the buttons beside it. */
+a.home-panel-action {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.home-panel-action:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.home-panel-action.setting-danger {
+  color: var(--auth-danger);
+}
+
+.setting .money-form {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.setting-warning {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--auth-danger);
+}
+
+.form-button.danger {
+  padding: 0 20px;
+  border-color: var(--auth-danger);
+  color: var(--auth-danger);
 }
 
 @media (hover: hover) {
@@ -2659,6 +2760,7 @@ a.place-tile[href]:focus-visible {
       "wealth period"
       "portfolios investments"
       "update update"
+      "goals goals"
       "months years"
       "trend trend"
       "forecast forecast"
@@ -2689,6 +2791,13 @@ a.place-tile[href]:focus-visible {
   }
   .dashboard-update {
     grid-area: update;
+  }
+  .dashboard-goals {
+    grid-area: goals;
+  }
+  .goals-progress {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px 32px;
   }
   .quick-list {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -3673,6 +3782,48 @@ a.place-tile[href]:focus-visible {
 
 .account-assets-hint {
   margin: 0;
+}
+
+/* CLOSED ACCOUNTS, below the list of portfolios: a line each, with REOPEN on the right. */
+.closed-accounts {
+  margin-top: 8px;
+}
+
+.closed-list {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.closed-list[hidden] {
+  display: none;
+}
+
+.closed-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.closed-account + .closed-account {
+  border-top: 1px solid var(--auth-border);
+}
+
+.closed-account .portfolios-row-name {
+  color: var(--auth-text-secondary);
+}
+
+.closed-account-meta {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--auth-text-secondary);
+}
+
+.closed-account .home-panel-action {
+  flex: none;
 }
 
 /* CLOSE ACCOUNT and DELETE ACCOUNT, side by side at the end of the row of buttons. */

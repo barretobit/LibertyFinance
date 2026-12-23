@@ -155,6 +155,12 @@ const ApiClient = (() => {
     }
   }
 
+  // Deletes the signed-in user with every profile and everything in them, for good.
+  async function deleteUser(currentPassword) {
+    await request('DELETE', '/auth/me', { currentPassword });
+    forgetSessionKey();
+  }
+
   // True when the session key is in localStorage, so it survives going to another page.
   // False when the browser blocks storage and the key lives only in this page's memory.
   function hasSavedSession() {
@@ -180,6 +186,9 @@ const ApiClient = (() => {
 
   // The data inside a profile, one list per collection.
   const PROFILE_COLLECTIONS = new Set(['custodians', 'portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'debts', 'goals']);
+
+  // Everything a profile holds.
+  const loadWholeProfile = (profileId) => loadProfileData(profileId, [...PROFILE_COLLECTIONS]);
 
   // A collection's name in the data of a page, where it differs.
   const DATA_KEYS = { 'asset-history': 'assetHistory' };
@@ -226,7 +235,8 @@ const ApiClient = (() => {
   }
 
   // An account: see AccountDto in the API. metalType only for Precious Metal accounts;
-  // openingCostBasis and openingQuantity null when not given; disabledOn null while active.
+  // openingCostBasis and openingQuantity null when not given; automaticValues: worth its shares or
+  // its metal at the market price; disabledOn: the day it was closed, null while it is open.
   function accountBody(account) {
     return {
       portfolioId: account.portfolioId,
@@ -241,6 +251,7 @@ const ApiClient = (() => {
       openingQuantity: account.openingQuantity == null ? null : account.openingQuantity,
       trackPerformance: account.trackPerformance !== false,
       valueOnly: Boolean(account.valueOnly),
+      automaticValues: account.type === 'Precious Metal' || Boolean(account.automaticValues),
       includeInNetWorth: account.includeInNetWorth !== false,
       includeInLiquidNetWorth: account.includeInLiquidNetWorth !== false,
       notes: account.notes || '',
@@ -324,6 +335,7 @@ const ApiClient = (() => {
     // Deletes the profile with everything in it.
     deleteProfile: (profileId) => request('DELETE', profilePath(profileId)),
     loadProfileData,
+    loadWholeProfile,
     // Each answers with what the API stored (with its id); delete answers nothing.
     createIncome: (profileId, income) => request('POST', itemPath(profileId, 'incomes'), incomeBody(income)),
     updateIncome: (profileId, id, income) => request('PUT', itemPath(profileId, 'incomes', id), incomeBody(income)),
@@ -334,7 +346,8 @@ const ApiClient = (() => {
     createDebt: (profileId, debt) => request('POST', itemPath(profileId, 'debts'), debtBody(debt)),
     updateDebt: (profileId, id, debt) => request('PUT', itemPath(profileId, 'debts', id), debtBody(debt)),
     deleteDebt: (profileId, id) => request('DELETE', itemPath(profileId, 'debts', id)),
-    // Deleting a portfolio deletes its accounts; deleting an account deletes its transactions and assets.
+    // Refused (409) for a portfolio with accounts and for an account that ever held anything: that one
+    // is closed instead (updateAccount() with disabledOn), so its history stays.
     createPortfolio: (profileId, portfolio) => request('POST', itemPath(profileId, 'portfolios'), portfolioBody(portfolio)),
     updatePortfolio: (profileId, id, portfolio) => request('PUT', itemPath(profileId, 'portfolios', id), portfolioBody(portfolio)),
     deletePortfolio: (profileId, id) => request('DELETE', itemPath(profileId, 'portfolios', id)),
@@ -368,5 +381,12 @@ const ApiClient = (() => {
         password: details.password,
       }),
     logout,
+    // What a user changes about their own login. Each needs the current password, but ending the
+    // sessions on the other devices. A wrong one is a field error (currentpassword).
+    updateUser: ({ name, email, username }, currentPassword) => request('PUT', '/auth/me', { name, email, username, currentPassword }),
+    // Both answer { endedCount }: how many other devices were signed out.
+    changePassword: (currentPassword, newPassword) => request('PUT', '/auth/password', { currentPassword, newPassword }),
+    endOtherSessions: () => request('DELETE', '/auth/sessions'),
+    deleteUser,
   };
 })();

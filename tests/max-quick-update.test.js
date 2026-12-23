@@ -16,9 +16,16 @@ function linesOf(accounts, transactions) {
   return MaxQuickUpdate.accountLines(data, MaxValuation.buildDashboard(data, null, TODAY), TODAY);
 }
 
-test('quick update: a line per open account that takes transactions, with the day it was last updated', () => {
+test('quick update: a line per open account updated by hand, with the day it was last updated', () => {
   const lines = linesOf(
-    [account(1, 'Cash Account'), account(2, 'Investment Account'), account(3, 'Real Estate'), account(4, 'Cash Account', { disabledOn: '2026-06-01' })],
+    [
+      account(1, 'Cash Account'),
+      account(2, 'Investment Account'),
+      account(3, 'Real Estate'),
+      account(4, 'Cash Account', { disabledOn: '2026-06-01' }),
+      account(5, 'Investment Account', { automaticValues: true }),
+      account(6, 'Precious Metal', { openingQuantity: 10 }),
+    ],
     [transaction(1, 1, 'deposit', '2026-12-03', 500), transaction(2, 1, 'deposit', '2026-11-03', 500), transaction(3, 1, 'deposit', '2027-01-03', 500)],
   );
   const byId = new Map(lines.map((line) => [line.account.id, line]));
@@ -55,7 +62,6 @@ test('quick update: the type used last comes first, else the usual one of the ac
   const cash = account(1, 'Cash Account');
   assert.strictEqual(MaxQuickUpdate.firstTypeFor(cash, []), 'deposit');
   assert.strictEqual(MaxQuickUpdate.firstTypeFor(account(2, 'Investment Account'), []), 'valuation');
-  assert.strictEqual(MaxQuickUpdate.firstTypeFor(account(3, 'Precious Metal'), []), 'buy');
   assert.strictEqual(MaxQuickUpdate.firstTypeFor(cash, [transaction(1, 1, 'deposit', '2026-10-01', 5), transaction(2, 1, 'withdrawal', '2026-11-01', -5)]), 'withdrawal');
   assert.strictEqual(MaxQuickUpdate.firstTypeFor(cash, [transaction(1, 1, 'buy', '2026-10-01', 5)]), 'deposit', 'a type the account cannot have any more');
 });
@@ -66,8 +72,6 @@ test('quick update: what a new transaction makes of the account', () => {
   assert.deepStrictEqual(outcome({ type: 'withdrawal', date: TODAY, amount: -300 }), { before: 1000, after: 700, isReplaced: false });
   assert.deepStrictEqual(outcome({ type: 'valuation', date: TODAY, amount: 1200 }, [transaction(1, 1, 'deposit', TODAY, 50)]), { before: 1050, after: 1200, isReplaced: false }, 'after the ones of the same day');
   assert.deepStrictEqual(outcome({ type: 'deposit', date: '2026-10-01', amount: 100 }, [transaction(1, 1, 'valuation', '2026-11-01', 900)]), { before: 900, after: 900, isReplaced: true });
-  const gold = account(2, 'Precious Metal', { openingQuantity: 10 });
-  assert.strictEqual(MaxQuickUpdate.outcomeOf(gold, { accountId: 2, type: 'buy', date: TODAY, quantity: 5, amount: 400 }, [], TODAY).after, 15, 'grams');
 });
 
 test('forms: a number typed with a point or a comma, with thousands or without', () => {

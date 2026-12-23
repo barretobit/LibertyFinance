@@ -170,6 +170,7 @@
       else if (!rates) message = 'Exchange rates could not be loaded: other currencies count 1:1.';
       else if (goalsResult.missingRates.length) message = 'No rate for ' + goalsResult.missingRates.join(', ') + ': counted 1:1.';
       else if (goalsResult.missingMetalPrice) message = 'No metal price today: metals are valued at their last trade.';
+      else if (goalsResult.missingSharePrices.length) message = 'No market price for ' + goalsResult.missingSharePrices.join(', ') + ': the price of the last trade counts.';
     }
     ratesStatus.textContent = message;
     ratesStatus.hidden = !message;

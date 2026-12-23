@@ -26,7 +26,7 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=57" />
+    <link rel="stylesheet" href="css/app.css?v=58" />
   </head>
   <body>
     <div class="home-shell">
@@ -63,7 +63,7 @@
               <div class="dashboard-wealth-item">
                 <h2 class="dashboard-label">TOTAL</h2>
                 <p class="dashboard-total" id="portfolios-total"></p>
-                <p class="portfolios-total-change" id="portfolios-total-change"></p>
+                <p class="portfolios-total-change awaits-rates" id="portfolios-total-change"></p>
               </div>
               <!-- Each portfolio's share of the total, the largest first (the rows below match). -->
               <div class="share-bar" id="portfolios-share-bar" aria-hidden="true"></div>
@@ -84,6 +84,15 @@
               <div class="profile-empty" id="portfolios-empty" hidden>
                 <p class="profile-empty-title">NO PORTFOLIOS YET</p>
                 <p>A portfolio groups accounts, such as Savings or Retirement. + NEW adds the first one.</p>
+              </div>
+              <!-- Accounts closed from their pencil, each with REOPEN; hidden while there are none. -->
+              <div class="closed-accounts" id="closed-accounts" hidden>
+                <button type="button" class="account-transactions-toggle" id="closed-toggle" aria-controls="closed-list" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+                  <span>CLOSED ACCOUNTS</span>
+                  <span class="account-transactions-count" id="closed-count"></span>
+                </button>
+                <ul class="closed-list" id="closed-list" aria-label="Closed accounts" hidden></ul>
               </div>
             </section>
           </div>
@@ -134,6 +143,11 @@
                     <option value="Platinum">PLATINUM</option>
                     <option value="Palladium">PALLADIUM</option>
                   </select>
+                </div>
+                <!-- Investment Account only: worth its shares at the market price. -->
+                <div class="auth-field" id="account-automatic-field" hidden>
+                  <label class="form-toggle"><input type="checkbox" name="automaticvalues" aria-describedby="account-automatic-hint" /> <span>AUTOMATIC VALUE</span></label>
+                  <small class="auth-hint" id="account-automatic-hint"></small>
                 </div>
                 <div class="auth-field">
                   <label class="auth-label" for="account-portfolio">PORTFOLIO</label>
@@ -385,12 +399,12 @@
                 <button type="button" class="period-pick" data-detail-period="5y" aria-pressed="false" aria-label="Last 5 years">5Y</button>
                 <button type="button" class="period-pick" data-detail-period="max" aria-pressed="false" aria-label="Since the first account">MAX</button>
               </div>
-              <div class="portfolio-detail-chart" id="detail-chart"></div>
+              <div class="portfolio-detail-chart awaits-rates" id="detail-chart"></div>
               <p class="investments-dates portfolio-detail-dates" id="detail-dates"></p>
               <dl class="dashboard-figures">
                 <div class="dashboard-figure">
                   <dt>CHANGE</dt>
-                  <dd id="detail-change"></dd>
+                  <dd class="awaits-rates" id="detail-change"></dd>
                 </div>
                 <div class="dashboard-figure">
                   <dt>RETURN</dt>
@@ -437,6 +451,7 @@
             <label class="auth-label" for="portfolio-description">DESCRIPTION</label>
             <textarea class="auth-input money-notes" id="portfolio-description" name="description" rows="2" maxlength="500" placeholder="Optional"></textarea>
           </div>
+          <small class="auth-hint" id="portfolio-delete-hint" hidden>A portfolio can be deleted once it has no accounts, also no closed ones. Move them to another portfolio first.</small>
           <p class="auth-error" role="alert" hidden></p>
           <div class="profile-form-actions">
             <button type="submit" class="form-button primary">ADD</button>
@@ -454,18 +469,18 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=12"></script>
-    <script src="js/forms.js?v=1"></script>
+    <script src="js/api-client.js?v=13"></script>
+    <script src="js/forms.js?v=2"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=5"></script>
+    <script src="js/market.js?v=6"></script>
     <script src="js/format.js?v=3"></script>
-    <script src="js/valuation.js?v=14"></script>
+    <script src="js/valuation.js?v=15"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/transactions.js?v=1"></script>
+    <script src="js/transactions.js?v=2"></script>
     <script src="js/wall-street-store.js?v=3"></script>
     <script src="js/assets.js?v=1"></script>
     <script src="js/asset-panel.js?v=3"></script>
-    <script src="js/portfolios.js?v=13"></script>
+    <script src="js/portfolios.js?v=14"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

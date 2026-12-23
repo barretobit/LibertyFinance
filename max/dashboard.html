@@ -24,7 +24,7 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=57" />
+    <link rel="stylesheet" href="css/app.css?v=58" />
   </head>
   <body>
     <div class="home-shell">
@@ -108,7 +108,7 @@
             <ul class="portfolio-list" id="portfolio-list"></ul>
             <div class="profile-empty" id="accounts-empty" hidden>
               <p class="profile-empty-title">NO ACCOUNTS YET</p>
-              <p>This profile has no portfolio with accounts. Adding them in Max comes next.</p>
+              <p>Every figure here comes from your accounts. <a href="portfolios.html">PORTFOLIOS</a> is where you add them.</p>
             </div>
           </section>
 
@@ -192,6 +192,20 @@
                 <button type="button" class="form-button" data-save>SAVE</button>
               </div>
             </form>
+          </section>
+
+          <!-- ===== Goals: how far each one is funded and the month it is likely to be reached, from
+               what its accounts usually change in a month (js/dashboard.js). Hidden without goals;
+               ALL GOALS opens goals.html to change them. ===== -->
+          <section class="home-panel dashboard-goals" id="goals-card" aria-labelledby="goals-heading" hidden>
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="goals-heading">GOALS</h2>
+              <a class="home-panel-action" href="goals.html">ALL GOALS</a>
+            </div>
+            <p class="investments-dates" id="goals-reached"></p>
+            <ul class="goals-progress awaits-rates" id="goals-progress"></ul>
+            <p class="max-note goals-note" id="goals-pace"></p>
+            <p class="dashboard-rates period-rates" id="goals-rates" role="status" hidden></p>
           </section>
 
           <!-- ===== Earning performance and yearly performance: one month, or one year, at a time
@@ -471,16 +485,16 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=12"></script>
+    <script src="js/api-client.js?v=13"></script>
     <script src="js/forms.js?v=2"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=5"></script>
+    <script src="js/market.js?v=6"></script>
     <script src="js/format.js?v=3"></script>
-    <script src="js/valuation.js?v=14"></script>
+    <script src="js/valuation.js?v=15"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/transactions.js?v=1"></script>
-    <script src="js/quick-update.js?v=2"></script>
-    <script src="js/dashboard.js?v=26"></script>
+    <script src="js/transactions.js?v=2"></script>
+    <script src="js/quick-update.js?v=3"></script>
+    <script src="js/dashboard.js?v=27"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

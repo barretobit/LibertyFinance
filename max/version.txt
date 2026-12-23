@@ -1,3 +1,10 @@
+v2.29 — 23 Dec 2026
+- Dashboard: a new GOALS card shows how far each goal is and the month it is likely to be reached. The month comes from what the accounts that fund it usually change in a month, over the last 24 months at most, without large one-off moves. It needs 3 whole months of history
+- Accounts can be AUTOMATIC VALUE: Max works out what they are worth every day from their shares or grams at the market price. Precious metal always is, an investment account when you turn it on. You enter only what you buy and sell; they no longer show in UPDATE ACCOUNTS. Each share shows its value and gain
+- Closed accounts are easy to find: CLOSED ACCOUNTS under the list of portfolios, each with REOPEN. An account that ever held anything can be closed but no longer deleted, so the history stays right
+- The charts of the portfolios count metals, and the shares of automatic accounts, at the price of each day
+- SETTINGS is new: change your name, email, username and password, sign out your other devices, EXPORT everything in all profiles as CSV files in one zip, or delete your login with all your data
+
 v2.28 — 23 Dec 2026
 - WALL STREET has a new view for laptops and larger screens: everything at once in one window, without tabs. The main markets and the VIX are on top; below them the table of the markets, the asset picked, and your shares, what you follow and the movers
 - On a laptop MARKETS is a table with the change over four periods side by side, with two decimals. Click a column to order by it, again to turn the order around

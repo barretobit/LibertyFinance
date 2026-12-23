@@ -16,7 +16,7 @@
   const showRegisterButton = document.getElementById('show-register');
   const loginForm = document.getElementById('form-login');
   const registerForm = document.getElementById('form-register');
-  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, fieldValue } = MaxForms;
+  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, connectPasswordReveals, hidePasswords, fieldValue } = MaxForms;
 
   // ==================== Views ====================
 
@@ -52,28 +52,13 @@
     goHome();
   }
 
-  // ==================== Password reveal ====================
-
-  function hidePasswords(form) {
-    form.querySelectorAll('.auth-reveal').forEach((button) => setPasswordVisible(button, false));
-  }
-
-  function setPasswordVisible(button, visible) {
-    const input = button.parentElement.querySelector('input');
-    input.type = visible ? 'text' : 'password';
-    button.textContent = visible ? 'HIDE' : 'SHOW';
-    button.setAttribute('aria-pressed', String(visible));
-    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
-  }
-
   // ==================== Events ====================
 
   showLoginButton.addEventListener('click', () => selectForm('login'));
   showRegisterButton.addEventListener('click', () => selectForm('register'));
 
-  document.querySelectorAll('.auth-reveal').forEach((button) => {
-    button.addEventListener('click', () => setPasswordVisible(button, button.getAttribute('aria-pressed') !== 'true'));
-  });
+  connectPasswordReveals(loginForm);
+  connectPasswordReveals(registerForm);
 
   clearFieldErrorOnInput(loginForm);
   clearFieldErrorOnInput(registerForm);

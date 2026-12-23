@@ -277,7 +277,7 @@ LibertyFinance/
 │   ├── portfolios.html     # portfolios of one profile: the total, a row each, one portfolio's chart, allocation, accounts and holdings; add, change and delete portfolios and accounts
 │   ├── goals.html          # savings goals of one profile, funded from its accounts in priority order; add, change, reorder and delete goals
 │   ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
-│   ├── settings.html       # settings of one profile: name and main currency, custodians, who is signed in
+│   ├── settings.html       # settings: this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
 │   ├── css/app.css         # Max styles (self-contained, mobile first)
 │   ├── fonts/              # Max's two fonts, Oswald and Share Tech Mono (SIL Open Font License)
 │   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data, incomes, expenses, debts, goals, portfolios, accounts and custodians)
@@ -293,7 +293,8 @@ LibertyFinance/
 │   ├── js/quick-update.js  # the dashboard's UPDATE ACCOUNTS card: a line per account, a short form to add a transaction, on to the next account
 │   ├── js/goals.js         # goals page: the totals, the goals with their accounts, add / change / reorder / delete
 │   ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete
-│   ├── js/settings.js      # settings page: profile name and currency, custodians, sign out
+│   ├── js/settings.js      # settings page: profile, custodians, login details, password, devices, export and delete everything
+│   ├── js/export.js        # everything a user has as CSV files in one zip
 │   ├── js/money.js         # incomes and expenses pages (one script for both): the year's totals, the list, add / change / delete, copy expenses to the next year
 │   ├── js/format.js        # money, percentages and dates as the pages write them
 │   ├── js/pull-refresh.js  # pull to refresh for home and dashboard in the installed app (browser tabs have their own)
