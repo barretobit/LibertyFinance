@@ -12,7 +12,7 @@
  * incomes and planned expenses of a year (buildIncomeYear(), buildExpenseYear()), and the
  * figures of each of the last months and years, for the monthly and yearly cards
  * (buildMonthlyPerformance(), buildYearlyPerformance()), each month's surplus and saved over the
- * last 5 years (buildSurplusTrend()), liquid net worth or net worth projected over the next 12 months from past
+ * last 5 years (buildSurplusTrend()), liquid net worth or net worth projected over the next months from past
  * returns and the surplus expected
  * (buildForecast()), and how far each savings goal is funded (buildGoals()). The API
  * keeps only facts (opening values, transactions, assets); every balance is computed
@@ -1146,7 +1146,10 @@ const MaxValuation = (() => {
 
   // ==================== Forecast ====================
 
-  const FORECAST_MONTHS = 12;
+  // How far ahead the forecast goes, in the order of its selector: 6 months, 12, or as many as
+  // there are past months to tell from.
+  const FORECAST_RANGES = ['6m', '12m', 'max'];
+  const FORECAST_RANGE_MONTHS = { '6m': 6, '12m': 12 };
   // How far back "since the start" goes at most.
   const FORECAST_PAST_MONTHS = 60;
   // The latest months with income that show which sources pay regularly, and how much.
@@ -1176,10 +1179,10 @@ const MaxValuation = (() => {
   }
 
   // What income to expect in a month after currentMonth, if the salary stays the same: a function
-  // of the month ('YYYY-MM', up to 12 months ahead), or null without any income in the last 3 months.
+  // of the month ('YYYY-MM'), or null without any income in the last 3 months.
   //   - A source that paid in 2 of the 3 latest months with income (in every one, when there are
   //     fewer) is regular: it goes on with the median of what it paid in them.
-  //   - A bonus of a regular source comes again in its month: what a month of the last 12 paid
+  //   - A bonus of a regular source comes again in its month, every year: what a month of the last 12 paid
   //     above the months beside it, when that is more than 10% of the usual amount.
   //   - Other sources are taken as one-offs; without any regular source, the average income of
   //     the last 12 months is expected instead.
@@ -1213,9 +1216,10 @@ const MaxValuation = (() => {
 
     function bonusOf(source, month) {
       const months = bySource.get(source);
-      const yearBefore = addMonths(month, -MONTHS_IN_YEAR);
+      let yearBefore = addMonths(month, -MONTHS_IN_YEAR);
+      while (yearBefore > currentMonth) yearBefore = addMonths(yearBefore, -MONTHS_IN_YEAR);
       const beside = [addMonths(yearBefore, -1), addMonths(yearBefore, 1)].filter((neighbor) => neighbor <= currentMonth && months.get(neighbor) > 0);
-      if (yearBefore > currentMonth || beside.length === 0) return 0;
+      if (beside.length === 0) return 0;
       const above = (months.get(yearBefore) || 0) - Math.max(...beside.map((neighbor) => months.get(neighbor)));
       return above > usualBySource.get(source) * BONUS_ABOVE ? above : 0;
     }
@@ -1280,11 +1284,15 @@ const MaxValuation = (() => {
     return assetOwnedValue({ ...asset, saleDate: null }, known, date);
   }
 
-  // Liquid net worth, or net worth, over the next 12 months: what the investments are likely to
+  // Liquid net worth, or net worth, over the next months: what the investments are likely to
   // gain, from how they did since the start, plus what is likely to be saved of the expected surplus,
   // plus how property and pensions change by themselves.
   // scope: 'liquid' counts the accounts in net worth and in liquid net worth, 'netWorth' all those in
   // net worth. "Since the start" is every whole month since the first account, 60 at most.
+  // range: one of FORECAST_RANGES. 'max' goes as many months ahead as there are whole months since
+  // both the returns and the surplus are known (maxMonths; the returns alone without a surplus,
+  // or the surplus alone without returns). With 12 or fewer it is the same as '12m'.
+  //   - range, monthCount: the range used and how many months it goes ahead.
   //   - Return: what the accounts that track their performance (isPerformanceAccount()) gained
   //     each month, on the money at work in it (their start value plus the money put in). Months
   //     with no money at work are left out; without any whole month, the month in progress stands
@@ -1304,16 +1312,17 @@ const MaxValuation = (() => {
   //     NEUTRAL uses the averages. PESSIMISTIC and OPTIMISTIC are one standard deviation away, of
   //     both the returns and the money saved; as good and bad months partly cancel out, that
   //     distance grows with the square root of the number of months.
-  //   - totals over the 12 months: income, expenses, surplus, saved (of the surplus), gain (of the
+  //   - totals over those months: income, expenses, surplus, saved (of the surplus), gain (of the
   //     investments), property and pensions: currentValue + the last four = projectedValue, the
   //     neutral one. hasProperty, hasPensions: whether any of the accounts counted is one.
-  //   - assumedPlanYear: the year whose expenses stand in for a year without a plan, or null.
-  //   - history: what the accounts counted were worth at the end of each of the 11 months before this one (from the
-  //     profile's first data on) and today.
+  //   - assumedPlanYear: the year whose expenses stand in for the years without a plan
+  //     (yearsWithoutPlan), or null.
+  //   - history: what the accounts counted were worth at the end of each month before this one, one
+  //     fewer than monthCount (from the profile's first data on), and today.
   //   - hasForecast: false without any value today, or with nothing to project it from.
   //   - ratesDays / missingDays: the past days valued with their own rates (the month ends), and
   //     those not loaded yet or that could not be, see createPerformanceContext().
-  function buildForecast(data, rates, ratesByDay, today, scope = 'liquid') {
+  function buildForecast(data, rates, ratesByDay, today, scope = 'liquid', range = '12m') {
     const mainCurrency = data.profile.mainCurrency;
     const isCounted = (account) => account.includeInNetWorth !== false && (scope === 'netWorth' || account.includeInLiquidNetWorth !== false);
     // Only the accounts counted: the others need no value, nor rates of past days.
@@ -1339,14 +1348,7 @@ const MaxValuation = (() => {
       return context.wealthOn(date).netWorth;
     };
 
-    const history = [];
-    for (let offset = 1 - FORECAST_MONTHS; offset < 0; offset++) {
-      const month = addMonths(currentMonth, offset);
-      const date = lastDayOfMonth(month);
-      if (firstDay && firstDay <= date) history.push({ month, date, value: valueOn(date) });
-    }
     const currentValue = valueOn(today);
-    history.push({ month: currentMonth, date: today, value: currentValue });
 
     // ----- Since the start: the returns, and the money that stayed besides them -----
 
@@ -1396,10 +1398,25 @@ const MaxValuation = (() => {
       if (income <= 0) continue;
       savingMonths.push({ month, surplus: income - plannedExpenses(data.expenses || [], month, toMain), kept: keptIn(startDate, endDate) });
     }
+    const firstKnownMonth = [returns, savingMonths]
+      .filter((months) => months.length > 0)
+      .map((months) => months[0].month)
+      .reduce((latest, month) => (month > latest ? month : latest), '');
+    const maxMonths = firstKnownMonth ? monthsBetween(firstKnownMonth, currentMonth).length - 1 : 0;
+    const usedRange = range === 'max' && maxMonths <= FORECAST_RANGE_MONTHS['12m'] ? '12m' : range;
+    const monthCount = FORECAST_RANGE_MONTHS[usedRange] || maxMonths;
     if (returns.length === 0 && firstDay && firstDay <= today) {
       const percent = returnIn(currentMonth + '-01', today);
       if (percent != null) returns = [{ month: currentMonth, percent }];
     }
+
+    const history = [];
+    for (let offset = 1 - monthCount; offset < 0; offset++) {
+      const month = addMonths(currentMonth, offset);
+      const date = lastDayOfMonth(month);
+      if (firstDay && firstDay <= date) history.push({ month, date, value: valueOn(date) });
+    }
+    history.push({ month: currentMonth, date: today, value: currentValue });
 
     const usualSurplus = savingMonths.length ? Math.abs(lowerMedian(savingMonths.map((item) => item.surplus))) : 0;
     const isOneOff = (item) => Math.abs(item.kept) > usualSurplus * ONE_OFF_SURPLUSES;
@@ -1413,7 +1430,7 @@ const MaxValuation = (() => {
     // ----- The surplus of the months to come -----
 
     const incomeOf = expectedIncome(data.incomes || [], currentMonth, toMain);
-    const monthsToCome = Array.from({ length: FORECAST_MONTHS }, (unused, index) => addMonths(currentMonth, index + 1));
+    const monthsToCome = Array.from({ length: monthCount }, (unused, index) => addMonths(currentMonth, index + 1));
     const expensesToCome = monthsToCome.map((month) => expectedExpenses(data.expenses || [], month, toMain));
     const hasSurplus = Boolean(incomeOf) && expensesToCome.every(Boolean);
     const cashFlow = monthsToCome.map((month, index) => {
@@ -1423,7 +1440,8 @@ const MaxValuation = (() => {
     });
     const totalOf = (key) => sumOf(cashFlow.map((item) => item[key]));
     const savedShare = totalOf('surplus') > 0 ? pastShare : 1;
-    const assumed = hasSurplus ? monthsToCome.findIndex((month, index) => expensesToCome[index].planYear !== Number(month.substring(0, 4))) : -1;
+    const yearOf = (month) => Number(month.substring(0, 4));
+    const withoutPlan = hasSurplus ? monthsToCome.map((month, index) => ({ year: yearOf(month), planYear: expensesToCome[index].planYear })).filter((item) => item.year !== item.planYear) : [];
 
     // ----- Property and pensions -----
 
@@ -1439,6 +1457,9 @@ const MaxValuation = (() => {
     const ratesDays = context.needsDayRates ? [...usedDays].sort() : [];
     const result = {
       mainCurrency,
+      range: usedRange,
+      monthCount,
+      maxMonths,
       hasForecast: currentValue > 0 && (returns.length > 0 || hasSurplus || ownedAssets.length > 0 || trendAccounts.length > 0),
       hasSurplus,
       hasProperty: ownedAssets.length > 0,
@@ -1483,11 +1504,11 @@ const MaxValuation = (() => {
       neutral: neutral[index],
       optimistic: optimistic[index],
     }));
-    const projectedValue = neutral[FORECAST_MONTHS - 1];
+    const projectedValue = neutral[monthCount - 1];
     const growth = projectedValue - currentValue;
     const saved = totalOf('surplus') * savedShare;
-    const property = propertyChanges[FORECAST_MONTHS - 1];
-    const pensions = pensionChanges[FORECAST_MONTHS - 1];
+    const property = propertyChanges[monthCount - 1];
+    const pensions = pensionChanges[monthCount - 1];
     return {
       ...result,
       meanReturn: (Math.exp(average) - 1) * 100,
@@ -1497,7 +1518,8 @@ const MaxValuation = (() => {
       savingMonths: countedMonths.length,
       knowsSaving,
       oneOffMonths,
-      assumedPlanYear: assumed >= 0 ? expensesToCome[assumed].planYear : null,
+      assumedPlanYear: withoutPlan.length ? withoutPlan[0].planYear : null,
+      yearsWithoutPlan: [...new Set(withoutPlan.map((item) => item.year))],
       projections,
       totals: { income: totalOf('income'), expenses: totalOf('expenses'), surplus: totalOf('surplus'), saved, gain: growth - saved - property - pensions, property, pensions },
       projectedValue,
@@ -1617,6 +1639,7 @@ const MaxValuation = (() => {
     trendRange,
     trendStatistics,
     FORECAST_SCOPES,
+    FORECAST_RANGES,
     buildForecast,
     buildGoals,
   };

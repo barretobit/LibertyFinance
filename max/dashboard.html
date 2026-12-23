@@ -24,7 +24,7 @@
     <!-- The fonts load before the text is drawn (css/app.css names them). -->
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=55" />
+    <link rel="stylesheet" href="css/app.css?v=56" />
   </head>
   <body>
     <div class="home-shell">
@@ -315,8 +315,8 @@
             <p class="max-note dashboard-empty-note" id="trend-empty" hidden>No income recorded in this range.</p>
           </section>
 
-          <!-- ===== Forecast: liquid net worth, or net worth, as picked here, over the last 12
-               months and projected over the next 12: the investments grow as they did since the
+          <!-- ===== Forecast: liquid net worth, or net worth, as picked here, so far and
+               projected over as many months, 6, 12 or MAX (as many as there are past ones to tell from): the investments grow as they did since the
                start, and the part usually saved of the surplus expected (income minus planned
                expenses) is added, with the change of property and pensions (js/dashboard.js).
                Point at the chart for a month's values.
@@ -325,9 +325,16 @@
           <section class="home-panel dashboard-forecast" aria-labelledby="forecast-heading">
             <div class="period-header">
               <h2 class="home-panel-title" id="forecast-heading">FORECAST</h2>
-              <div class="period-picker" role="group" aria-label="What to forecast">
-                <button type="button" class="period-pick" data-forecast-scope="liquid" aria-pressed="true" aria-label="Liquid net worth">LIQUID</button>
-                <button type="button" class="period-pick" data-forecast-scope="netWorth" aria-pressed="false">NET WORTH</button>
+              <div class="forecast-pickers">
+                <div class="period-picker" role="group" aria-label="What to forecast">
+                  <button type="button" class="period-pick" data-forecast-scope="liquid" aria-pressed="true" aria-label="Liquid net worth">LIQUID</button>
+                  <button type="button" class="period-pick" data-forecast-scope="netWorth" aria-pressed="false">NET WORTH</button>
+                </div>
+                <div class="period-picker" role="group" aria-label="How far ahead">
+                  <button type="button" class="period-pick" data-forecast-range="6m" aria-pressed="false" aria-label="Next 6 months">6M</button>
+                  <button type="button" class="period-pick" data-forecast-range="12m" aria-pressed="true" aria-label="Next 12 months">12M</button>
+                  <button type="button" class="period-pick" data-forecast-range="max" aria-pressed="false" hidden>MAX</button>
+                </div>
               </div>
             </div>
             <div class="forecast-content" id="forecast-content" hidden>
@@ -469,11 +476,11 @@
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=4"></script>
     <script src="js/format.js?v=3"></script>
-    <script src="js/valuation.js?v=13"></script>
+    <script src="js/valuation.js?v=14"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/transactions.js?v=1"></script>
     <script src="js/quick-update.js?v=2"></script>
-    <script src="js/dashboard.js?v=23"></script>
+    <script src="js/dashboard.js?v=24"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

@@ -1177,6 +1177,36 @@ test('forecast of net worth: money moved to a pension or a home counts as saved,
   assertNear(MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'netWorth').savedShare, 11000 / 23800);
 });
 
+test('forecast: 6 or 12 months ahead, or as many as there are past months to tell from', () => {
+  const rangeOf = (data, range) => MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'liquid', range);
+  assert.deepStrictEqual(MaxValuation.FORECAST_RANGES, ['6m', '12m', 'max']);
+
+  // A fund since June 2024, incomes and expenses since January 2025: 23 whole months with both.
+  const fund = account({ type: 'Investment Account', openingDate: '2024-06-01', openingValue: 10000 });
+  const months = Array.from({ length: 24 }, (unused, index) => (index < 12 ? '2025-' : '2026-') + String((index % 12) + 1).padStart(2, '0'));
+  const data = {
+    accounts: [fund],
+    transactions: months.slice(0, 23).map((month) => transaction(fund.id, 'deposit', month + '-25', 1000)),
+    incomes: months.map((month) => income(month, null, 'Salary', month.endsWith('-04') ? 8000 : 5000)),
+    expenses: [2025, 2026, 2027].map((year) => expense(year, 'Living', 3000, 'monthly')),
+  };
+  const six = rangeOf(data, '6m');
+  assert.deepStrictEqual([six.monthCount, six.projections.length, six.projections[5].month, six.history.length], [6, 6, '2027-06', 6]);
+  assert.strictEqual(six.totals.income, 5 * 5000 + 8000);
+  assert.deepStrictEqual(rangeOf(data, '12m').projections.slice(0, 6), six.projections, 'the same months, whatever the range');
+  assert.strictEqual(rangeOf(data, '12m').assumedPlanYear, null);
+
+  const max = rangeOf(data, 'max');
+  assert.deepStrictEqual([max.range, max.maxMonths, max.monthCount, max.projections.length], ['max', 23, 23, 23]);
+  assert.deepStrictEqual([max.projections[22].month, max.history.length, max.history[0].month], ['2028-11', 23, '2025-02']);
+  assert.deepStrictEqual(max.projections.filter((item) => item.income === 8000).map((item) => item.month), ['2027-04', '2028-04'], 'the bonus every year');
+  assert.deepStrictEqual([max.assumedPlanYear, max.yearsWithoutPlan], [2027, [2028]]);
+  assertNear(max.currentValue + max.totals.saved + max.totals.gain, max.projectedValue);
+
+  const short = rangeOf(cashFlowData(), 'max');
+  assert.deepStrictEqual([short.maxMonths, short.range, short.monthCount], [11, '12m', 12], 'too little past for more than 12 months');
+});
+
 test('forecast: a new profile uses the month in progress; none without data or liquid net worth', () => {
   const cash = account({ openingDate: '2026-12-01', openingValue: 1000 });
   const result = forecastOf({ accounts: [cash], transactions: [transaction(cash.id, 'valuation', '2026-12-10', 1100)] });

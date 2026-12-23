@@ -7,7 +7,7 @@
  * account to add a transaction to it (UPDATE ACCOUNTS, js/quick-update.js), a card of the
  * last months and one of the last years, a slide each (EARNING PERFORMANCE, YEARLY
  * PERFORMANCE), each month's surplus and saved over a range picked in its card (SURPLUS AND
- * SAVED TREND), liquid net worth or net worth projected over the next 12 months from past returns
+ * SAVED TREND), liquid net worth or net worth projected over the next months from past returns
  * and the surplus expected (FORECAST), and buttons to the other places of Max (plain markup in
  * dashboard.html, nothing here). The numbers
  * come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
@@ -81,6 +81,8 @@
   const trendLeftOut = new Set();
   // What the forecast is of: one of MaxValuation.FORECAST_SCOPES.
   let forecastScope = MaxValuation.FORECAST_SCOPES[0];
+  // How far ahead it goes: one of MaxValuation.FORECAST_RANGES.
+  let forecastRange = '12m';
   // Rates of past days, per day ('YYYY-MM-DD'): the day before a period, and the month- and
   // year-ends of the monthly and yearly cards and the forecast. The rates, or null when they could not be loaded
   // (asked again on the next refresh).
@@ -947,10 +949,15 @@
   // The forecast: liquid net worth, or net worth, at the end of each month so far and today, then the three
   // projections from today on over a faint band between the lowest and the highest, a dashed
   // line on today. On a computer the amount each projection ends on is beside its end. Pointing
-  // at a month shows its values, and the surplus expected in it; without a pointer, those in 12 months.
+  // at a month shows its values, and the surplus expected in it; without a pointer, those of
+  // the last month. MAX is offered once there are more than 12 past months to tell from.
   function renderForecast(currency, today) {
-    const forecast = MaxValuation.buildForecast(data, rates, pastRatesByDay, today, forecastScope);
+    const forecast = MaxValuation.buildForecast(data, rates, pastRatesByDay, today, forecastScope, forecastRange);
     document.querySelectorAll('[data-forecast-scope]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.forecastScope === forecastScope)));
+    document.querySelectorAll('[data-forecast-range]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.forecastRange === forecast.range)));
+    const maxButton = document.querySelector('[data-forecast-range="max"]');
+    maxButton.hidden = forecast.maxMonths <= 12;
+    maxButton.setAttribute('aria-label', 'Next ' + forecast.maxMonths + ' months');
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
     showForecastRates(forecast, today);
     document.getElementById('forecast-content').hidden = !forecast.hasForecast;
@@ -997,7 +1004,7 @@
     function showForecastPoint(index) {
       const column = columns[index == null ? columns.length - 1 : index];
       chart.mark(index);
-      setText('forecast-point-name', index === todayIndex ? 'TODAY' : monthLabel(column.month) + (index == null ? ' · IN 12 MONTHS' : ''));
+      setText('forecast-point-name', index === todayIndex ? 'TODAY' : monthLabel(column.month) + (index == null ? ' · IN ' + forecast.monthCount + ' MONTHS' : ''));
       ['history', 'neutral', 'pessimistic', 'optimistic', 'surplus'].forEach((key) => showAmount(document.getElementById('forecast-point-' + key), column[key], currency));
     }
     showForecastPoint(null);
@@ -1041,7 +1048,8 @@
   function renderForecastNote(forecast) {
     const note = document.getElementById('forecast-note');
     const planYear = forecast.assumedPlanYear;
-    note.textContent = planYear ? 'No expenses are planned for ' + (planYear + 1) + ' yet: those of ' + planYear + ' stand in.' : '';
+    const years = forecast.yearsWithoutPlan;
+    note.textContent = planYear ? 'No expenses are planned ' + (years.length > 1 ? 'from ' + years[0] + ' on' : 'for ' + years[0] + ' yet') + ': those of ' + planYear + ' stand in.' : '';
     note.hidden = !planYear;
   }
 
@@ -1172,6 +1180,14 @@
     button.addEventListener('click', () => {
       if (!data || button.dataset.forecastScope === forecastScope) return;
       forecastScope = button.dataset.forecastScope;
+      renderForecast(data.profile.mainCurrency, localToday());
+    });
+  });
+
+  document.querySelectorAll('[data-forecast-range]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!data || button.dataset.forecastRange === forecastRange) return;
+      forecastRange = button.dataset.forecastRange;
       renderForecast(data.profile.mainCurrency, localToday());
     });
   });

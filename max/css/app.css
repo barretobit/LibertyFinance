@@ -1899,6 +1899,11 @@ a.place-tile[href]:focus-visible {
   margin-top: 18px;
 }
 
+/* What to forecast beside the title and how far ahead below it; on a computer (below) side by side. */
+.forecast-pickers {
+  display: contents;
+}
+
 .forecast-note {
   margin: 16px 0 0;
   font-size: 12px;
@@ -2770,6 +2775,10 @@ a.place-tile[href]:focus-visible {
   .forecast-note {
     grid-column: 1 / -1;
     margin-top: 20px;
+  }
+  .forecast-pickers {
+    display: flex;
+    gap: 40px;
   }
   /* The figures side by side: name, value, and what it is made of. */
   .forecast-figures {

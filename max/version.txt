@@ -1,3 +1,7 @@
+v2.25 — 23 Dec 2026
+- Dashboard: the FORECAST goes 6 months, 12 months or MAX ahead. MAX goes as many months ahead as there are past months with returns, incomes and expenses, 5 years at most, and shows as many past ones. It appears once there are more than 12
+- Last year's bonuses come again every year. The years without planned expenses take those of the last year that has them, and the card says so
+
 v2.24 — 23 Dec 2026
 - Dashboard: the FORECAST has a switch, LIQUID or NET WORTH. NET WORTH counts every account included in net worth
 - In NET WORTH, a home, a car and other assets go on changing by the yearly percent set on each. A mortgage goes down as the amounts you entered show, or stays as it is. Pensions go on growing as they did so far. A new figure, PROPERTY, PENSIONS, shows what they add
