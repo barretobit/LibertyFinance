@@ -42,7 +42,6 @@
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
   const DAY_MILLISECONDS = 86400000;
   const RENDER_DELAY_MILLISECONDS = 100;
-  const PAST_RATES_AT_ONCE = 6;
   // Trend and forecast chart drawing area, in SVG units; CSS sets its size on screen (same
   // proportions): a small one on a phone, a large one with amounts on the left and months below
   // on a computer, where the cards are as wide as the page (the same width as in css/app.css).
@@ -88,7 +87,8 @@
   // (asked again on the next refresh).
   const pastRatesByDay = new Map();
   const pastRatesLoading = new Set();
-  const pastRatesWaiting = [];
+  // The currencies and metals they were loaded for (MaxMarket.symbolsOf()).
+  let pastRatesSymbols = '';
   // The portfolio histories last computed, and what they were computed from: they are
   // computed again only when the data, the rates or the day change.
   let portfolioHistories = { data: null, rates: null, today: null, histories: null };
@@ -1091,18 +1091,22 @@
   }
 
   async function loadPastRatesOf(day, today) {
+    const symbols = MaxMarket.symbolsOf(data);
+    const symbolsText = symbols.join(' ');
+    // The first account or asset in a new currency or metal: the rates loaded do not have it.
+    if (symbolsText !== pastRatesSymbols) {
+      pastRatesSymbols = symbolsText;
+      pastRatesByDay.clear();
+      pastRatesLoading.clear();
+    }
     if (pastRatesByDay.has(day) || pastRatesLoading.has(day)) return;
     pastRatesLoading.add(day);
-    pastRatesWaiting.push(day);
-    // The forecast can need 60 days: only a few are asked at once, the others wait their turn.
-    if (pastRatesLoading.size - pastRatesWaiting.length >= PAST_RATES_AT_ONCE) return;
-    while (pastRatesWaiting.length) {
-      const nextDay = pastRatesWaiting.shift();
-      const loaded = await MaxMarket.loadOn(nextDay, today);
-      pastRatesLoading.delete(nextDay);
-      pastRatesByDay.set(nextDay, loaded);
-      renderSoon();
-    }
+    const loaded = await MaxMarket.loadOn(day, today, symbols);
+    // Asked again meanwhile, with other symbols.
+    if (symbolsText !== pastRatesSymbols) return;
+    pastRatesLoading.delete(day);
+    pastRatesByDay.set(day, loaded);
+    renderSoon();
   }
 
   async function loadRates() {

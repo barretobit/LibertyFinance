@@ -101,6 +101,8 @@
   // Rates of the day before a period, per day ('YYYY-MM-DD'); null when they could not be loaded.
   const pastRatesByDay = new Map();
   const pastRatesLoading = new Set();
+  // The currencies and metals they were loaded for (MaxMarket.symbolsOf()).
+  let pastRatesSymbols = '';
   // Portfolio histories per period, computed again only when the data, the rates or the day change.
   let historyCache = { data: null, rates: null, today: null, byPeriod: new Map() };
   // The portfolio shown in the detail (on a computer, the first when none is picked), or null.
@@ -1426,9 +1428,19 @@
   // ==================== Loading ====================
 
   async function loadPastRatesOf(day, today) {
+    const symbols = MaxMarket.symbolsOf(data);
+    const symbolsText = symbols.join(' ');
+    // The first account or asset in a new currency or metal: the rates loaded do not have it.
+    if (symbolsText !== pastRatesSymbols) {
+      pastRatesSymbols = symbolsText;
+      pastRatesByDay.clear();
+      pastRatesLoading.clear();
+    }
     if (pastRatesByDay.has(day) || pastRatesLoading.has(day)) return;
     pastRatesLoading.add(day);
-    const loaded = await MaxMarket.loadOn(day, today);
+    const loaded = await MaxMarket.loadOn(day, today, symbols);
+    // Asked again meanwhile, with other symbols.
+    if (symbolsText !== pastRatesSymbols) return;
     pastRatesLoading.delete(day);
     pastRatesByDay.set(day, loaded);
     render();

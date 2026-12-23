@@ -2,7 +2,7 @@
  *
  * Pure helpers for the Randata console (randata.html): judges whether one
  * symbol's stored bars cover the 10-year window Randata promises. The rule
- * mirrors Randata's own backfill check (app/ingestion.py _has_full_history):
+ * mirrors Randata's own backfill check (BulkJobs.cs HasFullHistory):
  * the history must start within HISTORY_GRACE_DAYS of max(today - 10 years,
  * inception date), so young listings are not flagged for missing years.
  */

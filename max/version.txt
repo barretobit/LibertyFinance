@@ -1,3 +1,8 @@
+v2.26 — 23 Dec 2026
+- Exchange rates, metal prices and the WALL STREET data come from Randata's new server
+- Dashboard: the first visit on a device downloads the past rates of your own currencies and metals only, about 50 KB instead of almost 4 MB
+- When Randata does not answer, Max stops waiting after 30 seconds instead of 90
+
 v2.25 — 23 Dec 2026
 - Dashboard: the FORECAST goes 6 months, 12 months or MAX ahead. MAX goes as many months ahead as there are past months with returns, incomes and expenses, 5 years at most, and shows as many past ones. It appears once there are more than 12
 - Last year's bonuses come again every year. The years without planned expenses take those of the last year that has them, and the card says so

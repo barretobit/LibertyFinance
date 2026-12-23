@@ -175,17 +175,17 @@
     </div>
 
     <script src="js/storage.js?v=8"></script>
-    <script src="js/randata.js?v=14"></script>
-    <script src="js/randata-health.js?v=1"></script>
+    <script src="js/randata.js?v=15"></script>
+    <script src="js/randata-health.js?v=2"></script>
     <script src="js/utils.js?v=34"></script>
 
     <script>
       /* ===== Randata console: status, catalog search, 10-year coverage, admin actions =====
        * Read-only views use public endpoints and the local Resources/ copy.
        * Writes and logs need X-Admin-Key, which Randata verifies server side. */
-      const API_BASE = "https://randata.onrender.com";
+      const API_BASE = "https://randata.runasp.net";
       const DEFAULT_TIMEOUT_MS = 90000;
-      // Onboarding downloads 10 years from Yahoo (~1 min) and Render may need a cold start first.
+      // Onboarding downloads 10 years from Yahoo (~1 min) and the server may have to start first.
       const ONBOARD_TIMEOUT_MS = 240000;
       const KEY_STORAGE_NAME = "randata-admin-key";
       const CLASS_NAMES = ["stock", "etf", "index", "crypto", "metal", "fx"];

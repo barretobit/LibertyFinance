@@ -765,7 +765,7 @@
       }
       const profileLoaded = loadProfile(profileId);
       if (!market) {
-        loadingView.textContent = 'LOADING THE MARKETS… RANDATA CAN TAKE A MINUTE TO WAKE UP.';
+        loadingView.textContent = 'LOADING THE MARKETS… RANDATA CAN TAKE A MOMENT TO WAKE UP.';
         if (!(await profileLoaded)) return;
         await updateMarket(true);
         if (!market) return showLoadError('The markets could not be loaded: ' + marketError.message);

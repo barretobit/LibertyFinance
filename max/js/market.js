@@ -8,16 +8,18 @@
  * (GET /finance/history/range, served from Randata's memory) and keeps the latest
  * close of every exchange rate and metal. That small set is kept in this browser
  * for a few hours, so opening the dashboard again does not wait for Randata, which
- * can take a minute to wake up. Only market prices are kept, never account data.
+ * can take a moment to wake up. Only market prices are kept, never account data.
  *
  * A period's investment performance also needs the rates of the day before it starts, and
- * the monthly and yearly cards and the forecast those of each month's and year's end (loadOn()): the same
- * request, ending on that day. A past day's closes do not change, so the latest days asked
- * are kept in this browser for good (enough for every slide of both cards and the 5 years the forecast looks back).
+ * the monthly and yearly cards and the forecast those of each month's and year's end (loadOn()).
+ * Those can be 60 days, so they come from the whole history of each currency and metal the
+ * profile uses (GET /finance/overview/{symbol}, about 16 KB each), asked once per page. A past
+ * day's closes do not change, so the latest days asked are kept in this browser for good
+ * (enough for every slide of both cards and the 5 years the forecast looks back).
  */
 
 const MaxMarket = (() => {
-  const RANDATA_URL = 'https://randata.onrender.com';
+  const RANDATA_URL = 'https://randata.runasp.net';
   const STORAGE_KEY = 'liberty-finance-max-market';
   const HISTORY_STORAGE_KEY = 'liberty-finance-max-market-history';
   const HISTORY_DAYS_KEPT = 80;
@@ -25,7 +27,7 @@ const MaxMarket = (() => {
   const SETTLED_AFTER_DAYS = 3;
   const DAYS_BACK = 10;
   const FRESH_HOURS = 6;
-  const REQUEST_TIMEOUT_SECONDS = 90;
+  const REQUEST_TIMEOUT_SECONDS = 30;
   const GRAMS_PER_TROY_OUNCE = 31.1034768;
   // Randata's futures symbol for each metal type of a Precious Metal account.
   const METAL_SYMBOLS = { Gold: 'GC=F', Silver: 'SI=F', Platinum: 'PL=F', Palladium: 'PA=F' };
@@ -113,21 +115,26 @@ const MaxMarket = (() => {
 
   // ==================== Randata ====================
 
-  // Latest closes of the days up to `lastDate` ('YYYY-MM-DD').
-  async function fetchCloses(lastDate) {
-    const url = RANDATA_URL + '/finance/history/range?from=' + daysBefore(lastDate, DAYS_BACK) + '&to=' + lastDate;
+  // The JSON answer, or null when Randata does not have it (404).
+  async function fetchJson(path) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_SECONDS * 1000);
     try {
-      const response = await fetch(url, { signal: controller.signal, credentials: 'omit' });
+      const response = await fetch(RANDATA_URL + path, { signal: controller.signal, credentials: 'omit' });
+      if (response.status === 404) return null;
       if (!response.ok) throw new Error('Randata answered ' + response.status);
-      const payload = await response.json();
-      const closes = latestCloses(payload && payload.data);
-      if (!Object.keys(closes).length) throw new Error('Randata sent no exchange rates');
-      return closes;
+      return await response.json();
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  // Latest closes of the days up to `lastDate` ('YYYY-MM-DD').
+  async function fetchCloses(lastDate) {
+    const payload = await fetchJson('/finance/history/range?from=' + daysBefore(lastDate, DAYS_BACK) + '&to=' + lastDate);
+    const closes = latestCloses(payload && payload.data);
+    if (!Object.keys(closes).length) throw new Error('Randata sent no exchange rates');
+    return closes;
   }
 
   // The rates saved in this browser, however old ({ rates, isFresh }), or null: a page can
@@ -173,19 +180,66 @@ const MaxMarket = (() => {
     }
   }
 
-  // Rates of a past day `date` (the latest closes on or before it), or null when Randata cannot
-  // be reached. `today` is 'YYYY-MM-DD': a day settled by then is kept in this browser.
-  async function loadOn(date, today) {
-    const kept = readHistory()[date];
-    if (kept) return createRates(kept);
+  // The symbols that value a profile's accounts and assets ({ profile, accounts, assets }) in its
+  // main currency: their currencies (the US dollar needs none) and metals.
+  function symbolsOf(data) {
+    const accounts = data.accounts || [];
+    const currencies = [data.profile, ...accounts, ...(data.assets || [])].map((item) => item.mainCurrency || item.currency);
+    const metals = accounts.map((account) => METAL_SYMBOLS[account.metalType]);
+    return [...new Set([...currencies.filter((currency) => currency && currency !== 'USD').map((currency) => currency + 'USD=X'), ...metals.filter(Boolean)])].sort();
+  }
+
+  // Every daily close of the symbols asked on this page, by today's date and symbol: promises, so
+  // days asked together share one request.
+  const seriesByKey = new Map();
+
+  // { date: [], close: [], isWhole }, the oldest day first. isWhole: false when Randata, without
+  // its database, sent the last year only. Without any day when Randata does not know the symbol.
+  function seriesOf(symbol, today) {
+    const key = today + ' ' + symbol;
+    if (!seriesByKey.has(key)) {
+      const series = fetchJson('/finance/overview/' + encodeURIComponent(symbol)).then((answer) =>
+        answer ? { date: answer.date || [], close: answer.close || [], isWhole: answer.source !== 'cache' } : { date: [], close: [], isWhole: true },
+      );
+      seriesByKey.set(key, series);
+      // Asked again the next time.
+      series.catch(() => seriesByKey.delete(key));
+    }
+    return seriesByKey.get(key);
+  }
+
+  // The latest close on or before `date` and at most DAYS_BACK days older ({ date, close }), or null.
+  function closeOn(series, date) {
+    const earliest = daysBefore(date, DAYS_BACK);
+    for (let index = series.date.length - 1; index >= 0 && series.date[index] >= earliest; index--) {
+      if (series.date[index] <= date && series.close[index] > 0) return { date: series.date[index], close: series.close[index] };
+    }
+    return null;
+  }
+
+  // Rates of a past day `date` (the latest closes on or before it) for `symbols` (symbolsOf()), or
+  // null when Randata cannot be reached or has none of them that day. `today` is 'YYYY-MM-DD': a
+  // day settled by then is kept in this browser, and only symbols not kept yet are asked for.
+  async function loadOn(date, today, symbols) {
+    const kept = readHistory()[date] || {};
+    const missing = symbols.filter((symbol) => !kept[symbol]);
+    if (!missing.length) return createRates(kept);
     try {
-      const closes = await fetchCloses(date);
-      if (date <= daysBefore(today, SETTLED_AFTER_DAYS)) saveHistory(date, closes);
+      const found = {};
+      const allSeries = await Promise.all(missing.map((symbol) => seriesOf(symbol, today)));
+      allSeries.forEach((series, index) => {
+        const close = closeOn(series, date);
+        if (close) found[missing[index]] = close;
+        else if (!series.isWhole) throw new Error('Randata has only the last year at the moment');
+      });
+      const closes = { ...kept, ...found };
+      if (!Object.keys(closes).length) return null;
+      if (Object.keys(found).length && date <= daysBefore(today, SETTLED_AFTER_DAYS)) saveHistory(date, closes);
       return createRates(closes);
     } catch (error) {
       return null;
     }
   }
 
-  return { METAL_SYMBOLS, latestCloses, createRates, savedRates, load, loadOn };
+  return { METAL_SYMBOLS, latestCloses, createRates, savedRates, load, symbolsOf, loadOn };
 })();

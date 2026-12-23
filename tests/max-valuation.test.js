@@ -65,21 +65,66 @@ test('market: the rates of a settled past day come from Randata once, then from 
   const store = new Map();
   const fakeStorage = { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)) };
   const requests = [];
-  const fakeFetch = async (url) => {
-    requests.push(url);
-    return { ok: true, json: async () => ({ data: [{ symbol: 'CHFUSD=X', date: '2026-09-30', close: 1.2 }, { symbol: 'AAPL', date: '2026-09-30', close: 250 }] }) };
+  const answers = {
+    'CHFUSD%3DX': { source: 'database', date: ['2026-08-31', '2026-09-29', '2026-10-01', '2026-12-16'], close: [1.1, 1.2, 9, 1.25] },
+    'EURUSD%3DX': { source: 'database', date: ['2026-09-30'], close: [1.14] },
   };
-  const market = loadScripts(['max/js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch: fakeFetch }).MaxMarket;
-  const pastRates = await market.loadOn('2026-09-30', TODAY);
-  assertNear(pastRates.rate('USD', 'CHF'), 1 / 1.2, 'USD into CHF on 30 September');
-  assert.ok(requests[0].endsWith('from=2026-09-20&to=2026-09-30'), requests[0]);
-  await market.loadOn('2026-09-30', TODAY);
-  assert.strictEqual(requests.length, 1, 'kept in this browser');
-  await market.loadOn('2026-12-16', TODAY);
-  await market.loadOn('2026-12-16', TODAY);
-  assert.strictEqual(requests.length, 3, 'a day this recent may still change: asked again');
-  const offline = loadScripts(['max/js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch: async () => ({ ok: false, status: 503 }) }).MaxMarket;
-  assert.strictEqual(await offline.loadOn('2026-08-31', TODAY), null, 'Randata unreachable: null');
+  const fakeFetch = async (url) => {
+    const symbol = url.split('/finance/overview/')[1];
+    requests.push(symbol);
+    return answers[symbol] ? { ok: true, status: 200, json: async () => answers[symbol] } : { ok: false, status: 404 };
+  };
+  // A page opened: what it keeps in memory starts empty.
+  const openPage = (fetch) => loadScripts(['max/js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch }).MaxMarket;
+  const page = openPage(fakeFetch);
+  const [september, august] = await Promise.all([page.loadOn('2026-09-30', TODAY, ['CHFUSD=X']), page.loadOn('2026-08-31', TODAY, ['CHFUSD=X'])]);
+  assertNear(september.rate('USD', 'CHF'), 1 / 1.2, 'the latest close on or before 30 September');
+  assertNear(august.rate('USD', 'CHF'), 1 / 1.1, 'USD into CHF on 31 August');
+  assert.deepStrictEqual(requests, ['CHFUSD%3DX'], 'days asked together share one request per symbol');
+
+  requests.length = 0;
+  await openPage(fakeFetch).loadOn('2026-09-30', TODAY, ['CHFUSD=X']);
+  assert.deepStrictEqual(requests, [], 'kept in this browser');
+  const both = await openPage(fakeFetch).loadOn('2026-09-30', TODAY, ['CHFUSD=X', 'EURUSD=X']);
+  assertNear(both.rate('EUR', 'CHF'), 1.14 / 1.2, 'a currency added later');
+  assert.deepStrictEqual(requests, ['EURUSD%3DX'], 'only the new currency is asked for');
+
+  requests.length = 0;
+  await openPage(fakeFetch).loadOn('2026-12-16', TODAY, ['CHFUSD=X']);
+  await openPage(fakeFetch).loadOn('2026-12-16', TODAY, ['CHFUSD=X']);
+  assert.strictEqual(requests.length, 2, 'a day this recent may still change: asked again');
+
+  const unknown = await openPage(fakeFetch).loadOn('2026-09-30', TODAY, ['CHFUSD=X', 'XXXUSD=X']);
+  assert.strictEqual(unknown.rate('XXX', 'CHF'), null, 'a currency Randata does not know has no rate');
+  assertNear(unknown.rate('USD', 'CHF'), 1 / 1.2, 'the others have theirs');
+  assert.strictEqual(await openPage(fakeFetch).loadOn('2026-07-31', TODAY, ['CHFUSD=X']), null, 'no close in the days before: null');
+});
+
+test('market: past rates that could not be loaded are null, and asked again', async () => {
+  const store = new Map();
+  const fakeStorage = { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)) };
+  let answer = { ok: false, status: 503 };
+  const market = loadScripts(['max/js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch: async () => answer }).MaxMarket;
+  assert.strictEqual(await market.loadOn('2024-08-30', TODAY, ['CHFUSD=X']), null, 'Randata unreachable');
+  answer = { ok: true, status: 200, json: async () => ({ source: 'database', date: ['2024-08-30'], close: [1.18] }) };
+  assertNear((await market.loadOn('2024-08-30', TODAY, ['CHFUSD=X'])).rate('USD', 'CHF'), 1 / 1.18, 'asked again');
+
+  // Without its database Randata sends the last year only: an older day is not taken for one without a price.
+  store.clear();
+  const lastYear = { ok: true, status: 200, json: async () => ({ source: 'cache', date: ['2026-08-31'], close: [1.2] }) };
+  const withoutDatabase = loadScripts(['max/js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch: async () => lastYear }).MaxMarket;
+  assert.strictEqual(await withoutDatabase.loadOn('2024-08-30', TODAY, ['CHFUSD=X']), null);
+  assertNear((await withoutDatabase.loadOn('2026-08-31', TODAY, ['CHFUSD=X'])).rate('USD', 'CHF'), 1 / 1.2, 'a day of the last year');
+});
+
+test('market: the symbols a profile needs: main currency, accounts, assets and metals, without the dollar', () => {
+  const data = {
+    profile: { mainCurrency: 'CHF' },
+    accounts: [{ currency: 'EUR', metalType: null }, { currency: 'USD', metalType: null }, { currency: 'CHF', metalType: 'Gold' }],
+    assets: [{ currency: 'GBP' }, { currency: 'EUR' }],
+  };
+  assert.deepStrictEqual(MaxMarket.symbolsOf(data), ['CHFUSD=X', 'EURUSD=X', 'GBPUSD=X', 'GC=F']);
+  assert.deepStrictEqual(MaxMarket.symbolsOf({ profile: { mainCurrency: 'USD' } }), []);
 });
 
 test('a cash account: opening value, deposits and withdrawals move it, a valuation sets it', () => {

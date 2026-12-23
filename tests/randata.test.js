@@ -25,7 +25,7 @@ function loadRandata(options = {}) {
     'finance/dividends': { count: 2, symbols: { 'NESN.SW': { date: ['2025-04-22', '2026-04-20'], amount: [3.05, 3.1] } } },
   };
   const fakeFetch = async (url) => {
-    const path = url.replace('https://randata.onrender.com/', '');
+    const path = url.replace('https://randata.runasp.net/', '');
     requests.push(path);
     const year = /^finance\/history\/year\/(\d+)$/.exec(path);
     if (year) {

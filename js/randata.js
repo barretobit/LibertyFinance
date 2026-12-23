@@ -37,7 +37,7 @@
 
 const Randata = (() => {
   const RESOURCES_FOLDER = 'Resources';
-  const API_BASE = 'https://randata.onrender.com';
+  const API_BASE = 'https://randata.runasp.net';
   const CACHE_STATUS_API = 'finance/cache/status';
   const HISTORY_RANGE_API = 'finance/history/range';
   const HISTORY_YEAR_API = 'finance/history/year';
@@ -46,9 +46,10 @@ const Randata = (() => {
   const DIVIDENDS_API = 'finance/dividends';
   const DIVIDENDS_FILE = 'dividends.json';
 
-  // The full set (~460k bars) is pulled one calendar year per request: a single
-  // history/all dump is cut off by the host proxy (~502). Years without data
-  // come back empty, so this only has to reach back past the server's window.
+  // The full set (~460k bars) is pulled one calendar year per request: Randata
+  // keeps these ready in memory, while history/all is read from its database and
+  // close to its row limit. Years without data come back empty, so this only has
+  // to reach back past the server's window.
   const MAX_HISTORY_YEARS = 15;
   const PARALLEL_YEAR_REQUESTS = 4;
   const REQUEST_TIMEOUT_MS = 90000;

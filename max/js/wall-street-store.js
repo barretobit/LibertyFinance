@@ -26,11 +26,11 @@ const MaxWallStreetStore = (() => {
   const FRESH_MINUTES = 30;
   const CLOSES_FRESH_HOURS = 12;
   const SYMBOLS_KEPT = 30;
-  // Randata sleeps when unused and can take a minute to wake up.
-  const REQUEST_TIMEOUT_SECONDS = 90;
+  // Randata stops when unused for some time and then takes a moment to start.
+  const REQUEST_TIMEOUT_SECONDS = 30;
 
   // The Randata address (a test may point it elsewhere).
-  const settings = { randataUrl: 'https://randata.onrender.com' };
+  const settings = { randataUrl: 'https://randata.runasp.net' };
   // Used when IndexedDB cannot be opened.
   const inMemory = { [OVERVIEW_STORE]: new Map(), [CLOSES_STORE]: new Map() };
   let databasePromise = null;
