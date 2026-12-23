@@ -18,6 +18,9 @@
  * day's closes do not change, so the latest days asked are kept in this browser for good
  * (enough for every slide of both cards and the 5 years the forecast looks back). The charts of
  * the portfolios use the same histories for the price of each day they draw (loadPriceHistory()).
+ *
+ * Prices are those traded on their day (real_close), as they say what shares were worth then.
+ * Randata's `close` is lower on every day before a dividend: right for returns, not for values.
  */
 
 const MaxMarket = (() => {
@@ -60,14 +63,20 @@ const MaxMarket = (() => {
     return new Date(Date.parse(date + 'T00:00:00Z') - days * 86400000).toISOString().substring(0, 10);
   }
 
-  // Latest close per symbol from Randata bars ({ symbol, date, close }), without the indexes:
-  // { 'EURUSD=X': { date, close }, 'AAPL': { date, close }, ... }
+  // The price traded at the close of a day. The newest day of some exchanges has no real close
+  // until the night after; its `close` is the same, as no dividend came after it yet.
+  function tradedClose(realClose, close) {
+    return realClose > 0 ? realClose : close;
+  }
+
+  // Latest close per symbol from Randata bars ({ symbol, date, close, real_close }), without the
+  // indexes: { 'EURUSD=X': { date, close }, 'AAPL': { date, close }, ... }
   function latestCloses(bars) {
     const closes = {};
     (bars || []).forEach((bar) => {
       if (!bar || !bar.symbol || isIndexSymbol(bar.symbol) || !bar.date || !(bar.close > 0)) return;
       const known = closes[bar.symbol];
-      if (!known || bar.date >= known.date) closes[bar.symbol] = { date: bar.date, close: bar.close };
+      if (!known || bar.date >= known.date) closes[bar.symbol] = { date: bar.date, close: tradedClose(bar.real_close, bar.close) };
     });
     return closes;
   }
@@ -189,11 +198,12 @@ const MaxMarket = (() => {
 
   // ==================== Rates of a past day ====================
 
-  // { 'YYYY-MM-DD': closes } of the past days kept in this browser.
+  // { 'YYYY-MM-DD': closes } of the past days kept in this browser. Days from before Max used the
+  // real closes (hasRealCloses) are asked again.
   function readHistory() {
     try {
-      const history = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || 'null');
-      return history && typeof history === 'object' ? history : {};
+      const saved = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || 'null');
+      return saved && saved.hasRealCloses && saved.days ? saved.days : {};
     } catch (error) {
       return {};
     }
@@ -204,7 +214,8 @@ const MaxMarket = (() => {
     try {
       const history = { ...readHistory(), [date]: closes };
       const kept = Object.keys(history).sort().slice(-HISTORY_DAYS_KEPT);
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(Object.fromEntries(kept.map((day) => [day, history[day]]))));
+      const days = Object.fromEntries(kept.map((day) => [day, history[day]]));
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify({ hasRealCloses: true, days }));
     } catch (error) {
       // fetched again next time
     }
@@ -240,9 +251,12 @@ const MaxMarket = (() => {
   function seriesOf(symbol, today) {
     const key = today + ' ' + symbol;
     if (!seriesByKey.has(key)) {
-      const series = fetchJson('/finance/overview/' + encodeURIComponent(symbol)).then((answer) =>
-        answer ? { date: answer.date || [], close: answer.close || [], isWhole: answer.source !== 'cache' } : { date: [], close: [], isWhole: true },
-      );
+      const series = fetchJson('/finance/overview/' + encodeURIComponent(symbol)).then((answer) => {
+        if (!answer) return { date: [], close: [], isWhole: true };
+        const realCloses = answer.real_close || [];
+        const closes = (answer.close || []).map((close, index) => tradedClose(realCloses[index], close));
+        return { date: answer.date || [], close: closes, isWhole: answer.source !== 'cache' };
+      });
       seriesByKey.set(key, series);
       // Asked again the next time.
       series.catch(() => seriesByKey.delete(key));

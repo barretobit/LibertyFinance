@@ -96,6 +96,51 @@ test('automatic values: a chart counts metal and shares at the price of each day
   assertNear(points.find((point) => point.date > '2026-08-01').value, 800 + 80, 'today’s when there are none');
 });
 
+// ----- Real closing prices: Randata lowers `close` for every dividend paid later -----
+
+// A page opened with what the browser keeps (store) and a Randata that has these histories.
+function openMarket(store, histories, requests = []) {
+  const localStorage = { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)) };
+  const fetch = async (url) => {
+    const symbol = decodeURIComponent(url.split('/finance/overview/')[1]);
+    requests.push(symbol);
+    return histories[symbol] ? { ok: true, status: 200, json: async () => histories[symbol] } : { ok: false, status: 404 };
+  };
+  return loadScripts(['max/js/market.js'], ['MaxMarket'], { localStorage, fetch }).MaxMarket;
+}
+const NESTLE = { source: 'database', date: ['2025-12-30', '2026-06-30', '2026-12-16'], close: [75, 78, 80], real_close: [79, 81, null] };
+
+test('real closes: today’s price is the one traded, or `close` while there is no real one yet', () => {
+  const closes = MaxMarket.latestCloses([
+    { symbol: 'NESN.SW', date: '2026-12-15', close: 77, real_close: 79 },
+    { symbol: 'NESN.SW', date: '2026-12-16', close: 78, real_close: 80 },
+    { symbol: 'TCS.NS', date: '2026-12-16', close: 2500, real_close: null },
+    { symbol: 'GC=F', date: '2026-12-16', close: 4300 },
+  ]);
+  assert.deepStrictEqual(Object.entries(closes).map(([symbol, quote]) => symbol + ' ' + quote.close), ['NESN.SW 80', 'TCS.NS 2500', 'GC=F 4300']);
+});
+
+test('real closes: past days and charts count shares at the price traded that day', async () => {
+  const market = openMarket(new Map(), { 'NESN.SW': NESTLE });
+  assertNear((await market.loadOn('2025-12-31', TODAY, ['NESN.SW'])).sharePrice('NESN.SW', 'CHF'), 79, 'the day before the year');
+  assertNear((await market.loadOn('2026-12-16', TODAY, ['NESN.SW'])).sharePrice('NESN.SW', 'CHF'), 80, 'no real close yet');
+  const shares = account({ openingDate: '2025-01-01' });
+  const data = dataOf([shares], [buy(shares.id, '2025-02-01', 'NESN.SW', 10, 70)]);
+  const closesOn = await market.loadPriceHistory(data, TODAY);
+  assertNear(closesOn('2026-07-02')['NESN.SW'].close, 81, 'chart');
+  const startRates = await market.loadOn('2025-12-31', TODAY, ['NESN.SW']);
+  assertNear(MaxValuation.buildPeriod(data, 'ytd', rates, startRates, TODAY).performance.gain, 10 * (80 - 79), 'the gain of the year is the change in price');
+});
+
+test('real closes: days this browser kept before are asked again, once', async () => {
+  const store = new Map([['liberty-finance-max-market-history', JSON.stringify({ '2025-12-31': { 'NESN.SW': { date: '2025-12-30', close: 75 } } })]]);
+  const requests = [];
+  const priceOn = async () => (await openMarket(store, { 'NESN.SW': NESTLE }, requests).loadOn('2025-12-31', TODAY, ['NESN.SW'])).sharePrice('NESN.SW', 'CHF');
+  assertNear(await priceOn(), 79, 'not the lower price kept');
+  assertNear(await priceOn(), 79, 'kept');
+  assert.deepStrictEqual(requests, ['NESN.SW']);
+});
+
 test('closed accounts: listed with their last value, the last closed first', () => {
   const first = account({ name: 'First', automaticValues: false, openingValue: 100, disabledOn: '2026-03-01' });
   const second = account({ name: 'Second', automaticValues: false, openingValue: 200, disabledOn: TODAY });
