@@ -33,14 +33,14 @@ const GameElements = (() => {
     return make(tagName, { class: (className + ' game-tone-' + GameFormat.tone(value)).trim(), text });
   }
 
-  // A row of buttons of which one is picked. options: [{ value, label, title, disabled }].
+  // A row of buttons of which one is picked. options: [{ value, label, title, disabled, style }].
   function picker(label, options, picked, onPick, className = 'game-picker') {
     const root = make('div', { class: className, role: 'group', 'aria-label': label });
     function show(value) {
       for (const button of root.children) button.setAttribute('aria-pressed', String(button.dataset.value === String(value)));
     }
     root.append(...options.map((option) => make('button', {
-      class: 'game-pick', 'data-value': option.value, title: option.title, disabled: option.disabled, text: option.label,
+      class: 'game-pick', 'data-value': option.value, title: option.title, disabled: option.disabled, style: option.style, text: option.label,
       onclick: () => {
         show(option.value);
         onPick(option.value);

@@ -21,6 +21,22 @@ test('a share too small to show has no sign', () => {
   assert.strictEqual(GameFormat.signedShare(0.000001), '0.00%');
 });
 
+test('an amount drops its cents from 10,000 on, and where a currency has none', () => {
+  assert.strictEqual(GameFormat.amountOf(1234.5, 'EUR'), '1,234.50');
+  assert.strictEqual(GameFormat.amountOf(-12345.67, 'EUR'), '-12,346');
+  assert.strictEqual(GameFormat.amountOf(1234.5, 'JPY'), GameFormat.money(1234.5, 'JPY').replace('JPY ', ''));
+});
+
+test('every table of the game is in a box that scrolls, so that none leaves its panel', () => {
+  const folder = path.join(__dirname, '..', 'max', 'js');
+  const styles = fs.readFileSync(path.join(folder, '..', 'css', 'game.css'), 'utf8');
+  assert.match(styles, /\.game-table-box \{[^}]*overflow-x: auto/);
+  const using = fs.readdirSync(folder).filter((file) => /^game.*\.js$/.test(file) && file !== 'game-elements.js' && /[\s(,]table\(\[/.test(fs.readFileSync(path.join(folder, file), 'utf8')));
+  assert.deepStrictEqual(using, ['game-portfolio.js', 'game-ranking.js', 'game-trade.js', 'game.js']);
+  // The tables of game-trade.js go into the detail of an asset, which scrolls by itself, and into the portfolio.
+  for (const file of using.filter((name) => name !== 'game-trade.js')) assert.ok(fs.readFileSync(path.join(folder, file), 'utf8').includes('game-table-box'), file);
+});
+
 test('ticks are round numbers inside the range', () => {
   assert.deepStrictEqual(GameChart.niceTicks(43700, 49400, 3), [44000, 46000, 48000]);
   assert.deepStrictEqual(GameChart.niceTicks(5, 5, 3), [5]);
@@ -28,6 +44,39 @@ test('ticks are round numbers inside the range', () => {
 
 test('an average starts once there are enough closes', () => {
   assert.deepStrictEqual(GameChart.movingAverage([1, 2, 3, 4], 3), [null, null, 2, 3]);
+});
+
+test('every exchange has a flag that exists and is kept for offline, crypto and metals have none', () => {
+  const { GameFlags } = loadScripts(['max/js/game-flags.js'], ['GameFlags']);
+  const serviceWorker = fs.readFileSync(path.join(__dirname, '..', 'max/sw.js'), 'utf8');
+  const files = GameFlags.exchanges.map((exchange) => GameFlags.of(exchange).file);
+  for (const file of files) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'max', file)), file + ' does not exist');
+    assert.ok(serviceWorker.includes("'" + file + "'"), 'sw.js does not list ' + file);
+  }
+  assert.strictEqual(GameFlags.of('Tokyo').country, 'Japan');
+  assert.strictEqual(GameFlags.of('Around the clock'), null);
+});
+
+test('a period starts on the same day of an earlier month, or on its last day', () => {
+  assert.strictEqual(GameChart.monthsBefore('2026-12-23', 1), '2026-11-23');
+  assert.strictEqual(GameChart.monthsBefore('2026-05-31', 3), '2026-02-28');
+  assert.strictEqual(GameChart.monthsBefore('2024-02-29', 12), '2023-02-28');
+  assert.strictEqual(GameChart.monthsBefore('2026-01-15', 120), '2016-01-15');
+});
+
+test('a period is measured from the last close on or before its first day', () => {
+  const points = ['2026-11-19', '2026-11-20', '2026-11-24', '2026-12-23'].map((day) => ({ day }));
+  // 23 November had no price: the close of the 20th counts.
+  assert.deepStrictEqual({ ...GameChart.periodStart(points, 1) }, { index: 1, isWhole: true });
+  assert.deepStrictEqual({ ...GameChart.periodStart(points, 3) }, { index: 0, isWhole: false });
+  assert.deepStrictEqual({ ...GameChart.periodStart([], 3) }, { index: 0, isWhole: false });
+});
+
+test('a value that is zero or a debt has no growth', () => {
+  assertNear(GameChart.growth(110, 100), 0.1);
+  assert.strictEqual(GameChart.growth(-90, -100), null);
+  assert.strictEqual(GameChart.growth(5, 0), null);
 });
 
 test('a line far from the prices does not flatten the chart', () => {

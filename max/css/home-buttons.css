@@ -1,0 +1,304 @@
+/* ===== The buttons of the home page that move (home.html) =====
+ *
+ * After css/app.css, which has the rows of the profiles themselves; js/home-buttons.js draws what
+ * is in here. The profiles are green and the game is amber, as inside, so nobody takes play money
+ * for their own.
+ *
+ * What moves all the time moves by transform and opacity only: the browser then has no work to do
+ * for it, which saves the battery of a phone. A device that asks for less motion gets a still picture.
+ */
+
+/* ===== Profiles: a heartbeat =====
+ *
+ * The tile with the initial beats, and the pulse leaves from it along the row. All rows are lit up. */
+
+.profile-list .profile-item {
+  --beat: 2.4s;
+  --beat-start: 0s;
+  position: relative;
+  isolation: isolate;
+  border-color: var(--auth-accent);
+  box-shadow: 0 0 24px var(--auth-accent-glow);
+}
+
+/* Hearts of their own: neighbours do not beat at the same moment. */
+.profile-list .profile-item:nth-child(3n + 2) {
+  --beat-start: -0.9s;
+}
+
+.profile-list .profile-item:nth-child(3n) {
+  --beat-start: -1.6s;
+}
+
+/* From the tile to the currency, behind the name. */
+.profile-pulse {
+  position: absolute;
+  inset: 0 96px 0 66px;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.profile-pulse svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--auth-accent);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.profile-pulse-line {
+  position: absolute;
+  inset: 0;
+  opacity: 0.13;
+}
+
+/* The same line once more, bright, seen through a window that runs along it. The picture inside
+   goes back as fast as the window goes forward, so the line itself stays where it is. */
+.profile-pulse-window {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 92%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 92%, transparent);
+  animation: profile-pulse-window var(--beat) linear var(--beat-start) infinite;
+}
+
+.profile-pulse-window svg {
+  width: calc(100% / 0.34);
+  filter: drop-shadow(0 0 4px var(--auth-accent));
+  animation: profile-pulse-picture var(--beat) linear var(--beat-start) infinite;
+}
+
+@keyframes profile-pulse-window {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(calc(100% / 0.34)); }
+}
+
+@keyframes profile-pulse-picture {
+  from { transform: translateX(34%); }
+  to { transform: translateX(-100%); }
+}
+
+.profile-list .profile-name {
+  text-shadow: 0 0 6px #000, 0 0 3px #000;
+}
+
+.profile-list .profile-initial {
+  position: relative;
+  background: var(--auth-accent);
+  color: var(--auth-background);
+  animation: profile-beat var(--beat) ease-out var(--beat-start) infinite;
+}
+
+/* The ring that spreads from the tile with every beat. */
+.profile-list .profile-initial::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--auth-accent);
+  opacity: 0;
+  animation: profile-ring var(--beat) ease-out var(--beat-start) infinite;
+}
+
+@keyframes profile-beat {
+  0% { transform: scale(1); }
+  7% { transform: scale(1.13); }
+  14% { transform: scale(0.98); }
+  20% { transform: scale(1.06); }
+  34%, 100% { transform: scale(1); }
+}
+
+@keyframes profile-ring {
+  0% { opacity: 0.5; transform: scale(1); }
+  34%, 100% { opacity: 0; transform: scale(1.62); }
+}
+
+/* ===== The game: a market that never stops, with PLAY riding the price ===== */
+
+.game-button {
+  --amber: #ffb000;
+  --shade: #0c0a06;
+  /* Room at the right for PLAY; the chart ends where it starts. */
+  --tag: 62px;
+  position: relative;
+  display: block;
+  height: 124px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #4a3a16;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 70% 110%, #2c1f05 0%, var(--shade) 60%, #070706 100%);
+  color: var(--amber);
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.15s, border-color 0.2s, box-shadow 0.3s;
+}
+
+.game-button:active {
+  transform: scale(0.98);
+}
+
+.game-button:focus-visible {
+  outline-color: var(--amber);
+}
+
+.game-button-words {
+  position: absolute;
+  inset: 0 auto 0 20px;
+  display: grid;
+  align-content: center;
+  gap: 11px;
+}
+
+.game-button-name {
+  font-family: var(--auth-font-title);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 4px;
+  text-shadow: 0 0 22px var(--shade), 0 0 8px var(--shade);
+}
+
+.game-button-line {
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  color: #cdbf9d;
+  text-shadow: 0 0 8px var(--shade), 0 0 4px var(--shade), 0 0 2px var(--shade);
+}
+
+/* The chart fades out behind the words. */
+.game-button-chart {
+  position: absolute;
+  inset: 0 var(--tag) 0 0;
+  overflow: hidden;
+  background: linear-gradient(rgba(255, 176, 0, 0.07) 1px, transparent 1px) 0 8px / 100% 27px;
+  -webkit-mask: linear-gradient(90deg, transparent 6%, rgba(0, 0, 0, 0.35) 42%, #000 68%);
+  mask: linear-gradient(90deg, transparent 6%, rgba(0, 0, 0, 0.35) 42%, #000 68%);
+}
+
+/* As large as it is drawn: PLAY is moved in the same pixels. */
+.game-button-chart svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.game-button-up {
+  fill: #2fd873;
+}
+
+.game-button-down {
+  fill: #ff4d4f;
+}
+
+.game-button-area {
+  fill: rgba(255, 176, 0, 0.09);
+}
+
+/* The price of now: a line across, a light where the chart ends, and PLAY. */
+.game-button-price {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+}
+
+.game-button-price::before {
+  content: "";
+  position: absolute;
+  right: var(--tag);
+  left: 42%;
+  border-top: 1px dashed rgba(255, 176, 0, 0.6);
+}
+
+.game-button-light {
+  position: absolute;
+  top: -4px;
+  right: calc(var(--tag) - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff3d1;
+  box-shadow: 0 0 10px 2px var(--amber);
+}
+
+.game-button-light::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--amber);
+  border-radius: 50%;
+  animation: game-button-ring 1.6s ease-out infinite;
+}
+
+@keyframes game-button-ring {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(3.6); }
+}
+
+.game-button-play {
+  position: absolute;
+  top: -12px;
+  right: 0;
+  width: 54px;
+  height: 24px;
+  padding-left: 8px;
+  background: var(--amber);
+  color: #1a1100;
+  font-size: 13px;
+  line-height: 24px;
+  letter-spacing: 1px;
+  text-align: center;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
+}
+
+@media (hover: hover) {
+  .profile-list .profile-item:has(.profile-card:hover) {
+    box-shadow: 0 0 34px rgba(51, 255, 51, 0.32);
+  }
+  .game-button:hover {
+    border-color: var(--amber);
+    box-shadow: 0 0 32px rgba(255, 176, 0, 0.18);
+  }
+}
+
+/* Phones: the words reach further into the chart, which fades out later there. */
+@media (max-width: 479px) {
+  .game-button-chart {
+    -webkit-mask: linear-gradient(90deg, transparent 20%, rgba(0, 0, 0, 0.26) 74%, #000 90%);
+    mask: linear-gradient(90deg, transparent 20%, rgba(0, 0, 0, 0.26) 74%, #000 90%);
+  }
+  .game-button-price::before {
+    left: 214px;
+  }
+}
+
+/* Very narrow phones: the tile is smaller there (css/app.css). */
+@media (max-width: 359px) {
+  .profile-pulse {
+    left: 54px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-list .profile-initial,
+  .profile-list .profile-initial::after,
+  .game-button-light::after {
+    animation: none;
+  }
+  .profile-pulse-window {
+    display: none;
+  }
+  .profile-pulse-line {
+    opacity: 0.4;
+  }
+}

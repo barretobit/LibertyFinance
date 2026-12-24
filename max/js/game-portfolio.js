@@ -23,7 +23,7 @@ const GamePortfolio = (() => {
       drawChart();
     } catch (error) {
       daysOf = null;
-      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'down');
+      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'problem');
     }
   }
 
@@ -32,13 +32,13 @@ const GamePortfolio = (() => {
     const inAccount = 1 / state.market.dollars[game.currency];
     const measures = {
       netWorth: { of: (day) => day.netWorth * inAccount, now: game.netWorth, format: (value) => GameFormat.money(value, game.currency), axis: GameFormat.axisMoney },
-      returnShare: { of: (day) => day.returnIndex - 1, now: game.returnShare, format: (value) => GameFormat.signedShare(value), axis: (value) => GameFormat.signedShare(value, 1), baseline: 0 },
+      returnShare: { of: (day) => day.returnIndex - 1, now: game.returnShare, format: (value) => GameFormat.signedShare(value), axis: (value) => GameFormat.signedShare(value, 1), baseline: 0, changeOf: (value, before) => GameChart.growth(1 + value, 1 + before) },
       freedom: { of: (day) => day.freedom, now: game.freedom, format: GameFormat.years, axis: (value) => GameFormat.number(value, 1) },
     };
-    const { of, now, format, axis, baseline = null } = measures[measure];
+    const { of, now, format, axis, baseline, changeOf } = measures[measure];
     const points = days.map((day) => ({ day: day.day, close: of(day) }));
     if (points.length) points.push({ day: game.lastDay, isLive: true, close: now });
-    chart.show({ points, format, axisFormat: axis, baseline, emptyText: 'The line starts after your first day.' });
+    chart.show({ points, format, axisFormat: axis, baseline, changeOf, emptyText: 'The line starts after your first day.' });
   }
 
   // ----- Bars -----
@@ -97,10 +97,10 @@ const GamePortfolio = (() => {
       try {
         preview = await GameApi.preview(state.gameId, order);
       } catch (error) {
-        if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'down');
+        if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'problem');
         return;
       }
-      if (preview.problem) return GameActions.say(preview.problem, 'down');
+      if (preview.problem) return GameActions.say(preview.problem, 'problem');
       const agreed = await GameActions.ask({
         title: 'EXCHANGE', action: 'EXCHANGE',
         rows: [['You give', GameFormat.money(units, from.value)], ['Rate', GameFormat.price(preview.price)], ['Fee', GameFormat.money(preview.commission, to.value)], ['You receive about', make('strong', { text: GameFormat.money(preview.total, to.value) })], ['When', preview.when]],
@@ -116,7 +116,7 @@ const GamePortfolio = (() => {
     if (boxes.cash.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return;
     swap(boxes.cash, make('h2', { class: 'game-panel-title', text: 'CASH' }),
       table([{ label: 'CURRENCY' }, { label: 'BALANCE', class: 'game-cell-number' }, { label: 'IN ' + game.currency, class: 'game-cell-number' }, { label: 'INTEREST', class: 'game-cell-number' }],
-        game.wallets.map((wallet) => [wallet.currency, toned(GameFormat.number(wallet.balance, 2), Math.min(0, wallet.balance)), GameFormat.number(wallet.inAccount, 0), GameFormat.share(wallet.interestRate)]), { caption: 'Cash per currency' }),
+        game.wallets.map((wallet) => [wallet.currency, toned(GameFormat.amountOf(wallet.balance, wallet.currency), Math.min(0, wallet.balance)), GameFormat.number(wallet.inAccount, 0), GameFormat.share(wallet.interestRate)]), { caption: 'Cash per currency' }),
       note('What you buy in another currency is exchanged for you, for the same fee.'), exchangeForm());
   }
 
@@ -171,14 +171,15 @@ const GamePortfolio = (() => {
     view = root;
     const chartBox = make('div', { class: 'game-wealth-chart' });
     boxes.summary = make('div', { class: 'game-tiles' });
-    for (const name of ['positions', 'orders', 'plans', 'parts', 'currencies', 'cash', 'account', 'taxes']) boxes[name] = make('div', {});
+    for (const name of ['parts', 'currencies', 'account', 'taxes']) boxes[name] = make('div', {});
+    for (const name of ['positions', 'orders', 'plans', 'cash']) boxes[name] = make('div', { class: 'game-table-box' });
     view.append(boxes.summary, make('div', { class: 'game-board' },
       make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Since the start' }, picker('What the line shows', [{ value: 'netWorth', label: 'NET WORTH' }, { value: 'returnShare', label: 'RETURN' }, { value: 'freedom', label: 'FREEDOM' }], measure, (value) => {
         measure = value;
         drawChart();
       }), chartBox),
-      panel('POSITIONS', { class: 'game-board-wide' }, boxes.positions),
-      panel('OPEN ORDERS', { class: 'game-board-wide' }, boxes.orders, make('h3', { class: 'game-subtitle', text: 'SAVINGS PLANS' }), boxes.plans),
+      panel('POSITIONS', {}, boxes.positions),
+      panel('OPEN ORDERS', {}, boxes.orders, make('h3', { class: 'game-subtitle', text: 'SAVINGS PLANS' }), boxes.plans),
       panel(null, { 'aria-label': 'Taxes' }, boxes.taxes)),
       make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Broker account' }, boxes.account),
         panel('WHAT YOU OWN', {}, boxes.parts, make('h3', { class: 'game-subtitle', text: 'AT THE BROKER, BY CURRENCY' }), boxes.currencies),

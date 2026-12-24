@@ -24,6 +24,7 @@
     <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/app.css?v=59" />
+    <link rel="stylesheet" href="css/home-buttons.css?v=1" />
   </head>
   <body>
     <div class="home-shell home-page">
@@ -98,13 +99,18 @@
           <!-- ===== The game: nothing it does touches the profiles above ===== -->
           <section class="home-profiles" aria-labelledby="game-heading">
             <h2 class="home-profiles-title" id="game-heading">GAME</h2>
-            <div class="profile-item">
-              <a class="profile-card" href="game.html">
-                <span class="profile-initial" aria-hidden="true">V</span>
-                <span class="profile-name">Vaulty</span>
-                <span class="profile-currency">PLAY MONEY</span>
-              </a>
-            </div>
+            <!-- js/home-buttons.js draws the market in it. -->
+            <a class="game-button" id="game-button" href="game.html">
+              <span class="game-button-chart" aria-hidden="true"></span>
+              <span class="game-button-price" aria-hidden="true">
+                <span class="game-button-light"></span>
+                <span class="game-button-play">PLAY</span>
+              </span>
+              <span class="game-button-words">
+                <span class="game-button-name">VAULTY</span>
+                <span class="game-button-line">REAL MARKETS &middot; PLAY MONEY</span>
+              </span>
+            </a>
           </section>
 
           <!-- ===== Who is signed in, and sign out ===== -->
@@ -128,7 +134,8 @@
     <script src="js/forms.js?v=2"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/home.js?v=5"></script>
+    <script src="js/home-buttons.js?v=1"></script>
+    <script src="js/home.js?v=6"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=1"></script>
   </body>

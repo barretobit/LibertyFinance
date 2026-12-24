@@ -1,3 +1,15 @@
+v2.33 — 24 Dec 2026
+- VAULTY can look the way you like: the palette button in its header opens YOUR LOOK, and the game changes while you pick
+- 18 ready-made looks, from the original to a trading floor, a night city, Miami, a morning paper or a notebook. SURPRISE ME mixes a new one
+- Colors: 18 backgrounds, dark and light, 31 accents or a color of your own, and gains and losses in green and red, blue and orange, or red and green as in Tokyo. Text stays readable in every combination
+- Type and layout: 10 fonts, four text sizes, 12 wallpapers, solid or glass panels, the space between things, the corners, and scan lines on or off. On a computer also the menu on top or at the side, the order ticket right or left, and the width of the page
+- Every panel, table and chart of VAULTY makes room for the font, text size and layout picked, from a small phone to a wide screen. When large text leaves no room, the least important figures and columns go first
+- The look is kept in this browser only. The rest of Max looks as before
+- VAULTY shows how much an asset changed over the period picked, next to its change of one day; a younger asset says since when
+- The markets of VAULTY show the flag of the country an asset trades in
+- Home page: the button of VAULTY is a live market, with PLAY riding the price. Your profiles have a heartbeat, and all of them are lit up. Both stand still on a device that asks for less motion
+- Fixed in VAULTY: 6M showed four months only, 1Y and longer showed past prices lowered by later dividends, and the change of a day in the chart of your RETURN was wrong
+
 v2.32 — 24 Dec 2026
 - New: VAULTY, the game, on the home page under your profiles. Real markets and real prices, with play money. It is fully separate: nothing you do in the game touches your profiles, and nothing in your profiles counts in the game
 - Live in one of 20 cities, one per country, each with its own salary, taxes, rent, living costs and home prices. Every month the salary comes in, life goes out, and the rest is yours to invest

@@ -155,16 +155,19 @@ const MaxWallStreetStore = (() => {
   // One asset's daily closes ({ symbol, date: [], close: [], fetchedAt }): the copy kept here
   // when fresh, else from Randata; when Randata fails, the copy kept here however old. Throws
   // only when there is neither.
+  // close is lowered by later dividends, so its changes include them; realClose is the price traded
+  // on the day (null on the newest day of some exchanges).
   async function closesOf(symbol, { force = false } = {}) {
     const saved = await read(CLOSES_STORE, symbol);
     const usedAt = Date.now();
-    if (saved && !force && usedAt - saved.fetchedAt < CLOSES_FRESH_HOURS * 3600 * 1000) {
+    // One kept before realClose was added is fetched again.
+    if (saved && saved.realClose && !force && usedAt - saved.fetchedAt < CLOSES_FRESH_HOURS * 3600 * 1000) {
       write(CLOSES_STORE, symbol, { ...saved, usedAt });
       return saved;
     }
     try {
       const answer = await fetchJson('/finance/overview/' + encodeURIComponent(symbol));
-      const entry = { symbol, date: answer.date || [], close: answer.close || [], fetchedAt: usedAt, usedAt };
+      const entry = { symbol, date: answer.date || [], close: answer.close || [], realClose: answer.real_close || [], fetchedAt: usedAt, usedAt };
       await write(CLOSES_STORE, symbol, entry);
       prune();
       return entry;

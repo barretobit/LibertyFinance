@@ -1,15 +1,15 @@
 /* ===== The game's charts (max/js/game-chart.js) =====
  *
  * One chart for prices (candles or a line, with averages and lines for orders) and for the net
- * worth. Drawn as SVG at the size of its box, again whenever the box changes. The mouse, a finger
- * or the arrow keys read the values day by day.
+ * worth. Drawn as SVG at the size of its box, again whenever the box or the look changes. The mouse,
+ * a finger or the arrow keys read the values day by day.
  */
 
 const GameChart = (() => {
   const { make, draw } = GameElements;
   const MARGIN = { top: 12, bottom: 22, left: 6 };
-  // Room for the values on the right: about this wide per letter.
-  const LETTER = 6.4;
+  // Labels closer than this, in pixels from top to top, would touch.
+  const LABEL_HEIGHT = 15;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   // Round numbers from low to high, about `count` of them.
@@ -79,6 +79,37 @@ const GameChart = (() => {
     }).join('');
   }
 
+  // '2026-05-31' and 3 is '2026-02-28': the same day of an earlier month, or its last one.
+  function monthsBefore(day, months) {
+    const [year, month, date] = day.split('-').map(Number);
+    const lastDate = new Date(Date.UTC(year, month - months, 0)).getUTCDate();
+    return new Date(Date.UTC(year, month - 1 - months, Math.min(date, lastDate))).toISOString().substring(0, 10);
+  }
+
+  // Where a period up to the latest point starts: at the last close on or before that day.
+  // isWhole: false when the points start later, as those of a share that is new on the market.
+  function periodStart(points, months) {
+    if (!points.length) return { index: 0, isWhole: false };
+    const from = monthsBefore(points[points.length - 1].day, months);
+    const later = points.findIndex((point) => point.day > from);
+    return { index: Math.max(0, later - 1), isWhole: points[0].day <= from };
+  }
+
+  // A share of a value that is zero or a debt says nothing.
+  function growth(value, before) {
+    return before > 0 ? value / before - 1 : null;
+  }
+
+  // How wide the longest of these labels is in the font and size of the moment.
+  function widestLabel(canvas, texts) {
+    const labels = texts.map((text) => draw('text', { class: 'game-chart-axis', text }));
+    const measure = draw('svg', { width: 0, height: 0 }, labels);
+    canvas.append(measure);
+    const widest = Math.max(...labels.map((label) => label.getComputedTextLength()));
+    measure.remove();
+    return widest;
+  }
+
   // box: an empty element with a height of its own. label: what the chart shows, for screen readers.
   function create(box, label) {
     const readout = make('div', { class: 'game-chart-readout', 'aria-live': 'off' });
@@ -91,10 +122,9 @@ const GameChart = (() => {
     let cursor = null;
 
     function describe(index) {
-      const { points, kind, format, averages } = settings;
+      const { points, kind, format, averages, changeOf } = settings;
       const point = points[index];
-      const before = points[index - 1];
-      const change = before && before.close ? point.close / before.close - 1 : null;
+      const change = index > 0 ? changeOf(point.close, points[index - 1].close) : null;
       const parts = [make('span', { class: 'game-chart-day', text: point.isLive ? 'NOW' : GameFormat.day(point.day) })];
       if (kind === 'candles') {
         for (const [name, value] of [['O', point.open], ['H', point.high], ['L', point.low], ['C', point.close]]) {
@@ -148,7 +178,7 @@ const GameChart = (() => {
       }
       const last = points[points.length - 1];
       const ticks = niceTicks(range.low, range.high, Math.max(2, Math.floor(plotHeight / 56)));
-      const marginRight = 16 + LETTER * Math.max(...[...ticks, last.close].map((value) => axisFormat(value).length));
+      const marginRight = 16 + widestLabel(canvas, [...ticks, last.close].map(axisFormat));
       const plotWidth = width - MARGIN.left - marginRight;
       // Candles stand in the middle of their share of the width, a line runs from edge to edge.
       const step = isCandles ? plotWidth / points.length : plotWidth / (points.length - 1);
@@ -158,12 +188,14 @@ const GameChart = (() => {
       const right = MARGIN.left + plotWidth;
       const svg = draw('svg', { viewBox: '0 0 ' + width + ' ' + height, width, height, role: 'img', 'aria-label': label + '. Use the arrow keys to read it.', tabindex: '0' });
 
+      const lastY = y(last.close);
       for (const tick of ticks) {
-        svg.append(draw('line', { class: 'game-chart-grid', x1: MARGIN.left, x2: right, y1: y(tick), y2: y(tick) }),
-          draw('text', { class: 'game-chart-axis', x: right + 8, y: y(tick) + 4, text: axisFormat(tick) }));
+        svg.append(draw('line', { class: 'game-chart-grid', x1: MARGIN.left, x2: right, y1: y(tick), y2: y(tick) }));
+        // The last price has a label of its own.
+        if (Math.abs(y(tick) - lastY) >= LABEL_HEIGHT) svg.append(draw('text', { class: 'game-chart-axis', x: right + 8, y: y(tick) + 4, text: axisFormat(tick) }));
       }
       for (const time of timeLabels(points, x)) {
-        if (time.x < right - 24) svg.append(draw('text', { class: 'game-chart-axis', x: time.x, y: height - 6, 'text-anchor': 'middle', text: time.text }));
+        if (time.x > 16 && time.x < right - 24) svg.append(draw('text', { class: 'game-chart-axis', x: time.x, y: height - 6, 'text-anchor': 'middle', text: time.text }));
       }
 
       if (isCandles) {
@@ -185,13 +217,18 @@ const GameChart = (() => {
       for (const average of averages) {
         svg.append(draw('path', { class: 'game-chart-average-line ' + average.class, d: path(average.values.map((value, index) => (value === null || value < range.low || value > range.high ? null : [x(index), y(value)]))) }));
       }
+      const labelled = { start: [], end: [] };
       for (const line of lines) {
         if (line.price < range.low || line.price > range.high) continue;
-        svg.append(draw('line', { class: 'game-chart-level game-chart-level-' + line.tone, x1: MARGIN.left, x2: right, y1: y(line.price), y2: y(line.price) }),
-          draw('text', { class: 'game-chart-level-label', x: MARGIN.left + 4, y: y(line.price) - 5, text: line.label }));
+        const lineY = y(line.price);
+        svg.append(draw('line', { class: 'game-chart-level game-chart-level-' + line.tone, x1: MARGIN.left, x2: right, y1: lineY, y2: lineY }));
+        // At the left, or at the right when a label close by has that place.
+        const side = ['start', 'end'].find((name) => labelled[name].every((other) => Math.abs(other - lineY) >= LABEL_HEIGHT));
+        if (!side) continue;
+        labelled[side].push(lineY);
+        svg.append(draw('text', { class: 'game-chart-level-label', x: side === 'start' ? MARGIN.left + 4 : right - 4, y: lineY - 5, 'text-anchor': side, text: line.label }));
       }
 
-      const lastY = y(last.close);
       svg.append(draw('g', { class: 'game-chart-last' },
         draw('rect', { x: right + 2, y: lastY - 9, width: marginRight - 2, height: 18, rx: 4 }),
         draw('text', { x: right + 8, y: lastY + 4, text: axisFormat(last.close) })));
@@ -223,11 +260,11 @@ const GameChart = (() => {
     }
 
     // points: [{ day, open, high, low, close, isLive }], a line needs only day and close.
-    // averages: [{ length, class }]; earlier: closes before the first point, so that the averages start there too. lines: [{ price, label, tone }]. baseline: a value always in view, or null.
-    function show({ points, kind = 'line', averages = [], earlier = [], lines = [], format = GameFormat.price, axisFormat, baseline = null, emptyText = 'Not enough days yet.' }) {
+    // averages: [{ length, class }]; earlier: closes before the first point, so that the averages start there too. lines: [{ price, label, tone }]. baseline: a value always in view, or null. changeOf: (value, the one before) => the change as a share, or null.
+    function show({ points, kind = 'line', averages = [], earlier = [], lines = [], format = GameFormat.price, axisFormat, baseline = null, changeOf = growth, emptyText = 'Not enough days yet.' }) {
       const closes = [...earlier, ...points.map((entry) => entry.close)];
       settings = {
-        points, kind, lines, format, baseline, emptyText,
+        points, kind, lines, format, baseline, changeOf, emptyText,
         axisFormat: axisFormat || ((value) => (Math.abs(value) >= 100000 ? GameFormat.axisMoney(value) : format(value))),
         averages: averages.map((average) => ({ ...average, name: 'AVG ' + average.length, values: movingAverage(closes, average.length).slice(earlier.length) })),
       };
@@ -236,8 +273,9 @@ const GameChart = (() => {
     }
 
     new ResizeObserver(render).observe(canvas);
+    MaxAppearanceStore.onChange(render);
     return { show };
   }
 
-  return { create, niceTicks, movingAverage, timeLabels, valueRange };
+  return { create, niceTicks, movingAverage, timeLabels, valueRange, monthsBefore, periodStart, growth };
 })();

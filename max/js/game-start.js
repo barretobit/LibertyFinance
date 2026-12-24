@@ -153,7 +153,7 @@ const GameStart = (() => {
       Game.show('trade');
       Game.showHelp();
     } catch (error) {
-      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'down');
+      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'problem');
     } finally {
       button.disabled = false;
     }

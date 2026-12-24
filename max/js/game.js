@@ -6,6 +6,7 @@
  *   GameApi       the calls to the server, which holds all rules
  *   GameStore     what the server answered last; tells the views when a part changed
  *   GameTrade …   the views: build(root) once, update(part) after a change
+ *   GameAppearance   the window to change the look; works without the server
  */
 
 const Game = (() => {
@@ -107,9 +108,9 @@ const Game = (() => {
     }
     if (document.querySelector('dialog[open]')) return;
     GameActions.openDialog('WHILE YOU WERE AWAY', make('div', { class: 'game-dialog-body' },
-      table([{ label: 'DAY', class: 'game-cell-day' }, { label: 'WHAT' }, { label: 'MONEY', class: 'game-cell-number' }], news.slice(0, 20).map((entry) => [
+      make('div', { class: 'game-table-box' }, table([{ label: 'DAY', class: 'game-cell-day' }, { label: 'WHAT' }, { label: 'MONEY', class: 'game-cell-number' }], news.slice(0, 20).map((entry) => [
         GameFormat.day(entry.day, false), entry.text, entry.amount === null ? '' : toned(GameFormat.money(entry.amount, entry.currency, { sign: true }), entry.amount),
-      ]), { caption: 'What happened' }),
+      ]), { caption: 'What happened' })),
       news.length > 20 ? note('And ' + (news.length - 20) + ' more in HISTORY.') : null));
   }
 
@@ -186,7 +187,7 @@ const Game = (() => {
       GameRanking.follow(state.game.level);
       show('portfolio');
     } catch (error) {
-      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'down');
+      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'problem');
     }
   }
 
@@ -213,7 +214,7 @@ const Game = (() => {
         show('start');
       }
     } catch (error) {
-      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'down');
+      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'problem');
     }
   }
 
@@ -275,6 +276,7 @@ const Game = (() => {
     byId('game-menu').addEventListener('click', showGames);
     byId('game-over-new').addEventListener('click', () => show('start'));
     byId('game-help').addEventListener('click', showHelp);
+    byId('game-look').addEventListener('click', GameAppearance.open);
     document.addEventListener('visibilitychange', tick);
     addEventListener('online', tick);
     addEventListener('hashchange', () => {

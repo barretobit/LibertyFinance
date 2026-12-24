@@ -8,8 +8,8 @@ const GameTrade = (() => {
   const { make, draw, toned, picker, figures, table, note, swap } = GameElements;
   const { state } = GameStore;
   const CLASSES = [['favourites', '★'], ['held', 'MINE'], ['Stock', 'SHARES'], ['Etf', 'FUNDS'], ['Crypto', 'CRYPTO'], ['Metal', 'METALS']];
-  // In calendar days. Up to 6 months the game has the range of each day; longer periods are lines of Randata's closes.
-  const PERIODS = [['1M', 31], ['3M', 92], ['6M', 183], ['1Y', 365], ['5Y', 1826], ['10Y', 3653]];
+  // In months. The game has the range of each day of the last months: candles. What starts before is a line of Randata's closes.
+  const PERIODS = [['1M', 1], ['3M', 3], ['6M', 6], ['1Y', 12], ['5Y', 60], ['10Y', 120]];
   const CANDLE_PERIODS = new Set(['1M', '3M', '6M']);
   const AVERAGES = [{ length: 20, class: 'game-average-short' }, { length: 50, class: 'game-average-long' }];
   const SYMBOL_KEY = 'liberty-finance-max-game-symbol';
@@ -67,8 +67,9 @@ const GameTrade = (() => {
       const price = make('span', { class: 'game-market-price' });
       const change = make('span', { class: 'game-market-change' });
       const dot = make('i', { class: 'game-open-dot' });
+      const flag = GameFlags.of(asset.exchange);
       const row = make('button', { class: 'game-market', 'aria-pressed': String(asset.symbol === symbol), onclick: () => choose(asset.symbol, true) },
-        make('span', { class: 'game-market-symbol' }, dot, asset.symbol), price,
+        make('span', { class: 'game-market-symbol' }, dot, flag && make('img', { class: 'game-flag', src: flag.file, alt: flag.country, title: flag.country }), asset.symbol), price,
         make('span', { class: 'game-market-name', text: asset.name }), change);
       rows.set(asset.symbol, { row, price, change, dot });
       if (!isGrouped || asset.exchange === exchange) return [row];
@@ -142,15 +143,15 @@ const GameTrade = (() => {
 
   async function loadPrices() {
     const wanted = symbol;
-    drawChart();
+    drawPeriod();
     try {
       const loaded = await GameApi.bars(wanted);
       if (wanted !== symbol) return;
       bars = loaded;
-      drawChart();
-      if (!CANDLE_PERIODS.has(period)) await loadCloses();
+      drawPeriod();
+      if (!hasCandles()) await loadCloses();
     } catch (error) {
-      if (!GameActions.isSignedOut(error)) GameActions.say('No chart: ' + error.message, 'down');
+      if (!GameActions.isSignedOut(error)) GameActions.say('No chart: ' + error.message, 'problem');
     }
   }
 
@@ -160,28 +161,66 @@ const GameTrade = (() => {
     try {
       const loaded = await MaxWallStreetStore.closesOf(wanted);
       if (wanted !== symbol) return;
-      closes = loaded.date.map((day, index) => ({ day, close: loaded.close[index] })).filter((point) => point.close > 0);
+      // The prices traded, as in the shorter periods: the game pays dividends on their own.
+      closes = loaded.date.map((day, index) => ({ day, close: loaded.realClose[index] > 0 ? loaded.realClose[index] : loaded.close[index] })).filter((point) => point.close > 0);
     } catch (error) {
       if (wanted !== symbol) return;
       closes = [];
     }
-    drawChart();
+    drawPeriod();
+  }
+
+  function periodMonths() {
+    return PERIODS.find(([name]) => name === period)[1];
+  }
+
+  // Randata's closes, kept for some hours, with the days the game knows since.
+  function longCloses() {
+    const last = closes.length ? closes[closes.length - 1].day : '';
+    return [...closes, ...bars.filter((bar) => bar.day > last)];
+  }
+
+  // Candles need the game's days to reach back to the start of the period, or to the first day of a younger asset.
+  function hasCandles() {
+    if (!CANDLE_PERIODS.has(period)) return false;
+    if (GameChart.periodStart(bars, periodMonths()).isWhole) return true;
+    return Boolean(closes) && bars.length > 0 && bars[0].day <= longCloses()[0].day;
+  }
+
+  // What the chart shows: the points of the period, the closes before them, and whether they fill the period.
+  function chartPoints() {
+    const quote = state.quotes.get(symbol);
+    const known = hasCandles() ? bars : closes ? longCloses() : [];
+    const { index, isWhole } = GameChart.periodStart(known, periodMonths());
+    const points = known.slice(index);
+    const last = points[points.length - 1];
+    if (last && quote && quote.price !== quote.previousPrice) {
+      points.push({ day: last.day, isLive: true, open: quote.previousPrice, high: Math.max(quote.previousPrice, quote.price), low: Math.min(quote.previousPrice, quote.price), close: quote.price });
+    }
+    return { points, earlier: known.slice(0, index).map((point) => point.close), isWhole };
+  }
+
+  // The change since the day before and over the period picked, or since the first price of a younger asset.
+  function changes() {
+    const { points, isWhole } = chartPoints();
+    const shares = [['1D', GameStore.changeOf(symbol)]];
+    if (points.length > 1) shares.push([isWhole ? period : 'SINCE ' + GameFormat.day(points[0].day), GameChart.growth(points[points.length - 1].close, points[0].close)]);
+    return make('div', { class: 'game-asset-changes' }, shares.filter(([, share]) => share !== null).map(([name, share]) => make('span', {}, make('small', { text: name + ' ' }), toned(GameFormat.signedShare(share), share))));
   }
 
   function drawHead() {
     const asset = state.assets.get(symbol);
     if (!asset) return;
-    const share = GameStore.changeOf(symbol);
     const isOpen = GameStore.isOpen(symbol);
     const isFavourite = GameStore.isFavourite(symbol);
     swap(headBox,
       make('button', { class: 'game-back-to-list', 'data-key': 'list', 'aria-label': 'Back to the markets', onclick: () => { view.dataset.pane = 'list'; } }, draw('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, draw('path', { d: 'M15 5l-7 7 7 7' }))),
       make('div', { class: 'game-asset-name' },
         make('h1', {}, asset.name),
-        make('p', {}, asset.symbol + ' · ' + asset.exchange.toUpperCase() + ' · ', make('span', { class: isOpen ? 'game-tone-up' : '', text: isOpen ? 'OPEN' : 'CLOSED' }))),
+        make('p', {}, asset.symbol + ' · ' + asset.exchange.toUpperCase() + ' · ', make('span', { class: isOpen ? 'game-open-word' : '', text: isOpen ? 'OPEN' : 'CLOSED' }))),
       make('div', { class: 'game-asset-price' },
         make('strong', { text: GameFormat.price(GameStore.priceOf(symbol)) + ' ' + asset.currency }),
-        share === null ? null : toned(GameFormat.signedShare(share), share)),
+        changes()),
       make('button', {
         class: 'game-star', 'data-key': 'star', 'aria-pressed': String(isFavourite), 'aria-label': (isFavourite ? 'Remove from' : 'Add to') + ' your favourites', text: isFavourite ? '★' : '☆',
         onclick: () => {
@@ -205,18 +244,15 @@ const GameTrade = (() => {
     return lines;
   }
 
+  // The chart, and above it the change over its period.
+  function drawPeriod() {
+    drawHead();
+    drawChart();
+  }
+
   function drawChart() {
-    const quote = state.quotes.get(symbol);
-    const isCandles = CANDLE_PERIODS.has(period);
-    const days = PERIODS.find(([name]) => name === period)[1];
-    const from = new Date(Date.now() - days * 86400000).toISOString().substring(0, 10);
-    const known = isCandles ? bars : closes || [];
-    let points = known.filter((point) => point.day >= from);
-    const earlier = known.slice(0, known.length - points.length).map((point) => point.close);
-    const last = points[points.length - 1];
-    if (last && quote && quote.price !== quote.previousPrice) {
-      points = [...points, { day: last.day, isLive: true, open: quote.previousPrice, high: Math.max(quote.previousPrice, quote.price), low: Math.min(quote.previousPrice, quote.price), close: quote.price }];
-    }
+    const isCandles = hasCandles();
+    const { points, earlier } = chartPoints();
     chart.show({
       points, kind: isCandles ? 'candles' : 'line', averages: showsAverages ? AVERAGES : [], earlier, lines: state.game ? levels() : [],
       emptyText: (isCandles ? bars.length : closes) ? 'No prices for this period.' : 'LOADING…',
@@ -254,7 +290,7 @@ const GameTrade = (() => {
   function positionsTable() {
     const { game } = state;
     if (game.positions.length === 0 && game.options.length === 0) return note('You own nothing yet. Pick an asset, enter an amount and press BUY.');
-    const columns = [{ label: 'ASSET' }, { label: 'UNITS', class: 'game-cell-number game-wide-only' }, { label: 'PAID', class: 'game-cell-number game-wide-only' }, { label: 'PRICE', class: 'game-cell-number game-wide-only' },
+    const columns = [{ label: 'ASSET' }, { label: 'UNITS', class: 'game-cell-number game-widest-only' }, { label: 'PAID', class: 'game-cell-number game-widest-only' }, { label: 'PRICE', class: 'game-cell-number game-wide-only' },
       { label: 'VALUE IN ' + game.currency, class: 'game-cell-number' }, { label: 'TODAY', class: 'game-cell-number game-wide-only' }, { label: 'GAIN', class: 'game-cell-number' }, { label: '', class: 'game-cell-action' }];
     const open = (chosen, side) => (event) => {
       event.stopPropagation();
@@ -266,7 +302,8 @@ const GameTrade = (() => {
         make('span', { title: position.name }, position.symbol, position.short ? make('small', { text: ' SHORT' }) : null),
         GameFormat.units(Number(position.units.toFixed(4))), GameFormat.price(position.averagePrice), GameFormat.price(position.price), GameFormat.number(position.inAccount, 0),
         toned(GameFormat.money(position.todayGain, game.currency, { sign: true }), position.todayGain),
-        toned(GameFormat.money(position.gain, game.currency, { sign: true }) + (position.gainShare === null ? '' : ' ' + GameFormat.signedShare(position.gainShare, 1)), position.gain),
+        make('span', { class: 'game-cell-gain' }, toned(GameFormat.money(position.gain, game.currency, { sign: true }), position.gain), ' ',
+          position.gainShare === null ? null : toned(GameFormat.signedShare(position.gainShare, 1), position.gainShare)),
         make('button', { class: 'game-link', 'data-key': 'close-' + position.symbol, text: position.short ? 'COVER' : 'SELL', onclick: open(position.symbol, position.short ? 'Cover' : 'Sell') }),
       ],
     }));
@@ -306,7 +343,7 @@ const GameTrade = (() => {
       const nearest = detailBox.querySelector('.game-put-in');
       if (nearest) body.scrollTop += nearest.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2;
     } catch (error) {
-      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'down');
+      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'problem');
     }
   }
 
@@ -449,8 +486,8 @@ const GameTrade = (() => {
     } });
     const periods = picker('Period', PERIODS.map(([value]) => ({ value, label: value })), period, (value) => {
       period = value;
-      drawChart();
-      if (!CANDLE_PERIODS.has(period)) loadCloses();
+      drawPeriod();
+      if (!hasCandles()) loadCloses();
     });
     // On a phone the ticket is below the chart: two buttons lead to it.
     const jump = (side) => () => {
@@ -498,18 +535,14 @@ const GameTrade = (() => {
     if (!state.game) return;
     if (part === 'quotes') {
       drawPrices();
-      if (symbol) {
-        drawHead();
-        drawChart();
-      }
+      if (symbol) drawPeriod();
       return;
     }
     const isNewDay = listedDay !== state.market.day;
     if (isNewDay || className === 'held') drawList();
     if (!symbol) choose(firstSymbol());
-    drawHead();
     if (isNewDay) loadPrices();
-    else drawChart();
+    else drawPeriod();
     drawDetail();
     ticket.refresh();
   }

@@ -15,10 +15,14 @@ const GameFormat = (() => {
     return formats.get(key).format(Math.abs(value) < 0.5 / 10 ** mostDecimals ? 0 : value);
   }
 
-  // "USD 1,234.56"; from 10,000 on without cents. { sign: true }: a plus before gains.
+  // An amount of a currency without its code: from 10,000 on without cents.
+  function amountOf(amount, currency) {
+    return number(amount, WITHOUT_CENTS.has(currency) || Math.abs(amount) >= 10000 ? 0 : 2);
+  }
+
+  // "USD 1,234.56". { sign: true }: a plus before gains.
   function money(amount, currency, { sign = false } = {}) {
-    const decimals = WITHOUT_CENTS.has(currency) || Math.abs(amount) >= 10000 ? 0 : 2;
-    const text = number(Math.abs(amount), decimals);
+    const text = amountOf(Math.abs(amount), currency);
     const isZero = Number(text.replace(/,/g, '')) === 0;
     return (isZero ? '' : amount < 0 ? '-' : sign ? '+' : '') + currency + ' ' + text;
   }
@@ -70,5 +74,5 @@ const GameFormat = (() => {
     return text === '1.0' ? '1 year' : text + ' years';
   }
 
-  return { number, money, axisMoney, price, units, share, signedShare, tone, day, years };
+  return { number, amountOf, money, axisMoney, price, units, share, signedShare, tone, day, years };
 })();

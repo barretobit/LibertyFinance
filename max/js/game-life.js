@@ -191,7 +191,7 @@ const GameLife = (() => {
     for (const name of ['budget', 'homes', 'cars', 'watches']) boxes[name] = make('div', {});
     root.append(make('div', { class: 'game-board game-board-life' },
       panel(null, { 'aria-label': 'Every month' }, boxes.budget),
-      panel(null, { class: 'game-board-wide', 'aria-label': 'Homes' }, boxes.homes),
+      panel(null, { 'aria-label': 'Homes' }, boxes.homes),
       panel(null, { class: 'game-board-all', 'aria-label': 'Cars' }, boxes.cars),
       panel(null, { class: 'game-board-all', 'aria-label': 'Watches' }, boxes.watches)));
   }

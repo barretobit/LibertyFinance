@@ -279,12 +279,17 @@ LibertyFinance/
 │   ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
 │   ├── settings.html       # settings: this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
 │   ├── status.html         # status of Randata at a glance: nightly runs, prices, server, messages; read only, opens with Randata's admin key
+│   ├── game.html           # VAULTY, the game with play money at real prices; its rules are on the LibertyFinance API, apart from the profiles
 │   ├── css/app.css         # Max styles (self-contained, mobile first)
+│   ├── css/home-buttons.css # the home page's buttons that move: the heartbeat of the profiles, the market of the game
+│   ├── css/game.css        # styles of the game, without a fixed color: they come from the look the player picked
+│   ├── css/game-appearance.css # the window to change the look of the game
 │   ├── fonts/              # Max's two fonts, Oswald and Share Tech Mono (SIL Open Font License)
 │   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data, incomes, expenses, debts, goals, portfolios, accounts and custodians)
 │   ├── js/forms.js         # form messages and busy buttons shared by the pages
 │   ├── js/app.js           # sign in, create account
 │   ├── js/home.js          # home page: profiles list, create / edit / delete, sign out
+│   ├── js/home-buttons.js  # draws what moves in the home page's buttons
 │   ├── js/current-profile.js # the profile Max opens, kept on the device
 │   ├── js/dashboard.js     # dashboard page: loads a profile's data and draws it (the monthly and yearly cards a slide at a time, the surplus and saved trend and the forecast as line charts)
 │   ├── js/portfolios.js    # portfolios page: the list and one portfolio (list or portfolio on a phone, both on a computer)
@@ -303,10 +308,15 @@ LibertyFinance/
 │   ├── js/pull-refresh.js  # pull to refresh for home and dashboard in the installed app (browser tabs have their own)
 │   ├── js/valuation.js     # what accounts are worth, net worth, a period's cash flow and return, each investment account's return, each portfolio's value since 1 January, each portfolio's accounts, holdings and allocation, the incomes and expenses of a year, the figures of each of the last months and years, each month's surplus and saved, the 12-month liquid net worth forecast, how far each goal is funded (no page access, tested)
 │   ├── js/market.js        # today's exchange rates and metal prices from Randata, kept a few hours on the device
+│   ├── js/game*.js         # the game: calls, state, chart, a script per view, and game-appearance.js, the window to change its look
+│   ├── js/appearance-options.js # looks, colors, fonts and layouts to pick from (add one here)
+│   ├── js/appearance.js    # turns what was picked into CSS variables, readable in every combination (colors.js and wallpapers.js help; tested)
+│   ├── js/appearance-store.js # keeps the look in the browser and puts it on before the page is drawn
 │   ├── js/version.js       # footer version label from version.txt
 │   ├── js/install.js       # install button / iPhone tip (phones and tablets, sign in page only), service worker registration
 │   ├── sw.js               # offline copy of Max's files (raise CACHE when its file list changes)
 │   ├── manifest.json       # app name, icons and colors for installing
+│   ├── flags/              # the flags of the markets in the game, by country code
 │   ├── icons/              # app icons and the browser tab's: neon dollar sign (node max/tools/make-icons.mjs)
 │   └── version.txt         # Max's own changelog
 ├── js/

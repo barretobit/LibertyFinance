@@ -26,7 +26,7 @@ const GameRanking = (() => {
         class: entry.isYou ? 'game-row-you' : null,
         cells: [
           entry.rank === null ? '–' : entry.rank,
-          make('span', {}, make('strong', { text: entry.nickname }), make('small', { text: (entry.isYou ? ' YOU · ' : ' ') + GameStore.cityOf(entry.city).name })),
+          make('span', { class: 'game-ranking-player' }, make('strong', { text: entry.nickname }), make('small', { text: (entry.isYou ? ' YOU · ' : ' ') + GameStore.cityOf(entry.city).name })),
           isReturn ? toned(GameFormat.signedShare(entry.returnShare), entry.returnShare) : toned((entry.freedomChange > 0 ? '+' : '') + GameFormat.years(entry.freedomChange), entry.freedomChange),
           GameFormat.years(entry.freedom), entry.daysPlayed, entry.gamesStarted,
           [entry.home && modelName(rules.homes, entry.home), entry.car && modelName(rules.cars, entry.car), entry.watch && modelName(rules.watches, entry.watch)].filter(Boolean).join(', ') || '–',
@@ -49,7 +49,7 @@ const GameRanking = (() => {
 
   function build(root) {
     view = root;
-    box = make('div', {});
+    box = make('div', { class: 'game-table-box' });
   }
 
   function show() {
@@ -123,7 +123,7 @@ const GameHistory = (() => {
       more.hidden = page.length < PAGE;
       draw();
     } catch (error) {
-      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'down');
+      if (!GameActions.isSignedOut(error)) GameActions.say(error.message, 'problem');
     }
   }
 

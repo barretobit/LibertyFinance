@@ -6,7 +6,9 @@
  *     the name and the main currency's code, and a pencil button opens the form to edit it.
  *     NEW PROFILE is the last row; the form takes its place while it is open
  *   - tap a profile to open its dashboard (dashboard.html); the current profile
- *     (js/current-profile.js) is lit up, the first one when none was chosen yet
+ *     (js/current-profile.js), the first one when none was chosen yet, is marked for screen
+ *     readers. All rows look alike, with a heartbeat (js/home-buttons.js)
+ *   - the game: a link to game.html, with a market that moves (js/home-buttons.js)
  *   - account: the username, sign out
  *   - refresh: pull the page down (js/pull-refresh.js in the installed app; a browser tab
  *     has its own, which loads the page again). What is on screen stays while it loads, and
@@ -169,7 +171,7 @@
     editButton.setAttribute('aria-controls', 'profile-form');
     editButton.setAttribute('aria-expanded', String(!profileForm.hidden && profile.id === editingProfileId));
 
-    item.append(card, editButton);
+    item.append(MaxHomeButtons.pulse(), card, editButton);
     return item;
   }
 
@@ -386,4 +388,5 @@
   }
 
   start();
+  MaxHomeButtons.fillGameButton(document.getElementById('game-button'));
 })();

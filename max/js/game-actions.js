@@ -11,7 +11,7 @@ const GameActions = (() => {
   const MESSAGES_SHOWN = 4;
   let messages = null;
 
-  // tone: 'up', 'down' or 'flat'.
+  // tone: 'up', 'down' or 'flat' for money, 'done' or 'problem' for what the player did.
   function say(text, tone = 'flat') {
     if (!messages) {
       messages = make('div', { class: 'game-messages', role: 'status' });
@@ -70,10 +70,10 @@ const GameActions = (() => {
     }
     try {
       GameStore.setGame(await send());
-      if (done) say(done, 'up');
+      if (done) say(done, 'done');
       return true;
     } catch (error) {
-      if (!isSignedOut(error)) say(error.message, 'down');
+      if (!isSignedOut(error)) say(error.message, 'problem');
       return false;
     } finally {
       if (button) {

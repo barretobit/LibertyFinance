@@ -1,45 +1,73 @@
 /* ===== VAULTY, the game in Max (max/game.html) =====
  *
  * Loaded after css/app.css, on the game's page only. Amber instead of Max's green, so nobody takes
- * play money for their own; green and red are kept for gains and losses, always with a sign.
+ * play money for their own; gains and losses have colours of their own, always with a sign.
+ *
+ * The player picks the look (js/game-appearance.js). Colours, fonts, corners and spaces therefore
+ * come from variables only: --auth-* and --look-*, set by js/appearance.js on the root element.
+ * Three rules follow from it: no fixed colour in this file; text sizes only from --text-*; and
+ * nothing counts on a text being as wide as it is in the original look. What has to stay on one
+ * line grows with --look-scale, or shrinks with its panel (cqi: a hundredth of the panel's width).
  *
  * Computers first: from 1200px TRADE is one window of three columns that scroll on their own.
  * Phones: one column, the tabs at the bottom edge, and TRADE shows the list or one asset.
  */
 
 :root {
-  --auth-accent: #ffb000;
-  --auth-accent-glow: rgba(255, 176, 0, 0.14);
-  --game-surface: #0a0a0a;
-  --game-raised: #121110;
-  --game-line: #26231c;
-  --game-up: #2fbf71;
-  --game-down: #ff5c5c;
-  --game-order: #6ea8fe;
-  --game-gap: 10px;
   --game-header: 56px;
+  --game-tabs: 42px;
+  --text-micro: max(9px, 10px * var(--look-text));
+  --text-tiny: max(9px, 11px * var(--look-text));
+  --text-small: calc(12px * var(--look-text));
+  --text-label: calc(13px * var(--look-text));
+  --text-body: calc(14px * var(--look-text));
+  --text-medium: calc(15px * var(--look-text));
+  --text-large: calc(17px * var(--look-text));
+  --text-title: calc(20px * var(--look-text));
+  --text-figure: calc(22px * var(--look-text));
 }
 
 .game-page {
   display: flex;
   flex-direction: column;
-  font-size: 14px;
+  font-size: var(--text-body);
   letter-spacing: 0.3px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* The strip the browser keeps for the scroll bar shows the colour of the root element. */
+:root {
+  background: var(--look-edge);
 }
 
 .game-page::before {
-  background: radial-gradient(ellipse at 50% 0%, #2a1d05 0%, #120d04 35%, #050505 75%);
+  background: var(--look-wallpaper);
+  background-color: var(--auth-background);
 }
 
-/* The text font has one weight: what stands out does so by its colour or size. */
+.game-page::after {
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--look-scan-line) 2px, var(--look-scan-line) 4px);
+}
+
+:root[data-scan-lines="off"] .game-page::after {
+  display: none;
+}
+
+/* The font of the original look has one weight: there, what stands out does so by its colour or size. */
 .game-page strong {
-  font-weight: 400;
+  font-weight: var(--look-strong);
 }
 
 .game-page * {
   scrollbar-width: thin;
-  scrollbar-color: #3a352a transparent;
+  scrollbar-color: var(--look-line-strong) transparent;
+}
+
+/* Browsers give form elements figures of their own; prices line up in them too. */
+.game-page button,
+.game-page input,
+.game-page select {
+  font-variant-numeric: inherit;
 }
 
 .game-page button {
@@ -63,11 +91,11 @@
 }
 
 .game-tone-up {
-  color: var(--game-up);
+  color: var(--look-up);
 }
 
 .game-tone-down {
-  color: var(--game-down);
+  color: var(--look-down);
 }
 
 /* ----- Header and tabs ----- */
@@ -80,9 +108,15 @@
   align-items: center;
   gap: 14px;
   min-height: var(--game-header);
+  container-type: inline-size;
   padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
-  background: #080705;
-  border-bottom: 1px solid var(--game-line);
+  background: var(--look-bar);
+  border-bottom: 1px solid var(--look-line);
+}
+
+/* Installed on an iPhone the clock is always white: it stays readable on a dark strip. */
+:root[data-scheme="light"] .game-header {
+  background: linear-gradient(var(--auth-text) 0 0) 0 0 / 100% env(safe-area-inset-top) no-repeat, var(--look-bar);
 }
 
 .game-back,
@@ -102,6 +136,7 @@
 .game-back svg,
 .game-back-to-list svg,
 .game-tabs svg,
+.game-icon-button svg,
 .game-icon {
   width: 20px;
   height: 20px;
@@ -120,37 +155,44 @@
 
 .game-brand-name {
   font-family: var(--auth-font-title);
-  font-size: 19px;
+  font-size: var(--text-title);
   font-weight: 600;
   letter-spacing: 3px;
   color: var(--auth-accent);
 }
 
 .game-brand-place {
-  font-size: 11px;
+  font-size: var(--text-tiny);
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--auth-text-secondary);
 }
 
+/* As many figures as fit: the last ones move to a second line, which is out of sight. */
 .game-strip {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: clamp(14px, 2.6vw, 40px);
+  gap: 24px clamp(10px, 3.6vw - 18px, 40px);
+  box-sizing: content-box;
   min-width: 0;
-  margin: 0;
+  height: calc(1.25 * (var(--text-tiny) + var(--text-large)) + 1px);
+  margin: -4px 0;
+  padding: 4px 0;
+  overflow: hidden;
+  line-height: 1.25;
 }
 
 .game-strip dt {
-  font-size: 11px;
+  font-size: var(--text-tiny);
   letter-spacing: 1px;
   color: var(--auth-text-secondary);
 }
 
 .game-strip dd {
   margin: 1px 0 0;
-  font-size: 16px;
+  font-size: var(--text-large);
   white-space: nowrap;
 }
 
@@ -169,21 +211,21 @@
   justify-content: center;
   gap: 4px;
   padding: 0 12px;
-  background: #080705;
-  border-bottom: 1px solid var(--game-line);
+  background: var(--look-bar);
+  border-bottom: 1px solid var(--look-line);
 }
 
 .game-tabs button {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
+  min-height: var(--game-tabs);
   padding: 0 16px;
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
   color: var(--auth-text-muted);
-  font-size: 13px;
+  font-size: var(--text-label);
   letter-spacing: 1.5px;
   cursor: pointer;
 }
@@ -201,9 +243,9 @@
 .game-main {
   flex: 1;
   width: 100%;
-  max-width: 1680px;
+  max-width: var(--look-width);
   margin: 0 auto;
-  padding: var(--game-gap) max(var(--game-gap), env(safe-area-inset-right)) var(--game-gap) max(var(--game-gap), env(safe-area-inset-left));
+  padding: var(--look-gap) max(var(--look-gap), env(safe-area-inset-right)) var(--look-gap) max(var(--look-gap), env(safe-area-inset-left));
 }
 
 .game-error {
@@ -213,9 +255,9 @@
 
 .game-offline,
 .game-over {
-  margin: 0 0 var(--game-gap);
+  margin: 0 0 var(--look-gap);
   padding: 10px 14px;
-  background: var(--game-raised);
+  background: var(--look-raised);
   border: 1px solid var(--auth-warning);
   border-radius: var(--auth-radius);
 }
@@ -226,7 +268,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border-color: var(--game-down);
+  border-color: var(--auth-danger);
 }
 
 .game-over p {
@@ -237,20 +279,31 @@
   margin: 8px 0 14px;
 }
 
+/* Text on the wallpaper itself. */
+.game-footer .max-version,
+.game-start-hello {
+  background: var(--look-veil);
+  border-radius: var(--auth-radius);
+}
+
+.game-footer .max-version {
+  padding: 3px 10px;
+}
+
 /* ----- Panels, text and buttons ----- */
 
 .game-panel {
   min-width: 0;
-  padding: 16px;
-  background: var(--game-surface);
-  border: 1px solid var(--game-line);
+  padding: var(--look-pad);
+  background: var(--look-panel);
+  border: 1px solid var(--look-line);
   border-radius: var(--auth-radius);
 }
 
 .game-panel-title {
   margin: 0 0 12px;
   font-family: var(--auth-font-title);
-  font-size: 15px;
+  font-size: var(--text-medium);
   font-weight: 600;
   letter-spacing: 1.5px;
   color: var(--auth-text);
@@ -259,7 +312,7 @@
 .game-subtitle {
   margin: 18px 0 8px;
   font-family: var(--auth-font-title);
-  font-size: 13px;
+  font-size: var(--text-label);
   font-weight: 500;
   letter-spacing: 1.5px;
   color: var(--auth-text-muted);
@@ -269,7 +322,7 @@
 .game-hint,
 .game-notes {
   color: var(--auth-text-muted);
-  font-size: 13px;
+  font-size: var(--text-label);
   line-height: 1.5;
 }
 
@@ -292,8 +345,8 @@
 
 .game-problem {
   margin: 0;
-  color: var(--game-down);
-  font-size: 13px;
+  color: var(--auth-danger);
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -303,25 +356,25 @@
   justify-content: center;
   min-height: 36px;
   padding: 0 14px;
-  background: var(--game-raised);
-  border: 1px solid #3a352a;
+  background: var(--look-raised);
+  border: 1px solid var(--look-line-strong);
   border-radius: var(--auth-radius-small);
   color: var(--auth-text);
-  font-size: 13px;
+  font-size: var(--text-label);
   letter-spacing: 1px;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
 
 .game-button-primary {
-  background: var(--auth-accent);
-  border-color: var(--auth-accent);
-  color: #140d00;
+  background: var(--look-accent-fill);
+  border-color: var(--look-accent-fill);
+  color: var(--look-on-accent);
 }
 
 .game-button-danger {
-  border-color: var(--game-down);
-  color: var(--game-down);
+  border-color: var(--auth-danger);
+  color: var(--auth-danger);
 }
 
 .game-page button:disabled {
@@ -329,19 +382,36 @@
   cursor: default;
 }
 
+/* A card one reads although it cannot be picked. */
+.game-page .game-level:disabled {
+  opacity: 0.6;
+}
+
+/* A faded fill takes its text along: a button in colour waits in grey instead. */
+.game-page .game-button-primary:disabled,
+.game-page .game-submit:disabled {
+  background: var(--look-raised);
+  border-color: var(--look-line-strong);
+  color: var(--auth-text-secondary);
+  opacity: 1;
+}
+
 .game-page button[aria-busy="true"] {
   cursor: progress;
 }
 
 .game-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 36px;
   height: 36px;
   padding: 0;
-  background: var(--game-raised);
-  border: 1px solid #3a352a;
-  border-radius: 50%;
+  background: var(--look-raised);
+  border: 1px solid var(--look-line-strong);
+  border-radius: var(--look-radius-round);
   color: var(--auth-text);
-  font-size: 16px;
+  font-size: var(--text-large);
   line-height: 1;
   cursor: pointer;
 }
@@ -352,13 +422,13 @@
   background: transparent;
   border: 0;
   color: var(--auth-accent);
-  font-size: 12px;
+  font-size: var(--text-small);
   letter-spacing: 1px;
   cursor: pointer;
 }
 
 .game-link-danger {
-  color: var(--game-down);
+  color: var(--auth-danger);
 }
 
 .game-actions {
@@ -382,7 +452,7 @@
   border: 1px solid transparent;
   border-radius: var(--auth-radius-small);
   color: var(--auth-text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   letter-spacing: 1px;
   cursor: pointer;
 }
@@ -390,7 +460,7 @@
 .game-pick[aria-pressed="true"],
 .game-subtabs button[aria-pressed="true"] {
   background: var(--auth-accent-glow);
-  border-color: rgba(255, 176, 0, 0.45);
+  border-color: var(--look-accent-line);
   color: var(--auth-text);
 }
 
@@ -399,17 +469,17 @@
   min-width: 0;
   min-height: 38px;
   padding: 0 11px;
-  background: #050505;
-  border: 1px solid #3a352a;
+  background: var(--auth-background);
+  border: 1px solid var(--look-line-strong);
   border-radius: var(--auth-radius-small);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
-  font-size: 15px;
+  font-size: var(--text-medium);
   letter-spacing: 0.3px;
 }
 
 .game-input::placeholder {
-  color: #6f6a5f;
+  color: var(--auth-text-secondary);
 }
 
 .game-field {
@@ -418,16 +488,21 @@
 }
 
 .game-field-label {
-  font-size: 12px;
+  font-size: var(--text-small);
   letter-spacing: 1px;
   color: var(--auth-text-secondary);
 }
 
 .game-field-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
+}
+
+.game-field-row .game-picker {
+  flex-wrap: nowrap;
 }
 
 .game-field-pair {
@@ -441,7 +516,7 @@
   align-items: center;
   gap: 9px;
   min-height: 28px;
-  font-size: 13px;
+  font-size: var(--text-label);
   cursor: pointer;
 }
 
@@ -450,21 +525,21 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--auth-accent);
+  accent-color: var(--look-accent-fill);
 }
 
 .game-slider {
   width: 100%;
   height: 28px;
   margin: 0;
-  accent-color: var(--auth-accent);
+  accent-color: var(--look-accent-fill);
 }
 
 /* ----- Names with values ----- */
 
 .game-figures {
   display: grid;
-  gap: 6px;
+  gap: calc(var(--look-row) - 2px);
   margin: 0;
   align-content: start;
 }
@@ -478,7 +553,7 @@
 
 .game-figures dt {
   color: var(--auth-text-muted);
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 
 .game-figures dd {
@@ -488,7 +563,7 @@
 
 .game-figure-total {
   padding-top: 7px;
-  border-top: 1px solid var(--game-line);
+  border-top: 1px solid var(--look-line);
 }
 
 .game-columns {
@@ -502,23 +577,41 @@
 .game-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--text-label);
+}
+
+/* Around every table. By the size of the text: first the columns move closer, then those that
+   matter least go, in two steps. A table that is still too wide scrolls in its box. */
+.game-table-box {
+  container: game-table / inline-size;
+  overflow-x: auto;
+}
+
+@container game-table (max-width: 53em) {
+  .game-widest-only {
+    display: none;
+  }
+}
+
+@container game-table (max-width: 40em) {
+  .game-wide-only {
+    display: none;
+  }
 }
 
 .game-table th {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--game-line);
+  padding: calc(var(--look-row) - 2px) 8px;
+  border-bottom: 1px solid var(--look-line);
   color: var(--auth-text-secondary);
-  font-size: 11px;
+  font-size: var(--text-tiny);
   font-weight: 400;
   letter-spacing: 1px;
   text-align: left;
-  white-space: nowrap;
 }
 
 .game-table td {
-  padding: 8px;
-  border-bottom: 1px solid #191713;
+  padding: var(--look-row) 8px;
+  border-bottom: 1px solid var(--look-line-soft);
   vertical-align: middle;
 }
 
@@ -534,6 +627,16 @@
   white-space: nowrap;
 }
 
+/* The share goes below the money where the column is narrow. */
+.game-table .game-cell-gain {
+  display: inline-block;
+  white-space: normal;
+}
+
+.game-cell-gain > span {
+  white-space: nowrap;
+}
+
 .game-table .game-cell-action {
   width: 1%;
   padding-right: 0;
@@ -545,8 +648,37 @@
   color: var(--auth-text-secondary);
 }
 
+@container game-table (max-width: 64em) {
+  .game-table th,
+  .game-table td {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+}
+
+@container game-table (max-width: 24em) {
+  .game-table {
+    font-size: var(--text-small);
+  }
+
+  .game-table th,
+  .game-table td {
+    padding-right: 2px;
+    padding-left: 2px;
+  }
+
+  .game-table .game-link,
+  .game-table .game-option-price {
+    padding: 0 2px;
+  }
+}
+
 .game-row-link {
   cursor: pointer;
+}
+
+.game-ranking-player {
+  overflow-wrap: anywhere;
 }
 
 .game-table tr[aria-current="true"],
@@ -558,11 +690,12 @@
 
 .game-trade {
   display: grid;
-  grid-template-columns: 296px minmax(0, 1fr) 320px;
-  gap: var(--game-gap);
+  grid-template-columns: min(296px * var(--look-scale), 25%) minmax(0, 1fr) min(320px * var(--look-scale), 27%);
+  gap: var(--look-gap);
 }
 
 .game-markets {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -575,14 +708,16 @@
   margin: 0 12px;
 }
 
+/* On one line in every font. */
 .game-class-picker {
   flex-wrap: nowrap;
   justify-content: space-between;
+  gap: 0;
 }
 
 .game-class-picker .game-pick {
-  padding: 0 5px;
-  font-size: 11px;
+  padding: 0 2px;
+  font-size: min(var(--text-tiny), 3.75cqi);
   letter-spacing: 0;
 }
 
@@ -590,7 +725,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  border-top: 1px solid var(--game-line);
+  border-top: 1px solid var(--look-line);
 }
 
 .game-market-list .game-note {
@@ -605,17 +740,17 @@
   justify-content: space-between;
   margin: 0;
   padding: 7px 12px;
-  background: var(--game-raised);
-  border-bottom: 1px solid var(--game-line);
+  background: var(--look-raised);
+  border-bottom: 1px solid var(--look-line);
   color: var(--auth-text-muted);
-  font-size: 11px;
+  font-size: var(--text-tiny);
   font-weight: 400;
   letter-spacing: 1px;
 }
 
 .game-market-group small {
   color: var(--auth-text-secondary);
-  font-size: 11px;
+  font-size: var(--text-tiny);
 }
 
 .game-market {
@@ -623,13 +758,13 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 10px;
   width: 100%;
-  padding: 8px 12px;
+  padding: var(--look-row) 12px;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid #191713;
+  border-bottom: 1px solid var(--look-line-soft);
   border-left: 2px solid transparent;
   color: var(--auth-text);
-  font-size: 14px;
+  font-size: var(--text-body);
   text-align: left;
   cursor: pointer;
   content-visibility: auto;
@@ -649,7 +784,7 @@
 .game-market-price small,
 .game-market-name {
   color: var(--auth-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-market-name {
@@ -659,7 +794,7 @@
 }
 
 .game-market-change {
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 
 .game-open-dot {
@@ -667,17 +802,39 @@
   width: 7px;
   height: 7px;
   margin-right: 7px;
-  border: 1px solid #6f6a5f;
+  border: 1px solid var(--auth-text-secondary);
   border-radius: 50%;
   vertical-align: 1px;
 }
 
 .game-open-dot.game-is-open {
-  background: var(--game-up);
-  border-color: var(--game-up);
+  background: var(--look-good);
+  border-color: var(--look-good);
+}
+
+.game-open-word {
+  color: var(--look-good);
+}
+
+/* The flags are drawn at 3:2; the line around them keeps white ones in sight on a light look. */
+.game-flag {
+  width: calc(18px * var(--look-text));
+  height: calc(12px * var(--look-text));
+  margin-right: 7px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px var(--look-line);
+  vertical-align: -1px;
+}
+
+/* The Swiss flag is square: in the middle of the same width, so that the symbols line up. */
+.game-flag[src$="/ch.svg"] {
+  width: calc(12px * var(--look-text));
+  margin-right: calc(7px + 3px * var(--look-text));
+  margin-left: calc(3px * var(--look-text));
 }
 
 .game-asset {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -702,7 +859,7 @@
   margin: 0;
   overflow: hidden;
   font-family: var(--auth-font-title);
-  font-size: 20px;
+  font-size: var(--text-title);
   font-weight: 600;
   letter-spacing: 0.5px;
   text-overflow: ellipsis;
@@ -710,9 +867,10 @@
 }
 
 .game-asset-name p {
+  overflow-wrap: anywhere;
   margin: 2px 0 0;
   color: var(--auth-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-asset-price {
@@ -721,8 +879,23 @@
 }
 
 .game-asset-price strong {
-  font-size: 21px;
-  font-weight: 400;
+  font-size: var(--text-figure);
+}
+
+.game-asset-changes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 12px;
+}
+
+.game-asset-changes span {
+  white-space: nowrap;
+}
+
+.game-asset-changes small {
+  color: var(--auth-text-secondary);
+  font-size: var(--text-tiny);
 }
 
 .game-star {
@@ -732,7 +905,7 @@
   background: transparent;
   border: 0;
   color: var(--auth-accent);
-  font-size: 21px;
+  font-size: var(--text-figure);
   cursor: pointer;
 }
 
@@ -753,9 +926,15 @@
 
 .game-subtabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--game-line);
+  border-bottom: 1px solid var(--look-line);
+}
+
+.game-detail {
+  container: game-table / inline-size;
+  font-size: var(--text-body);
 }
 
 .game-detail-body {
@@ -797,7 +976,7 @@
   position: sticky;
   top: -10px;
   z-index: 1;
-  background: #0b0a08;
+  background: var(--look-panel-solid);
 }
 
 .game-cell-day {
@@ -817,7 +996,7 @@
 /* The side that would pay out at today's price. */
 .game-call-in td:nth-child(-n + 3),
 .game-put-in td:nth-child(n + 5) {
-  background: rgba(255, 176, 0, 0.06);
+  background: var(--look-accent-faint);
 }
 
 .game-option-price {
@@ -825,22 +1004,22 @@
   min-height: 30px;
   padding: 0 6px;
   background: transparent;
-  border: 1px solid var(--game-line);
-  border-radius: 6px;
+  border: 1px solid var(--look-line);
+  border-radius: var(--auth-radius-small);
   color: var(--auth-text);
-  font-size: 13px;
+  font-size: var(--text-label);
   cursor: pointer;
 }
 
 /* ----- The order ticket ----- */
 
 .game-ticket {
-  padding: 14px;
+  padding: calc(var(--look-pad) - 2px);
 }
 
 .game-ticket-form {
   display: grid;
-  gap: 12px;
+  gap: calc(var(--look-row) + 4px);
 }
 
 .game-ticket-title {
@@ -855,14 +1034,14 @@
 
 .game-page .game-ticket-title strong {
   font-family: var(--auth-font-title);
-  font-size: 17px;
+  font-size: var(--text-large);
   font-weight: 600;
   letter-spacing: 1px;
 }
 
 .game-ticket-title span {
   color: var(--auth-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-ticket-title .game-link {
@@ -880,23 +1059,23 @@
 .game-side {
   min-height: 38px;
   padding: 0;
-  background: var(--game-raised);
-  border: 1px solid var(--game-line);
+  background: var(--look-raised);
+  border: 1px solid var(--look-line);
   border-radius: var(--auth-radius-small);
   color: var(--auth-text-muted);
-  font-size: 13px;
+  font-size: var(--text-label);
   cursor: pointer;
 }
 
 .game-side-buy[aria-pressed="true"] {
-  background: rgba(47, 191, 113, 0.16);
-  border-color: var(--game-up);
+  background: var(--look-up-glow);
+  border-color: var(--look-up);
   color: var(--auth-text);
 }
 
 .game-side-sell[aria-pressed="true"] {
-  background: rgba(255, 92, 92, 0.16);
-  border-color: var(--game-down);
+  background: var(--look-down-glow);
+  border-color: var(--look-down);
   color: var(--auth-text);
 }
 
@@ -915,16 +1094,16 @@
   min-height: 28px;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--game-line);
-  border-radius: 6px;
+  border: 1px solid var(--look-line);
+  border-radius: var(--auth-radius-small);
   color: var(--auth-text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
   cursor: pointer;
 }
 
 .game-ticket-costs {
   padding: 11px;
-  background: #050505;
+  background: var(--auth-background);
   border-radius: var(--auth-radius-small);
   transition: opacity 0.2s;
 }
@@ -939,19 +1118,19 @@
 
 .game-submit {
   min-height: 46px;
-  font-size: 15px;
+  font-size: var(--text-medium);
 }
 
 .game-submit-buy {
-  background: var(--game-up);
-  border-color: var(--game-up);
-  color: #04140b;
+  background: var(--look-up);
+  border-color: var(--look-up);
+  color: var(--look-on-up);
 }
 
 .game-submit-sell {
-  background: var(--game-down);
-  border-color: var(--game-down);
-  color: #1c0404;
+  background: var(--look-down);
+  border-color: var(--look-down);
+  color: var(--look-on-down);
 }
 
 .game-ticket-payoff {
@@ -982,12 +1161,12 @@
 }
 
 .game-payoff-gain {
-  fill: var(--game-up);
+  fill: var(--look-up);
   opacity: 0.22;
 }
 
 .game-payoff-loss {
-  fill: var(--game-down);
+  fill: var(--look-down);
   opacity: 0.22;
 }
 
@@ -1004,7 +1183,7 @@
 .game-payoff-readout {
   margin: 4px 0 0;
   color: var(--auth-text-muted);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 /* ----- Charts ----- */
@@ -1021,7 +1200,7 @@
   flex-wrap: wrap;
   gap: 2px 14px;
   min-height: 20px;
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-chart-day,
@@ -1049,12 +1228,12 @@
 }
 
 .game-chart-grid {
-  stroke: #211f1a;
+  stroke: var(--look-line-soft);
 }
 
 .game-chart-axis {
   fill: var(--auth-text-secondary);
-  font-size: 11px;
+  font-size: var(--text-tiny);
 }
 
 .game-chart-line {
@@ -1073,20 +1252,20 @@
 /* A day that rose is hollow, one that fell is filled: readable without the colours too. */
 .game-candle-up line,
 .game-candle-up rect {
-  stroke: var(--game-up);
+  stroke: var(--look-up);
 }
 
 .game-candle-up rect {
-  fill: var(--game-surface);
+  fill: var(--look-panel-solid);
 }
 
 .game-candle-down line,
 .game-candle-down rect {
-  stroke: var(--game-down);
+  stroke: var(--look-down);
 }
 
 .game-candle-down rect {
-  fill: var(--game-down);
+  fill: var(--look-down);
 }
 
 .game-candle-live {
@@ -1100,11 +1279,11 @@
 }
 
 .game-chart-average-line.game-average-short {
-  stroke: #3987e5;
+  stroke: var(--look-average-short);
 }
 
 .game-chart-average-line.game-average-long {
-  stroke: #9085e9;
+  stroke: var(--look-average-long);
 }
 
 .game-chart-average i {
@@ -1116,11 +1295,11 @@
 }
 
 .game-average-short i {
-  background: #3987e5;
+  background: var(--look-average-short);
 }
 
 .game-average-long i {
-  background: #9085e9;
+  background: var(--look-average-long);
 }
 
 .game-chart-level {
@@ -1130,21 +1309,21 @@
 }
 
 .game-chart-level-order {
-  stroke: var(--game-order);
+  stroke: var(--look-order);
 }
 
 .game-chart-level-label {
   fill: var(--auth-text);
-  font-size: 11px;
+  font-size: var(--text-tiny);
 }
 
 .game-chart-last rect {
-  fill: var(--auth-accent);
+  fill: var(--look-accent-fill);
 }
 
 .game-chart-last text {
-  fill: #140d00;
-  font-size: 11px;
+  fill: var(--look-on-accent);
+  font-size: var(--text-tiny);
 }
 
 .game-chart-cursor line {
@@ -1153,7 +1332,7 @@
 
 .game-chart-cursor circle {
   fill: var(--auth-text);
-  stroke: var(--game-surface);
+  stroke: var(--look-panel-solid);
   stroke-width: 2;
 }
 
@@ -1162,29 +1341,28 @@
 .game-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--game-gap);
-  margin-bottom: var(--game-gap);
+  gap: var(--look-gap);
+  margin-bottom: var(--look-gap);
 }
 
 .game-tile {
   display: grid;
   gap: 4px;
-  padding: 14px 16px;
-  background: var(--game-surface);
-  border: 1px solid var(--game-line);
+  padding: calc(var(--look-pad) - 2px) var(--look-pad);
+  background: var(--look-panel);
+  border: 1px solid var(--look-line);
   border-radius: var(--auth-radius);
 }
 
 .game-tile span,
 .game-tile small {
   color: var(--auth-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-tile strong,
 .game-tile strong span {
-  font-size: 22px;
-  font-weight: 400;
+  font-size: var(--text-figure);
 }
 
 .game-tile strong,
@@ -1194,36 +1372,32 @@
 }
 
 .game-tile .game-tone-up {
-  color: var(--game-up);
+  color: var(--look-up);
 }
 
 .game-tile .game-tone-down {
-  color: var(--game-down);
+  color: var(--look-down);
 }
 
 .game-board {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) min(380px * var(--look-scale), 34%);
   align-items: start;
-  gap: var(--game-gap);
+  gap: var(--look-gap);
 }
 
 .game-board-life {
-  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-columns: min(380px * var(--look-scale), 34%) minmax(0, 1fr);
 }
 
 .game-board-column {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--game-gap);
+  gap: var(--look-gap);
 }
 
 .game-board-all {
   grid-column: 1 / -1;
-}
-
-.game-board-wide {
-  overflow-x: auto;
 }
 
 .game-wealth-chart {
@@ -1238,17 +1412,17 @@
 
 .game-bar {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr) 52px;
+  grid-template-columns: calc(132px * var(--look-text)) minmax(0, 1fr) calc(52px * var(--look-text));
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--text-label);
 }
 
 .game-bar-track i {
   display: block;
   height: 10px;
   min-width: 2px;
-  background: var(--auth-accent);
+  background: var(--look-accent-fill);
   border-radius: 0 4px 4px 0;
 }
 
@@ -1265,7 +1439,7 @@
 
 .game-exchange > span {
   color: var(--auth-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-exchange > .game-button {
@@ -1285,14 +1459,13 @@
 }
 
 .game-setting strong {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--text-label);
   letter-spacing: 1px;
 }
 
 .game-setting small {
   color: var(--auth-text-muted);
-  font-size: 13px;
+  font-size: var(--text-label);
   line-height: 1.45;
 }
 
@@ -1316,7 +1489,7 @@
 .game-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  gap: var(--game-gap);
+  gap: var(--look-gap);
 }
 
 .game-cards-small {
@@ -1327,14 +1500,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px;
-  background: var(--game-raised);
-  border: 1px solid var(--game-line);
+  padding: calc(var(--look-pad) - 2px);
+  background: var(--look-raised);
+  border: 1px solid var(--look-line);
   border-radius: var(--auth-radius);
 }
 
 .game-card-owned {
-  border-color: rgba(255, 176, 0, 0.5);
+  border-color: var(--look-accent-line);
 }
 
 .game-card header {
@@ -1347,20 +1520,21 @@
 .game-card h3 {
   margin: 0;
   font-family: var(--auth-font-title);
-  font-size: 16px;
+  font-size: var(--text-large);
   font-weight: 500;
   letter-spacing: 0.5px;
+  overflow-wrap: anywhere;
 }
 
 .game-card p {
   margin: 0;
   color: var(--auth-text-secondary);
-  font-size: 11px;
+  font-size: var(--text-tiny);
   letter-spacing: 1px;
+  overflow-wrap: anywhere;
 }
 
 .game-card strong {
-  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -1383,7 +1557,7 @@
 
 .game-stars {
   color: var(--auth-accent);
-  font-size: 12px;
+  font-size: var(--text-small);
   letter-spacing: 1px;
   white-space: nowrap;
 }
@@ -1399,11 +1573,7 @@
 
 .game-ranking {
   margin-bottom: 14px;
-  font-size: 14px;
-}
-
-.game-ranking strong {
-  font-weight: 400;
+  font-size: var(--text-body);
 }
 
 .game-cell-rank {
@@ -1421,22 +1591,22 @@
 .game-history-day {
   padding: 14px 0 6px;
   color: var(--auth-accent);
-  font-size: 12px;
+  font-size: var(--text-small);
   letter-spacing: 1px;
 }
 
 .game-history-entry {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
+  grid-template-columns: calc(84px * var(--look-text)) minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 12px;
-  padding: 7px 0;
-  border-bottom: 1px solid #191713;
+  padding: calc(var(--look-row) - 1px) 0;
+  border-bottom: 1px solid var(--look-line-soft);
 }
 
 .game-history-kind {
   color: var(--auth-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-small);
   text-transform: uppercase;
 }
 
@@ -1454,13 +1624,13 @@
 .game-start {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--game-gap);
+  gap: var(--look-gap);
   max-width: 1240px;
   margin: 0 auto;
 }
 
 .game-start-hello {
-  padding: 22px 4px 10px;
+  padding: var(--look-pad);
 }
 
 .game-start-hello h1 {
@@ -1475,7 +1645,7 @@
 .game-start-hello p {
   max-width: 68ch;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-medium);
   line-height: 1.55;
 }
 
@@ -1487,19 +1657,19 @@
 .game-levels {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--game-gap);
+  gap: var(--look-gap);
 }
 
 .game-level {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
-  background: var(--game-raised);
-  border: 1px solid var(--game-line);
+  padding: calc(var(--look-pad) - 2px);
+  background: var(--look-raised);
+  border: 1px solid var(--look-line);
   border-radius: var(--auth-radius);
   color: var(--auth-text);
-  font-size: 13px;
+  font-size: var(--text-label);
   text-align: left;
   cursor: pointer;
 }
@@ -1512,6 +1682,7 @@
 
 .game-level-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1519,7 +1690,7 @@
 
 .game-page .game-level-name strong {
   font-family: var(--auth-font-title);
-  font-size: 17px;
+  font-size: var(--text-large);
   font-weight: 600;
 }
 
@@ -1536,11 +1707,11 @@
 .game-level .game-figures {
   width: 100%;
   padding-top: 8px;
-  border-top: 1px solid var(--game-line);
+  border-top: 1px solid var(--look-line);
 }
 
 .game-level .game-figures dt {
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-city-tools {
@@ -1569,12 +1740,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
   gap: 10px;
-  padding: 8px 12px;
-  background: var(--game-raised);
-  border: 1px solid var(--game-line);
+  padding: var(--look-row) 12px;
+  background: var(--look-raised);
+  border: 1px solid var(--look-line);
   border-radius: var(--auth-radius-small);
   color: var(--auth-text);
-  font-size: 13px;
+  font-size: var(--text-label);
   text-align: left;
   cursor: pointer;
 }
@@ -1585,27 +1756,26 @@
 }
 
 .game-city strong {
-  font-size: 15px;
-  font-weight: 400;
+  font-size: var(--text-medium);
 }
 
 .game-city small,
 .game-city-title small {
   color: var(--auth-text-secondary);
-  font-size: 11px;
+  font-size: var(--text-tiny);
   letter-spacing: 0.5px;
 }
 
 .game-city-title {
   margin: 0 0 14px;
   font-family: var(--auth-font-title);
-  font-size: 22px;
+  font-size: var(--text-figure);
   font-weight: 600;
 }
 
 .game-city-title small {
   font-family: var(--auth-font-body);
-  font-size: 13px;
+  font-size: var(--text-label);
   font-weight: 400;
 }
 
@@ -1619,8 +1789,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px max(14px, env(safe-area-inset-bottom));
-  background: var(--game-raised);
-  border: 1px solid #3a352a;
+  background: var(--look-raised);
+  border: 1px solid var(--look-line-strong);
   border-radius: var(--auth-radius);
 }
 
@@ -1636,7 +1806,7 @@
 .game-start-button {
   min-width: 180px;
   min-height: 46px;
-  font-size: 16px;
+  font-size: var(--text-large);
 }
 
 /* ----- Windows and messages ----- */
@@ -1646,8 +1816,8 @@
   max-height: min(760px, 100dvh - 32px);
   padding: 18px;
   overflow-y: auto;
-  background: var(--game-surface);
-  border: 1px solid #3a352a;
+  background: var(--look-panel-solid);
+  border: 1px solid var(--look-line-strong);
   border-radius: var(--auth-radius-large);
   color: var(--auth-text);
 }
@@ -1657,7 +1827,7 @@
 }
 
 .game-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--look-backdrop);
 }
 
 .game-dialog-head {
@@ -1704,7 +1874,7 @@
   align-items: center;
   gap: 14px;
   padding: 11px 12px;
-  background: var(--game-raised);
+  background: var(--look-raised);
   border-radius: var(--auth-radius-small);
 }
 
@@ -1713,14 +1883,10 @@
   gap: 3px;
 }
 
-.game-saved strong {
-  font-weight: 400;
-}
-
 .game-saved small,
 .game-saved-open {
   color: var(--auth-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-small);
 }
 
 .game-saved-figures {
@@ -1741,19 +1907,27 @@
 .game-message {
   margin: 0;
   padding: 12px 14px;
-  background: #17140d;
-  border: 1px solid #3a352a;
+  background: var(--look-raised);
+  border: 1px solid var(--look-line-strong);
   border-left: 3px solid var(--auth-accent);
   border-radius: var(--auth-radius-small);
   line-height: 1.4;
 }
 
 .game-message-up {
-  border-left-color: var(--game-up);
+  border-left-color: var(--look-up);
 }
 
 .game-message-down {
-  border-left-color: var(--game-down);
+  border-left-color: var(--look-down);
+}
+
+.game-message-done {
+  border-left-color: var(--look-good);
+}
+
+.game-message-problem {
+  border-left-color: var(--auth-danger);
 }
 
 /* ----- Mouse ----- */
@@ -1770,7 +1944,7 @@
 
   .game-market:hover,
   .game-row-link:hover {
-    background: rgba(255, 176, 0, 0.07);
+    background: var(--look-accent-faint);
   }
 
   .game-pick:hover,
@@ -1841,19 +2015,81 @@
   }
 }
 
+/* ----- What the player moved: the ticket to the left, the menu to the side ----- */
+
+@media (min-width: 1200px) {
+  :root[data-ticket="left"] .game-trade {
+    grid-template-columns: min(320px * var(--look-scale), 27%) minmax(0, 1fr) min(296px * var(--look-scale), 25%);
+  }
+
+  :root[data-ticket="left"] .game-ticket {
+    order: -1;
+  }
+
+  :root[data-ticket="left"] .game-markets {
+    order: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  :root[data-menu="side"] {
+    --game-tabs: 0px;
+    --game-side: calc(84px * var(--look-scale));
+  }
+
+  :root[data-menu="side"] .game-tabs {
+    position: fixed;
+    top: calc(var(--game-header) + env(safe-area-inset-top));
+    bottom: 0;
+    left: 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    width: calc(var(--game-side) + env(safe-area-inset-left));
+    padding: 10px 0 10px env(safe-area-inset-left);
+    border-right: 1px solid var(--look-line);
+    border-bottom: 0;
+  }
+
+  :root[data-menu="side"] .game-tabs button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: 62px;
+    padding: 0;
+    border-bottom: 0;
+    border-left: 2px solid transparent;
+    font-size: var(--text-micro);
+    letter-spacing: 0.5px;
+  }
+
+  :root[data-menu="side"] .game-tabs button[aria-current="page"] {
+    border-left-color: var(--auth-accent);
+  }
+
+  :root[data-menu="side"] .game-tabs svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  :root[data-menu="side"] .game-tabs:not([hidden]) ~ :is(.game-main, .game-footer) {
+    padding-left: calc(var(--game-side) + var(--look-gap) + env(safe-area-inset-left));
+  }
+}
+
 /* ----- Tablets: the ticket below the chart ----- */
 
 @media (max-width: 1199px) {
   .game-trade {
-    grid-template-columns: 270px minmax(0, 1fr);
+    grid-template-columns: min(270px * var(--look-scale), 36%) minmax(0, 1fr);
     align-items: start;
   }
 
   .game-markets {
     grid-row: 1 / span 2;
     position: sticky;
-    top: calc(var(--game-header) + 52px);
-    height: calc(100dvh - var(--game-header) - 70px);
+    top: calc(var(--game-header) + var(--game-tabs) + var(--look-gap));
+    height: calc(100dvh - var(--game-header) - var(--game-tabs) - 2 * var(--look-gap));
   }
 
   .game-ticket {
@@ -1863,12 +2099,6 @@
   .game-board,
   .game-board-life {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .game-detail .game-table th,
-  .game-detail .game-table td {
-    padding-right: 4px;
-    padding-left: 4px;
   }
 
   .game-levels {
@@ -1895,7 +2125,8 @@
     padding-bottom: 0;
   }
 
-  .game-wide-only {
+  .game-wide-only,
+  .game-widest-only {
     display: none;
   }
 
@@ -1910,16 +2141,38 @@
     flex: 1 0 100%;
     justify-content: space-between;
     order: 1;
-    gap: 10px;
-    padding: 2px 6px 0;
+    gap: 24px 10px;
+    box-sizing: border-box;
+    height: auto;
+    max-height: calc(1.25 * (var(--text-micro) + var(--text-body)) + 7px);
+    margin: 0;
+    padding: 2px 6px;
   }
 
   .game-strip dt {
-    font-size: 10px;
+    font-size: var(--text-micro);
   }
 
   .game-strip dd {
-    font-size: 14px;
+    font-size: min(var(--text-body), 3.7cqi);
+  }
+
+  /* The place gives way to the buttons. */
+  .game-brand {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .game-brand-name {
+    font-size: min(var(--text-title), 5cqi);
+    letter-spacing: 1px;
+  }
+
+  .game-brand-place {
+    overflow: hidden;
+    letter-spacing: 0.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .game-tabs {
@@ -1930,7 +2183,7 @@
     left: 0;
     gap: 0;
     padding: 0 4px env(safe-area-inset-bottom);
-    border-top: 1px solid var(--game-line);
+    border-top: 1px solid var(--look-line);
     border-bottom: 0;
   }
 
@@ -1943,7 +2196,7 @@
     padding: 0;
     border-top: 2px solid transparent;
     border-bottom: 0;
-    font-size: 10px;
+    font-size: var(--text-micro);
     letter-spacing: 0.5px;
   }
 
@@ -1966,7 +2219,7 @@
   /* 16px: iPhones do not zoom in when a field gets the focus. */
   .game-input {
     min-height: 46px;
-    font-size: 16px;
+    font-size: max(16px, var(--text-medium));
   }
 
   .game-button,
@@ -1982,13 +2235,29 @@
     min-height: 40px;
   }
 
+  .game-class-picker .game-pick {
+    min-width: 30px;
+  }
+
+  /* On two lines when the text is large: both are filled. */
+  .game-subtabs button {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    letter-spacing: 0.5px;
+  }
+
   .game-icon-button {
     width: 42px;
     height: 42px;
   }
 
+  .game-header-actions {
+    gap: 6px;
+  }
+
   .game-header-actions .game-button {
     min-height: 40px;
+    padding: 0 10px;
   }
 
   .game-trade {
@@ -2006,7 +2275,7 @@
   }
 
   .game-market {
-    padding: 11px 12px;
+    padding: calc(var(--look-row) + 3px) 12px;
   }
 
   .game-ticket {
@@ -2032,12 +2301,25 @@
     gap: 10px;
   }
 
-  .game-asset-name h1 {
-    font-size: 17px;
+  .game-asset-name h1,
+  .game-asset-price strong {
+    font-size: min(var(--text-large), 5.2cqi);
   }
 
-  .game-asset-price strong {
-    font-size: 17px;
+  .game-asset-name h1 {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* One below the other: the name needs the width. */
+  .game-asset-changes {
+    display: grid;
+    justify-self: end;
+    max-width: calc(140px * var(--look-text));
+  }
+
+  .game-asset-changes span {
+    white-space: normal;
   }
 
   .game-price-chart {
@@ -2045,7 +2327,7 @@
   }
 
   .game-panel {
-    padding: 14px 12px;
+    padding: calc(var(--look-pad) - 2px) calc(var(--look-pad) - 4px);
   }
 
   .game-markets {
@@ -2057,12 +2339,12 @@
   }
 
   .game-tile {
-    padding: 12px;
+    padding: calc(var(--look-pad) - 4px);
   }
 
   .game-tile strong,
   .game-tile strong span {
-    font-size: 17px;
+    font-size: var(--text-large);
   }
 
   .game-city {
@@ -2103,14 +2385,6 @@
     width: 100%;
   }
 
-  .game-table td {
-    padding: 8px 5px;
-  }
-
-  .game-table th {
-    padding: 6px 5px;
-    white-space: normal;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
