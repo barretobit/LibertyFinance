@@ -1,4 +1,4 @@
-// Max install offer (max/js/install.js): phones and tablets only, on the sign in page only.
+// Max install offer (js/install.js): phones and tablets only, on the sign in page only.
 const { loadScripts, test, assert } = require('./helpers');
 
 const ANDROID_PHONE = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
@@ -18,9 +18,9 @@ function fakeElement(hidden) {
 }
 
 // Runs install.js on a fake page. The sign in page has the install button and the iPhone
-// tip; home and dashboard have only the change app link.
+// tip; the other pages have neither.
 function openPage({ userAgent, platform = 'Win32', maxTouchPoints = 0, signInPage = true, installedApp = false }) {
-  const elements = { 'change-app-link': fakeElement(false) };
+  const elements = {};
   if (signInPage) {
     elements['install-button'] = fakeElement(true);
     elements['ios-install-hint'] = fakeElement(true);
@@ -37,7 +37,7 @@ function openPage({ userAgent, platform = 'Win32', maxTouchPoints = 0, signInPag
   const storage = {};
   const localStorage = { getItem: (key) => storage[key] ?? null, setItem: (key, value) => (storage[key] = String(value)) };
   const document = { getElementById: (id) => elements[id] || null };
-  loadScripts(['max/js/install.js'], [], { window, document, navigator, localStorage });
+  loadScripts(['js/install.js'], [], { window, document, navigator, localStorage });
   return { elements, windowListeners, storage };
 }
 
@@ -96,11 +96,9 @@ test('home and dashboard on a phone: no offer, no browser banner, no errors', ()
   page.windowListeners.beforeinstallprompt(event);
   page.windowListeners.appinstalled();
   assert.strictEqual(event.prevented, true);
-  assert.strictEqual(page.elements['change-app-link'].hidden, false);
 });
 
-test('the installed app shows Max only: no change app link, no tip', () => {
+test('the installed app shows no tip', () => {
   const page = openPage({ userAgent: IPHONE, platform: 'iPhone', maxTouchPoints: 5, installedApp: true });
-  assert.strictEqual(page.elements['change-app-link'].hidden, true);
   assert.strictEqual(page.elements['ios-install-hint'].hidden, true);
 });

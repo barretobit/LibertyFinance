@@ -44,7 +44,7 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  // A folder (such as /max/) serves its index.html, as GitHub Pages does. Without the
+  // A folder (such as /luc/) serves its index.html, as GitHub Pages does. Without the
   // closing slash it redirects first, so the page's relative links resolve inside the folder.
   fs.stat(fullPath, (statError, stats) => {
     if (!statError && stats.isDirectory()) {
@@ -65,12 +65,19 @@ function sendFile(response, fullPath) {
 
   fs.readFile(fullPath, (error, content) => {
     if (error) {
-      response.writeHead(404);
-      response.end('Not found');
+      sendNotFound(response);
       return;
     }
     response.writeHead(200, { 'Content-Type': MIME[extension] || 'application/octet-stream' });
     response.end(content);
+  });
+}
+
+// An address without a file gets 404.html, as on GitHub Pages: it knows where pages moved to.
+function sendNotFound(response) {
+  fs.readFile(path.join(PUBLIC_FOLDER, '404.html'), (error, content) => {
+    response.writeHead(404, { 'Content-Type': MIME['.html'] });
+    response.end(error ? 'Not found' : content);
   });
 }
 

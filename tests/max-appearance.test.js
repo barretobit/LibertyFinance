@@ -1,17 +1,17 @@
-// The colours of Max and of the game in it (max/js/colors.js, wallpapers.js, appearance*.js):
+// The colours of Max and of the game in it (js/colors.js, wallpapers.js, appearance*.js):
 // everything stays readable, whatever is picked. What is picked: see max-preferences.test.js.
 const fs = require('fs');
 const path = require('path');
 const { loadScripts, test, assert } = require('./helpers');
 
-const FILES = ['max/js/colors.js', 'max/js/wallpapers.js', 'max/js/appearance-options.js', 'max/js/appearance.js'];
+const FILES = ['js/colors.js', 'js/wallpapers.js', 'js/appearance-options.js', 'js/appearance.js'];
 const { MaxColors, MaxWallpapers, MaxAppearanceOptions, MaxAppearance } = loadScripts(FILES, ['MaxColors', 'MaxWallpapers', 'MaxAppearanceOptions', 'MaxAppearance']);
 const { LISTS } = MaxAppearanceOptions;
 const DEFAULT = { surface: 'vault', accent: 'amber', market: 'classic', font: 'terminal', textSize: 'medium', wallpaper: 'spotlight', panels: 'solid', density: 'cozy', corners: 'round', width: 'wide' };
 const { contrast, difference } = MaxColors;
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-const GAME_STYLES = ['max/css/game.css', 'max/css/game-settings.css'];
+const GAME_STYLES = ['css/game.css', 'css/game-settings.css'];
 
 test('contrast is 21 between black and white and 1 between equals', () => {
   assert.strictEqual(contrast('#000000', '#ffffff').toFixed(2), '21.00');
@@ -131,7 +131,7 @@ test('an accent is used as it is, unless it would disappear on the background', 
 });
 
 test('the game has no fixed color, and reads only variables that are set', () => {
-  const set = new Set([...Object.keys(MaxAppearance.variables(DEFAULT)), ...[...read('max/css/app.css').matchAll(/^\s*(--[\w-]+):/gm)].map((match) => match[1])]);
+  const set = new Set([...Object.keys(MaxAppearance.variables(DEFAULT)), ...[...read('css/app.css').matchAll(/^\s*(--[\w-]+):/gm)].map((match) => match[1])]);
   for (const file of GAME_STYLES) {
     const styles = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/#[0-9a-f]{3,8}\b(?=[^{}]*;)|rgba?\(|hsla?\(/i.test(styles), file + ' has a fixed color');
@@ -139,26 +139,26 @@ test('the game has no fixed color, and reads only variables that are set', () =>
     for (const [, name] of styles.matchAll(/^\s*(--[\w-]+):/gm)) set.add(name);
   }
   for (const file of GAME_STYLES) for (const [, name] of read(file).matchAll(/var\((--[\w-]+)/g)) assert.ok(set.has(name), file + ' reads ' + name + ', which nobody sets');
-  const styles = GAME_STYLES.map(read).join('\n') + read('max/css/app.css');
+  const styles = GAME_STYLES.map(read).join('\n') + read('css/app.css');
   for (const name of Object.keys(MaxAppearance.variables(DEFAULT))) assert.ok(styles.includes('var(' + name + ')'), name + ' is set and never read');
 });
 
 test('every page puts its look on before its styles, and only the game says that it is one', () => {
-  const folder = path.join(__dirname, '..', 'max');
-  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html'))) {
-    const page = read('max/' + file);
+  const folder = path.join(__dirname, '..');
+  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html') && name !== '404.html')) {
+    const page = read(file);
     assert.ok(page.includes('js/preferences.js') && page.indexOf('js/preferences.js') < page.indexOf('href="css/app.css'), file + ' does not load js/preferences.js before its styles');
     assert.strictEqual(page.includes('data-app="game"'), file === 'game.html', file);
   }
 });
 
 test('the styles of Max have no fixed color, and read only variables that are set', () => {
-  const files = ['app', 'navigation', 'settings', 'wall-street', 'status'].map((name) => 'max/css/' + name + '.css');
+  const files = ['app', 'navigation', 'settings', 'wall-street', 'status'].map((name) => 'css/' + name + '.css');
   const set = new Set(Object.keys(MaxAppearance.variables(DEFAULT)));
   const styles = files.map((file) => [file, read(file).replace(/\/\*[\s\S]*?\*\//g, '')]);
   for (const [, text] of styles) for (const [, name] of text.matchAll(/(--[\w-]+)\s*:/g)) set.add(name);
   // Set by the pages: how far a bar is filled, where a marker stands and so on.
-  const scripts = fs.readdirSync(path.join(__dirname, '..', 'max', 'js')).map((file) => read('max/js/' + file)).join('\n');
+  const scripts = fs.readdirSync(path.join(__dirname, '..', 'js')).map((file) => read('js/' + file)).join('\n');
   for (const [, name] of scripts.matchAll(/setProperty\('(--[\w-]+)'/g)) set.add(name);
   for (const [file, text] of styles) {
     // The black of a mask is no color.

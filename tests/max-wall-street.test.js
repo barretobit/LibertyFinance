@@ -1,8 +1,8 @@
-// Max Wall Street figures: max/js/wall-street-figures.js
+// Max Wall Street figures: js/wall-street-figures.js
 const { loadScripts, test, assert, assertNear } = require('./helpers');
 
-const { MaxWallStreetFigures: Figures } = loadScripts(['max/js/wall-street-figures.js'], ['MaxWallStreetFigures'], {});
-const { MaxValuation } = loadScripts(['max/js/valuation.js'], ['MaxValuation'], {});
+const { MaxWallStreetFigures: Figures } = loadScripts(['js/wall-street-figures.js'], ['MaxWallStreetFigures'], {});
+const { MaxValuation } = loadScripts(['js/valuation.js'], ['MaxValuation'], {});
 
 // An overview asset as Randata sends it: every base the same unless given.
 function asset(symbol, type, close, base, extra = {}) {

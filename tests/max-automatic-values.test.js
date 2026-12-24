@@ -1,9 +1,9 @@
 // Accounts priced by the market in Max (automatic values), closed accounts and the goals' outlook:
-// max/js/market.js (MaxMarket) and max/js/valuation.js (MaxValuation).
+// js/market.js (MaxMarket) and js/valuation.js (MaxValuation).
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
 const { MaxMarket, MaxValuation, MaxWallStreetFigures } = loadScripts(
-  ['max/js/market.js', 'max/js/valuation.js', 'max/js/wall-street-figures.js'],
+  ['js/market.js', 'js/valuation.js', 'js/wall-street-figures.js'],
   ['MaxMarket', 'MaxValuation', 'MaxWallStreetFigures'],
   { localStorage: {}, fetch: null },
 );
@@ -106,7 +106,7 @@ function openMarket(store, histories, requests = []) {
     requests.push(symbol);
     return histories[symbol] ? { ok: true, status: 200, json: async () => histories[symbol] } : { ok: false, status: 404 };
   };
-  return loadScripts(['max/js/market.js'], ['MaxMarket'], { localStorage, fetch }).MaxMarket;
+  return loadScripts(['js/market.js'], ['MaxMarket'], { localStorage, fetch }).MaxMarket;
 }
 const NESTLE = { source: 'database', date: ['2025-12-30', '2026-06-30', '2026-12-16'], close: [75, 78, 80], real_close: [79, 81, null] };
 

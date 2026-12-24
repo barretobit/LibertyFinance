@@ -1,8 +1,8 @@
-// The export of everything a user has, as CSV files in a zip: max/js/export.js (MaxExport).
+// The export of everything a user has, as CSV files in a zip: js/export.js (MaxExport).
 const zlib = require('zlib');
 const { loadScripts, test, assert } = require('./helpers');
 
-const { MaxExport } = loadScripts(['max/js/export.js'], ['MaxExport'], { TextEncoder });
+const { MaxExport } = loadScripts(['js/export.js'], ['MaxExport'], { TextEncoder });
 
 const emptyLists = { portfolios: [], custodians: [], accounts: [], transactions: [], assets: [], assetHistory: [], incomes: [], expenses: [], debts: [], goals: [] };
 const profileOf = (id, name, lists) => ({ profile: { id, name, mainCurrency: 'CHF' }, ...emptyLists, ...lists });

@@ -1,4 +1,4 @@
-// LibertyFinance API client: max/js/api-client.js (Max)
+// LibertyFinance API client: js/api-client.js (Max)
 const { loadScripts, test, assert } = require('./helpers');
 
 const localPage = { origin: 'http://localhost:8765', hostname: 'localhost' };
@@ -35,7 +35,7 @@ function fakeLocalStorage(initial = {}) {
 }
 
 function loadClient(fetch, storage = fakeLocalStorage(), pageLocation = localPage) {
-  return loadScripts(['max/js/api-client.js'], ['ApiClient'], { location: pageLocation, fetch, localStorage: storage }).ApiClient;
+  return loadScripts(['js/api-client.js'], ['ApiClient'], { location: pageLocation, fetch, localStorage: storage }).ApiClient;
 }
 
 test('a page on localhost talks to the live API', () => {

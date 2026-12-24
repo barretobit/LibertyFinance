@@ -1,8 +1,8 @@
-// Max offline copy: max/sw.js
+// Max offline copy: sw.js
 const { loadScripts, test, assert } = require('./helpers');
 
 const SITE = 'https://site.test';
-const MAX = SITE + '/max/';
+const MAX = SITE + '/LibertyFinance/';
 
 // A browser's cache storage: the first file kept that matches, as browsers do.
 function fakeCaches() {
@@ -28,9 +28,9 @@ function startWorker() {
   const listeners = {};
   const caches = fakeCaches();
   const network = { answer: null };
-  loadScripts(['max/sw.js'], ['CACHE'], {
+  loadScripts(['sw.js'], ['CACHE'], {
     self: { addEventListener: (type, listener) => (listeners[type] = listener) },
-    location: { origin: SITE },
+    location: { origin: SITE, href: MAX + 'sw.js' },
     caches,
     Response: { error: () => 'NO ANSWER' },
     fetch: async () => {
@@ -42,6 +42,7 @@ function startWorker() {
   async function ask(address, mode = 'no-cors') {
     let answer;
     listeners.fetch({ request: { method: 'GET', url: MAX + address, mode, destination: '' }, respondWith: (promise) => (answer = promise) });
+    if (answer === undefined) return 'NOT HANDLED';
     const response = await answer;
     await new Promise((resolve) => setTimeout(resolve, 0));
     return response.text || response;
@@ -73,4 +74,12 @@ test('offline, a page opens for any profile; an unknown page opens the first one
   assert.strictEqual(await ask('dashboard.html?profile=4', 'navigate'), 'dashboard page');
   assert.strictEqual(await ask('nothing-here.html', 'navigate'), 'first page');
   assert.strictEqual(await ask('js/nothing.js'), 'NO ANSWER');
+});
+
+test("Luc's files are none of its business: not answered, not kept", async () => {
+  const { caches, network, ask } = startWorker();
+  network.answer = 'page of Luc';
+  assert.strictEqual(await ask('luc/luc.html', 'navigate'), 'NOT HANDLED');
+  assert.strictEqual(await ask('luc/js/app.js?v=44'), 'NOT HANDLED');
+  assert.strictEqual(caches.stores.size, 0);
 });

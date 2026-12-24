@@ -1,416 +1,123 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="classic">
   <head>
     <meta charset="UTF-8" />
-    <!-- The entry page: choose between Luc (v1, luc.html) and Max (v2, max/).
-         Self-contained on purpose: it loads no file of either app, so a change in
-         one app can never break this page or the other app. -->
+    <!-- Max (v2): the online Liberty Finance. It shares no file with Luc (v1, the local
+         app in luc/, which no page links to), so changing one app cannot break the other. -->
+    <!-- viewport-fit=cover lets the page use the full screen on phones with a notch or
+         Dynamic Island; css/app.css keeps the content inside the safe areas. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
     <meta name="color-scheme" content="dark" />
-    <title>Liberty Finance</title>
-    <link rel="icon" type="image/png" href="logo.png" />
-    <!-- The fonts of this page, in fonts/ (Max has a copy of its own): asked for before the text is drawn. -->
-    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <style>
-      @font-face {
-        font-family: "Oswald";
-        font-weight: 500 700;
-        font-display: swap;
-        src: url("fonts/oswald.woff2") format("woff2");
-      }
+    <meta name="description" content="Liberty Finance: your wealth online, on your phone and your computer." />
+    <title>Liberty Finance · Max</title>
 
-      @font-face {
-        font-family: "Share Tech Mono";
-        font-weight: 400;
-        font-display: swap;
-        src: url("fonts/share-tech-mono.woff2") format("woff2");
-      }
+    <!-- Installable app: manifest.json (Android, desktop Chrome / Edge), the apple-* tags (iPhone, iPad). -->
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-      :root {
-        --background: #050505;
-        --panel: rgba(0, 0, 0, 0.6);
-        --border: #2a2a2a;
-        --text: #d0d0d0;
-        --text-secondary: #888888;
-        --accent: #33ff33;
-        --accent-glow: rgba(51, 255, 51, 0.15);
-        --font-title: "Oswald", Arial, sans-serif;
-        --font-body: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace;
-        color-scheme: dark;
-      }
-
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-      }
-
-      html {
-        -webkit-text-size-adjust: 100%;
-        text-size-adjust: 100%;
-        background: var(--background);
-      }
-
-      body {
-        margin: 0;
-        min-height: 100vh;
-        min-height: 100dvh;
-        color: var(--text);
-        font-family: var(--font-body);
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      /* Background glow on a fixed layer: background-attachment: fixed is unreliable on iOS. */
-      body::before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: -1;
-        background: radial-gradient(ellipse at 50% 40%, #1a3f1a 0%, #0c1f0c 30%, #050505 70%);
-      }
-
-      /* CRT scanlines, as on the Luc landing page. */
-      body::after {
-        content: "";
-        position: fixed;
-        inset: 0;
-        z-index: 10;
-        pointer-events: none;
-        background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.12) 2px, rgba(0, 0, 0, 0.12) 4px);
-      }
-
-      [hidden] {
-        display: none !important;
-      }
-
-      /* Auto margins center the content, but still let it scroll from the top on short screens. */
-      .chooser {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        min-height: 100vh;
-        min-height: 100dvh;
-        padding-top: max(28px, env(safe-area-inset-top));
-        padding-right: max(16px, env(safe-area-inset-right));
-        padding-bottom: max(28px, env(safe-area-inset-bottom));
-        padding-left: max(16px, env(safe-area-inset-left));
-      }
-
-      .chooser-header {
-        margin-top: auto;
-        padding-bottom: 28px;
-        text-align: center;
-      }
-
-      .chooser-badge {
-        font-size: 12px;
-        letter-spacing: 4px;
-        color: var(--accent);
-        opacity: 0.7;
-        margin-bottom: 14px;
-      }
-
-      .chooser-title {
-        margin: 0 0 14px;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: clamp(40px, 13vw, 72px);
-        font-weight: 700;
-        line-height: 1;
-        letter-spacing: clamp(3px, 1vw, 6px);
-        color: var(--accent);
-        text-shadow:
-          0 0 40px var(--accent-glow),
-          0 0 80px rgba(51, 255, 51, 0.1);
-      }
-
-      .chooser-subtitle {
-        margin: 0;
-        font-size: 14px;
-        letter-spacing: 3px;
-        color: var(--text-secondary);
-      }
-
-      .chooser-apps {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 16px;
-        width: 100%;
-        max-width: 760px;
-      }
-
-      .app-card {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        padding: clamp(18px, 5vw, 26px);
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 18px;
-        color: var(--text);
-        text-decoration: none;
-        touch-action: manipulation;
-        transition: border-color 0.2s, box-shadow 0.2s;
-      }
-
-      .app-card-top {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
-      }
-
-      .app-name {
-        font-family: var(--font-title);
-        font-size: 40px;
-        font-weight: 700;
-        line-height: 1;
-        letter-spacing: 4px;
-        color: var(--accent);
-      }
-
-      .app-version {
-        font-size: 14px;
-        letter-spacing: 1.5px;
-        color: var(--text-secondary);
-      }
-
-      .app-tagline {
-        font-size: 13px;
-        letter-spacing: 2px;
-        color: var(--text-secondary);
-      }
-
-      .app-points {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        display: grid;
-        gap: 10px;
-        font-size: 15px;
-        line-height: 1.4;
-      }
-
-      .app-points li {
-        position: relative;
-        padding-left: 20px;
-      }
-
-      .app-points li::before {
-        content: ">";
-        position: absolute;
-        left: 0;
-        color: var(--accent);
-      }
-
-      .app-open {
-        margin-top: auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 52px;
-        border: 2px solid var(--accent);
-        border-radius: 12px;
-        font-family: var(--font-title);
-        font-size: 17px;
-        font-weight: 600;
-        letter-spacing: 2.5px;
-        color: var(--accent);
-        transition: background 0.2s, color 0.2s;
-      }
-
-      .app-last {
-        position: absolute;
-        top: -11px;
-        right: 18px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        background: var(--accent);
-        color: var(--background);
-        font-size: 11px;
-        letter-spacing: 1.5px;
-      }
-
-      .app-card[data-last-used] {
-        border-color: rgba(51, 255, 51, 0.45);
-      }
-
-      .chooser-note {
-        width: 100%;
-        max-width: 760px;
-        margin: 22px 0 auto;
-        font-size: 13px;
-        line-height: 1.5;
-        letter-spacing: 0.5px;
-        text-align: center;
-        color: var(--text-secondary);
-      }
-
-      /* Hover only where there is a mouse: on touch screens hover styles stick after a tap. */
-      @media (hover: hover) {
-        .app-card:hover {
-          border-color: var(--accent);
-          box-shadow: 0 0 30px var(--accent-glow);
-        }
-        .app-card:hover .app-open {
-          background: var(--accent);
-          color: var(--background);
-        }
-      }
-
-      .app-card:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 3px;
-      }
-
-      /* Phones held sideways: a one-line title, so the cards show on the first screen. */
-      @media (max-height: 560px) and (orientation: landscape) {
-        .chooser {
-          padding-top: max(16px, env(safe-area-inset-top));
-          padding-bottom: max(16px, env(safe-area-inset-bottom));
-        }
-        .chooser-header {
-          padding-bottom: 16px;
-        }
-        .chooser-badge {
-          display: none;
-        }
-        .chooser-title {
-          font-size: 32px;
-          margin-bottom: 8px;
-        }
-        .chooser-title br {
-          display: none;
-        }
-        .app-card {
-          gap: 10px;
-          padding: 16px 18px;
-        }
-        .app-name {
-          font-size: 32px;
-        }
-        .app-points {
-          gap: 6px;
-          font-size: 14px;
-        }
-        .app-open {
-          min-height: 48px;
-        }
-        .chooser-note {
-          margin-top: 14px;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        * {
-          transition: none !important;
-        }
-      }
-    </style>
+    <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
+    <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
+    <!-- Always the classic look here (data-look above, js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=2"></script>
+    <link rel="stylesheet" href="css/app.css?v=61" />
+    <link rel="stylesheet" href="css/sign-in.css?v=1" />
   </head>
   <body>
-    <main class="chooser">
-      <header class="chooser-header">
-        <div class="chooser-badge">LCN-87.3</div>
-        <h1 class="chooser-title">LIBERTY <br />FINANCE</h1>
-        <p class="chooser-subtitle">CHOOSE YOUR APP</p>
+    <main class="auth-shell">
+      <header class="auth-header">
+        <div class="auth-badge">LCN-87.3 &middot; Max</div>
+        <h1 class="auth-title">Liberty <br />Finance</h1>
       </header>
 
-      <div class="chooser-apps">
-        <a class="app-card" href="luc.html" data-app="luc">
-          <span class="app-last" hidden>LAST USED</span>
-          <span class="app-card-top">
-            <span class="app-name">LUC</span>
-            <span class="app-version" data-version-of="luc">V1</span>
-          </span>
-          <span class="app-tagline">LOCAL &middot; DESKTOP</span>
-          <ul class="app-points">
-            <li>Your data in JSON files on this computer</li>
-            <li>No account, keeps working offline</li>
-            <li>Wall Street and the Vaulty investing game</li>
-          </ul>
-          <span class="app-open">OPEN LUC</span>
-        </a>
+      <section class="auth-panel">
+        <p class="auth-status loading-message" id="auth-checking" role="status">Checking your session&hellip;</p>
 
-        <a class="app-card" href="max/" data-app="max">
-          <span class="app-last" hidden>LAST USED</span>
-          <span class="app-card-top">
-            <span class="app-name">MAX</span>
-            <span class="app-version" data-version-of="max">V2</span>
-          </span>
-          <span class="app-tagline">ONLINE &middot; PHONE &amp; DESKTOP</span>
-          <ul class="app-points">
-            <li>Sign in: your data is online, on every device</li>
-            <li>Made for phones, tablets and computers</li>
-            <li>Install it as an app on your Home Screen</li>
-          </ul>
-          <span class="app-open">OPEN MAX</span>
-        </a>
-      </div>
+        <!-- ===== SIGNED OUT: sign in / create account ===== -->
+        <div id="auth-forms" hidden>
+          <div class="auth-switch">
+            <button type="button" class="auth-switch-button" id="show-login" aria-controls="form-login" aria-pressed="true">Sign in</button>
+            <button type="button" class="auth-switch-button" id="show-register" aria-controls="form-register" aria-pressed="false">Create account</button>
+          </div>
 
-      <p class="chooser-note">Luc and Max keep separate data: a profile in one does not show up in the other.</p>
+          <form id="form-login" class="auth-form" aria-label="Sign in">
+            <div class="auth-field">
+              <label class="auth-label" for="login-login">Email or username</label>
+              <input class="auth-input" id="login-login" name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="254" required />
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="login-password">Password</label>
+              <div class="auth-password">
+                <input class="auth-input" id="login-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="128" required />
+                <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+            </div>
+            <p class="auth-error" role="alert" hidden></p>
+            <button type="submit" class="auth-button primary">Sign in</button>
+          </form>
+
+          <form id="form-register" class="auth-form" aria-label="Create account" hidden>
+            <div class="auth-field">
+              <label class="auth-label" for="register-name">Name</label>
+              <input class="auth-input" id="register-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="100" required aria-describedby="register-name-error" />
+              <small class="auth-field-error" id="register-name-error" data-error-for="name" hidden></small>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="register-email">Email</label>
+              <input class="auth-input" id="register-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="254" required aria-describedby="register-email-error" />
+              <small class="auth-field-error" id="register-email-error" data-error-for="email" hidden></small>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="register-username">Username</label>
+              <input class="auth-input" id="register-username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}" title="3 to 32 characters: letters, numbers, _ . or -" required aria-describedby="register-username-hint register-username-error" />
+              <small class="auth-hint" id="register-username-hint">3&ndash;32 characters: letters, numbers, _ . -</small>
+              <small class="auth-field-error" id="register-username-error" data-error-for="username" hidden></small>
+            </div>
+            <div class="auth-field">
+              <label class="auth-label" for="register-password">Password</label>
+              <div class="auth-password">
+                <!-- passwordrules: Safari's strong password suggestion follows the API's length rule. -->
+                <input class="auth-input" id="register-password" name="password" type="password" autocomplete="new-password" passwordrules="minlength: 12; maxlength: 128;" enterkeyhint="go" minlength="12" maxlength="128" required aria-describedby="register-password-hint register-password-error" />
+                <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <small class="auth-hint" id="register-password-hint">At least 12 characters. A short sentence works well.</small>
+              <small class="auth-field-error" id="register-password-error" data-error-for="password" hidden></small>
+            </div>
+            <p class="auth-error" role="alert" hidden></p>
+            <button type="submit" class="auth-button primary">Create account</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===== INSTALL: phones and tablets only (js/install.js shows the part that fits this browser) ===== -->
+      <section class="max-install" aria-label="Install Max">
+        <button type="button" class="auth-button" id="install-button" hidden>Install app</button>
+        <div class="max-install-hint" id="ios-install-hint" hidden>
+          <p>Install Max: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+          <button type="button" class="max-install-dismiss" id="ios-install-dismiss" aria-label="Hide this tip">OK</button>
+        </div>
+      </section>
+
+      <footer class="max-footer">
+        <span class="max-version" id="max-version">Max</span>
+      </footer>
     </main>
 
-    <script>
-      (() => {
-        const LAST_APP_KEY = "liberty-finance-last-app";
-
-        // Each app keeps its own changelog; its first line names the current version.
-        async function showVersion(app, url) {
-          try {
-            const response = await fetch(url, { cache: "no-cache" });
-            if (!response.ok) return;
-            const firstLine = (await response.text()).trim().split(/\r?\n/)[0].trim();
-            const versionMatch = firstLine.match(/^v(\d+(?:\.\d+)*)/i);
-            if (versionMatch) document.querySelector('[data-version-of="' + app + '"]').textContent = "V" + versionMatch[1];
-          } catch (error) {
-            // the short label (V1 / V2) stays
-          }
-        }
-
-        function readLastApp() {
-          try {
-            return localStorage.getItem(LAST_APP_KEY);
-          } catch (storageError) {
-            return null;
-          }
-        }
-
-        // On phones (touch screen, small either way up) Max comes first: it is the app made
-        // for them. The card itself moves, not just its picture (CSS order), so screen
-        // readers and the keyboard meet the cards in the order they are shown.
-        const phoneQuery = window.matchMedia("(pointer: coarse) and (max-width: 599px), (pointer: coarse) and (max-height: 499px)");
-        const appsElement = document.querySelector(".chooser-apps");
-        const lucCard = document.querySelector('[data-app="luc"]');
-        const maxCard = document.querySelector('[data-app="max"]');
-
-        function placeCards() {
-          if (phoneQuery.matches) appsElement.prepend(maxCard);
-          else appsElement.prepend(lucCard);
-        }
-
-        placeCards();
-        phoneQuery.addEventListener("change", placeCards);
-
-        const lastApp = readLastApp();
-        document.querySelectorAll(".app-card").forEach((card) => {
-          const isLast = card.dataset.app === lastApp;
-          card.toggleAttribute("data-last-used", isLast);
-          card.querySelector(".app-last").hidden = !isLast;
-          card.addEventListener("click", () => {
-            try {
-              localStorage.setItem(LAST_APP_KEY, card.dataset.app);
-            } catch (storageError) {
-              // not remembered, nothing else changes
-            }
-          });
-        });
-
-        showVersion("luc", "version.txt");
-        showVersion("max", "max/version.txt");
-      })();
-    </script>
+    <script src="js/api-client.js?v=15"></script>
+    <script src="js/preferences-sync.js?v=1"></script>
+    <script src="js/forms.js?v=3"></script>
+    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/app.js?v=6"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=2"></script>
   </body>
 </html>

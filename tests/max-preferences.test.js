@@ -1,20 +1,20 @@
-// How somebody likes Max (max/js/preferences.js), the dashboard's cards, the chart of net worth and
-// getting around (max/js/dashboard-cards.js, wealth-chart.js, year-chart.js, navigation.js)
+// How somebody likes Max (js/preferences.js), the dashboard's cards, the chart of net worth and
+// getting around (js/dashboard-cards.js, wealth-chart.js, year-chart.js, navigation.js)
 const fs = require('fs');
 const path = require('path');
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
-const LOOK_FILES = ['max/js/colors.js', 'max/js/wallpapers.js', 'max/js/appearance-options.js', 'max/js/appearance.js'];
+const LOOK_FILES = ['js/colors.js', 'js/wallpapers.js', 'js/appearance-options.js', 'js/appearance.js'];
 const KEY = 'liberty-finance-max-preferences';
 const GAME_KEY = 'liberty-finance-max-game-appearance';
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-// light, calm: what the device asks for. app: 'game' for the page of the game.
-function preferencesWith(kept, { isBlocked = false, light = false, calm = false, app } = {}) {
+// light, calm: what the device asks for. app: 'game' for the page of the game. look: the one a page always has.
+function preferencesWith(kept, { isBlocked = false, light = false, calm = false, app, look } = {}) {
   const storage = new Map(kept === undefined ? [] : [[app === 'game' ? GAME_KEY : KEY, kept]]);
   const refuse = () => { throw new Error('blocked'); };
   const localStorage = isBlocked ? { getItem: refuse, setItem: refuse } : { getItem: (key) => (storage.has(key) ? storage.get(key) : null), setItem: (key, value) => storage.set(key, value) };
-  const root = { dataset: app ? { app } : {}, style: { variables: {}, setProperty: (name, value) => { root.style.variables[name] = value; } } };
+  const root = { dataset: { ...(app && { app }), ...(look && { look }) }, style: { variables: {}, setProperty: (name, value) => { root.style.variables[name] = value; } } };
   const preloaded = [];
   const metas = { 'meta[name="color-scheme"]': {}, 'meta[name="theme-color"]': {} };
   const document = { documentElement: root, head: { append: (link) => preloaded.push(link.href) }, createElement: () => ({}), querySelector: (selector) => metas[selector] || null };
@@ -23,7 +23,7 @@ function preferencesWith(kept, { isBlocked = false, light = false, calm = false,
     matchMedia: (query) => ({ matches: query.includes('light') ? light : calm, addEventListener() {} }),
     addEventListener: (name, listener) => { events[name] = listener; },
   };
-  const { MaxPreferences } = loadScripts([...LOOK_FILES, 'max/js/preferences.js'], ['MaxPreferences'], { localStorage, document, window });
+  const { MaxPreferences } = loadScripts([...LOOK_FILES, 'js/preferences.js'], ['MaxPreferences'], { localStorage, document, window });
   return { MaxPreferences, storage, root, preloaded, events };
 }
 
@@ -63,6 +63,24 @@ test('preferences: the profiles and the game each keep their own, and start with
   assert.deepStrictEqual([...game.storage.keys()], [GAME_KEY, GAME_KEY + '-state']);
   assert.strictEqual(game.root.dataset.ticket, 'right');
   assert.ok(!('ticket' in preferencesWith().root.dataset));
+});
+
+test('preferences: the sign in page always has the classic look, and the choices wait for the next page', () => {
+  const own = JSON.stringify({ theme: 'light', lightSurface: 'paper', accent: 'cobalt', font: 'mono', letters: 'capitals', textSize: 'large', startPage: 'dashboard' });
+  const look = 'classic';
+  const untouched = preferencesWith(undefined, { look }).root;
+  const classic = preferencesWith(JSON.stringify(LOOKS.find(({ id }) => id === look).choices)).root;
+  assert.deepStrictEqual([untouched.style.variables, untouched.dataset], [classic.style.variables, { ...classic.dataset, look }]);
+  const { MaxPreferences: signIn, root, storage } = preferencesWith(own, { look, light: true });
+  assert.notDeepStrictEqual(preferencesWith(own).root.style.variables, untouched.style.variables, 'another page has the own look');
+  assert.deepStrictEqual([root.style.variables, root.dataset], [untouched.style.variables, untouched.dataset]);
+  assert.deepStrictEqual([signIn.current().accent, signIn.current().startPage], ['cobalt', 'dashboard']);
+  signIn.takeOver({ accent: 'rose', theme: 'light' });
+  assert.deepStrictEqual([root.style.variables, root.dataset], [untouched.style.variables, untouched.dataset], 'also once signed in');
+  assert.strictEqual(JSON.parse(storage.get(KEY)).accent, 'rose', 'kept for the next page');
+  const pages = fs.readdirSync(path.join(__dirname, '..')).filter((file) => file.endsWith('.html') && read(file).includes('data-look="'));
+  assert.deepStrictEqual(pages, ['index.html']);
+  assert.ok(read('index.html').includes('<html lang="en" data-look="classic">'));
 });
 
 test('preferences: a look the game kept until version 2.33 stays as it was', () => {
@@ -151,8 +169,8 @@ test('preferences: broken or blocked storage gives the original, and changes wor
 });
 
 test('settings: the page and the window of the game show every choice, and every address of the search exists', () => {
-  const page = read('max/settings.html');
-  const { PARTS } = loadScripts(['max/js/preference-choices.js'], ['MaxPreferenceChoices'], { MaxPreferences }).MaxPreferenceChoices;
+  const page = read('settings.html');
+  const { PARTS } = loadScripts(['js/preference-choices.js'], ['MaxPreferenceChoices'], { MaxPreferences }).MaxPreferenceChoices;
   // What a page shows: the keys of the parts it has a place for, those it has a choice for.
   const shownIn = (text, { CHOICES: known }) => {
     const names = [...text.matchAll(/data-choices="(\w+)"|section\('[^']+', '(\w+)'\)/g)].map((match) => match[1] || match[2]);
@@ -161,7 +179,7 @@ test('settings: the page and the window of the game show every choice, and every
   };
   const expectedOf = ({ CHOICES: known }) => [...Object.keys(known).filter((key) => !key.endsWith('Surface')), 'surface', 'look'].sort();
   assert.deepStrictEqual(shownIn(page, MaxPreferences).sort(), expectedOf(MaxPreferences));
-  assert.deepStrictEqual(shownIn(read('max/js/game-settings.js'), Game).sort(), expectedOf(Game));
+  assert.deepStrictEqual(shownIn(read('js/game-settings.js'), Game).sort(), expectedOf(Game));
   const ids = new Set([...page.matchAll(/ id="([\w-]+)"/g)].map((match) => match[1]));
   for (const [, part] of page.matchAll(/href="#([\w-]+)"/g)) assert.ok(ids.has(part), 'no part ' + part);
   for (const { address } of loadNavigation().SETTINGS) assert.ok(ids.has(address.split('#')[1]), address);
@@ -169,7 +187,7 @@ test('settings: the page and the window of the game show every choice, and every
 
 // ----- The dashboard -----
 
-const { MaxDashboardCards, MaxWealthChart } = loadScripts(['max/js/dashboard-cards.js', 'max/js/wealth-chart.js'], ['MaxDashboardCards', 'MaxWealthChart']);
+const { MaxDashboardCards, MaxWealthChart } = loadScripts(['js/dashboard-cards.js', 'js/wealth-chart.js'], ['MaxDashboardCards', 'MaxWealthChart']);
 
 // Each row of the dashboard on a computer: the ids in it.
 function rowsOf(cards, isShown = () => true) {
@@ -206,7 +224,7 @@ test('dashboard: no half of a row stays empty, whatever is hidden or moved', () 
 });
 
 test('dashboard: every card of the preferences is on the page, and no other', () => {
-  const onPage = [...read('max/dashboard.html').matchAll(/data-card="([\w-]+)"/g)].map((match) => match[1]);
+  const onPage = [...read('dashboard.html').matchAll(/data-card="([\w-]+)"/g)].map((match) => match[1]);
   assert.deepStrictEqual([...onPage].sort(), ['wealth', 'notes', ...CARDS.map((card) => card.id)].sort());
 });
 
@@ -222,7 +240,7 @@ test('chart of net worth: time goes across, the highest value is on top, a flat 
 });
 
 test('a year in bars: as high as the amounts, a small one still shows, none leaves no bar', () => {
-  const { MaxYearChart } = loadScripts(['max/js/year-chart.js'], ['MaxYearChart']);
+  const { MaxYearChart } = loadScripts(['js/year-chart.js'], ['MaxYearChart']);
   assert.deepStrictEqual(MaxYearChart.heightsOf([200, 100, 1, 0]), [100, 50, 2, 0]);
   assert.deepStrictEqual(MaxYearChart.heightsOf([0, 0]), [0, 0]);
 });
@@ -231,15 +249,15 @@ test('a year in bars: as high as the amounts, a small one still shows, none leav
 
 function loadNavigation() {
   const fakes = {
-    location: { pathname: '/max/dashboard.html' }, navigator: { platform: 'Win32' }, document: { addEventListener() {} }, window: { addEventListener() {} },
+    location: { pathname: '/dashboard.html' }, navigator: { platform: 'Win32' }, document: { addEventListener() {} }, window: { addEventListener() {} },
     HTMLElement: class {}, customElements: { define() {} },
   };
-  return loadScripts(['max/js/navigation.js'], ['MaxNavigation'], fakes).MaxNavigation;
+  return loadScripts(['js/navigation.js'], ['MaxNavigation'], fakes).MaxNavigation;
 }
 
 test('navigation: every place is a page, and every page of a profile has the navigation', () => {
   const { PLACES } = loadNavigation();
-  for (const { address } of PLACES) assert.ok(read('max/' + address).includes('<max-navigation></max-navigation>'), address);
+  for (const { address } of PLACES) assert.ok(read(address).includes('<max-navigation></max-navigation>'), address);
   assert.strictEqual(PLACES.filter((place) => place.isTab).length, 4, 'a phone has room for four besides More');
 });
 

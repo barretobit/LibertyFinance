@@ -1,7 +1,7 @@
-// The rules of an account's assets in Max: max/js/assets.js (MaxAssets).
+// The rules of an account's assets in Max: js/assets.js (MaxAssets).
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
-const { MaxAssets } = loadScripts(['max/js/valuation.js', 'max/js/assets.js'], ['MaxAssets'], {});
+const { MaxAssets } = loadScripts(['js/valuation.js', 'js/assets.js'], ['MaxAssets'], {});
 
 const TODAY = '2026-12-22';
 const homes = { id: 1, type: 'Real Estate', currency: 'CHF' };

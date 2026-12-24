@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max savings goals of one profile, funded from its accounts in priority order.
+         The profile is ?profile=<id>, else the current one. Script: js/goals.js.
+         Like every Max page it loads no file of luc/ (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
+    <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
+    <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=2"></script>
+    <link rel="stylesheet" href="css/app.css?v=61" />
+    <link rel="stylesheet" href="css/navigation.css?v=1" />
+    <script src="js/navigation.js?v=1"></script>
+  </head>
+  <body data-page="goals">
+    <max-navigation></max-navigation>
+    <div class="home-shell">
+      <!-- The page's name, the profile's name above it; the other places are in the navigation. -->
+      <header class="home-header money-header">
+        <div class="dashboard-heading">
+          <span class="home-brand-badge money-profile" id="profile-name">Max</span>
+          <h1 class="dashboard-profile money-title">Goals</h1>
+        </div>
+        <max-header-tools></max-header-tools>
+      </header>
+
+      <main class="home-main money-main">
+        <!-- ===== Loading, or why it could not load ===== -->
+        <p class="auth-status home-loading" id="money-loading" role="status">Loading&hellip;</p>
+        <div class="home-panel" id="money-error" hidden>
+          <p class="auth-error" id="money-error-message" role="alert"></p>
+          <button type="button" class="form-button primary" id="money-retry">Try again</button>
+        </div>
+
+        <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
+
+        <!-- One column on a phone; on a computer the totals card on the left, the goals on the right. -->
+        <div class="home-content money-content" id="money-content" hidden>
+          <!-- ===== All goals together, in the main currency (js/goals.js) ===== -->
+          <section class="home-panel money-year" aria-labelledby="totals-label">
+            <h2 class="home-panel-title" id="totals-label">Totals</h2>
+            <!-- How much of all targets is funded (js/goals.js). -->
+            <div class="goals-ring" id="goals-ring" hidden>
+              <span class="goals-ring-percent" id="goals-ring-percent"></span>
+              <span class="goals-ring-label">funded</span>
+            </div>
+            <dl class="dashboard-figures" id="goal-figures"></dl>
+            <p class="max-note goals-note">Priority 1 is funded first. Each goal takes its share of its accounts, in their order, from what the goals before it left.</p>
+            <!-- Only when exchange rates or metal prices are missing. -->
+            <p class="dashboard-rates period-rates" id="rates-status" role="status" hidden></p>
+          </section>
+
+          <!-- ===== The goals in priority order, and the form to add or change one ===== -->
+          <section class="home-panel money-panel" aria-labelledby="list-heading">
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="list-heading">Goals</h2>
+              <button type="button" class="home-panel-action" id="new-button" aria-controls="goal-form" aria-expanded="false">+ New</button>
+            </div>
+
+            <p class="home-announcement" id="list-status" role="status"></p>
+            <p class="auth-error money-list-error" id="list-error" role="alert" hidden></p>
+
+            <form id="goal-form" class="auth-form money-form" aria-labelledby="goal-form-title" novalidate hidden>
+              <h3 class="profile-form-title" id="goal-form-title">New goal</h3>
+              <div class="auth-field">
+                <label class="auth-label" for="goal-name">Name</label>
+                <input class="auth-input" id="goal-name" name="name" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" maxlength="100" placeholder="e.g. Emergency fund" required aria-describedby="goal-name-error" />
+                <small class="auth-field-error" id="goal-name-error" data-error-for="name" hidden></small>
+              </div>
+              <div class="money-amount">
+                <div class="auth-field">
+                  <label class="auth-label" for="goal-target">Target</label>
+                  <input class="auth-input" id="goal-target" name="target" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" required aria-describedby="goal-target-hint goal-target-error" />
+                </div>
+                <div class="auth-field">
+                  <label class="auth-label" for="goal-priority">Priority</label>
+                  <select class="auth-input auth-select" id="goal-priority" name="priority"></select>
+                </div>
+                <small class="auth-hint goal-target-hint" id="goal-target-hint">In the profile's main currency. Priority 1 is funded first.</small>
+                <small class="auth-field-error" id="goal-target-error" data-error-for="target" hidden></small>
+              </div>
+
+              <!-- The accounts that fund the goal, the first one drawn on first (js/goals.js adds the rows). -->
+              <fieldset class="goal-allocations" name="allocations" aria-describedby="goal-allocations-error">
+                <legend class="auth-label">Accounts</legend>
+                <ul class="goal-allocation-list" id="allocation-list"></ul>
+                <p class="max-note goal-allocation-empty" id="allocation-empty">No account yet: the goal shows its target only.</p>
+                <button type="button" class="footer-action goal-add-account" id="add-account">+ Add account</button>
+                <small class="auth-field-error" id="goal-allocations-error" data-error-for="allocations" hidden></small>
+              </fieldset>
+
+              <p class="auth-error" role="alert" hidden></p>
+              <div class="profile-form-actions">
+                <button type="submit" class="form-button primary">Add</button>
+                <button type="button" class="form-button" data-cancel>Cancel</button>
+                <button type="button" class="profile-delete" data-delete hidden>Delete goal</button>
+              </div>
+            </form>
+
+            <ul class="money-list goal-list" id="goal-list" aria-label="Goals, priority 1 first"></ul>
+            <p class="max-note dashboard-empty-note" id="list-empty" hidden>No goals yet. + New sets a target and the accounts that fund it.</p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <span class="max-version" id="max-version">Max</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=15"></script>
+    <script src="js/preferences-sync.js?v=1"></script>
+    <script src="js/forms.js?v=3"></script>
+    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/market.js?v=7"></script>
+    <script src="js/format.js?v=4"></script>
+    <script src="js/valuation.js?v=16"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/goals.js?v=5"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=2"></script>
+  </body>
+</html>

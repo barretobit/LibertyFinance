@@ -1,7 +1,7 @@
-// The rules of an account's transactions in Max: max/js/transactions.js (MaxTransactions).
+// The rules of an account's transactions in Max: js/transactions.js (MaxTransactions).
 const { loadScripts, test, assert } = require('./helpers');
 
-const { MaxTransactions } = loadScripts(['max/js/format.js', 'max/js/valuation.js', 'max/js/transactions.js'], ['MaxTransactions'], {});
+const { MaxTransactions } = loadScripts(['js/format.js', 'js/valuation.js', 'js/transactions.js'], ['MaxTransactions'], {});
 
 const TODAY = '2026-12-22';
 const cash = { id: 1, type: 'Cash Account', currency: 'CHF', openingDate: '2026-01-01', openingValue: 1000 };

@@ -1,49 +1,255 @@
-v1.21 — 11 Nov 2026
-- Dashboard Savings Rate Trend chart now lets you deselect individual months; statistics exclude deselected months
+v2.36 — 24 Dec 2026
+- Max is the main app now: Liberty Finance opens it at once, without asking which app. Old links and bookmarks lead to the new addresses
+- Installed Max on your phone? Remove it and install it again from the sign in page: the address changed
+- CHANGE APP is gone from the bottom of the pages
+- The sign in page has its first look again, the green terminal, whatever you picked in the settings
 
-v1.20 — 11 Sep 2026
-- New WALL STREET market overview page (Indexes, ETFs, Stocks, Cryptos, Metals)
-- Randata API sync with per-class cache in the Resources/ folder, served offline afterwards
-- Candlestick + volume charts, stock search/sort, and chart range selection (1M/1Y/YTD/5Y)
-- Vertical clickable legends, outlook stat cards, crypto log/linear toggle, and per-asset currency conversion
-- Global ETFs (VT, VXUS, VEA, VWO) get a dedicated globe flag
-- Public MARKET VIEW of the WALL STREET page, accessible without a profile
+v2.35 — 24 Dec 2026
+- Your settings are saved in your login: pick a look on one device and all your devices have it. Your profiles and VAULTY each keep their own
+- The first device you open with this version saves its choices, the others take them over. From then on the latest change counts
+- A change is on at once, also without a connection. It is saved as soon as there is one
+- Fixed: on a computer the title of the status page was at the far right
+- Fixed: the title of the dashboard moved down when its figures came
 
-v1.01 — 19 Aug 2026
-- Dashboard Savings Rate Trend chart now supports time range filtering (YTD, 1Y, 2Y, 3Y, MAX)
-- Statistics card updates dynamically with the selected range
-- Stats card layout narrowed for better proportion
+v2.34 — 24 Dec 2026
+- Max has a new look on every page: rounder glass cards, a brighter green, larger figures, words instead of capitals, and more room around things. The look until now is one tap away: Settings, Look, Classic
+- Getting around is new. On a computer all places are always at the left; on a phone the main ones are at the bottom, the others under More. Search (Ctrl K) goes to any place, portfolio or setting
+- Dashboard: net worth comes first, with its chart and its change over YTD, 3M, 6M, 1Y or everything. Point at the chart to see a day
+- Incomes and expenses show the twelve months of the year as bars. Each expense says how much of the year's plan it is, with a line as long
+- Goals show how much of all targets is funded as a ring, debts what you owe against what you are owed
+- While a page loads you see the shape of its cards, and going from one page to the next is smooth
+- Settings has four new parts, on at once and kept on this device:
+  Look: 20 ready-made looks or a surprise, light or dark or as your device, 32 accents or a color of your own, backgrounds, wallpapers, corners, and the colors of gains and losses
+  Reading and layout: text size, 11 fonts, spacing, labels in capitals or not, no movement, the menu at the side or on top, and the width of the page
+  Numbers: 1,234.56 or 1’234.56 or 1.234,56 or 1 234,56, and no cents
+  Dashboard: which cards show and in what order, the period they open on, and whether signing in opens your last profile
+- VAULTY has the same settings as your profiles, and keeps its own choices: new there are light, dark or as your device, the looks Liberty and Classic, labels as in a sentence, no movement, other number styles, and no cents. A look you picked in VAULTY stays as it is
 
-v1.00 — 7 Aug 2026
-- Added a VERSIONS & CHANGES modal on the landing page
-- Added "CHANGE FROM LAST YEAR" comparison cards on the Incomes and Expenses pages
-- Portfolio cards now show P&L percentage alongside the value
-- Landing page buttons refined to a subtler ghost style
-- Added a hidden "make it rain" Easter egg
+v2.33 — 24 Dec 2026
+- VAULTY can look the way you like: the palette button in its header opens YOUR LOOK, and the game changes while you pick
+- 18 ready-made looks, from the original to a trading floor, a night city, Miami, a morning paper or a notebook. SURPRISE ME mixes a new one
+- Colors: 18 backgrounds, dark and light, 31 accents or a color of your own, and gains and losses in green and red, blue and orange, or red and green as in Tokyo. Text stays readable in every combination
+- Type and layout: 10 fonts, four text sizes, 12 wallpapers, solid or glass panels, the space between things, the corners, and scan lines on or off. On a computer also the menu on top or at the side, the order ticket right or left, and the width of the page
+- Every panel, table and chart of VAULTY makes room for the font, text size and layout picked, from a small phone to a wide screen. When large text leaves no room, the least important figures and columns go first
+- The look is kept in this browser only. The rest of Max looks as before
+- VAULTY shows how much an asset changed over the period picked, next to its change of one day; a younger asset says since when
+- The markets of VAULTY show the flag of the country an asset trades in
+- Home page: the button of VAULTY is a live market, with PLAY riding the price. Your profiles have a heartbeat, and all of them are lit up. Both stand still on a device that asks for less motion
+- Fixed in VAULTY: 6M showed four months only, 1Y and longer showed past prices lowered by later dividends, and the change of a day in the chart of your RETURN was wrong
 
-v0.93 — 30 Jul 2026
-- Performance calculation engine revisited for more accurate yearly figures
-- Code split into per-page modules for faster maintenance
+v2.32 — 24 Dec 2026
+- New: VAULTY, the game, on the home page under your profiles. Real markets and real prices, with play money. It is fully separate: nothing you do in the game touches your profiles, and nothing in your profiles counts in the game
+- Live in one of 20 cities, one per country, each with its own salary, taxes, rent, living costs and home prices. Every month the salary comes in, life goes out, and the rest is yours to invest
+- A broker with shares, funds, crypto, metals, currencies and options: market, limit, stop, stop limit and trailing stop orders, take profit and stop loss, savings plans, a margin account and short selling, with commissions, spreads, exchange fees and taxes. No day trading: what you buy today can be sold from tomorrow on
+- Five levels, from EASY to EXTREME, each with its own ranking, by return or by years of freedom. Pick a nickname first: other players see it
+- Homes with a mortgage, cars and watches. Made for a desktop screen, and it works on a phone
 
-v0.87 — 14 Jul 2026
-- HOW IT WORKS tutorial and FAQ section on the landing page
-- Visual tuning with user settings support
+v2.31 — 23 Dec 2026
+- Shares in AUTOMATIC VALUE accounts are now right on past days: they count at the price traded that day. Until now, shares that pay dividends counted too low on every day before a dividend, so charts started too low and gains of a month or a year came out too high. Values of today do not change
+- The gain of these shares is their change in price. A dividend is not part of it
 
-v0.79 — 21 Jun 2026
-- Dashboard redesigned with live net worth, liquid net worth and 12-month forecast
-- More debt information shown across all pages
+v2.30 — 23 Dec 2026
+- Maintenance: a page to check the market data server. Nothing changes in your profiles
 
-v0.64 — 19 May 2026
-- Precious Metals accounts reworked
-- Date-based exchange rate handling improved
+v2.29 — 23 Dec 2026
+- Dashboard: a new GOALS card shows how far each goal is and the month it is likely to be reached. The month comes from what the accounts that fund it usually change in a month, over the last 24 months at most, without large one-off moves. It needs 3 whole months of history
+- Accounts can be AUTOMATIC VALUE: Max works out what they are worth every day from their shares or grams at the market price. Precious metal always is, an investment account when you turn it on. You enter only what you buy and sell; they no longer show in UPDATE ACCOUNTS. Each share shows its value and gain
+- Closed accounts are easy to find: CLOSED ACCOUNTS under the list of portfolios, each with REOPEN. An account that ever held anything can be closed but no longer deleted, so the history stays right
+- The charts of the portfolios count metals, and the shares of automatic accounts, at the price of each day
+- SETTINGS is new: change your name, email, username and password, sign out your other devices, EXPORT everything in all profiles as CSV files in one zip, or delete your login with all your data
 
-v0.52 — 2 Apr 2026
-- Multiple profiles support with profile creation and selection
-- New file icon set and overall styling pass
+v2.28 — 23 Dec 2026
+- WALL STREET has a new view for laptops and larger screens: everything at once in one window, without tabs. The main markets and the VIX are on top; below them the table of the markets, the asset picked, and your shares, what you follow and the movers
+- On a laptop MARKETS is a table with the change over four periods side by side, with two decimals. Click a column to order by it, again to turn the order around
+- On a laptop the chart fills the room it has and shows prices and dates on its axes. Point at it for the close of a day, or drag over it for the change between two days
+- Keys on a laptop: / to search (Enter opens the first one found, Escape clears), up and down to go through the table
+- The search in MARKETS looks in every class at once, on phones too
 
-v0.38 — 11 Feb 2026
-- Project reorganized to run fully static
-- Added a companion Windows Shell application that connects the web app to local files
+v2.27 — 23 Dec 2026
+- Dashboard and PORTFOLIOS: another month, year, period or forecast shows its final figures right away, without a loading text that comes and goes. The past exchange rates and metal prices they need load together when the page opens; if that takes a moment, the figures are faded until they are final. A text shows only when the rates could not be loaded
 
-v0.27 — 8 Jan 2026
-- Initial public release of the web version
+v2.26 — 23 Dec 2026
+- Exchange rates, metal prices and the WALL STREET data come from Randata's new server
+- Dashboard: the first visit on a device downloads the past rates of your own currencies and metals only, about 50 KB instead of almost 4 MB
+- When Randata does not answer, Max stops waiting after 30 seconds instead of 90
+
+v2.25 — 23 Dec 2026
+- Dashboard: the FORECAST goes 6 months, 12 months or MAX ahead. MAX goes as many months ahead as there are past months with returns, incomes and expenses, 5 years at most, and shows as many past ones. It appears once there are more than 12
+- Last year's bonuses come again every year. The years without planned expenses take those of the last year that has them, and the card says so
+
+v2.24 — 23 Dec 2026
+- Dashboard: the FORECAST has a switch, LIQUID or NET WORTH. NET WORTH counts every account included in net worth
+- In NET WORTH, a home, a car and other assets go on changing by the yearly percent set on each. A mortgage goes down as the amounts you entered show, or stays as it is. Pensions go on growing as they did so far. A new figure, PROPERTY, PENSIONS, shows what they add
+- Money moved to a pension or a home counts as saved in NET WORTH, and as gone in LIQUID
+
+v2.23 — 22 Dec 2026
+- INCOMES: the list is a compact table with the month, the day, the source and the amount on one line, without a box around each income. A month shows a total only when it has several incomes. Long notes are shown in full
+
+v2.22 — 22 Dec 2026
+- Dashboard: the FORECAST counts your money coming in and going out, not only returns. Each of the next 12 months adds what you usually save of the surplus expected: your usual income (last year's bonuses come again in their months) minus the expenses planned for that month
+- How much of the surplus you save comes from your own past: the part that stayed in liquid net worth since you register incomes and expenses, without large one-off moves such as buying a home
+- Returns are the average since your first account (5 years at most) instead of the last 12 months, and of your investments only: a salary arriving in a cash account no longer counts as a return
+- The figures under the chart go from today to the projected value: expected surplus, saved from it, investment gain. Point at a month for its surplus
+- PESSIMISTIC and OPTIMISTIC follow how much your returns and savings really varied. When next year has no expenses yet, this year's stand in, and the card says so
+
+v2.21 — 22 Dec 2026
+- PORTFOLIOS: + VALUE, + MORTGAGE, SELL and EDIT of an asset are small text on one row instead of four large boxes
+
+v2.20 — 22 Dec 2026
+- Dashboard and PORTFOLIOS: each portfolio in the list shows what its investments gained this year, green up and red down, instead of how its value changed. Money moved in or out is no longer shown as a gain or a loss. A dash: no account in it tracks its performance
+- PORTFOLIOS: the gain of each account is green or red too
+- The charts of a portfolio's value, and its CHANGE, are grey, as they count the money moved too
+
+v2.19 — 22 Dec 2026
+- PORTFOLIOS: a portfolio opened on a phone has its name and value at the top of the page, above its accounts. On a computer its name is in the title of its accounts
+
+v2.18 — 22 Dec 2026
+- Less green: the titles of the cards are light grey on every page. Green is kept for the name of the page, the main totals, gains and what you can tap
+- Dashboard: the card with income, expenses and savings has a title of its own, SUMMARY, with the dates in small text under it
+- Dashboard: a positive RETURN shows in green, as on the other cards
+- Offline, Max opens with its latest look and pages. It could show an old style, with broken buttons
+
+v2.17 — 22 Dec 2026
+- Home: the big + NEW button is gone. NEW PROFILE is a quiet row under your profiles, and the form opens in its place
+- Home: each profile is one box with its pencil inside, without a panel around the list, and SIGN OUT is plain text. On a computer the page starts lower on the screen
+- Dashboard: the period selectors are quieter: small text beside the card's title, the period shown underlined, instead of a bar with a bright green button. The month and year of EARNING and YEARLY PERFORMANCE are smaller too, and their arrows have no box
+- PORTFOLIOS, INCOMES, EXPENSES, GOALS, DEBTS and SETTINGS: + NEW is small text beside the title instead of a large button, and + ADD on an account is grey until you point at it or open its form
+- Every form: ADD or SAVE and CANCEL are small buttons on the left instead of two large ones across the form, with DELETE on the same row at the right (below on a narrow phone). Also SAVE & NEXT and SAVE of UPDATE ACCOUNTS
+- PORTFOLIOS and WALL STREET: the periods of the charts are the same small text as on the dashboard, and INCOMES and EXPENSES have the dashboard's quiet year selector
+- Switches (MONTHLY, YEARLY, ONCE; the type of a transaction; PULSE, MARKETS, MINE; SIGN IN) are tinted green instead of filled
+- GOALS and DEBTS: TOTALS is a title like the others. SETTINGS: SIGN OUT is plain text, as on the home page
+- Every form that changes something is titled EDIT, and every date is written alike: 25 DEC, 5 SEP
+- WALL STREET: when Randata has no market data, it says so and keeps the last prices, instead of showing empty lists
+- WALL STREET: the search has a row of its own, as it was squeezed on phones, and the chart of an asset fills its card on a computer
+- TRY AGAIN, when a page could not load, is a small button like SAVE
+- On a computer the page no longer moves sideways between pages with and without a scroll bar
+
+v2.16 — 22 Dec 2026
+- Pages open faster: each asks the server for everything it shows in one call instead of up to eight, the answers are compressed, and the connection opens while the page still loads
+
+v2.15 — 22 Dec 2026
+- PORTFOLIOS: real estate and tangible asset accounts have an ASSETS button with how many they hold, and + ADD for a new one: its price, the day it was bought, what a year does to its value, your share of it and, for real estate, the mortgage. While you type it says what is yours today
+- Tap an asset for its full value, mortgage, your part and history. + VALUE and + MORTGAGE record a new value or what is still owed on a day; tap one in the history to change or delete it
+- SELL records the price and the day: from then on the asset counts nothing in the account, and its past values stay. CHANGE SALE changes it or takes it back
+- The account's value, the charts and the net worth follow at once
+
+v2.14 — 22 Dec 2026
+- A green light runs around a ring while a page, the markets or the chart of an asset load, or your session is checked, with the words under it
+- Dashboard: the buttons at the bottom are in a new order: PORTFOLIOS, WALL STREET, INCOMES, EXPENSES, GOALS, DEBTS and SETTINGS
+- The icon in the browser tab has round corners, as the installed app
+
+v2.13 — 22 Dec 2026
+- The text no longer shows in another font for a moment when a page opens: Max brings its own fonts and keeps them on the device, also offline. Nothing is asked from Google any more
+
+v2.12 — 22 Dec 2026
+- Dashboard: EARNING PERFORMANCE shows the months, and YEARLY PERFORMANCE the years, since both incomes and expenses are registered, 12 months and 5 years at most
+- YEARLY PERFORMANCE: the first year with incomes and expenses no longer compares them with a year without
+
+v2.11 — 22 Dec 2026
+- Dashboard, EARNING PERFORMANCE and YEARLY PERFORMANCE: every line has the same height. The change against the period before (VS NOV, VS 2025) has its own line, set in under its figure
+
+v2.10 — 22 Dec 2026
+- Dashboard: new UPDATE ACCOUNTS card, a line per account with its value and the day it was last updated, the ones used last first and those without activity for long at the end, and how many are updated this month. The first 6 show; SHOW ALL shows the rest
+- Tap an account to add a transaction right there: the type it used last is picked already, today is the day. While you type it says what the account will be worth, or what a trade costs or brings
+- SAVE & NEXT saves and opens the next account not updated this month, so you go through all of them in one go (Enter does the same). A day you change stays for the next accounts
+- UNDO removes the last transaction saved
+
+v2.09 — 22 Dec 2026
+- PORTFOLIOS: each account has a TRANSACTIONS button with how many it has. It opens them under the account, the latest first, 10 at a time
+- + ADD, beside TRANSACTIONS on every account, opens the form of a new transaction at once; tap a transaction to change or delete it. The account's value, the charts and the returns follow at once
+- Cash accounts take a deposit, a withdrawal or a valuation (what the account is worth that day); investment and retirement accounts also a buy or a sell of shares; precious metal accounts a buy or a sell in grams
+- A buy or a sell takes the shares or grams, the price and an optional fee, and shows what it costs or brings. Symbols are suggested from Wall Street's stocks and ETFs, with the name of the one typed
+- Buying or selling shares moves money inside the account, so its value stays the same: a valuation updates it
+- A date after today, one before the account's opening value and selling more metal than the account held are refused
+
+v2.08 — 22 Dec 2026
+- Dashboard on a phone: YEARLY PERFORMANCE comes right after EARNING PERFORMANCE, then SURPLUS AND SAVED TREND and FORECAST
+- Dashboard on a computer: SURPLUS AND SAVED TREND and FORECAST are each as wide as the page, one under the other, with a larger chart that shows amounts on the left and months below. The figures of the month sit beside the chart, with the statistics (trend) or the explanation (forecast)
+- SURPLUS AND SAVED TREND: pass the mouse over a month for its figures, click it to keep it (and LEAVE OUT or COUNT IN); the space between the surplus and zero is lightly filled
+- FORECAST: TODAY is marked on the chart, each projection ends with its amount, and the five figures sit side by side under the chart
+
+v2.07 — 21 Dec 2026
+- New WALL STREET page, opened from the dashboard's WALL STREET button (no longer SOON): the markets at a glance
+- One period for the whole page (1D, 1W, 1M, 3M, YTD, 1Y, 5Y, 10Y) and one currency (the profile's main currency until you pick another in the header). Stocks, ETFs, commodities and crypto show in that currency, their changes with the exchange rate of the period's first day too; indexes and FX rates stay in points and rates
+- PULSE: the S&P 500, Nasdaq, SMI, Euro Stoxx 50, gold and bitcoin, the fear gauge (the VIX, from CALM to FEARFUL), the 5 assets that rose and fell most, and per class how many rose and how many fell
+- MARKETS: one class at a time (indexes, stocks, ETFs, commodities, crypto, FX), a search by name or symbol, stocks and ETFs by listing region, ordered by rise, fall or name. Each row has a small chart of the last year, the price and the change
+- MINE: the shares your open accounts hold (bought minus sold, summed over accounts), what they are worth and gained over the period, and the assets you follow (☆ on an asset, kept on this device)
+- Tap an asset: its price (also in its own currency, and per gram for metals), the period's change, a chart with its own 1M, 3M, YTD, 1Y, 5Y and MAX selector (point at it, or slide a finger along it, for the close of a day), the chart period's change, high, low, drawdown and volatility, the 52-week range, its returns over every period and the shares you hold
+- On a phone the views and an asset show one at a time (the back arrow returns); on a computer side by side
+- Market data comes from Randata's new market overview (about 70 KB) and is kept on this device: the page opens at once, also offline, and updates in the background. An asset's chart (up to 10 years of daily closes) is fetched when you open it; the last 30 opened are kept
+- Pull the page down to fetch everything again
+
+v2.06 — 18 Dec 2026
+- New PORTFOLIOS page, opened from the dashboard's PORTFOLIOS button (no longer SOON) or a portfolio's name on the dashboard
+- TOTAL: what the portfolios are worth together, its change since 1 January, and a bar with each portfolio's share
+- One row per portfolio, the largest first: its share, its number of accounts, its value and its change since 1 January. Tap one to open it
+- A portfolio: its value, a chart of it with its own YTD, 3M, 6M, 1Y, 3Y, 5Y and MAX selector (MAX: since the first day of the accounts) (point at the chart, or slide a finger along it, for the value of a day), the period's change and return (the gain of its accounts that track their performance), its share of the total and its number of accounts
+- ALLOCATION: the portfolio split by account type and by currency, each with a bar. A split that is all one type or all one currency is left out, and so is ALLOCATION when both are
+- ACCOUNTS: the largest first, each with its type, custodian and currency, its value (also in its own currency), its share of the portfolio, its gain over the period, and NOT IN NET WORTH, NOT LIQUID or VALUE ONLY when it is. Investment accounts list the shares they hold (bought minus sold) with their average price and cost; metal accounts their grams
+- A portfolio shows its ACCOUNTS first, then its value and chart, then ALLOCATION
+- On a phone the list and a portfolio show one at a time (the back arrow returns to the list); on a computer side by side, the list on the left
+- + NEW on PORTFOLIOS adds a portfolio (name and description) and opens it. The pencil on a portfolio renames it or deletes it, with its accounts
+- + NEW on ACCOUNTS adds an account to the portfolio shown: name, type, currency, metal (Precious Metal), portfolio, custodian (pick one, or + NEW CUSTODIAN to type a new one), the day Max starts following it and what it held then (also the grams for metal, and the part that was your own money for investment and retirement accounts), what it counts in (net worth, liquid net worth, investments performance, value only) and notes. Real estate and tangible assets take no value: theirs comes from their assets
+- The pencil on an account changes it (or moves it to another portfolio), CLOSE ACCOUNT takes it out of Max's figures from today and keeps its history, DELETE ACCOUNT deletes it with its transactions
+- Portfolios without accounts show too, last, so a new one can get its first account
+- Adding transactions and assets in Max comes later
+- New DEBTS page, opened from the dashboard's DEBTS button (no longer SOON): I OWE, OWED TO ME and the balance in the main currency, then the debts by direction, the latest first, each group with its total. + NEW adds one (direction, description, person, amount, currency, date, notes); tap one to change or delete it
+- New GOALS page, opened from the dashboard's GOALS button (no longer SOON): the targets together, what the goals take from their accounts (FUNDED) and how many are reached, then the goals in priority order. Each shows how much of its target its accounts give, a bar, SHORT BY or EXCEEDS BY, and each account with its share and what the goal takes from it
+- Goals are funded as in Luc: priority 1 first, each goal taking its share of each account, in order, from what the goals before it left. Accounts in another currency and metals count at today's rates and prices; closed accounts give nothing
+- + NEW on GOALS adds a goal: name, target (main currency), priority (the others move to make room) and the accounts that fund it, each with its share (+ ADD ACCOUNT, × to remove one). Tap a goal to change or delete it
+- New SETTINGS page, opened from the dashboard's SETTINGS button (no longer SOON): the profile's name and main currency, its custodians (+ NEW adds one; tap one to rename it, change its notes or delete it, its accounts staying without a custodian; each shows how many accounts it holds), and who is signed in with CHANGE PROFILE and SIGN OUT
+- Dashboard: new SURPLUS AND SAVED TREND card under EARNING PERFORMANCE, as in Luc: a line for each month's surplus and one for what you saved, over YTD, 1Y, 2Y, 3Y or MAX (5 years), for the months with income. Tap a month (or slide a finger along the chart) for its figures; LEAVE OUT takes it out of the lines and statistics (COUNT IN brings it back). STATISTICS: the lowest, average and highest surplus and saved
+- Dashboard: new FORECAST card under YEARLY PERFORMANCE, as in Luc: liquid net worth over the last 12 months and projected over the next 12 with the average monthly return of the liquid accounts over the last 12 months (NEUTRAL), minus or plus its standard deviation (PESSIMISTIC, OPTIMISTIC). Point at the chart for a month's values. INITIAL VALUE (12 months ago), CURRENT VALUE, PROJECTED VALUE, PROJECTED GROWTH and AVG MONTHLY RETURN. Month ends are valued with their own rates. An asset bought counts as money put in, not as a gain
+- On a computer the two new cards sit side by side, under the monthly and yearly cards
+
+v2.05 — 18 Dec 2026
+- Dashboard: new EARNING PERFORMANCE card, one month at a time, from this month back to 12 months ago. Swipe right (or tap ‹) for an earlier month. Each month shows its cash flow (income, expenses, surplus, surplus rate), what you saved and the share of the surplus saved, the gain and return of your investments, and net worth and liquid net worth at the month's end with their change since the month before
+- Dashboard: new YEARLY PERFORMANCE card, one year at a time, over the last 5 years: the same figures for each year, plus the market return (TWR) and your own return (MWR) of your investments. Income, expenses and the surplus rate compare with the year before; for this year, with the same months of last year
+- On a computer the two cards sit side by side, under the portfolios and investments performance
+- Metals and other currencies are valued with the rates of each month's or year's end, loaded from Randata when the month or year shows and kept in this browser
+
+v2.04 — 18 Dec 2026
+- Dashboard: the header shows only the profile's name, centered on phones and computers
+- Pull the home page or the dashboard down to refresh it; the dashboard's refresh button is gone. In the installed app Max does this itself, as the app has no browser pull to refresh
+- Home: a refresh keeps the page on screen while it loads, and an open profile form keeps what you typed
+- Home shows less: the brand and greeting centered (no date), each profile on one short row (name and currency code, the current one lit up) with a pencil to edit it, and one line with your username and SIGN OUT instead of the account panel
+- The version label of home sits at the bottom of the screen
+- CHANGE PROFILE at the bottom of the dashboard replaces the PROFILES link at the top: a small, quiet button beside CHANGE APP (the installed app shows CHANGE PROFILE alone)
+- Dashboard: the line with the date of the exchange rates and metal prices is gone; the bottom of the dashboard speaks only when rates are loading, could not be loaded or are missing
+- Dashboard portfolios: one line each, with its name, its value today and the change (in % of the 1 January value, or in money for a portfolio that started this year), and on the right a small chart of its value since 1 January. Point at a chart, or slide a finger along it, for the value of a day. The accounts of each portfolio are no longer listed there
+- Dashboard: new INVESTMENTS PERFORMANCE card, beside the portfolios on a computer, with its own YTD, 3M, 6M and 1Y selector: one line per account that tracks its performance, with its gain in its own currency and in percent, highest gain first (counted as the period card's RETURN, which is their total)
+- Dashboard: the BY ACCOUNT TYPE and LATEST TRANSACTIONS cards are gone. In their place, across the page, a button with an icon for each place of Max: Incomes, Expenses, Portfolios, Wall Street, Goals, Debts and Settings. None is built yet: each says SOON
+- Home: CHANGE APP is a small, quiet button, as on the dashboard
+- New INCOMES and EXPENSES pages, opened from the dashboard's buttons of the same name, a year at a time (‹ year › to change it). On a computer they are as wide as the dashboard: the year and its totals on the left, the list on the right:
+  - Incomes: the year's total, a month on average and the change against the year before (for this year: over the same months), then the incomes by month, the latest first, each month with its total
+  - Expenses: what the plan costs over the year, a month on average and the change against the plan of the year before, then the expenses, the costliest first
+  - + NEW adds an income or an expense; tap one to change or delete it. Amounts take a comma or a point for the decimals, in any of the five currencies
+  - Expenses are MONTHLY, YEARLY (in a month, or spread over the year) or ONCE: a one-off expense, paid in its month
+  - Expenses: COPY TO <next year> copies the year's monthly and yearly expenses to the next year (one-off ones are not copied)
+
+v2.03 — 18 Dec 2026
+- Dashboard: the first card shows only net worth and liquid net worth, in the same style, centered one above the other with equal space around them
+- The date of the exchange rates and metal prices moved to the bottom of the dashboard
+- Dashboard: the month card became a period card with a YTD, 3M, 6M and 1Y selector, showing income, expenses, saved, savings rate and return (the investment performance)
+- The return values metals and other currencies with the rates of the day before the period, loaded from Randata and kept in this browser
+
+v2.02 — 17 Dec 2026
+- Dashboard for each profile: tap a profile on the home page to open it
+- Net worth and liquid net worth in the profile's main currency, with each portfolio's share and the split by account type
+- Every account's value today: cash and investment accounts from their transactions, metals at today's market price, real estate and other assets net of the mortgage
+- This month: income, planned expenses, surplus, what you saved and what is left to save
+- The 10 latest transactions
+- Other currencies and metals use today's Randata rates, kept on the device for a few hours; a refresh button fetches everything again
+- Installing is offered on phones and tablets only, and only on the sign in page; computers no longer show INSTALL APP
+
+v2.01 — 17 Dec 2026
+- Home page after sign in: a greeting, your profiles and your account
+- Create profiles with a name and a main currency; rename them, change their currency or delete them
+- Tap a profile to make it your current one (remembered on this device); its dashboard comes next
+- Signed in already? Max opens straight on your home page
+
+v2.00 — 17 Dec 2026
+- MAX: the online Liberty Finance, made for phones, tablets and computers
+- Sign in or create an account on the Liberty Finance API
+- Install it as an app: INSTALL APP in Chrome and Edge (Android, Windows, macOS), Share then Add to Home Screen on iPhone and iPad
+- Opens without a connection: Max keeps a copy of its own files (never your account data)

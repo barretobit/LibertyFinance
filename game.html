@@ -1,510 +1,101 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app="game">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Liberty Finance: Vaulty</title>
-    <link rel="icon" type="image/png" href="logo.png" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Share+Tech+Mono&family=Press+Start+2P&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css?v=48" />
-    <link rel="stylesheet" href="game/game.css?v=26" />
+    <!-- VAULTY, the game in Max. Its rules, prices and results live on the server (LibertyFinanceGame
+         in the API); this page shows them. It shares nothing with the profiles but the sign in. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
+    <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
+    <!-- The settings, on before anything is drawn: the look, its fonts, the menu. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=2"></script>
+    <link rel="stylesheet" href="css/app.css?v=61" />
+    <link rel="stylesheet" href="css/game.css?v=3" />
+    <link rel="stylesheet" href="css/settings.css?v=1" />
+    <link rel="stylesheet" href="css/game-settings.css?v=1" />
   </head>
-  <body>
-    <!-- ===== TOP NAV ===== -->
-    <nav class="gtanav">
-      <div class="nav-brand" onclick="window.location.href='luc.html'">LIBERTY FINANCE <span class="nav-profile">VAULTY</span></div>
-      <div class="nav-links">
-        <a class="nav-link" href="market.html">WALL STREET</a>
-        <span class="nav-sep">|</span>
-        <a class="nav-link" href="luc.html">YOUR PROFILES</a>
+  <body class="game-page">
+    <header class="game-header">
+      <a class="game-back" href="home.html" aria-label="Back to Max"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></a>
+      <div class="game-brand">
+        <span class="game-brand-name">VAULTY</span>
+        <span class="game-brand-place" id="game-place"></span>
       </div>
-    </nav>
-
-    <div id="app">
-      <div class="page active">
-        <div class="container-fluid py-4">
-          <div class="game-header mb-4">
-            <h2 class="page-title mb-0">VAULTY</h2>
-            <div class="game-player" id="game-player"></div>
-            <button class="btn btn-gta game-header-games" id="game-saves-btn" data-bs-toggle="modal" data-bs-target="#game-saves-modal" title="Switch, start or reset a game, or change the currency" style="display: none">GAMES</button>
-          </div>
-
-          <div id="game-loading" class="empty-state">LOADING...</div>
-
-          <!-- ===== DATA FOLDER ===== -->
-          <div id="game-connect" class="card-gta mb-4" style="display: none">
-            <div class="card-gta-header">OPEN YOUR DATA FOLDER</div>
-            <div class="card-gta-body">
-              <p class="game-rules">
-                Vaulty keeps every game as a file in a <strong>Game</strong> folder inside your Liberty Finance data folder, next to
-                <strong>Resources</strong>, where the market data is kept. Pick the same folder you use for your profiles, or any folder you like.
-              </p>
-              <button class="btn btn-gta" id="game-connect-btn">CHOOSE DATA FOLDER</button>
-            </div>
-          </div>
-
-          <!-- ===== NEW GAME ===== -->
-          <div id="game-start" class="card-gta mb-4" style="display: none">
-            <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-              <span>NEW GAME</span>
-              <button class="btn btn-gta btn-sm" id="game-start-back" style="display: none">BACK TO MY GAME</button>
-            </div>
-            <div class="card-gta-body">
-              <p class="game-rules">
-                You start with cash in Swiss francs, a job and today's real market prices. Every month your salary comes in and your rent and
-                bills go out. Buy and sell stocks, ETFs, crypto, metals, cars, watches, art and homes, then come back every day to see how your
-                decisions did. Swiss rules apply: capital gains are tax free, stock and ETF trades pay stamp duty, and wealth tax is due on
-                31 December with your city's tariff. You can also day trade at simulated live prices while each market is open: close the
-                trade before the market closes, or it is reverted.
-              </p>
-              <div class="row mb-3">
-                <div class="col-12 col-md-6 mb-2">
-                  <label class="form-label" for="game-name">YOUR NAME</label>
-                  <input id="game-name" class="form-control form-gta" type="text" maxlength="40" placeholder="PLAYER" autocomplete="off" />
-                </div>
-                <div class="col-12 col-md-6 mb-2">
-                  <label class="form-label" for="game-location">WHERE YOU LIVE</label>
-                  <select id="game-location" class="form-select form-gta"></select>
-                </div>
-              </div>
-              <div class="form-label">CHOOSE YOUR DIFFICULTY</div>
-              <div class="row" id="game-difficulty-grid"></div>
-            </div>
-          </div>
-
-          <!-- ===== RUNNING GAME ===== -->
-          <div id="game-board" style="display: none">
-            <div class="mb-4" id="game-stats"></div>
-
-            <div class="game-tabs mb-4" role="tablist" aria-label="Game sections">
-              <button class="game-toggle-btn" role="tab" id="game-tab-portfolio" aria-controls="game-panel-portfolio" data-game-tab="portfolio">PORTFOLIO</button>
-              <button class="game-toggle-btn" role="tab" id="game-tab-day-trading" aria-controls="game-panel-day-trading" data-game-tab="day-trading">DAY TRADING</button>
-              <button class="game-toggle-btn" role="tab" id="game-tab-options" aria-controls="game-panel-options" data-game-tab="options">OPTIONS</button>
-              <button class="game-toggle-btn" role="tab" id="game-tab-budget" aria-controls="game-panel-budget" data-game-tab="budget">BUDGET &amp; TAXES</button>
-              <button class="game-toggle-btn" role="tab" id="game-tab-history" aria-controls="game-panel-history" data-game-tab="history">HISTORY</button>
-            </div>
-
-            <!-- ===== PORTFOLIO ===== -->
-            <!-- The most telling figures first: the net worth and what it is made of, then how the holdings did and how
-                 they are spread, the holdings themselves, month by month, and last the loan and the open orders. -->
-            <div id="game-panel-portfolio" role="tabpanel" aria-labelledby="game-tab-portfolio">
-              <div class="row">
-                <div class="col-12 col-xl-8 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <span>NET WORTH</span>
-                      <div class="d-flex align-items-center flex-wrap gap-3">
-                        <div class="game-toggle" role="group" aria-label="Period of the net worth card">
-                          <button class="game-toggle-btn" data-overview-range="1M">1M</button>
-                          <button class="game-toggle-btn" data-overview-range="3M">3M</button>
-                          <button class="game-toggle-btn" data-overview-range="6M">6M</button>
-                          <button class="game-toggle-btn" data-overview-range="YTD">YTD</button>
-                          <button class="game-toggle-btn" data-overview-range="1Y">1Y</button>
-                          <button class="game-toggle-btn" data-overview-range="ALL">ALL</button>
-                        </div>
-                        <div class="game-toggle" role="group" aria-label="Show the net worth in money or as a return">
-                          <button class="game-toggle-btn" data-overview-view="value">VALUE</button>
-                          <button class="game-toggle-btn" data-overview-view="return">RETURN</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="card-gta-body">
-                      <div class="game-overview-period mb-2" id="game-overview-period"></div>
-                      <div class="game-stat-grid game-period-stats mb-3" id="game-period-stats"></div>
-                      <div id="game-chart-empty" class="empty-state" style="display: none">YOUR CHART STARTS TOMORROW: IT NEEDS TWO DAYS TO DRAW A LINE.</div>
-                      <div class="game-chart-wrap"><canvas id="game-chart" role="img" aria-label="Net worth over the period"></canvas></div>
-                      <div class="game-chart-note" id="game-chart-note"></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-4 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
-                      <span>BALANCE SHEET</span><span class="ws-header-note">WHAT YOU OWN AND OWE TODAY</span>
-                    </div>
-                    <div class="card-gta-body"><div id="game-balance"></div></div>
-                  </div>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-12 col-xl-7 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <span>INVESTMENTS</span><span class="ws-header-note" id="game-investments-note"></span>
-                    </div>
-                    <div class="card-gta-body"><div id="game-investments"></div></div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-5 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <span>ALLOCATION</span>
-                      <div class="game-toggle" role="group" aria-label="Split the holdings by">
-                        <button class="game-toggle-btn" data-allocation-lens="class">CLASS</button>
-                        <button class="game-toggle-btn" data-allocation-lens="holding">HOLDING</button>
-                        <button class="game-toggle-btn" data-allocation-lens="currency">CURRENCY</button>
-                      </div>
-                    </div>
-                    <div class="card-gta-body">
-                      <div class="game-returns-title" id="game-allocation-title"></div>
-                      <div id="game-allocation"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="card-gta mb-4">
-                <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                  <span>HOLDINGS <span class="ws-header-note ms-2" id="game-holdings-note"></span></span>
-                  <div class="d-flex gap-2">
-                    <button class="btn btn-gta btn-sm" id="game-reinvest-btn" title="Dividends are paid in cash, or reinvested in the same asset after income tax"></button>
-                    <button class="btn btn-gta btn-sm" id="game-open-buy">BUY</button>
-                  </div>
-                </div>
-                <div class="card-gta-body game-table-scroll"><div id="game-holdings"></div><div id="game-shorts"></div></div>
-              </div>
-              <div class="card-gta mb-4">
-                <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                  <span>MONTH BY MONTH</span><span class="ws-header-note">WHAT YOU SAVED AND WHAT YOUR MONEY MADE · WHOLE GAME</span>
-                </div>
-                <div class="card-gta-body">
-                  <div id="game-months-chart-empty" class="empty-state" style="display: none">NOTHING SAVED OR MADE YET.</div>
-                  <div class="game-months-chart-wrap"><canvas id="game-months-chart" role="img" aria-label="Net worth change month by month"></canvas></div>
-                  <div class="game-returns-title mt-4">RETURN BY MONTH · NET WORTH WITHOUT THE MONEY PUT IN</div>
-                  <div class="game-table-scroll"><div id="game-month-returns"></div></div>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col-12 col-xl-4 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center gap-2">
-                      <span>LOMBARD LOAN</span><span class="ws-header-note" id="game-loan-note"></span>
-                    </div>
-                    <div class="card-gta-body">
-                      <div id="game-loan" class="mb-2"></div>
-                      <label class="form-label" for="game-loan-amount">AMOUNT (CHF)</label>
-                      <input id="game-loan-amount" class="form-control form-gta mb-2" type="number" min="0" step="any" inputmode="decimal" />
-                      <div class="d-flex gap-2">
-                        <button class="btn btn-gta btn-sm flex-fill" id="game-borrow-btn">BORROW</button>
-                        <button class="btn btn-gta btn-sm flex-fill" id="game-repay-btn">REPAY</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-8 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <span>OPEN ORDERS</span><span class="ws-header-note">FILL AT THE FIRST NEW CLOSE THAT REACHES THEIR PRICE</span>
-                    </div>
-                    <div class="card-gta-body game-table-scroll"><div id="game-orders"></div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ===== DAY TRADING ===== -->
-            <div id="game-panel-day-trading" role="tabpanel" aria-labelledby="game-tab-day-trading">
-              <div class="row">
-                <div class="col-12 col-xl-8 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <span>LIVE PRICE</span>
-                      <span class="ws-header-note">SIMULATED · CLOSE BEFORE THE MARKET CLOSES OR THE TRADE IS REVERTED</span>
-                    </div>
-                    <div class="card-gta-body">
-                      <div class="row">
-                        <div class="col-12 col-md-4 mb-2">
-                          <label class="form-label" for="game-day-category">CATEGORY</label>
-                          <select id="game-day-category" class="form-select form-gta"></select>
-                        </div>
-                        <div class="col-12 col-md-8 mb-2">
-                          <label class="form-label" for="game-day-asset">ASSET</label>
-                          <select id="game-day-asset" class="form-select form-gta"></select>
-                        </div>
-                      </div>
-                      <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
-                        <div class="game-quote" id="game-day-quote" aria-live="off"></div>
-                        <div class="game-toggle game-day-zoom" role="group" aria-label="Chart zoom">
-                          <button class="game-toggle-btn" data-day-zoom="15M">15M</button>
-                          <button class="game-toggle-btn" data-day-zoom="1H">1H</button>
-                          <button class="game-toggle-btn" data-day-zoom="4H">4H</button>
-                          <button class="game-toggle-btn" data-day-zoom="DAY">DAY</button>
-                        </div>
-                      </div>
-                      <div id="game-day-chart-empty" class="empty-state" style="display: none">THE CHART STARTS WHEN THE MARKET OPENS.</div>
-                      <div class="game-day-chart-wrap"><canvas id="game-day-chart"></canvas></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-4 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header">TRADE</div>
-                    <div class="card-gta-body">
-                      <div class="game-toggle mb-2" role="group" aria-label="Bet on a rise or a fall">
-                        <button class="game-toggle-btn" data-day-direction="long">BUY</button>
-                        <button class="game-toggle-btn" data-day-direction="short">SHORT</button>
-                      </div>
-                      <div class="game-toggle mb-2" role="group" aria-label="When to trade">
-                        <button class="game-toggle-btn" data-day-kind="now">NOW</button>
-                        <button class="game-toggle-btn" data-day-kind="limit">LIMIT ORDER</button>
-                      </div>
-                      <div class="game-toggle mb-3" role="group" aria-label="Buy by">
-                        <button class="game-toggle-btn" data-day-mode="amount">AMOUNT</button>
-                        <button class="game-toggle-btn" data-day-mode="quantity">QUANTITY</button>
-                      </div>
-                      <label class="form-label" for="game-day-amount" id="game-day-amount-label">AMOUNT (CHF)</label>
-                      <input id="game-day-amount" class="form-control form-gta mb-2" type="number" min="0" step="any" inputmode="decimal" />
-                      <div class="game-toggle mb-3" role="group" aria-label="Quick values">
-                        <button class="game-toggle-btn" data-day-preset="1">1</button>
-                        <button class="game-toggle-btn" data-day-preset="10">10</button>
-                        <button class="game-toggle-btn" data-day-preset="50">50</button>
-                        <button class="game-toggle-btn" data-day-preset="100">100</button>
-                        <button class="game-toggle-btn" data-day-preset="1000">1K</button>
-                        <button class="game-toggle-btn" data-day-preset="10000">10K</button>
-                      </div>
-                      <div id="game-day-limit-wrap" style="display: none">
-                        <label class="form-label" for="game-day-limit" id="game-day-limit-label">LIMIT PRICE (CHF)</label>
-                        <input id="game-day-limit" class="form-control form-gta mb-3" type="number" min="0" step="any" inputmode="decimal" />
-                      </div>
-                      <div class="game-preview mb-3" id="game-day-preview"></div>
-                      <button class="btn btn-gta w-100" id="game-day-buy-btn">BUY AT THE LIVE PRICE</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="card-gta mb-4">
-                <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                  <span>OPEN DAY TRADES</span>
-                  <span class="ws-header-note" id="game-day-summary"></span>
-                </div>
-                <div class="card-gta-body game-table-scroll"><div id="game-day-positions"></div></div>
-              </div>
-              <div class="card-gta mb-4">
-                <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                  <span>OPEN DAY ORDERS</span><span class="ws-header-note">FILL AT THE FIRST LIVE PRICE THAT REACHES THEIR PRICE · END AT THE CLOSE</span>
-                </div>
-                <div class="card-gta-body game-table-scroll"><div id="game-day-orders"></div></div>
-              </div>
-            </div>
-
-            <!-- ===== OPTIONS ===== -->
-            <div id="game-panel-options" role="tabpanel" aria-labelledby="game-tab-options">
-              <div class="row">
-                <div class="col-12 col-xl-4 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header">NEW OPTION</div>
-                    <div class="card-gta-body">
-                      <div class="game-toggle game-toggle-wrap mb-3" role="group" aria-label="Strategy">
-                        <button class="game-toggle-btn" data-option-strategy="buy-call">BUY CALL</button>
-                        <button class="game-toggle-btn" data-option-strategy="buy-put">BUY PUT</button>
-                        <button class="game-toggle-btn" data-option-strategy="protective-put">PROTECTIVE PUT</button>
-                        <button class="game-toggle-btn" data-option-strategy="covered-call">COVERED CALL</button>
-                        <button class="game-toggle-btn" data-option-strategy="secured-put">CASH-SECURED PUT</button>
-                      </div>
-                      <div class="game-dim mb-3" id="game-option-strategy-note"></div>
-                      <label class="form-label" for="game-option-category">CATEGORY</label>
-                      <select id="game-option-category" class="form-select form-gta mb-2"></select>
-                      <label class="form-label" for="game-option-asset">STOCK OR ETF</label>
-                      <select id="game-option-asset" class="form-select form-gta mb-2"></select>
-                      <div class="game-quote mb-2" id="game-option-quote"></div>
-                      <div class="row">
-                        <div class="col-6 mb-2">
-                          <label class="form-label" for="game-option-expiry">EXPIRY</label>
-                          <select id="game-option-expiry" class="form-select form-gta"></select>
-                        </div>
-                        <div class="col-6 mb-2">
-                          <label class="form-label" for="game-option-strike">STRIKE (CHF)</label>
-                          <select id="game-option-strike" class="form-select form-gta"></select>
-                        </div>
-                      </div>
-                      <label class="form-label" for="game-option-quantity">UNITS</label>
-                      <input id="game-option-quantity" class="form-control form-gta mb-2" type="number" min="0" step="any" inputmode="decimal" />
-                      <div class="game-preview mb-3" id="game-option-preview"></div>
-                      <button class="btn btn-gta w-100" id="game-option-btn">BUY</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-8 mb-4">
-                  <div class="card-gta h-100 mb-0">
-                    <div class="card-gta-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                      <span>OPEN OPTIONS</span><span class="ws-header-note">PRICED WITH BLACK-SCHOLES FROM THE STOCK'S VOLATILITY · ONE OPTION PER UNIT</span>
-                    </div>
-                    <div class="card-gta-body game-table-scroll"><div id="game-options"></div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ===== BUDGET & TAXES ===== -->
-            <div id="game-panel-budget" role="tabpanel" aria-labelledby="game-tab-budget">
-              <div class="row align-items-start">
-                <div class="col-12 col-xl-6 mb-4">
-                  <div class="card-gta mb-0">
-                    <div class="card-gta-header" id="game-budget-title">MONTHLY BUDGET</div>
-                    <div class="card-gta-body"><div id="game-budget"></div></div>
-                  </div>
-                </div>
-                <div class="col-12 col-xl-6 mb-4" id="game-costs"></div>
-              </div>
-            </div>
-
-            <!-- ===== HISTORY ===== -->
-            <div id="game-panel-history" role="tabpanel" aria-labelledby="game-tab-history">
-              <div class="card-gta mb-4">
-                <div class="card-gta-header">HISTORY</div>
-                <div class="card-gta-body game-table-scroll"><div id="game-history"></div></div>
-              </div>
-            </div>
-
-            <p class="game-note">
-              Game only, not tax advice. Salaries, income and wealth tax, rents and living costs are rough averages for each city (single
-              person, no church tax). Market prices are real daily closes from Randata, converted to CHF with that day's exchange rate.
-              Dividends are paid to you in cash. Car, watch, art and house prices are simulated around real prices, the same for every player.
-              Day trading prices are simulated too: a random walk from the last real close, twice as lively as the real market, the same for
-              every player. Markets keep their regular hours, without holidays or lunch breaks.
-            </p>
-          </div>
-        </div>
+      <dl class="game-strip" id="game-strip" hidden></dl>
+      <div class="game-header-actions">
+        <button type="button" class="game-icon-button" id="game-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+        <button type="button" class="game-icon-button" id="game-help" aria-label="How it works" title="How it works" hidden>?</button>
+        <button type="button" class="game-button" id="game-menu" hidden>Games</button>
       </div>
-    </div>
+    </header>
+    <nav class="game-tabs" id="game-tabs" aria-label="Views of the game" hidden></nav>
 
-    <!-- ===== BUY DIALOG ===== -->
-    <div class="modal fade" id="game-buy-modal" tabindex="-1" aria-labelledby="game-buy-title" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-scrollable">
-        <div class="modal-content modal-gta">
-          <div class="modal-header">
-            <h5 class="modal-title" id="game-buy-title">BUY</h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-            <div class="game-toggle mb-3" role="group" aria-label="Asset type">
-              <button class="game-toggle-btn" data-buy-tab="market">STOCK MARKET</button>
-              <button class="game-toggle-btn" data-buy-tab="tangible">TANGIBLE ASSETS</button>
-            </div>
-            <label class="form-label" for="game-category">CATEGORY</label>
-            <select id="game-category" class="form-select form-gta mb-3"></select>
-            <label class="form-label" for="game-asset">ASSET</label>
-            <select id="game-asset" class="form-select form-gta mb-3"></select>
-            <div class="game-quote mb-2" id="game-quote"></div>
-            <div class="game-details mb-3" id="game-details"></div>
-            <div class="game-toggle mb-2" role="group" aria-label="Bet on a rise or a fall" id="game-direction-toggle">
-              <button class="game-toggle-btn" data-buy-direction="long">BUY</button>
-              <button class="game-toggle-btn" data-buy-direction="short">SHORT</button>
-            </div>
-            <div class="game-toggle mb-2" role="group" aria-label="When to buy" id="game-kind-toggle">
-              <button class="game-toggle-btn" data-buy-kind="now">NOW</button>
-              <button class="game-toggle-btn" data-buy-kind="limit">LIMIT ORDER</button>
-            </div>
-            <div class="game-toggle mb-2" role="group" aria-label="Buy by" id="game-mode-toggle">
-              <button class="game-toggle-btn" data-buy-mode="amount">AMOUNT</button>
-              <button class="game-toggle-btn" data-buy-mode="quantity">QUANTITY</button>
-            </div>
-            <label class="form-label" for="game-amount" id="game-amount-label">AMOUNT (CHF)</label>
-            <div class="d-flex gap-2 mb-2">
-              <input id="game-amount" class="form-control form-gta" type="number" min="0" step="any" inputmode="decimal" />
-              <select id="game-unit" class="form-select form-gta game-unit" aria-label="Metal unit" style="display: none">
-                <option value="g">GRAMS</option>
-                <option value="kg">KILOS</option>
-              </select>
-            </div>
-            <div id="game-limit-wrap" style="display: none">
-              <label class="form-label" for="game-limit" id="game-limit-label">LIMIT PRICE (CHF)</label>
-              <input id="game-limit" class="form-control form-gta mb-2" type="number" min="0" step="any" inputmode="decimal" />
-            </div>
-            <div id="game-down-wrap" style="display: none">
-              <label class="form-label" for="game-down">DOWN PAYMENT (%, AT LEAST 20)</label>
-              <input id="game-down" class="form-control form-gta mb-2" type="number" min="20" max="100" step="1" value="20" inputmode="numeric" />
-            </div>
-            <div class="game-preview mb-3" id="game-preview"></div>
-            <button class="btn btn-gta w-100" id="game-buy-btn">BUY</button>
-          </div>
-        </div>
+    <main class="game-main">
+      <p class="game-offline" id="game-offline" role="status" hidden>No connection. The figures are from the last time it worked.</p>
+      <div class="game-over" id="game-over" role="alert" hidden>
+        <p><span class="game-label">Bankrupt</span>. The bank took what was left, and this game is over.</p>
+        <button type="button" class="game-button game-button-primary" id="game-over-new">New game</button>
       </div>
-    </div>
 
-    <!-- ===== SELL ORDER DIALOG ===== -->
-    <div class="modal fade" id="game-order-modal" tabindex="-1" aria-labelledby="game-order-title" aria-hidden="true">
-      <div class="modal-dialog">
-        <div class="modal-content modal-gta">
-          <div class="modal-header">
-            <h5 class="modal-title" id="game-order-title">SELL ORDER</h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-            <div class="game-quote mb-3" id="game-order-quote"></div>
-            <div class="game-toggle mb-3" role="group" aria-label="Order type">
-              <button class="game-toggle-btn" data-order-type="stop">STOP-LOSS</button>
-              <button class="game-toggle-btn" data-order-type="trail">TRAILING STOP</button>
-              <button class="game-toggle-btn" data-order-type="limit" id="game-order-limit-btn">LIMIT SELL</button>
-            </div>
-            <label class="form-label" for="game-order-price" id="game-order-price-label">PRICE (CHF)</label>
-            <input id="game-order-price" class="form-control form-gta mb-2" type="number" min="0" step="any" inputmode="decimal" />
-            <div class="game-toggle mb-3" role="group" aria-label="How much to close">
-              <button class="game-toggle-btn" data-order-fraction="0.5">50%</button>
-              <button class="game-toggle-btn" data-order-fraction="1">ALL</button>
-            </div>
-            <div class="game-preview mb-3" id="game-order-preview"></div>
-            <button class="btn btn-gta w-100" id="game-order-btn">PLACE ORDER</button>
-          </div>
-        </div>
+      <!-- ===== Loading, or why it could not load ===== -->
+      <p class="auth-status home-loading" id="game-loading" role="status">Loading&hellip;</p>
+      <div class="home-panel game-error" id="game-error" hidden>
+        <p class="auth-error" id="game-error-message" role="alert"></p>
+        <button type="button" class="form-button primary" id="game-retry">Try again</button>
       </div>
-    </div>
 
-    <!-- ===== GAMES DIALOG ===== -->
-    <div class="modal fade" id="game-saves-modal" tabindex="-1" aria-labelledby="game-saves-title" aria-hidden="true">
-      <div class="modal-dialog">
-        <div class="modal-content modal-gta">
-          <div class="modal-header">
-            <h5 class="modal-title" id="game-saves-title">YOUR GAMES</h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-            <label class="form-label" for="game-save">SAVE</label>
-            <select id="game-save" class="form-select form-gta mb-1"></select>
-            <div class="game-save-details mb-3" id="game-save-details"></div>
-            <label class="form-label" for="game-currency">CURRENCY</label>
-            <select id="game-currency" class="form-select form-gta mb-3"></select>
-            <div class="d-flex gap-2 flex-wrap">
-              <button class="btn btn-gta" id="game-new-btn">NEW GAME</button>
-              <button class="btn btn-gta" id="game-check-btn" title="Look for data left by older versions of the game, and clean it out">CHECK FILE</button>
-              <button class="btn btn-gta btn-danger-del" id="game-reset-btn">RESET</button>
-            </div>
-            <div id="game-check-result" aria-live="polite"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <!-- ===== The views, filled by js/game-*.js ===== -->
+      <section class="game-view" id="view-start" aria-label="New game" hidden></section>
+      <section class="game-view game-trade" id="view-trade" aria-label="Trade" hidden></section>
+      <section class="game-view" id="view-portfolio" aria-label="Portfolio" hidden></section>
+      <section class="game-view" id="view-life" aria-label="Life" hidden></section>
+      <section class="game-view" id="view-ranking" aria-label="Ranking" hidden></section>
+      <section class="game-view" id="view-history" aria-label="History" hidden></section>
+    </main>
 
-    <!-- ===== TOAST ===== -->
-    <div class="toast-container position-fixed bottom-0 end-0 p-3">
-      <div id="toast-msg" class="toast toast-gta" role="alert"><div class="toast-body" id="toast-body"></div></div>
-    </div>
+    <footer class="max-footer game-footer">
+      <span class="max-version" id="max-version">Max</span>
+    </footer>
 
-    <!-- ===== LIBS ===== -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.umd.min.js"></script>
-    <script>
-      Chart.defaults.font.family = "'Share Tech Mono', monospace";
-      Chart.defaults.font.size = 12;
-    </script>
-
-    <!-- ===== SHARED APP CODE (storage, market data and its currency rules) ===== -->
-    <script src="js/storage.js?v=9"></script>
-    <script src="js/randata.js?v=15"></script>
-    <script src="js/utils.js?v=34"></script>
-    <script src="js/pages-shared.js?v=28"></script>
-    <script src="js/pages-wallstreet.js?v=47"></script>
-
-    <!-- ===== GAME ===== -->
-    <script src="game/engine.js?v=18"></script>
-    <script src="game/intraday.js?v=2"></script>
-    <script src="game/tangibles.js?v=4"></script>
-    <script src="game/saves.js?v=2"></script>
-    <script src="game/validation.js?v=1"></script>
-    <script src="game/returns.js?v=1"></script>
-    <script src="game/overview.js?v=3"></script>
-    <script src="game/page.js?v=42"></script>
+    <script src="js/api-client.js?v=15"></script>
+    <script src="js/preferences-sync.js?v=1"></script>
+    <script src="js/forms.js?v=3"></script>
+    <script src="js/format.js?v=4"></script>
+    <script src="js/wall-street-store.js?v=4"></script>
+    <script src="js/game-api.js?v=1"></script>
+    <script src="js/game-format.js?v=3"></script>
+    <script src="js/game-flags.js?v=1"></script>
+    <script src="js/game-elements.js?v=3"></script>
+    <script src="js/game-chart.js?v=3"></script>
+    <script src="js/game-payoff.js?v=2"></script>
+    <script src="js/game-store.js?v=1"></script>
+    <script src="js/game-actions.js?v=3"></script>
+    <script src="js/preference-choices.js?v=1"></script>
+    <script src="js/game-settings.js?v=2"></script>
+    <script src="js/game-ticket.js?v=2"></script>
+    <script src="js/game-trade.js?v=3"></script>
+    <script src="js/game-portfolio.js?v=3"></script>
+    <script src="js/game-life.js?v=3"></script>
+    <script src="js/game-ranking.js?v=3"></script>
+    <script src="js/game-start.js?v=3"></script>
+    <script src="js/game.js?v=3"></script>
+    <script src="js/version.js?v=2"></script>
   </body>
 </html>

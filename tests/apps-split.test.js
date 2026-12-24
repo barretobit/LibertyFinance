@@ -1,12 +1,11 @@
-// The split between Luc (v1, the files at the repository root) and Max (v2, max/), and the
-// app chooser (index.html). Each app must load only its own files, so a change in one can
-// never break the other.
+// The split between Max (v2, the files at the repository root) and Luc (v1, luc/). Each app must
+// load only its own files, so a change in one can never break the other.
 const fs = require('fs');
 const path = require('path');
 const { loadScripts, test, assert } = require('./helpers');
 
 const repositoryRoot = path.join(__dirname, '..');
-const maxFolder = path.join(repositoryRoot, 'max');
+const lucFolder = path.join(repositoryRoot, 'luc');
 
 function read(relativePath) {
   return fs.readFileSync(path.join(repositoryRoot, relativePath), 'utf8');
@@ -30,49 +29,50 @@ function loadedFiles(html) {
 
 function loadServiceWorker() {
   const fakeSelf = { addEventListener: () => {} };
-  return loadScripts(['max/sw.js'], ['CACHE_PREFIX', 'CACHE', 'FILES'], { self: fakeSelf, caches: {}, location: {} });
+  return loadScripts(['sw.js'], ['CACHE_PREFIX', 'CACHE', 'FILES'], { self: fakeSelf, caches: {}, location: {} });
 }
 
-const maxPages = filesIn('max', '.html');
+const maxPages = filesIn('.', '.html').filter((file) => file !== '404.html');
 
 test('Max has its sign in page, its home page, its dashboard, its incomes, expenses and portfolios pages', () => {
-  assert.ok(maxPages.includes('max/index.html'), 'no max/index.html');
-  assert.ok(maxPages.includes('max/home.html'), 'no max/home.html');
-  assert.ok(maxPages.includes('max/dashboard.html'), 'no max/dashboard.html');
-  assert.ok(maxPages.includes('max/incomes.html'), 'no max/incomes.html');
-  assert.ok(maxPages.includes('max/expenses.html'), 'no max/expenses.html');
-  assert.ok(maxPages.includes('max/portfolios.html'), 'no max/portfolios.html');
-  assert.ok(maxPages.includes('max/goals.html'), 'no max/goals.html');
-  assert.ok(maxPages.includes('max/debts.html'), 'no max/debts.html');
-  assert.ok(maxPages.includes('max/settings.html'), 'no max/settings.html');
-  assert.ok(maxPages.includes('max/wall-street.html'), 'no max/wall-street.html');
+  assert.ok(maxPages.includes('index.html'), 'no index.html');
+  assert.ok(maxPages.includes('home.html'), 'no home.html');
+  assert.ok(maxPages.includes('dashboard.html'), 'no dashboard.html');
+  assert.ok(maxPages.includes('incomes.html'), 'no incomes.html');
+  assert.ok(maxPages.includes('expenses.html'), 'no expenses.html');
+  assert.ok(maxPages.includes('portfolios.html'), 'no portfolios.html');
+  assert.ok(maxPages.includes('goals.html'), 'no goals.html');
+  assert.ok(maxPages.includes('debts.html'), 'no debts.html');
+  assert.ok(maxPages.includes('settings.html'), 'no settings.html');
+  assert.ok(maxPages.includes('wall-street.html'), 'no wall-street.html');
 });
 
 test('only the Max sign in page offers installing', () => {
   for (const page of maxPages) {
     const offersInstalling = read(page).includes('id="install-button"');
-    assert.strictEqual(offersInstalling, page === 'max/index.html', page + (offersInstalling ? ' offers installing' : ' has no install button'));
+    assert.strictEqual(offersInstalling, page === 'index.html', page + (offersInstalling ? ' offers installing' : ' has no install button'));
   }
 });
 
-test('every file a Max page loads is inside max/ and exists', () => {
+test('every file a Max page loads exists, and none is from luc/', () => {
   for (const page of maxPages) {
     const files = loadedFiles(read(page));
     assert.ok(files.length >= 5, 'expected ' + page + ' to load its scripts, styles, icons and manifest');
     for (const file of files) {
-      const fullPath = path.resolve(maxFolder, file);
-      assert.ok(fullPath.startsWith(maxFolder + path.sep), page + ' loads ' + file + ', which is outside max/');
+      const fullPath = path.resolve(repositoryRoot, file);
+      assert.ok(fullPath.startsWith(repositoryRoot + path.sep), page + ' loads ' + file + ', which is outside the site');
+      assert.ok(!fullPath.startsWith(lucFolder + path.sep), page + ' loads ' + file + ', which is a file of Luc');
       assert.ok(fs.existsSync(fullPath), page + ' loads ' + file + ', which does not exist');
     }
   }
 });
 
 test('the fonts of css/app.css are asked for early, and none comes from another site', () => {
-  const fonts = [...read('max/css/app.css').matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)].map((match) => match[1]);
+  const fonts = [...read('css/app.css').matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)].map((match) => match[1]);
   assert.strictEqual(fonts.length, 2);
   // Whether a page needs them depends on the look.
   for (const font of fonts) {
-    assert.ok(read('max/js/preferences.js').includes("'" + font + "'"), 'js/preferences.js does not know ' + font);
+    assert.ok(read('js/preferences.js').includes("'" + font + "'"), 'js/preferences.js does not know ' + font);
   }
   for (const page of maxPages) {
     const html = read(page);
@@ -80,35 +80,64 @@ test('the fonts of css/app.css are asked for early, and none comes from another 
   }
 });
 
-test("Luc's pages load nothing from max/", () => {
-  const lucPages = filesIn('.', '.html').filter((file) => file !== 'index.html');
-  for (const page of lucPages) {
-    for (const file of loadedFiles(read(page))) assert.ok(!/(^|\/)max\//.test(file), page + ' loads ' + file);
+test("Luc's pages load only files of luc/, which exist", () => {
+  for (const page of filesIn('luc', '.html')) {
+    for (const file of loadedFiles(read(page))) {
+      const fullPath = path.resolve(lucFolder, file);
+      assert.ok(fullPath.startsWith(lucFolder + path.sep), page + ' loads ' + file + ', which is outside luc/');
+      assert.ok(fs.existsSync(fullPath), page + ' loads ' + file + ', which does not exist');
+    }
   }
 });
 
-test("Luc's pages lead back to Luc's landing page (luc.html), not to the app chooser", () => {
-  const lucFiles = [...filesIn('.', '.html').filter((file) => file !== 'index.html' && file !== 'luc.html'), ...filesIn('js', '.js'), ...filesIn('game', '.js')];
+test("Luc's pages lead back to Luc's landing page (luc.html), which luc/ opens too", () => {
+  const lucFiles = [...filesIn('luc', '.html').filter((file) => file !== 'luc/index.html'), ...filesIn('luc/js', '.js'), ...filesIn('luc/game', '.js')];
   for (const file of lucFiles) assert.ok(!read(file).includes('index.html'), file + ' links to index.html');
+  assert.ok(read('luc/index.html').includes('url=luc.html'));
 });
 
-test('the app chooser opens Luc and Max', () => {
-  const chooser = read('index.html');
-  assert.ok(chooser.includes('href="luc.html"'), 'no link to luc.html');
-  assert.ok(chooser.includes('href="max/"'), 'no link to max/');
-  assert.deepStrictEqual(loadedFiles(chooser), ['logo.png', 'fonts/oswald.woff2', 'fonts/share-tech-mono.woff2'], 'the chooser should load no file of either app');
-  assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(chooser), 'the chooser waits for the fonts of another site');
-  for (const [, font] of chooser.matchAll(/url\("(fonts\/[^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', font)), font);
+test('no page of Max links to Luc, except the status page to the Randata console', () => {
+  for (const page of maxPages) {
+    const links = [...read(page).matchAll(/\bhref="((?:\.\.\/|luc)[^"]*)"/g)].map((match) => match[1]);
+    assert.deepStrictEqual(links, page === 'status.html' ? ['luc/randata.html'] : [], page);
+  }
+});
+
+// Runs the script of 404.html: where an address without a file is sent, or null (page not found).
+async function movedTo(address) {
+  const { hostname, pathname, search, hash } = new URL(address);
+  let target = null;
+  const elements = {};
+  const document = { getElementById: (id) => (elements[id] = elements[id] || {}) };
+  const location = { hostname, pathname, search, hash, replace: (newAddress) => (target = newAddress) };
+  const script = read('404.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  new Function('location', 'document', 'navigator', script)(location, document, {});
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  if (target === null) assert.strictEqual(elements['not-found'].hidden, false, 'no message for ' + address);
+  return target;
+}
+
+test('addresses from before Max moved to the root lead to the new ones', async () => {
+  const site = 'https://barretobit.github.io/LibertyFinance/';
+  assert.strictEqual(await movedTo(site + 'max/'), '/LibertyFinance/');
+  assert.strictEqual(await movedTo(site + 'max'), '/LibertyFinance/');
+  assert.strictEqual(await movedTo(site + 'max/dashboard.html?profile=9#cards'), '/LibertyFinance/dashboard.html?profile=9#cards');
+  assert.strictEqual(await movedTo(site + 'luc.html'), '/LibertyFinance/luc/luc.html');
+  assert.strictEqual(await movedTo(site + 'app.html?file=me.json#incomes'), '/LibertyFinance/luc/app.html?file=me.json#incomes');
+  assert.strictEqual(await movedTo('http://localhost:8765/max/home.html'), '/home.html');
+  assert.strictEqual(await movedTo('http://localhost:8765/luc.html'), '/luc/luc.html');
+  assert.strictEqual(await movedTo(site + 'nothing.html'), null);
+  assert.strictEqual(await movedTo(site + 'luc/nothing.html'), null);
 });
 
 test("Max's service worker keeps a copy of every file Max loads, and only files that exist", () => {
   const { FILES } = loadServiceWorker();
   for (const file of FILES) {
-    const fullPath = path.join(maxFolder, file === './' ? 'index.html' : file);
+    const fullPath = path.join(repositoryRoot, file === './' ? 'index.html' : file);
     assert.ok(fs.existsSync(fullPath), 'sw.js lists ' + file + ', which does not exist');
   }
   for (const page of maxPages) {
-    assert.ok(FILES.includes(page.replace('max/', '')), 'sw.js does not list ' + page);
+    assert.ok(FILES.includes(page), 'sw.js does not list ' + page);
     for (const file of loadedFiles(read(page))) assert.ok(FILES.includes(file), 'sw.js does not list ' + file + ' (loaded by ' + page + ')');
   }
 });
@@ -117,17 +146,17 @@ test("Max's service worker cache is named so that it only ever deletes its own o
   const { CACHE_PREFIX, CACHE } = loadServiceWorker();
   assert.strictEqual(CACHE_PREFIX, 'liberty-finance-max-');
   assert.ok(CACHE.startsWith(CACHE_PREFIX));
-  assert.ok(read('max/sw.js').includes('name.startsWith(CACHE_PREFIX)'), 'activate must delete only caches named with CACHE_PREFIX');
+  assert.ok(read('sw.js').includes('name.startsWith(CACHE_PREFIX)'), 'activate must delete only caches named with CACHE_PREFIX');
 });
 
-test("Max's manifest stays inside max/ and its icons exist", () => {
-  const manifest = JSON.parse(read('max/manifest.json'));
+test("Max's manifest is for the folder it is in, and its icons exist", () => {
+  const manifest = JSON.parse(read('manifest.json'));
   assert.strictEqual(manifest.start_url, './');
   assert.strictEqual(manifest.scope, './');
   assert.strictEqual(manifest.display, 'standalone');
   const sizes = new Set();
   for (const icon of manifest.icons) {
-    assert.ok(fs.existsSync(path.join(maxFolder, icon.src)), icon.src + ' does not exist');
+    assert.ok(fs.existsSync(path.join(repositoryRoot, icon.src)), icon.src + ' does not exist');
     sizes.add(icon.sizes);
   }
   assert.ok(sizes.has('192x192') && sizes.has('512x512'), 'installing needs 192px and 512px icons');
@@ -135,6 +164,6 @@ test("Max's manifest stays inside max/ and its icons exist", () => {
 });
 
 test('each app has its own changelog whose first line names its version', () => {
-  assert.match(read('version.txt').trim().split(/\r?\n/)[0], /^v1\./);
-  assert.match(read('max/version.txt').trim().split(/\r?\n/)[0], /^v2\./);
+  assert.match(read('luc/version.txt').trim().split(/\r?\n/)[0], /^v1\./);
+  assert.match(read('version.txt').trim().split(/\r?\n/)[0], /^v2\./);
 });

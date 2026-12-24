@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max dashboard: one profile's wealth today and this month. Opened from home.html
+         (dashboard.html?profile=<id>); without an id it shows the current profile. Like
+         every Max page it loads no file of luc/ (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
+    <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
+    <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=2"></script>
+    <link rel="stylesheet" href="css/app.css?v=61" />
+    <link rel="stylesheet" href="css/navigation.css?v=1" />
+    <script src="js/navigation.js?v=1"></script>
+  </head>
+  <body>
+    <max-navigation></max-navigation>
+    <div class="home-shell">
+      <!-- The profile's name, the day above it. Refresh: pull the page down. -->
+      <header class="home-header dashboard-header">
+        <div class="dashboard-heading">
+          <span class="home-brand-badge" id="today"></span>
+          <h1 class="dashboard-profile" id="profile-name">Dashboard</h1>
+        </div>
+        <max-header-tools></max-header-tools>
+      </header>
+
+      <main class="home-main dashboard-main">
+        <!-- ===== Loading, or why it could not load ===== -->
+        <p class="auth-status home-loading" id="dashboard-loading" role="status">Loading&hellip;</p>
+        <div class="home-panel" id="dashboard-error" hidden>
+          <p class="auth-error" id="dashboard-error-message" role="alert"></p>
+          <button type="button" class="form-button primary" id="dashboard-retry">Try again</button>
+        </div>
+
+        <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
+
+        <div class="dashboard-content" id="dashboard-content" hidden>
+          <!-- ===== Wealth: net worth today and how it went over the period picked here, liquid net
+               worth below (js/dashboard.js, js/wealth-chart.js). Always first; the cards after it, and
+               their order, are picked in the settings (js/dashboard-cards.js). ===== -->
+          <section class="home-panel dashboard-wealth" data-card="wealth" aria-labelledby="wealth-heading">
+            <div class="wealth-head">
+              <div class="dashboard-wealth-item">
+                <h2 class="dashboard-label" id="wealth-heading">Net worth</h2>
+                <p class="dashboard-total" id="net-worth"></p>
+                <p class="wealth-change">
+                  <span class="change-pill" id="wealth-change" title="With the money moved in and out"></span>
+                  <span id="wealth-dates"></span>
+                </p>
+              </div>
+              <div class="period-picker" role="group" aria-label="Net worth period">
+                <button type="button" class="period-pick" data-wealth-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
+                <button type="button" class="period-pick" data-wealth-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
+                <button type="button" class="period-pick" data-wealth-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
+                <button type="button" class="period-pick" data-wealth-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
+                <button type="button" class="period-pick" data-wealth-period="max" aria-pressed="false" aria-label="Since the first account">Max</button>
+              </div>
+            </div>
+            <div class="wealth-chart awaits-rates" id="wealth-chart" role="img" tabindex="0" hidden></div>
+            <div class="wealth-foot">
+              <div class="wealth-liquid">
+                <h2 class="dashboard-label">Liquid net worth</h2>
+                <p class="wealth-liquid-value"><span id="liquid-net-worth"></span><span class="wealth-liquid-share" id="liquid-share"></span></p>
+              </div>
+              <span class="goal-bar" id="liquid-bar" aria-hidden="true"><span class="goal-bar-fill"></span></span>
+            </div>
+          </section>
+
+          <!-- ===== A period: cash flow and investment performance ===== -->
+          <section class="home-panel dashboard-period" data-card="summary" aria-labelledby="period-heading">
+            <div class="period-header">
+              <h2 class="home-panel-title" id="period-heading">Summary</h2>
+              <div class="period-picker" role="group" aria-label="Period">
+                <button type="button" class="period-pick" data-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
+                <button type="button" class="period-pick" data-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
+                <button type="button" class="period-pick" data-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
+                <button type="button" class="period-pick" data-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
+              </div>
+            </div>
+            <p class="investments-dates" id="period-dates"></p>
+            <dl class="dashboard-figures">
+              <div class="dashboard-figure">
+                <dt>Income</dt>
+                <dd id="period-income"></dd>
+              </div>
+              <div class="dashboard-figure">
+                <dt>Expenses</dt>
+                <dd id="period-expenses"></dd>
+              </div>
+              <div class="dashboard-figure">
+                <dt>Saved</dt>
+                <dd id="period-saved"></dd>
+              </div>
+              <div class="dashboard-figure">
+                <dt>Savings rate</dt>
+                <dd id="period-savings-rate"></dd>
+              </div>
+              <div class="dashboard-figure">
+                <dt>Return</dt>
+                <dd class="awaits-rates" id="period-performance"></dd>
+              </div>
+            </dl>
+            <p class="dashboard-rates period-rates" id="period-rates" role="status" hidden></p>
+          </section>
+
+          <!-- ===== Portfolios: one line each, its value today and a small chart of it since
+               1 January (js/dashboard.js); point at the chart for the value of a day; its name opens it
+               in portfolios.html. ===== -->
+          <section class="home-panel dashboard-portfolios" data-card="portfolios" aria-labelledby="portfolios-heading">
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="portfolios-heading">Portfolios</h2>
+              <abbr class="portfolio-period" title="What its investments gained since 1 January, without the money moved in or out">Gain YTD</abbr>
+            </div>
+            <ul class="portfolio-list" id="portfolio-list"></ul>
+            <div class="profile-empty" id="accounts-empty" hidden>
+              <p class="profile-empty-title">No accounts yet</p>
+              <p>Every figure here comes from your accounts. <a href="portfolios.html">Portfolios</a> is where you add them.</p>
+            </div>
+          </section>
+
+          <!-- ===== Investments performance: one line per account with TrackPerformance on, its
+               gain in its own currency and in percent over the period picked here (js/dashboard.js) ===== -->
+          <section class="home-panel dashboard-investments" data-card="investments" aria-labelledby="investments-heading">
+            <div class="period-header">
+              <h2 class="home-panel-title" id="investments-heading">Investments performance</h2>
+              <div class="period-picker" role="group" aria-label="Investments period">
+                <button type="button" class="period-pick" data-investments-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
+                <button type="button" class="period-pick" data-investments-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
+                <button type="button" class="period-pick" data-investments-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
+                <button type="button" class="period-pick" data-investments-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
+              </div>
+            </div>
+            <p class="investments-dates" id="investments-dates"></p>
+            <ul class="investment-list awaits-rates" id="investment-list" aria-label="Gain of each investment account"></ul>
+            <p class="max-note dashboard-empty-note" id="investments-empty" hidden>No account tracks its performance.</p>
+            <p class="dashboard-rates period-rates" id="investments-rates" role="status" hidden></p>
+          </section>
+
+          <!-- ===== Update accounts: a line per open account, the ones used last first.
+               Tap one: js/quick-update.js moves the form below under it, to add a transaction. SAVE &
+               NEXT goes on to the next account without one this month. ===== -->
+          <section class="home-panel dashboard-update" data-card="update" id="quick-update" aria-labelledby="quick-heading" data-empty hidden>
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="quick-heading">Update accounts</h2>
+              <span class="portfolio-period" id="quick-progress"></span>
+            </div>
+            <div class="quick-saved">
+              <p class="home-announcement" id="quick-status" role="status"></p>
+              <button type="button" class="footer-action quick-undo" id="quick-undo" hidden>Undo</button>
+            </div>
+            <ul class="money-rows quick-list" id="quick-list"></ul>
+            <button type="button" class="footer-action money-copy" id="quick-show-all" aria-controls="quick-list" hidden></button>
+
+            <form id="quick-form" class="auth-form quick-form" novalidate hidden>
+              <div class="auth-switch quick-types" id="quick-types" role="group" aria-label="Type"></div>
+              <div class="quick-fields">
+                <!-- Buy and sell. -->
+                <div class="quick-trade" id="quick-trade-fields" hidden>
+                  <!-- Shares only. -->
+                  <div class="auth-field" id="quick-symbol-field">
+                    <label class="auth-label" for="quick-symbol">Symbol</label>
+                    <input class="auth-input" id="quick-symbol" name="symbol" type="text" list="quick-symbols" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" placeholder="e.g. AAPL" aria-describedby="quick-symbol-error" />
+                    <datalist id="quick-symbols"></datalist>
+                    <small class="auth-field-error" id="quick-symbol-error" data-error-for="symbol" hidden></small>
+                  </div>
+                  <div class="auth-field">
+                    <label class="auth-label" for="quick-quantity" id="quick-quantity-label">Shares</label>
+                    <input class="auth-input" id="quick-quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" aria-describedby="quick-quantity-error" />
+                    <small class="auth-field-error" id="quick-quantity-error" data-error-for="quantity" hidden></small>
+                  </div>
+                  <div class="auth-field">
+                    <label class="auth-label" for="quick-price" id="quick-price-label">Price</label>
+                    <input class="auth-input" id="quick-price" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="quick-price-error" />
+                    <small class="auth-field-error" id="quick-price-error" data-error-for="unitprice" hidden></small>
+                  </div>
+                  <div class="auth-field">
+                    <label class="auth-label" for="quick-fee" id="quick-fee-label">Fee</label>
+                    <input class="auth-input" id="quick-fee" name="fee" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Optional" aria-describedby="quick-fee-error" />
+                    <small class="auth-field-error" id="quick-fee-error" data-error-for="fee" hidden></small>
+                  </div>
+                </div>
+                <!-- Deposit, withdrawal and valuation. -->
+                <div class="auth-field" id="quick-amount-field">
+                  <label class="auth-label" for="quick-amount" id="quick-amount-label">Amount</label>
+                  <input class="auth-input" id="quick-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-describedby="quick-amount-error" />
+                  <small class="auth-field-error" id="quick-amount-error" data-error-for="amount" hidden></small>
+                </div>
+                <div class="auth-field">
+                  <label class="auth-label" for="quick-date">Date</label>
+                  <input class="auth-input" id="quick-date" name="date" type="date" required aria-describedby="quick-date-error" />
+                  <small class="auth-field-error" id="quick-date-error" data-error-for="date" hidden></small>
+                </div>
+              </div>
+              <p class="transaction-total quick-outcome" id="quick-outcome" aria-live="polite" hidden></p>
+              <p class="auth-error" role="alert" hidden></p>
+              <div class="profile-form-actions">
+                <button type="submit" class="form-button primary">Save &amp; next</button>
+                <button type="button" class="form-button" data-save>Save</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- ===== Goals: how far each one is funded and the month it is likely to be reached, from
+               what its accounts usually change in a month (js/dashboard.js). Hidden without goals;
+               ALL GOALS opens goals.html to change them. ===== -->
+          <section class="home-panel dashboard-goals" data-card="goals" id="goals-card" aria-labelledby="goals-heading" data-empty hidden>
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="goals-heading">Goals</h2>
+              <a class="home-panel-action" href="goals.html">All goals</a>
+            </div>
+            <p class="investments-dates" id="goals-reached"></p>
+            <ul class="goals-progress awaits-rates" id="goals-progress"></ul>
+            <p class="max-note goals-note" id="goals-pace"></p>
+            <p class="dashboard-rates period-rates" id="goals-rates" role="status" hidden></p>
+          </section>
+
+          <!-- ===== Earning performance and yearly performance: one month, or one year, at a time
+               (js/dashboard.js). The latest shows first; swipe right (or ‹) for an earlier one.
+               Above the slides: the one shown, its dates and the arrows; below: a dot per slide. ===== -->
+          <section class="home-panel dashboard-months" data-card="months" aria-labelledby="months-heading">
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="months-heading">Earning performance</h2>
+            </div>
+            <div class="slides" id="month-slides" hidden>
+              <div class="year-stepper slides-stepper">
+                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier month">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                </button>
+                <div class="slides-heading">
+                  <h3 class="slides-label" aria-live="polite"></h3>
+                  <p class="slides-dates"></p>
+                </div>
+                <button type="button" class="year-step" data-slide-step="1" aria-label="Later month">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                </button>
+              </div>
+              <ol class="slides-track" tabindex="0" aria-label="Months, the latest last"></ol>
+              <div class="slides-dots" aria-hidden="true"></div>
+            </div>
+            <p class="max-note dashboard-empty-note" id="month-empty" hidden>No incomes and expenses yet.</p>
+            <p class="dashboard-rates period-rates" id="month-rates" role="status" hidden></p>
+          </section>
+
+          <section class="home-panel dashboard-years" data-card="years" aria-labelledby="years-heading">
+            <div class="home-panel-header">
+              <h2 class="home-panel-title" id="years-heading">Yearly performance</h2>
+            </div>
+            <div class="slides" id="year-slides" hidden>
+              <div class="year-stepper slides-stepper">
+                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier year">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
+                </button>
+                <div class="slides-heading">
+                  <h3 class="slides-label" aria-live="polite"></h3>
+                  <p class="slides-dates"></p>
+                </div>
+                <button type="button" class="year-step" data-slide-step="1" aria-label="Later year">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                </button>
+              </div>
+              <ol class="slides-track" tabindex="0" aria-label="Years, the latest last"></ol>
+              <div class="slides-dots" aria-hidden="true"></div>
+            </div>
+            <p class="max-note dashboard-empty-note" id="year-empty" hidden>No incomes and expenses yet.</p>
+            <p class="dashboard-rates period-rates" id="year-rates" role="status" hidden></p>
+          </section>
+
+          <!-- ===== Surplus and saved trend: each month with income, its surplus (income - planned
+               expenses) and what was saved, over the range picked here (js/dashboard.js). Tap a
+               month (or move along the chart) for its figures; LEAVE OUT takes it out of the lines
+               and the statistics until the page is left. On a computer the card is as wide as the
+               page: the chart on the left, the month's figures and the statistics beside it. ===== -->
+          <section class="home-panel dashboard-trend" data-card="trend" aria-labelledby="trend-heading">
+            <div class="period-header">
+              <h2 class="home-panel-title" id="trend-heading">Surplus and saved trend</h2>
+              <div class="period-picker" role="group" aria-label="Trend range">
+                <button type="button" class="period-pick" data-trend-range="ytd" aria-pressed="false" aria-label="Year to date">YTD</button>
+                <button type="button" class="period-pick" data-trend-range="1y" aria-pressed="true" aria-label="Last 12 months">1Y</button>
+                <button type="button" class="period-pick" data-trend-range="2y" aria-pressed="false" aria-label="Last 2 years">2Y</button>
+                <button type="button" class="period-pick" data-trend-range="3y" aria-pressed="false" aria-label="Last 3 years">3Y</button>
+                <button type="button" class="period-pick" data-trend-range="max" aria-pressed="false" aria-label="Last 5 years">Max</button>
+              </div>
+            </div>
+            <div class="trend-content" id="trend-content" hidden>
+              <div class="chart-readout">
+                <div class="chart-point-header">
+                  <h3 class="chart-point-name" id="trend-month-name" aria-live="polite"></h3>
+                  <button type="button" class="footer-action trend-toggle" id="trend-toggle"></button>
+                </div>
+                <dl class="chart-values" id="trend-month-values">
+                  <div class="chart-value series-surplus">
+                    <dt>Surplus</dt>
+                    <dd id="trend-month-surplus"></dd>
+                  </div>
+                  <div class="chart-value series-saved">
+                    <dt>Saved</dt>
+                    <dd id="trend-month-saved"></dd>
+                  </div>
+                </dl>
+              </div>
+              <div class="chart-plot">
+                <div class="line-chart-slot" id="trend-chart"></div>
+                <p class="investments-dates chart-dates" id="trend-dates"></p>
+              </div>
+              <div class="chart-details">
+                <h3 class="dashboard-label slide-section-title">Statistics</h3>
+                <table class="trend-statistics">
+                  <thead>
+                    <tr>
+                      <td></td>
+                      <th scope="col">Surplus</th>
+                      <th scope="col">Saved</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Min</th>
+                      <td id="trend-min-surplus"></td>
+                      <td id="trend-min-saved"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Avg</th>
+                      <td id="trend-average-surplus"></td>
+                      <td id="trend-average-saved"></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Max</th>
+                      <td id="trend-max-surplus"></td>
+                      <td id="trend-max-saved"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <p class="max-note dashboard-empty-note" id="trend-empty" hidden>No income recorded in this range.</p>
+          </section>
+
+          <!-- ===== Forecast: liquid net worth, or net worth, as picked here, so far and
+               projected over as many months, 6, 12 or MAX (as many as there are past ones to tell from): the investments grow as they did since the
+               start, and the part usually saved of the surplus expected (income minus planned
+               expenses) is added, with the change of property and pensions (js/dashboard.js).
+               Point at the chart for a month's values.
+               On a computer the card is as wide as the page: the chart on the left, the values
+               beside it, the figures in a row below. ===== -->
+          <section class="home-panel dashboard-forecast" data-card="forecast" aria-labelledby="forecast-heading">
+            <div class="period-header">
+              <h2 class="home-panel-title" id="forecast-heading">Forecast</h2>
+              <div class="forecast-pickers">
+                <div class="period-picker" role="group" aria-label="What to forecast">
+                  <button type="button" class="period-pick" data-forecast-scope="liquid" aria-pressed="true" aria-label="Liquid net worth">Liquid</button>
+                  <button type="button" class="period-pick" data-forecast-scope="netWorth" aria-pressed="false">Net worth</button>
+                </div>
+                <div class="period-picker" role="group" aria-label="How far ahead">
+                  <button type="button" class="period-pick" data-forecast-range="6m" aria-pressed="false" aria-label="Next 6 months">6M</button>
+                  <button type="button" class="period-pick" data-forecast-range="12m" aria-pressed="true" aria-label="Next 12 months">12M</button>
+                  <button type="button" class="period-pick" data-forecast-range="max" aria-pressed="false" hidden>Max</button>
+                </div>
+              </div>
+            </div>
+            <div class="forecast-content awaits-rates" id="forecast-content" hidden>
+              <div class="chart-readout">
+                <div class="chart-point-header">
+                  <h3 class="chart-point-name" id="forecast-point-name" aria-live="polite"></h3>
+                </div>
+                <dl class="chart-values">
+                  <div class="chart-value series-history">
+                    <dt>History</dt>
+                    <dd id="forecast-point-history"></dd>
+                  </div>
+                  <div class="chart-value series-neutral">
+                    <dt>Neutral</dt>
+                    <dd id="forecast-point-neutral"></dd>
+                  </div>
+                  <div class="chart-value series-pessimistic">
+                    <dt>Pessimistic</dt>
+                    <dd id="forecast-point-pessimistic"></dd>
+                  </div>
+                  <div class="chart-value series-optimistic">
+                    <dt>Optimistic</dt>
+                    <dd id="forecast-point-optimistic"></dd>
+                  </div>
+                  <div class="chart-value forecast-month-surplus">
+                    <dt>Month’s surplus</dt>
+                    <dd id="forecast-point-surplus"></dd>
+                  </div>
+                </dl>
+              </div>
+              <div class="chart-plot">
+                <div class="line-chart-slot" id="forecast-chart"></div>
+                <p class="investments-dates chart-dates" id="forecast-dates"></p>
+              </div>
+              <dl class="dashboard-figures forecast-figures">
+                <div class="dashboard-figure">
+                  <dt>Today</dt>
+                  <dd id="forecast-current"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>Expected surplus</dt>
+                  <dd id="forecast-surplus"></dd>
+                  <dd class="figure-change" id="forecast-cash-flow"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>Saved from it</dt>
+                  <dd id="forecast-saved"></dd>
+                  <dd class="figure-change" id="forecast-saved-share"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt>Investment gain</dt>
+                  <dd id="forecast-gain"></dd>
+                  <dd class="figure-change" id="forecast-return"></dd>
+                </div>
+                <div class="dashboard-figure" id="forecast-other-figure" hidden>
+                  <dt id="forecast-other-name"></dt>
+                  <dd id="forecast-other"></dd>
+                </div>
+                <div class="dashboard-figure">
+                  <dt id="forecast-projected-name"></dt>
+                  <dd id="forecast-projected"></dd>
+                  <dd class="figure-change" id="forecast-growth"></dd>
+                </div>
+              </dl>
+              <p class="max-note forecast-note" id="forecast-note" hidden></p>
+            </div>
+            <p class="max-note dashboard-empty-note" id="forecast-empty" hidden>Not enough history to forecast.</p>
+            <p class="dashboard-rates period-rates" id="forecast-rates" role="status" hidden></p>
+          </section>
+
+          <!-- ===== Only when exchange rates or metal prices are missing (js/dashboard.js) ===== -->
+          <p class="dashboard-rates is-wide" data-card="notes" id="rates-status" role="status"></p>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <div class="footer-actions">
+          <a class="footer-action" href="home.html">Change profile</a>
+          <a class="footer-action" href="settings.html#cards">Edit dashboard</a>
+        </div>
+        <span class="max-version" id="max-version">Max</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=15"></script>
+    <script src="js/preferences-sync.js?v=1"></script>
+    <script src="js/forms.js?v=3"></script>
+    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/market.js?v=7"></script>
+    <script src="js/format.js?v=4"></script>
+    <script src="js/valuation.js?v=16"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/transactions.js?v=3"></script>
+    <script src="js/quick-update.js?v=4"></script>
+    <script src="js/wealth-chart.js?v=1"></script>
+    <script src="js/dashboard-cards.js?v=1"></script>
+    <script src="js/dashboard.js?v=28"></script>
+    <script src="js/install.js?v=2"></script>
+    <script src="js/version.js?v=2"></script>
+  </body>
+</html>

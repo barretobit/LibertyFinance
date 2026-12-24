@@ -1,8 +1,8 @@
-// The dashboard's UPDATE ACCOUNTS card in Max: the rules of max/js/quick-update.js (MaxQuickUpdate) and MaxForms.parseNumber().
+// The dashboard's UPDATE ACCOUNTS card in Max: the rules of js/quick-update.js (MaxQuickUpdate) and MaxForms.parseNumber().
 const { loadScripts, test, assert } = require('./helpers');
 
 const { MaxQuickUpdate, MaxValuation, MaxForms } = loadScripts(
-  ['max/js/forms.js', 'max/js/valuation.js', 'max/js/transactions.js', 'max/js/quick-update.js'],
+  ['js/forms.js', 'js/valuation.js', 'js/transactions.js', 'js/quick-update.js'],
   ['MaxQuickUpdate', 'MaxValuation', 'MaxForms'],
   {},
 );

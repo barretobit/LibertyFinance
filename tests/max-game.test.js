@@ -1,12 +1,12 @@
-// The game in Max: figures, charts, option results and calls (max/js/game-*.js). The rules of the
+// The game in Max: figures, charts, option results and calls (js/game-*.js). The rules of the
 // game are in the API and tested there.
 const fs = require('fs');
 const path = require('path');
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
-const FORMAT_FILES = ['max/js/format.js', 'max/js/game-format.js'];
+const FORMAT_FILES = ['js/format.js', 'js/game-format.js'];
 const { GameFormat } = loadScripts(FORMAT_FILES, ['GameFormat']);
-const { GameChart, GamePayoff } = loadScripts([...FORMAT_FILES, 'max/js/game-elements.js', 'max/js/game-chart.js', 'max/js/game-payoff.js'], ['GameChart', 'GamePayoff']);
+const { GameChart, GamePayoff } = loadScripts([...FORMAT_FILES, 'js/game-elements.js', 'js/game-chart.js', 'js/game-payoff.js'], ['GameChart', 'GamePayoff']);
 
 test('years of living costs read as years, one year or months', () => {
   assert.strictEqual(GameFormat.years(8.44), '8.4 years');
@@ -52,7 +52,7 @@ test('the texts of the server follow the settings too', () => {
 });
 
 test('labels of the game are written as in a sentence: the look decides about capitals', () => {
-  const folder = path.join(__dirname, '..', 'max', 'js');
+  const folder = path.join(__dirname, '..', 'js');
   for (const file of fs.readdirSync(folder).filter((name) => /^game.*\.js$/.test(name))) {
     const text = fs.readFileSync(path.join(folder, file), 'utf8');
     assert.ok(!text.includes('.toUpperCase()'), file + ' writes capitals');
@@ -62,7 +62,7 @@ test('labels of the game are written as in a sentence: the look decides about ca
 });
 
 test('every table of the game is in a box that scrolls, so that none leaves its panel', () => {
-  const folder = path.join(__dirname, '..', 'max', 'js');
+  const folder = path.join(__dirname, '..', 'js');
   const styles = fs.readFileSync(path.join(folder, '..', 'css', 'game.css'), 'utf8');
   assert.match(styles, /\.game-table-box \{[^}]*overflow-x: auto/);
   const using = fs.readdirSync(folder).filter((file) => /^game.*\.js$/.test(file) && file !== 'game-elements.js' && /[\s(,]table\(\[/.test(fs.readFileSync(path.join(folder, file), 'utf8')));
@@ -81,11 +81,11 @@ test('an average starts once there are enough closes', () => {
 });
 
 test('every exchange has a flag that exists and is kept for offline, crypto and metals have none', () => {
-  const { GameFlags } = loadScripts(['max/js/game-flags.js'], ['GameFlags']);
-  const serviceWorker = fs.readFileSync(path.join(__dirname, '..', 'max/sw.js'), 'utf8');
+  const { GameFlags } = loadScripts(['js/game-flags.js'], ['GameFlags']);
+  const serviceWorker = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   const files = GameFlags.exchanges.map((exchange) => GameFlags.of(exchange).file);
   for (const file of files) {
-    assert.ok(fs.existsSync(path.join(__dirname, '..', 'max', file)), file + ' does not exist');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', file)), file + ' does not exist');
     assert.ok(serviceWorker.includes("'" + file + "'"), 'sw.js does not list ' + file);
   }
   assert.strictEqual(GameFlags.of('Tokyo').country, 'Japan');
@@ -157,7 +157,7 @@ function gameApiWith(answers) {
     if (answer instanceof Error) throw answer;
     return answer;
   } };
-  return { calls, GameApi: loadScripts(['max/js/game-api.js'], ['GameApi'], { ApiClient, crypto: globalThis.crypto }).GameApi };
+  return { calls, GameApi: loadScripts(['js/game-api.js'], ['GameApi'], { ApiClient, crypto: globalThis.crypto }).GameApi };
 }
 
 const failure = (status) => Object.assign(new Error('failed'), { status });
@@ -180,7 +180,7 @@ test('an action the server refused is not sent again, and the next one has its o
 });
 
 test('the game and the profiles do not know each other', () => {
-  const folder = path.join(__dirname, '..', 'max', 'js');
+  const folder = path.join(__dirname, '..', 'js');
   for (const file of fs.readdirSync(folder)) {
     const source = fs.readFileSync(path.join(folder, file), 'utf8');
     if (file.startsWith('game')) assert.ok(!/CurrentProfile|ApiClient\.(?!request\b|session|isSignedIn|logout)\w*(Profile|Portfolio|Account|Transaction|Goal|Debt)/.test(source), file + ' uses profile data');

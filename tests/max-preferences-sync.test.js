@@ -1,10 +1,10 @@
-// The preferences in the login (max/js/preferences-sync.js, with max/js/preferences.js): what is saved
+// The preferences in the login (js/preferences-sync.js, with js/preferences.js): what is saved
 // when, and which side wins. A made-up API keeps one style per login and address.
 const fs = require('fs');
 const path = require('path');
 const { loadScripts, test, assert } = require('./helpers');
 
-const FILES = ['colors', 'wallpapers', 'appearance-options', 'appearance', 'preferences', 'preferences-sync'].map((name) => 'max/js/' + name + '.js');
+const FILES = ['colors', 'wallpapers', 'appearance-options', 'appearance', 'preferences', 'preferences-sync'].map((name) => 'js/' + name + '.js');
 const KEY = 'liberty-finance-max-preferences';
 const rest = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -170,8 +170,8 @@ test('signing in does not wait for an API that does not answer', async () => {
 });
 
 test('every page of Max saves its preferences, once it can reach the API', () => {
-  const folder = path.join(__dirname, '..', 'max');
-  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html'))) {
+  const folder = path.join(__dirname, '..');
+  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html') && name !== '404.html')) {
     const page = fs.readFileSync(path.join(folder, file), 'utf8');
     const places = ['js/preferences.js', 'js/api-client.js', 'js/preferences-sync.js'].map((script) => page.indexOf('src="' + script));
     assert.ok(places[0] > 0 && places[0] < places[1] && places[1] < places[2], file);

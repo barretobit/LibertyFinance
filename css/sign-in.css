@@ -1,0 +1,135 @@
+/* ===== The sign in page (index.html) =====
+ *
+ * The page everybody sees first looks as Liberty Finance began, like Luc: a green terminal with an
+ * old screen's lines. It never takes the look somebody picked: <html data-look="classic"> puts the
+ * colours, fonts and corners of the classic look on (js/preferences.js), and this file, after
+ * css/app.css, the rest. The page has this one look only, so colours may be fixed here.
+ */
+
+:root {
+  --hairline: #2a2a2a;
+  --wash: #0a0a0a;
+  --radius-card: var(--auth-radius-large);
+}
+
+html {
+  background: var(--auth-background);
+}
+
+/* The glow behind the page. */
+body::before {
+  background: radial-gradient(ellipse at 50% 40%, #1a3f1a 0%, #0c1f0c 30%, #050505 70%);
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* ===== Title ===== */
+
+.auth-badge {
+  font-size: 12px;
+  letter-spacing: 4px;
+  color: var(--auth-accent);
+  opacity: 0.7;
+}
+
+/* :root[data-look]: goes before the title's rule for labels in capitals in css/app.css. */
+:root[data-look="classic"] .auth-title {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: clamp(40px, 13vw, 64px);
+  letter-spacing: clamp(3px, 1vw, 6px);
+  text-transform: uppercase;
+  text-shadow:
+    0 0 40px var(--auth-accent-glow),
+    0 0 80px rgba(51, 255, 51, 0.1);
+}
+
+/* ===== Panel ===== */
+
+.auth-panel,
+.max-install-hint {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--hairline);
+}
+
+.auth-panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.max-install-hint {
+  border-radius: var(--auth-radius);
+}
+
+.auth-switch {
+  gap: 4px;
+  border: 1px solid var(--hairline);
+}
+
+.auth-switch-button {
+  min-height: 44px;
+  font-family: var(--auth-font-title);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.auth-switch-button[aria-pressed="true"] {
+  background: var(--auth-accent-glow);
+  box-shadow: 0 0 0 1px var(--auth-accent) inset;
+  color: var(--auth-accent);
+}
+
+.auth-input {
+  min-height: 52px;
+  font-size: 17px;
+}
+
+.auth-button {
+  min-height: 54px;
+  background: transparent;
+  border: 2px solid var(--auth-accent);
+  color: var(--auth-accent);
+  font-family: var(--auth-font-title);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+}
+
+.auth-button.primary {
+  background: var(--auth-accent);
+  border-color: var(--auth-accent);
+  color: var(--auth-background);
+}
+
+@media (hover: hover) {
+  .auth-button:not(:disabled):hover {
+    filter: none;
+    box-shadow: 0 0 30px var(--auth-accent-glow);
+  }
+  .auth-button:not(.primary):not(:disabled):hover {
+    background: var(--auth-accent);
+    color: var(--auth-background);
+  }
+  .auth-switch-button[aria-pressed="false"]:hover {
+    color: var(--auth-accent);
+  }
+}
+
+.max-version {
+  letter-spacing: 2px;
+}
+
+/* ===== Small and short screens, as in css/app.css ===== */
+
+@media (max-height: 560px) and (orientation: landscape) {
+  :root[data-look="classic"] .auth-title {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 389px) {
+  .auth-switch-button {
+    font-size: 13px;
+    letter-spacing: 0.5px;
+  }
+}

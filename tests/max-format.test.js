@@ -1,7 +1,7 @@
-// Max formatting: max/js/format.js
+// Max formatting: js/format.js
 const { loadScripts, test, assert } = require('./helpers');
 
-const { MaxFormat } = loadScripts(['max/js/format.js'], ['MaxFormat'], {});
+const { MaxFormat } = loadScripts(['js/format.js'], ['MaxFormat'], {});
 
 test('money: the currency symbol, cents unless asked not to, never "-0"', () => {
   // Intl puts a no-break space between a currency code and the number.
@@ -34,7 +34,7 @@ test('percent and dates', () => {
 function formatWith(preferences) {
   const numbers = [{ id: 'comma' }, { id: 'apostrophe', group: '’', decimal: '.' }, { id: 'point', group: '.', decimal: ',' }];
   const MaxPreferences = { CHOICES: { numbers }, current: () => ({ numbers: 'comma', cents: 'lists', ...preferences }) };
-  return loadScripts(['max/js/format.js'], ['MaxFormat'], { MaxPreferences }).MaxFormat;
+  return loadScripts(['js/format.js'], ['MaxFormat'], { MaxPreferences }).MaxFormat;
 }
 
 test('numbers are written with the signs picked', () => {

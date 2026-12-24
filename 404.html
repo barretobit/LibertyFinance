@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- GitHub Pages shows this page for an address that has no file. It sends the addresses from
+         before v2.36 on to where the pages are now: Max was in max/, Luc at the root of the site.
+         Self-contained: its own address can be anything, so it loads no other file. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        min-height: 100vh;
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+        color: #d8e0d8;
+        background: #050505;
+      }
+      a {
+        color: #33ff33;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="not-found" hidden>
+      <h1>Page not found</h1>
+      <p><a id="site-link" href="/">Open Liberty Finance</a></p>
+    </main>
+
+    <script>
+      (() => {
+        const LUC_PAGES = ['luc.html', 'app.html', 'market.html', 'randata.html', 'game-v2.html'];
+
+        // Where the site starts: /LibertyFinance/ on GitHub Pages, / on localhost.
+        const siteFolder = location.hostname.endsWith('.github.io') ? '/' + location.pathname.split('/')[1] + '/' : '/';
+        const page = location.pathname.slice(siteFolder.length);
+
+        function newPage() {
+          if (page === 'max' || page.startsWith('max/')) return page.slice('max/'.length);
+          if (LUC_PAGES.includes(page)) return 'luc/' + page;
+          return null;
+        }
+
+        // Max's old service worker, which answered for max/. The one of today covers the whole site.
+        async function removeOldWorker() {
+          if (!('serviceWorker' in navigator)) return;
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          const old = registrations.filter((registration) => new URL(registration.scope).pathname === siteFolder + 'max/');
+          await Promise.all(old.map((registration) => registration.unregister()));
+        }
+
+        const target = newPage();
+        if (target === null) {
+          document.getElementById('site-link').href = siteFolder;
+          document.getElementById('not-found').hidden = false;
+          return;
+        }
+        removeOldWorker()
+          .catch(() => {
+            // It stays, and does no harm: it asks the server first.
+          })
+          .then(() => location.replace(siteFolder + target + location.search + location.hash));
+      })();
+    </script>
+  </body>
+</html>

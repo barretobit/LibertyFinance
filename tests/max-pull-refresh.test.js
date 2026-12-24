@@ -1,4 +1,4 @@
-// Max pull to refresh (max/js/pull-refresh.js): the installed app only, from the top of the
+// Max pull to refresh (js/pull-refresh.js): the installed app only, from the top of the
 // page, far enough down, and not while the page is busy.
 const { loadScripts, test, assert } = require('./helpers');
 
@@ -35,7 +35,7 @@ function openPage({ installedApp = true, busy = false } = {}) {
   };
   const window = { scrollY: 0, matchMedia: () => ({ matches: installedApp }) };
   const navigator = { standalone: installedApp };
-  const { MaxPullRefresh } = loadScripts(['max/js/pull-refresh.js'], ['MaxPullRefresh'], { window, document, navigator });
+  const { MaxPullRefresh } = loadScripts(['js/pull-refresh.js'], ['MaxPullRefresh'], { window, document, navigator });
 
   const page = { window, refreshes: 0, busy, finishRefresh: null };
   MaxPullRefresh.enable({

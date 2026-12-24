@@ -1,4 +1,4 @@
-// Max status page: the key, the questions to Randata and the rules (max/js/status-report.js)
+// Max status page: the key, the questions to Randata and the rules (js/status-report.js)
 const { loadScripts, test, assert } = require('./helpers');
 
 const NOW = Date.parse('2026-12-23T08:00:00Z');
@@ -15,7 +15,7 @@ function fakeStorage() {
 }
 
 // answers: { '/health': [200, {...}] }; an address without one does not answer.
-function loadStatus(answers = {}, files = ['max/js/status-report.js'], names = ['MaxStatus']) {
+function loadStatus(answers = {}, files = ['js/status-report.js'], names = ['MaxStatus']) {
   const calls = [];
   const local = fakeStorage();
   const session = fakeStorage();
@@ -248,7 +248,7 @@ test('the key is kept until the tab is closed, or on the device when asked for',
 
 test('signing out forgets the key', async () => {
   for (const remember of [true, false]) {
-    const { MaxStatus: status, ApiClient } = loadStatus({ '/auth/logout': [204, null] }, ['max/js/api-client.js', 'max/js/status-report.js'], ['ApiClient', 'MaxStatus']);
+    const { MaxStatus: status, ApiClient } = loadStatus({ '/auth/logout': [204, null] }, ['js/api-client.js', 'js/status-report.js'], ['ApiClient', 'MaxStatus']);
     status.saveKey('test-key', remember);
     await ApiClient.logout();
     assert.strictEqual(status.readKey(), null, remember ? 'on the device' : 'in the tab');
