@@ -2,9 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max settings: this profile (its name and main currency, its custodians), the user signed in
-         (name, email, username, password, devices), and all their data (export, delete). Opened from the dashboard SETTINGS button; the profile is ?profile=<id>, else the
-         current one. Script: js/settings.js.
+    <!-- Max settings: how Max looks and what it shows on this device (js/preference-choices.js),
+         this profile (its name and main currency, its custodians), the user signed in (name, email,
+         username, password, devices), and all their data (export, delete; js/settings.js). The
+         profile is ?profile=<id>, else the current one. settings.html#cards opens that part.
          Like every Max page it loads only files in this max/ folder (see index.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
@@ -22,60 +23,106 @@
 
     <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
     <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
-    <!-- The fonts load before the text is drawn (css/app.css names them). -->
-    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=59" />
+    <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=1"></script>
+    <link rel="stylesheet" href="css/app.css?v=60" />
+    <link rel="stylesheet" href="css/navigation.css?v=1" />
+    <link rel="stylesheet" href="css/settings.css?v=1" />
+    <script src="js/navigation.js?v=1"></script>
   </head>
   <body data-page="settings">
+    <max-navigation></max-navigation>
     <div class="home-shell">
-      <!-- Back to the dashboard on the left (the installed app has no back button of its own),
-           the page's name centered with the profile's name above it. -->
+      <!-- The page's name, the profile's name above it; the other places are in the navigation. -->
       <header class="home-header money-header">
-        <a class="money-back" href="dashboard.html" aria-label="Back to the dashboard">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
-        </a>
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile" id="profile-name">MAX</span>
-          <h1 class="dashboard-profile money-title">SETTINGS</h1>
+          <span class="home-brand-badge money-profile" id="profile-name">Max</span>
+          <h1 class="dashboard-profile money-title">Settings</h1>
         </div>
+        <max-header-tools></max-header-tools>
       </header>
 
       <main class="home-main money-main">
         <!-- ===== Loading, or why it could not load ===== -->
-        <p class="auth-status home-loading" id="money-loading" role="status">LOADING&hellip;</p>
+        <p class="auth-status home-loading" id="money-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="money-error" hidden>
           <p class="auth-error" id="money-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="money-retry">TRY AGAIN</button>
+          <button type="button" class="form-button primary" id="money-retry">Try again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
 
-        <!-- Two columns on a computer: this profile on the left, the user signed in on the right. A
-             setting is a line with what it is now and a button; its form opens under it. -->
+        <!-- On a computer the look across the page, then two columns: the other preferences on the
+             left, the profile and the user signed in on the right. A setting is a line with what it is
+             now and a button; its form opens under it. -->
         <div class="home-content settings-content" id="money-content" hidden>
+          <!-- What is in reach on this long page; the search (Ctrl K) knows these too (js/navigation.js). -->
+          <nav class="settings-parts settings-wide" aria-label="Parts of the settings">
+            <a href="#look">Look</a>
+            <a href="#reading">Reading</a>
+            <a href="#numbers">Numbers</a>
+            <a href="#cards">Dashboard</a>
+            <a href="#profile">Profile</a>
+            <a href="#login">Login</a>
+            <a href="#data">Data</a>
+          </nav>
+
+          <!-- ===== Preferences: kept on this device, for every profile, on at once
+               (js/preferences.js; js/preference-choices.js draws them, here and in the game) ===== -->
+          <section class="home-panel settings-wide" id="look" aria-labelledby="look-heading">
+            <h2 class="home-panel-title" id="look-heading">Look</h2>
+            <p class="device-note">On this device, in every profile. The game has the same choices, and keeps its own.</p>
+            <div data-choices="look"></div>
+          </section>
+
           <div class="settings-column">
+            <section class="home-panel" id="reading" aria-labelledby="reading-heading">
+              <h2 class="home-panel-title" id="reading-heading">Reading and layout</h2>
+              <div data-choices="reading"></div>
+            </section>
+
+            <section class="home-panel" id="cards" aria-labelledby="cards-heading">
+              <h2 class="home-panel-title" id="cards-heading">Dashboard</h2>
+              <p class="device-note">Net worth always comes first. Below it, the cards you want, in your order.</p>
+              <ul class="card-list" id="card-list" aria-label="Cards of the dashboard"></ul>
+              <p class="visually-hidden" id="card-status" role="status"></p>
+              <div class="card-choices" data-choices="dashboard"></div>
+            </section>
+          </div>
+
+          <div class="settings-column">
+            <section class="home-panel" id="numbers" aria-labelledby="numbers-heading">
+              <h2 class="home-panel-title" id="numbers-heading">Numbers</h2>
+              <div data-choices="numbers"></div>
+            </section>
+
+            <section class="home-panel" aria-label="All preferences" data-choices="reset"></section>
+
             <!-- ===== This profile ===== -->
-            <section class="home-panel" aria-labelledby="profile-heading">
-              <h2 class="home-panel-title" id="profile-heading">THIS PROFILE</h2>
+            <section class="home-panel" id="profile" aria-labelledby="profile-heading">
+              <h2 class="home-panel-title" id="profile-heading">This profile</h2>
               <p class="home-announcement" id="profile-status" role="status"></p>
 
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">NAME, MAIN CURRENCY</h3>
+                    <h3 class="setting-name">Name, main currency</h3>
                     <p class="setting-value" id="profile-value"></p>
                   </div>
-                  <button type="button" class="home-panel-action" data-opens="profile-form" aria-controls="profile-form" aria-expanded="false" aria-label="Change the name and main currency">CHANGE</button>
+                  <button type="button" class="home-panel-action" data-opens="profile-form" aria-controls="profile-form" aria-expanded="false" aria-label="Change the name and main currency">Change</button>
                 </div>
                 <form id="profile-form" class="auth-form money-form" aria-label="Name and main currency" novalidate hidden>
                   <div class="auth-field">
-                    <label class="auth-label" for="profile-name-input">NAME</label>
+                    <label class="auth-label" for="profile-name-input">Name</label>
                     <input class="auth-input" id="profile-name-input" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="100" required aria-describedby="profile-name-error" />
                     <small class="auth-field-error" id="profile-name-error" data-error-for="name" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="profile-currency">MAIN CURRENCY</label>
+                    <label class="auth-label" for="profile-currency">Main currency</label>
                     <select class="auth-input auth-select" id="profile-currency" name="mainCurrency" required aria-describedby="profile-currency-hint">
                       <option value="CHF">CHF &middot; Swiss Franc</option>
                       <option value="EUR">EUR &middot; Euro</option>
@@ -87,8 +134,8 @@
                   </div>
                   <p class="auth-error" role="alert" hidden></p>
                   <div class="profile-form-actions">
-                    <button type="submit" class="form-button primary">SAVE</button>
-                    <button type="button" class="form-button" data-cancel>CANCEL</button>
+                    <button type="submit" class="form-button primary">Save</button>
+                    <button type="button" class="form-button" data-cancel>Cancel</button>
                   </div>
                 </form>
               </div>
@@ -96,62 +143,60 @@
               <div class="setting" id="closed-accounts-setting" hidden>
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">CLOSED ACCOUNTS</h3>
+                    <h3 class="setting-name">Closed accounts</h3>
                     <p class="setting-value" id="closed-accounts-value"></p>
                   </div>
-                  <a class="home-panel-action" href="portfolios.html#closed-accounts" aria-label="See the closed accounts">SEE</a>
+                  <a class="home-panel-action" href="portfolios.html#closed-accounts" aria-label="See the closed accounts">See</a>
                 </div>
               </div>
 
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">OTHER PROFILES</h3>
+                    <h3 class="setting-name">Other profiles</h3>
                     <p class="setting-value" id="other-profiles-value"></p>
                   </div>
-                  <a class="home-panel-action" href="home.html" aria-label="Change profile, or add one">SWITCH</a>
+                  <a class="home-panel-action" href="home.html" aria-label="Change profile, or add one">Switch</a>
                 </div>
               </div>
             </section>
 
             <!-- ===== Custodians: banks, brokers and other institutions that hold the accounts ===== -->
-            <section class="home-panel money-panel" aria-labelledby="custodians-heading">
+            <section class="home-panel money-panel" id="custodians" aria-labelledby="custodians-heading">
               <div class="home-panel-header">
-                <h2 class="home-panel-title" id="custodians-heading">CUSTODIANS</h2>
-                <button type="button" class="home-panel-action" id="new-button" aria-controls="custodian-form" aria-expanded="false">+ NEW</button>
+                <h2 class="home-panel-title" id="custodians-heading">Custodians</h2>
+                <button type="button" class="home-panel-action" id="new-button" aria-controls="custodian-form" aria-expanded="false">+ New</button>
               </div>
 
               <p class="home-announcement" id="list-status" role="status"></p>
 
               <form id="custodian-form" class="auth-form money-form" aria-labelledby="custodian-form-title" novalidate hidden>
-                <h3 class="profile-form-title" id="custodian-form-title">NEW CUSTODIAN</h3>
+                <h3 class="profile-form-title" id="custodian-form-title">New custodian</h3>
                 <div class="auth-field">
-                  <label class="auth-label" for="custodian-name">NAME</label>
+                  <label class="auth-label" for="custodian-name">Name</label>
                   <input class="auth-input" id="custodian-name" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="100" placeholder="e.g. UBS" required aria-describedby="custodian-name-error" />
                   <small class="auth-field-error" id="custodian-name-error" data-error-for="name" hidden></small>
                 </div>
                 <div class="auth-field">
-                  <label class="auth-label" for="custodian-notes">NOTES</label>
+                  <label class="auth-label" for="custodian-notes">Notes</label>
                   <textarea class="auth-input money-notes" id="custodian-notes" name="notes" rows="2" maxlength="1000" aria-describedby="custodian-notes-error"></textarea>
                   <small class="auth-field-error" id="custodian-notes-error" data-error-for="notes" hidden></small>
                 </div>
                 <p class="auth-error" role="alert" hidden></p>
                 <div class="profile-form-actions">
-                  <button type="submit" class="form-button primary">ADD</button>
-                  <button type="button" class="form-button" data-cancel>CANCEL</button>
-                  <button type="button" class="profile-delete" data-delete hidden>DELETE CUSTODIAN</button>
+                  <button type="submit" class="form-button primary">Add</button>
+                  <button type="button" class="form-button" data-cancel>Cancel</button>
+                  <button type="button" class="profile-delete" data-delete hidden>Delete custodian</button>
                 </div>
               </form>
 
               <ul class="money-list" id="custodian-list" aria-label="Custodians"></ul>
               <p class="max-note dashboard-empty-note" id="list-empty" hidden>No custodians yet. A custodian is the bank, broker or other institution that holds an account.</p>
             </section>
-          </div>
 
-          <div class="settings-column">
             <!-- ===== The user signed in: the same in every profile ===== -->
-            <section class="home-panel" aria-labelledby="login-heading">
-              <h2 class="home-panel-title" id="login-heading">YOUR LOGIN</h2>
+            <section class="home-panel" id="login" aria-labelledby="login-heading">
+              <h2 class="home-panel-title" id="login-heading">Your login</h2>
               <p class="home-announcement" id="login-status" role="status"></p>
 
               <div class="setting">
@@ -160,36 +205,36 @@
                     <h3 class="setting-name" id="user-name"></h3>
                     <p class="setting-value" id="user-value"></p>
                   </div>
-                  <button type="button" class="home-panel-action" data-opens="user-form" aria-controls="user-form" aria-expanded="false" aria-label="Change your name, email or username">CHANGE</button>
+                  <button type="button" class="home-panel-action" data-opens="user-form" aria-controls="user-form" aria-expanded="false" aria-label="Change your name, email or username">Change</button>
                 </div>
                 <form id="user-form" class="auth-form money-form" aria-label="Name, email and username" novalidate hidden>
                   <div class="auth-field">
-                    <label class="auth-label" for="user-name-input">NAME</label>
+                    <label class="auth-label" for="user-name-input">Name</label>
                     <input class="auth-input" id="user-name-input" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="100" required aria-describedby="user-name-error" />
                     <small class="auth-field-error" id="user-name-error" data-error-for="name" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="user-email">EMAIL</label>
+                    <label class="auth-label" for="user-email">Email</label>
                     <input class="auth-input" id="user-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" maxlength="254" required aria-describedby="user-email-error" />
                     <small class="auth-field-error" id="user-email-error" data-error-for="email" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="user-username">USERNAME</label>
+                    <label class="auth-label" for="user-username">Username</label>
                     <input class="auth-input" id="user-username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" required aria-describedby="user-username-error" />
                     <small class="auth-field-error" id="user-username-error" data-error-for="username" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="user-password">CURRENT PASSWORD</label>
+                    <label class="auth-label" for="user-password">Current password</label>
                     <div class="auth-password">
                       <input class="auth-input" id="user-password" name="currentpassword" type="password" autocomplete="current-password" enterkeyhint="done" maxlength="128" required aria-describedby="user-password-error" />
-                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">SHOW</button>
+                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
                     <small class="auth-field-error" id="user-password-error" data-error-for="currentpassword" hidden></small>
                   </div>
                   <p class="auth-error" role="alert" hidden></p>
                   <div class="profile-form-actions">
-                    <button type="submit" class="form-button primary">SAVE</button>
-                    <button type="button" class="form-button" data-cancel>CANCEL</button>
+                    <button type="submit" class="form-button primary">Save</button>
+                    <button type="button" class="form-button" data-cancel>Cancel</button>
                   </div>
                 </form>
               </div>
@@ -197,43 +242,43 @@
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">PASSWORD</h3>
+                    <h3 class="setting-name">Password</h3>
                     <p class="setting-value">A new one signs out your other devices.</p>
                   </div>
-                  <button type="button" class="home-panel-action" data-opens="password-form" aria-controls="password-form" aria-expanded="false" aria-label="Change your password">CHANGE</button>
+                  <button type="button" class="home-panel-action" data-opens="password-form" aria-controls="password-form" aria-expanded="false" aria-label="Change your password">Change</button>
                 </div>
                 <form id="password-form" class="auth-form money-form" aria-label="Password" novalidate hidden>
                   <!-- For password managers: which login the new password belongs to. -->
                   <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" readonly hidden />
                   <div class="auth-field">
-                    <label class="auth-label" for="password-current">CURRENT PASSWORD</label>
+                    <label class="auth-label" for="password-current">Current password</label>
                     <div class="auth-password">
                       <input class="auth-input" id="password-current" name="currentpassword" type="password" autocomplete="current-password" enterkeyhint="next" maxlength="128" required aria-describedby="password-current-error" />
-                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">SHOW</button>
+                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
                     <small class="auth-field-error" id="password-current-error" data-error-for="currentpassword" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="password-new">NEW PASSWORD</label>
+                    <label class="auth-label" for="password-new">New password</label>
                     <div class="auth-password">
                       <input class="auth-input" id="password-new" name="newpassword" type="password" autocomplete="new-password" passwordrules="minlength: 12; maxlength: 128;" enterkeyhint="next" maxlength="128" required aria-describedby="password-new-hint password-new-error" />
-                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">SHOW</button>
+                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
                     <small class="auth-hint" id="password-new-hint">At least 12 characters. A short sentence works well.</small>
                     <small class="auth-field-error" id="password-new-error" data-error-for="newpassword" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="password-repeat">NEW PASSWORD AGAIN</label>
+                    <label class="auth-label" for="password-repeat">New password again</label>
                     <div class="auth-password">
                       <input class="auth-input" id="password-repeat" name="repeatpassword" type="password" autocomplete="new-password" passwordrules="minlength: 12; maxlength: 128;" enterkeyhint="done" maxlength="128" required aria-describedby="password-repeat-error" />
-                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">SHOW</button>
+                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
                     <small class="auth-field-error" id="password-repeat-error" data-error-for="repeatpassword" hidden></small>
                   </div>
                   <p class="auth-error" role="alert" hidden></p>
                   <div class="profile-form-actions">
-                    <button type="submit" class="form-button primary">SAVE</button>
-                    <button type="button" class="form-button" data-cancel>CANCEL</button>
+                    <button type="submit" class="form-button primary">Save</button>
+                    <button type="button" class="form-button" data-cancel>Cancel</button>
                   </div>
                 </form>
               </div>
@@ -241,66 +286,66 @@
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">OTHER DEVICES</h3>
+                    <h3 class="setting-name">Other devices</h3>
                     <p class="setting-value">Sign out everywhere but here.</p>
                   </div>
-                  <button type="button" class="home-panel-action" id="other-devices-button" aria-label="Sign out the other devices">SIGN OUT</button>
+                  <button type="button" class="home-panel-action" id="other-devices-button" aria-label="Sign out the other devices">Sign out</button>
                 </div>
               </div>
 
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">THIS DEVICE</h3>
+                    <h3 class="setting-name">This device</h3>
                     <p class="setting-value">Your data stays, on the server.</p>
                   </div>
-                  <button type="button" class="home-panel-action" id="logout-button" aria-label="Sign out this device">SIGN OUT</button>
+                  <button type="button" class="home-panel-action" id="logout-button" aria-label="Sign out this device">Sign out</button>
                 </div>
               </div>
             </section>
 
             <!-- ===== Everything the user has, in every profile ===== -->
-            <section class="home-panel" aria-labelledby="data-heading">
-              <h2 class="home-panel-title" id="data-heading">YOUR DATA</h2>
+            <section class="home-panel" id="data" aria-labelledby="data-heading">
+              <h2 class="home-panel-title" id="data-heading">Your data</h2>
               <p class="home-announcement" id="data-status" role="status"></p>
 
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">EXPORT</h3>
+                    <h3 class="setting-name">Export</h3>
                     <p class="setting-value">Everything in all your profiles, as CSV files in one zip.</p>
                   </div>
-                  <button type="button" class="home-panel-action" id="export-button" aria-label="Export everything">EXPORT</button>
+                  <button type="button" class="home-panel-action" id="export-button" aria-label="Export everything">Export</button>
                 </div>
               </div>
 
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">DELETE EVERYTHING</h3>
+                    <h3 class="setting-name">Delete everything</h3>
                     <p class="setting-value">Your login, all your profiles and all in them.</p>
                   </div>
-                  <button type="button" class="home-panel-action setting-danger" data-opens="delete-form" aria-controls="delete-form" aria-expanded="false" aria-label="Delete your login and all your data">DELETE</button>
+                  <button type="button" class="home-panel-action setting-danger" data-opens="delete-form" aria-controls="delete-form" aria-expanded="false" aria-label="Delete your login and all your data">Delete</button>
                 </div>
                 <form id="delete-form" class="auth-form money-form" aria-label="Delete everything" novalidate hidden>
                   <p class="setting-warning" id="delete-warning"></p>
                   <div class="auth-field">
-                    <label class="auth-label" for="delete-username">TYPE YOUR USERNAME</label>
+                    <label class="auth-label" for="delete-username">Type your username</label>
                     <input class="auth-input" id="delete-username" name="username" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" required aria-describedby="delete-warning delete-username-error" />
                     <small class="auth-field-error" id="delete-username-error" data-error-for="username" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="delete-password">CURRENT PASSWORD</label>
+                    <label class="auth-label" for="delete-password">Current password</label>
                     <div class="auth-password">
                       <input class="auth-input" id="delete-password" name="currentpassword" type="password" autocomplete="current-password" enterkeyhint="done" maxlength="128" required aria-describedby="delete-password-error" />
-                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">SHOW</button>
+                      <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
                     <small class="auth-field-error" id="delete-password-error" data-error-for="currentpassword" hidden></small>
                   </div>
                   <p class="auth-error" role="alert" hidden></p>
                   <div class="profile-form-actions">
-                    <button type="submit" class="form-button danger">DELETE EVERYTHING</button>
-                    <button type="button" class="form-button" data-cancel>CANCEL</button>
+                    <button type="submit" class="form-button danger">Delete everything</button>
+                    <button type="button" class="form-button" data-cancel>Cancel</button>
                   </div>
                 </form>
               </div>
@@ -312,34 +357,36 @@
       <footer class="max-footer home-footer">
         <div class="footer-actions">
           <!-- Hidden in the installed app, which shows Max only. -->
-          <a class="footer-action" id="change-app-link" href="../">CHANGE APP</a>
+          <a class="footer-action" id="change-app-link" href="../">Change app</a>
         </div>
         <!-- Looks like the version on every page, but opens the status page (status.html), with its key. -->
-        <button type="button" class="max-version" id="max-version">MAX</button>
+        <button type="button" class="max-version" id="max-version">Max</button>
         <form id="key-form" class="auth-form key-form" aria-label="Key" novalidate hidden>
           <div class="auth-field">
             <input class="auth-input" id="key-input" name="key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="200" aria-label="Key" aria-describedby="key-error" />
             <small class="auth-field-error" id="key-error" data-error-for="key" role="alert" hidden></small>
           </div>
-          <label class="form-toggle"><input type="checkbox" name="remember" /> <span>REMEMBER ON THIS DEVICE</span></label>
+          <label class="form-toggle"><input type="checkbox" name="remember" /> <span>Remember on this device</span></label>
           <p class="auth-error" role="alert" hidden></p>
           <div class="profile-form-actions">
-            <button type="submit" class="form-button primary">OPEN</button>
-            <button type="button" class="form-button" data-cancel>CANCEL</button>
+            <button type="submit" class="form-button primary">Open</button>
+            <button type="button" class="form-button" data-cancel>Cancel</button>
           </div>
         </form>
       </footer>
     </div>
 
     <script src="js/api-client.js?v=15"></script>
-    <script src="js/forms.js?v=2"></script>
+    <script src="js/forms.js?v=3"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/format.js?v=3"></script>
+    <script src="js/format.js?v=4"></script>
     <script src="js/export.js?v=1"></script>
     <script src="js/status-report.js?v=1"></script>
-    <script src="js/settings.js?v=5"></script>
+    <script src="js/preference-choices.js?v=1"></script>
+    <script src="js/settings-preferences.js?v=1"></script>
+    <script src="js/settings.js?v=6"></script>
     <script src="js/install.js?v=2"></script>
-    <script src="js/version.js?v=1"></script>
+    <script src="js/version.js?v=2"></script>
   </body>
 </html>

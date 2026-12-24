@@ -1280,3 +1280,32 @@ test('forecast: month ends are valued with their own rates, those of liquid acco
   const lockedGold = { ...gold, includeInLiquidNetWorth: false };
   assert.deepStrictEqual(forecastOf({ ...data, accounts: [lockedGold, cash] }).ratesDays, [], 'gold out of liquid net worth needs no rates');
 });
+
+test('incomes and expenses of a year by month add up to its total', () => {
+  const profile = { id: 1, name: 'Personal', mainCurrency: 'CHF' };
+  const incomes = [{ id: 1, month: '2026-01', amount: 100, currency: 'CHF' }, { id: 2, month: '2026-03', amount: 50, currency: 'CHF' }, { id: 3, month: '2026-03', amount: 25, currency: 'CHF' }, { id: 4, month: '2025-03', amount: 9, currency: 'CHF' }];
+  const income = MaxValuation.buildIncomeYear({ profile, incomes }, 2026, null, '2026-06-15');
+  assert.deepStrictEqual(income.byMonth, [100, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const expense = (id, frequency, amount, paymentMonth = null) => ({ id, year: 2026, description: 'Expense ' + id, frequency, amount, currency: 'CHF', paymentMonth });
+  const expenses = [expense(1, 'monthly', 10), expense(2, 'yearly', 24), expense(3, 'yearly', 100, 9), expense(4, 'once', 30, 2)];
+  const plan = MaxValuation.buildExpenseYear({ profile, expenses }, 2026, null);
+  assert.deepStrictEqual(plan.byMonth, [12, 42, 12, 12, 12, 12, 12, 12, 112, 12, 12, 12]);
+  assert.strictEqual(plan.byMonth.reduce((sum, amount) => sum + amount, 0), plan.total);
+});
+
+test('net worth through a period: the accounts in it together, of every portfolio, as today\'s net worth', () => {
+  const first = account({ openingValue: 100, includeInNetWorth: true });
+  const second = account({ portfolioId: 2, openingValue: 200, includeInNetWorth: true });
+  const data = {
+    profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' },
+    portfolios: [{ id: 1, name: 'First' }, { id: 2, name: 'Second' }],
+    accounts: [first, second, account({ portfolioId: 2, openingValue: 300, includeInNetWorth: false })],
+    transactions: [{ id: 1, accountId: first.id, type: 'deposit', date: '2026-05-01', amount: 50 }],
+  };
+  const today = '2026-06-15';
+  const history = MaxValuation.buildNetWorthHistory(data, '3m', null, today);
+  assert.strictEqual(history.startValue, 300);
+  assert.strictEqual(history.endValue, 350);
+  assert.strictEqual(history.endValue, MaxValuation.buildDashboard(data, null, today).netWorth);
+  assert.strictEqual(MaxValuation.buildNetWorthHistory({ ...data, accounts: [] }, '3m', null, today), null);
+});

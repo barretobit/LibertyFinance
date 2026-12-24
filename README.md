@@ -22,7 +22,7 @@ The landing page (`index.html`) lets you choose which Liberty Finance to open. T
 | 🖥️ **Luc** (v1)  | `luc.html`, root | Local JSON files, no account, works offline            | Desktop · Vaulty game     |
 | 📱 **Max** (v2)  | `max/`           | Online: sign in, data on the LibertyFinance API        | Phone, tablet and desktop · installable as an app |
 
-Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, a card of the months (12 at most) and one of the years (5 at most) since incomes and expenses are registered, with a month or a year at a time to swipe through, and buttons to the other places), keeps each profile's incomes and planned expenses a year at a time (add, change, delete, copy a year's expenses to the next), shows each portfolio with its chart, allocation, accounts and the shares they hold, adds, changes and deletes portfolios, accounts, their transactions and their assets (a home, a car: values and mortgages by date, sales), and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer.
+Everything below this section describes **Luc**. Max is new: today it signs you in, opens on a home page with your profiles (create, rename, change the main currency, delete), shows a dashboard for each profile (net worth, liquid net worth, a period's cash flow and return, each portfolio with a chart since 1 January, each investment account's gain, a card of the months (12 at most) and one of the years (5 at most) since incomes and expenses are registered, with a month or a year at a time to swipe through, in the order you pick), keeps each profile's incomes and planned expenses a year at a time (add, change, delete, copy a year's expenses to the next), shows each portfolio with its chart, allocation, accounts and the shares they hold, adds, changes and deletes portfolios, accounts, their transactions and their assets (a home, a car: values and mortgages by date, sales), and installs on your phone or tablet from its sign in page (Android: **INSTALL APP**; iPhone: **Share → Add to Home Screen**); computers get no install offer.
 
 ## ✨ Features
 
@@ -261,6 +261,7 @@ For **MAX**, pick it on the same page (or go straight to `https://barretobit.git
 ```
 LibertyFinance/
 ├── index.html              # app chooser: Luc or Max (self-contained, loads no file of either app)
+├── fonts/                  # the two fonts of the app chooser
 ├── luc.html                # Luc: profile picker (Luc's landing page)
 ├── app.html                # Luc: main dashboard SPA
 ├── randata.html            # Randata console: server health, 10-year coverage, register symbols (admin key)
@@ -271,27 +272,34 @@ LibertyFinance/
 ├── max/                    # Max (v2): online, phone first, installable; uses only files in this folder
 │   ├── index.html          # sign in / create account on the LibertyFinance API (signed in: goes to home.html)
 │   ├── home.html           # landing page after sign in: greeting, profiles (tap one to open its dashboard), account
-│   ├── dashboard.html      # one profile: net worth, a period, portfolios, investments performance, buttons to the other places
+│   ├── dashboard.html      # one profile: net worth with its chart, a period, portfolios, investments performance and more, in the order picked in the settings
 │   ├── incomes.html        # incomes of one profile, a year at a time
 │   ├── expenses.html       # planned expenses of one profile, a year at a time
 │   ├── portfolios.html     # portfolios of one profile: the total, a row each, one portfolio's chart, allocation, accounts and holdings; add, change and delete portfolios and accounts
 │   ├── goals.html          # savings goals of one profile, funded from its accounts in priority order; add, change, reorder and delete goals
 │   ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
-│   ├── settings.html       # settings: this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
+│   ├── settings.html       # settings: the look, reading, numbers and dashboard of this device, this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
 │   ├── status.html         # status of Randata at a glance: nightly runs, prices, server, messages; read only, opens with Randata's admin key
 │   ├── game.html           # VAULTY, the game with play money at real prices; its rules are on the LibertyFinance API, apart from the profiles
-│   ├── css/app.css         # Max styles (self-contained, mobile first)
+│   ├── css/app.css         # Max styles (self-contained, mobile first), without a fixed color: they come from the look picked
+│   ├── css/navigation.css  # the rail at the left or the bar on top, the bar at the bottom of a phone, the search
+│   ├── css/settings.css    # the preferences, on the settings page and in the game
 │   ├── css/home-buttons.css # the home page's buttons that move: the heartbeat of the profiles, the market of the game
 │   ├── css/game.css        # styles of the game, without a fixed color: they come from the look the player picked
-│   ├── css/game-appearance.css # the window to change the look of the game
+│   ├── css/game-settings.css # the settings window of the game
 │   ├── fonts/              # Max's two fonts, Oswald and Share Tech Mono (SIL Open Font License)
 │   ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data, incomes, expenses, debts, goals, portfolios, accounts and custodians)
 │   ├── js/forms.js         # form messages and busy buttons shared by the pages
 │   ├── js/app.js           # sign in, create account
 │   ├── js/home.js          # home page: profiles list, create / edit / delete, sign out
 │   ├── js/home-buttons.js  # draws what moves in the home page's buttons
+│   ├── js/preferences.js   # how somebody likes Max: look, numbers, menu, dashboard cards; kept in the browser and put on before the page is drawn. The profiles and the game have the same choices, and each keeps its own
+│   ├── js/preference-choices.js # draws these choices, each as what it does, for the settings page and the game (a new choice goes here and into preferences.js)
+│   ├── js/navigation.js    # the places of Max on every page, the search
 │   ├── js/current-profile.js # the profile Max opens, kept on the device
 │   ├── js/dashboard.js     # dashboard page: loads a profile's data and draws it (the monthly and yearly cards a slide at a time, the surplus and saved trend and the forecast as line charts)
+│   ├── js/dashboard-cards.js # which cards the dashboard has, and where
+│   ├── js/wealth-chart.js  # the chart of net worth
 │   ├── js/portfolios.js    # portfolios page: the list and one portfolio (list or portfolio on a phone, both on a computer)
 │   ├── js/transactions.js  # the rules of an account's transactions: types per account, what the form makes, how they read (no page access, tested)
 │   ├── js/assets.js        # the rules of an account's assets: what the forms make, what an asset is worth today (no page access, tested)
@@ -299,19 +307,20 @@ LibertyFinance/
 │   ├── js/quick-update.js  # the dashboard's UPDATE ACCOUNTS card: a line per account, a short form to add a transaction, on to the next account
 │   ├── js/goals.js         # goals page: the totals, the goals with their accounts, add / change / reorder / delete
 │   ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete
+│   ├── js/settings-preferences.js # settings page: the cards of the dashboard
 │   ├── js/settings.js      # settings page: profile, custodians, login details, password, devices, export and delete everything
 │   ├── js/status-report.js # the status page's key, its questions to Randata and the rules for good, needs a look and problem (no page access, tested)
 │   ├── js/status.js        # status page: draws the report, refresh, lock
 │   ├── js/export.js        # everything a user has as CSV files in one zip
+│   ├── js/year-chart.js    # a year in twelve bars, on the incomes and expenses pages
 │   ├── js/money.js         # incomes and expenses pages (one script for both): the year's totals, the list, add / change / delete, copy expenses to the next year
 │   ├── js/format.js        # money, percentages and dates as the pages write them
 │   ├── js/pull-refresh.js  # pull to refresh for home and dashboard in the installed app (browser tabs have their own)
 │   ├── js/valuation.js     # what accounts are worth, net worth, a period's cash flow and return, each investment account's return, each portfolio's value since 1 January, each portfolio's accounts, holdings and allocation, the incomes and expenses of a year, the figures of each of the last months and years, each month's surplus and saved, the 12-month liquid net worth forecast, how far each goal is funded (no page access, tested)
 │   ├── js/market.js        # today's exchange rates and metal prices from Randata, kept a few hours on the device
-│   ├── js/game*.js         # the game: calls, state, chart, a script per view, and game-appearance.js, the window to change its look
-│   ├── js/appearance-options.js # looks, colors, fonts and layouts to pick from (add one here)
+│   ├── js/game*.js         # the game: calls, state, chart, a script per view, and game-settings.js, the window with its settings
+│   ├── js/appearance-options.js # for Max and the game: looks, colors, fonts and layouts to pick from (add one here)
 │   ├── js/appearance.js    # turns what was picked into CSS variables, readable in every combination (colors.js and wallpapers.js help; tested)
-│   ├── js/appearance-store.js # keeps the look in the browser and puts it on before the page is drawn
 │   ├── js/version.js       # footer version label from version.txt
 │   ├── js/install.js       # install button / iPhone tip (phones and tablets, sign in page only), service worker registration
 │   ├── sw.js               # offline copy of Max's files (raise CACHE when its file list changes)

@@ -615,6 +615,15 @@ const MaxValuation = (() => {
     return histories;
   }
 
+  // What everything in net worth was worth through a period, as one portfolio of
+  // buildPortfolioHistory(): { points, startValue, endValue, change, percent }; null without an open
+  // account. Accounts closed since count until the day they were closed.
+  function buildNetWorthHistory(data, period, rates, today, closesOn = null) {
+    const all = { id: 'all' };
+    const accounts = (data.accounts || []).map((account) => ({ ...account, portfolioId: all.id }));
+    return buildPortfolioHistory({ ...data, portfolios: [all], accounts }, period, rates, today, closesOn).get(all.id) || null;
+  }
+
   // ==================== Portfolios page ====================
 
   // Shares and ETFs an account holds on `date`, from its buys and sells with a symbol: each
@@ -755,6 +764,11 @@ const MaxValuation = (() => {
 
   const MONTHS_IN_YEAR = 12;
 
+  // 'YYYY-01' to 'YYYY-12'.
+  function monthsOfYear(year) {
+    return Array.from({ length: MONTHS_IN_YEAR }, (_, index) => year + '-' + String(index + 1).padStart(2, '0'));
+  }
+
   // What a planned expense costs over its year, in its own currency.
   function yearlyCost(expense) {
     return expense.frequency === 'monthly' ? expense.amount * MONTHS_IN_YEAR : expense.amount;
@@ -772,6 +786,7 @@ const MaxValuation = (() => {
   //   - months: those with an income, the latest first, each { month, total, incomes } with
   //     its incomes the latest first (by date; one without a date after those of its month
   //     that have one; then the last entered first)
+  //   - byMonth: the total of each of its 12 months, January first
   //   - change: against the year before, or null when either year has no income. For the
   //     year in progress only its months up to today's count, in both years, so the two compare.
   //   - previousYearMonths: how many months of each year the change compares (12, or fewer
@@ -810,6 +825,7 @@ const MaxValuation = (() => {
       total,
       perMonth: months.length ? total / months.length : 0,
       months,
+      byMonth: monthsOfYear(year).map((month) => (months.find((entry) => entry.month === month) || { total: 0 }).total),
       change,
       comparedMonths,
       needsRates: incomes.some((income) => income.currency !== mainCurrency),
@@ -821,6 +837,7 @@ const MaxValuation = (() => {
   //   - total: what they cost over the year; perMonth: the total ÷ 12
   //   - expenses: each with yearlyCost, what it costs over the year in the main currency;
   //     the costliest first (then by description)
+  //   - byMonth: what is planned for each of its 12 months, January first
   //   - change: against the plan of the year before, or null when either year has none
   function buildExpenseYear(data, year, rates) {
     const mainCurrency = data.profile.mainCurrency;
@@ -841,6 +858,7 @@ const MaxValuation = (() => {
       total,
       perMonth: total / MONTHS_IN_YEAR,
       expenses,
+      byMonth: monthsOfYear(year).map((month) => plannedExpenses(allExpenses, month, (amount, currency) => valuer.convert(amount, currency, mainCurrency))),
       change,
       needsRates: allExpenses.some((expense) => expense.currency !== mainCurrency),
       missingRates: valuer.missingRates(),
@@ -1838,6 +1856,7 @@ const MaxValuation = (() => {
     buildInvestmentPerformance,
     portfolioGains,
     buildPortfolioHistory,
+    buildNetWorthHistory,
     holdingsOf,
     buildPortfolios,
     buildClosedAccounts,

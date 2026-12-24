@@ -4,44 +4,44 @@
  * pickers, the switch, the portfolio chart. A phone shows one view at a time (data-view on
  * .wall-street-content): the period, the PULSE / MARKETS / MINE views, or one asset. A computer
  * (900px and wider) shows both: the views on the left, the asset picked on the right, as on
- * the portfolios page. A rise is the accent, a fall red (.amount-in and .amount-out).
+ * the portfolios page. A rise and a fall have the colours picked in the settings (.amount-in, .amount-out).
  * A laptop or larger (1200px and wider, 600px and taller) shows everything at once and fills the
  * window, each pane scrolling on its own: see "The laptop's terminal" at the end.
  */
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-/* ----- Header: back | name | currency ----- */
+/* ----- Header: name | currency | tools, and the period of every change on a row under them ----- */
 
 .wall-street-header {
-  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  flex-wrap: wrap;
+  row-gap: 14px;
 }
 
-.wall-street-currency {
-  justify-self: end;
+.wall-street-header .dashboard-heading {
+  flex: 1;
+}
+
+.wall-street-header .header-tools {
+  margin-left: 0;
 }
 
 .wall-street-currency select {
   -webkit-appearance: none;
   appearance: none;
-  min-height: 36px;
-  padding: 0 10px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius-small);
-  color: var(--auth-accent);
-  font-family: var(--auth-font-title);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--wash);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
+}
+
+.wall-street-currency option {
+  background: var(--look-raised);
 }
 
 /* No currencies to pick from until the markets show. */
@@ -54,9 +54,8 @@
   outline-offset: 2px;
 }
 
-/* The period of every change, on a row under the name. */
 .wall-street-period {
-  grid-column: 1 / -1;
+  flex: 1 1 100%;
 }
 
 .wall-street-period[hidden] {
@@ -72,7 +71,7 @@
 .wall-street-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--page-gap);
 }
 
 .wall-street-view[hidden],
@@ -92,7 +91,7 @@
 
 .wall-street-tabs .auth-switch-button {
   min-height: 40px;
-  font-size: 14px;
+  font-size: var(--type-label);
 }
 
 /* Not the dashboard's place in its grid (.dashboard-rates has grid-area: rates). */
@@ -100,7 +99,6 @@
   grid-area: auto;
   margin: 0;
   text-align: center;
-  text-transform: uppercase;
 }
 
 /* ----- PULSE ----- */
@@ -118,28 +116,28 @@
   display: grid;
   gap: 4px;
   width: 100%;
-  padding: 12px;
-  background: var(--auth-panel);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
+  padding: var(--look-pad);
+  background: var(--look-panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--auth-radius-large);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .pulse-card[aria-current="true"],
 .market-row[aria-current="true"] {
-  border-color: var(--auth-accent);
-  box-shadow: 0 0 0 1px var(--auth-accent) inset, 0 0 24px var(--auth-accent-glow);
+  background-color: var(--auth-accent-glow);
+  border-color: var(--look-accent-line);
 }
 
 .pulse-card-name {
   overflow: hidden;
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--auth-text-secondary);
@@ -148,16 +146,16 @@
 .pulse-card-price {
   overflow: hidden;
   font-family: var(--auth-font-title);
-  font-size: 18px;
+  /* "CHF 3,148.80" on half of a narrow phone. */
+  font-size: min(var(--type-large), 4.6vw);
   font-weight: 500;
-  letter-spacing: 0.5px;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--spacing-text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pulse-card-change {
-  font-size: 14px;
+  font-size: var(--type-label);
   color: var(--auth-text-muted);
 }
 
@@ -168,7 +166,7 @@
   display: none;
 }
 
-/* The VIX: a bar from calm (accent) to fearful (red), a marker at today's level. */
+/* The VIX: a bar from calm (the colour of a rise) to fearful (that of a fall), a marker at today's level. */
 .fear-gauge {
   display: grid;
   gap: 10px;
@@ -188,13 +186,13 @@
 .fear-level {
   margin: 0;
   font-family: var(--auth-font-title);
-  font-size: 16px;
+  font-size: var(--type-medium);
   font-weight: 600;
-  letter-spacing: 1px;
+  letter-spacing: var(--spacing-text);
 }
 
 .fear-gauge[data-tone="calm"] .fear-level {
-  color: var(--auth-accent);
+  color: var(--look-up);
 }
 
 .fear-gauge[data-tone="normal"] .fear-level {
@@ -206,7 +204,7 @@
 }
 
 .fear-gauge[data-tone="fearful"] .fear-level {
-  color: var(--auth-danger);
+  color: var(--look-down);
 }
 
 .fear-bar,
@@ -218,7 +216,7 @@
 
 /* 10 to 40: CALM below 15, NORMAL to 20, NERVOUS to 30, FEARFUL above. */
 .fear-bar {
-  background: linear-gradient(90deg, var(--auth-accent) 0%, var(--auth-accent) 16.7%, var(--auth-info) 16.7%, var(--auth-info) 33.3%, var(--auth-warning) 33.3%, var(--auth-warning) 66.7%, var(--auth-danger) 66.7%);
+  background: linear-gradient(90deg, var(--look-up) 0%, var(--look-up) 16.7%, var(--auth-info) 16.7%, var(--auth-info) 33.3%, var(--auth-warning) 33.3%, var(--auth-warning) 66.7%, var(--look-down) 66.7%);
   opacity: 0.85;
 }
 
@@ -239,8 +237,8 @@
   display: flex;
   justify-content: space-between;
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 1px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
@@ -267,8 +265,8 @@
   grid-template-columns: 104px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
 }
 
 .breadth-label {
@@ -281,7 +279,7 @@
   height: 8px;
   overflow: hidden;
   border-radius: 4px;
-  background: var(--auth-border);
+  background: var(--wash-strong);
 }
 
 .breadth-rose,
@@ -290,15 +288,14 @@
 }
 
 .breadth-rose {
-  background: var(--auth-accent);
+  background: var(--look-up);
 }
 
 .breadth-fell {
-  background: var(--auth-danger);
+  background: var(--look-down);
 }
 
 .breadth-count {
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--auth-text-secondary);
 }
@@ -320,23 +317,23 @@
 
 .market-class {
   flex: 0 0 auto;
-  min-height: 34px;
-  padding: 0 12px;
-  background: transparent;
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-  color: var(--auth-text-secondary);
-  font-family: var(--auth-font-title);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  min-height: 38px;
+  padding: 0 14px;
+  background: var(--wash);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-small);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
   touch-action: manipulation;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .market-class[aria-pressed="true"] {
   background: var(--auth-accent-glow);
-  border-color: var(--auth-accent);
   color: var(--auth-accent);
 }
 
@@ -352,7 +349,7 @@
 .market-tools .auth-input {
   min-height: 40px;
   padding: 8px 12px;
-  font-size: 15px;
+  font-size: var(--type-body);
 }
 
 .market-tools .market-search {
@@ -364,7 +361,7 @@
   width: auto;
   min-width: 0;
   padding-right: 32px;
-  font-size: 13px;
+  font-size: var(--type-small);
   background-position:
     calc(100% - 18px) 50%,
     calc(100% - 12px) 50%;
@@ -400,15 +397,15 @@
   width: 100%;
   min-height: 54px;
   padding: 8px 10px 8px 12px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
+  background: var(--wash);
+  border: 1px solid transparent;
+  border-radius: calc(var(--auth-radius) * 1.25);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 }
 
 /* A share Randata does not track: a line, nothing to open. */
@@ -426,19 +423,17 @@
 
 .market-row-name {
   overflow: hidden;
-  font-family: var(--auth-font-title);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-text);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .market-row-meta {
   overflow: hidden;
-  font-size: 11px;
-  letter-spacing: 1px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--auth-text-secondary);
@@ -449,13 +444,12 @@
 }
 
 .market-row-price {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-label);
   white-space: nowrap;
 }
 
 .market-row-change {
-  font-size: 12px;
+  font-size: var(--type-tiny);
   white-space: nowrap;
   color: var(--auth-text-muted);
 }
@@ -468,11 +462,11 @@
 }
 
 .market-spark.trend-up {
-  color: var(--auth-accent);
+  color: var(--look-up);
 }
 
 .market-spark.trend-down {
-  color: var(--auth-danger);
+  color: var(--look-down);
 }
 
 .market-spark path {
@@ -488,10 +482,8 @@
 
 .holdings-total {
   display: grid;
-  justify-items: center;
   gap: 6px;
   margin-bottom: 14px;
-  text-align: center;
 }
 
 .holdings-total[hidden] {
@@ -504,8 +496,8 @@
 }
 
 .wall-street-view .home-panel-header .portfolio-period {
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
@@ -513,8 +505,7 @@
 
 .asset-overview {
   display: grid;
-  justify-items: center;
-  text-align: center;
+  justify-items: start;
 }
 
 .asset-top {
@@ -528,31 +519,31 @@
 
 .asset-kind {
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 2px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   text-align: left;
   color: var(--auth-text-secondary);
 }
 
 .asset-follow {
   flex: 0 0 auto;
-  min-height: 34px;
-  padding: 0 12px;
-  background: transparent;
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-  color: var(--auth-text-secondary);
-  font-family: var(--auth-font-title);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  min-height: 36px;
+  padding: 0 14px;
+  background: var(--wash);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-small);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
   touch-action: manipulation;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .asset-follow[aria-pressed="true"] {
   background: var(--auth-accent-glow);
-  border-color: var(--auth-accent);
   color: var(--auth-accent);
 }
 
@@ -560,8 +551,8 @@
   margin: 4px 0 0;
   max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
@@ -571,15 +562,15 @@
 
 .asset-own-price {
   margin: 0 0 4px;
-  font-size: 13px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
 .asset-change {
   margin: 2px 0 6px;
-  font-size: 15px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-body);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-muted);
 }
 
@@ -599,8 +590,8 @@
 
 .asset-chart-message {
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
@@ -621,9 +612,9 @@
   width: 100%;
   margin: 18px 0 0;
   padding-top: 14px;
-  border-top: 1px solid var(--auth-border);
-  font-size: 14px;
-  letter-spacing: 1px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text);
 }
 
@@ -633,7 +624,7 @@
 
 .range-bar {
   margin: 8px 0 12px;
-  background: linear-gradient(90deg, var(--auth-danger), var(--auth-border) 50%, var(--auth-accent));
+  background: linear-gradient(90deg, var(--look-down), var(--look-line-strong) 50%, var(--look-up));
 }
 
 .range-ends {
@@ -641,8 +632,8 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
@@ -655,24 +646,24 @@
 }
 
 .returns-cell dt {
-  font-size: 11px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
 .returns-cell dd {
   margin: 4px 0 0;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-small);
   color: var(--auth-text-muted);
 }
 
 @media (hover: hover) {
-  .pulse-card:hover,
-  button.market-row:hover,
-  .market-class:hover,
-  .asset-follow:hover {
-    border-color: var(--auth-accent);
+  .pulse-card:not([aria-current="true"]):hover,
+  button.market-row:not([aria-current="true"]):hover,
+  .market-class:not([aria-pressed="true"]):hover,
+  .asset-follow:not([aria-pressed="true"]):hover {
+    background-color: var(--wash-strong);
+    color: var(--auth-text);
   }
 }
 
@@ -685,7 +676,7 @@
 @media (min-width: 900px) {
   .wall-street-header,
   .wall-street-main {
-    max-width: 1040px;
+    max-width: var(--page-width);
   }
   .wall-street-content {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
@@ -719,11 +710,11 @@
 
 /* A rise and a fall win over the muted color of the lines they color. */
 .wall-street-main .amount-in {
-  color: var(--auth-accent);
+  color: var(--look-up);
 }
 
 .wall-street-main .amount-out {
-  color: var(--auth-danger);
+  color: var(--look-down);
 }
 
 /* ----- The laptop's terminal -----
@@ -741,8 +732,8 @@
   }
   .wall-street-shell {
     position: relative;
-    height: 100vh;
-    height: 100dvh;
+    height: calc(100vh - var(--bar-height));
+    height: calc(100dvh - var(--bar-height));
     padding-top: max(6px, env(safe-area-inset-top));
     padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
@@ -750,15 +741,14 @@
   .wall-street-shell .wall-street-main {
     max-width: 1840px;
   }
-
-  /* back | name | period | currency */
-  .wall-street-shell .wall-street-header {
-    grid-template-columns: 36px minmax(0, 1fr) auto 64px;
-    padding: 0 0 6px;
+  :root[data-width="full"] .wall-street-shell :is(.wall-street-header, .wall-street-main) {
+    max-width: none;
   }
-  .wall-street-header .money-back {
-    width: 36px;
-    height: 36px;
+
+  /* name and profile | currency | tools | period, on one line */
+  .wall-street-shell .wall-street-header {
+    flex-wrap: nowrap;
+    padding: 0 0 8px;
   }
   .wall-street-header .dashboard-heading {
     display: flex;
@@ -769,15 +759,15 @@
   }
   .wall-street-header .money-title {
     flex: none;
-    font-size: 19px;
+    font-size: var(--type-title);
   }
   .wall-street-period {
-    grid-column: 3;
-    grid-row: 1;
+    flex: 0 1 460px;
     margin: 0;
   }
-  .wall-street-currency {
-    grid-column: 4;
+  .wall-street-currency select,
+  .wall-street-header .header-tool {
+    height: 38px;
   }
 
   /* A flex column: the content takes the height the messages above it leave. */
@@ -798,7 +788,7 @@
     grid-template-columns: minmax(436px, 34fr) minmax(0, 44fr) minmax(264px, 22fr);
     grid-template-rows: auto fit-content(50%) minmax(0, 1fr) auto;
     align-items: stretch;
-    gap: 8px;
+    gap: 10px;
     min-height: 0;
   }
   .wall-street-shell .wall-street-content[data-view] .wall-street-side,
@@ -809,12 +799,12 @@
     display: none;
   }
   .wall-street-shell .home-panel {
-    padding: 12px;
-    border-radius: var(--auth-radius);
+    padding: 14px;
+    border-radius: var(--auth-radius-large);
   }
   .wall-street-shell .home-panel-title {
     margin-bottom: 10px;
-    font-size: 13px;
+    font-size: calc(13px * var(--look-text));
   }
   .wall-street-shell .home-panel-header {
     margin-bottom: 10px;
@@ -824,11 +814,11 @@
   }
   .wall-street-shell .dashboard-empty-note {
     margin: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--look-text));
   }
   .wall-street-shell .wall-street-status {
     grid-area: status;
-    font-size: 11px;
+    font-size: calc(11px * var(--look-text));
   }
   /* The last line: the keys on the left, the day of the prices, the version on the right. */
   .wall-street-shell .wall-street-status,
@@ -840,8 +830,8 @@
     grid-area: status;
     justify-self: start;
     margin: 0;
-    font-size: 11px;
-    letter-spacing: 0.5px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
     color: var(--auth-text-secondary);
   }
   .wall-street-shell .max-footer.home-footer {
@@ -852,7 +842,7 @@
     padding: 0;
   }
   .wall-street-shell .max-version {
-    font-size: 11px;
+    font-size: calc(11px * var(--look-text));
     line-height: 16px;
   }
 
@@ -862,7 +852,7 @@
   .wall-street-movers,
   .wall-street-shell .wall-street-detail {
     scrollbar-width: thin;
-    scrollbar-color: var(--auth-border) transparent;
+    scrollbar-color: var(--look-line-strong) transparent;
   }
   .wall-street-shell #mine-view,
   .wall-street-movers {
@@ -889,31 +879,48 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 2px 8px;
+    position: relative;
     height: 100%;
-    padding: 8px 10px;
+    padding: 9px 12px;
+    overflow: hidden;
   }
   .pulse-card-name {
     grid-area: 1 / 1;
   }
   .wall-street-shell .pulse-card-name {
-    font-size: 11px;
-    letter-spacing: 0.5px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .pulse-card-price {
-    grid-area: 2 / 1;
-    font-size: 16px;
+    grid-area: 2 / 1 / auto / -1;
+    font-size: calc(16px * var(--look-text));
   }
   .wall-street-shell .pulse-card-change {
     grid-area: 1 / 2;
-    font-size: 12px;
+    font-size: calc(12px * var(--look-text));
     text-align: right;
+  }
+  /* Next to the price; a long price in a narrow card has no room for it. */
+  .wall-street-shell .pulse-cards > li {
+    container-type: inline-size;
+  }
+  @container (max-width: 190px) {
+    .pulse-card-price.is-long ~ .market-spark {
+      visibility: hidden;
+    }
   }
   .pulse-card .market-spark {
     display: block;
-    grid-area: 2 / 2;
-    justify-self: end;
-    width: 48px;
-    height: 18px;
+    position: absolute;
+    right: 10px;
+    bottom: 9px;
+    z-index: -1;
+    width: 36%;
+    height: 20px;
+    opacity: 0.5;
+  }
+  .wall-street-shell .pulse-card {
+    z-index: 0;
   }
   .wall-street-shell .fear-gauge {
     grid-area: fear;
@@ -921,16 +928,14 @@
     padding: 8px 12px;
   }
   .wall-street-shell .fear-title {
-    font-size: 11px;
-    letter-spacing: 2px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
-  .wall-street-shell .fear-title::before,
-  .wall-street-shell .fear-title::after,
   .wall-street-shell .fear-scale {
     display: none;
   }
   .wall-street-shell .fear-level {
-    font-size: 14px;
+    font-size: calc(14px * var(--look-text));
   }
 
   /* ----- The table ----- */
@@ -952,13 +957,8 @@
     flex: 1 0 auto;
     min-height: 28px;
     padding: 0 7px;
-    border-color: transparent;
-    border-radius: 6px;
-    font-size: 12px;
-    letter-spacing: 0.5px;
-  }
-  .wall-street-shell .market-class[aria-pressed="true"] {
-    border-color: var(--auth-accent);
+    font-size: calc(12px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .market-tools {
     flex-wrap: nowrap;
@@ -967,7 +967,7 @@
   .wall-street-shell .market-tools .auth-input {
     min-height: 32px;
     padding: 4px 10px;
-    font-size: 13px;
+    font-size: calc(13px * var(--look-text));
   }
   .wall-street-shell .market-tools .market-search {
     flex: 1 1 0;
@@ -976,7 +976,7 @@
   .wall-street-shell .market-tools .market-select {
     flex: 0 1 150px;
     padding-right: 28px;
-    font-size: 12px;
+    font-size: calc(12px * var(--look-text));
   }
   .wall-street-shell #market-sort {
     display: none;
@@ -986,14 +986,14 @@
   .market-columns,
   .wall-street-shell .market-row-table {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px repeat(4, 51px);
+    grid-template-columns: minmax(0, 1fr) calc(72px * var(--look-text)) repeat(4, calc(51px * var(--look-text)));
     align-items: center;
     gap: 4px;
   }
   .market-columns {
     padding: 0 12px;
     overflow-y: auto;
-    border-bottom: 1px solid var(--auth-border);
+    border-bottom: 1px solid var(--hairline);
     scrollbar-gutter: stable;
     scrollbar-width: thin;
     scrollbar-color: transparent transparent;
@@ -1002,8 +1002,8 @@
   .market-column-price {
     padding: 0;
     font-family: var(--auth-font-body);
-    font-size: 11px;
-    letter-spacing: 0.5px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
     text-align: right;
     white-space: nowrap;
     color: var(--auth-text-secondary);
@@ -1046,7 +1046,7 @@
     background: transparent;
     border: 0;
     border-radius: 0;
-    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 -1px 0 var(--wash);
     transition: none;
   }
   .wall-street-shell .market-row-table {
@@ -1054,7 +1054,7 @@
     padding: 4px 12px;
   }
   .wall-street-shell button.market-row:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--wash);
   }
   .wall-street-shell .market-row[aria-current="true"] {
     background: var(--auth-accent-glow);
@@ -1067,17 +1067,16 @@
     gap: 1px;
   }
   .wall-street-shell .market-row-name {
-    font-size: 13px;
-    letter-spacing: 0.3px;
+    font-size: calc(13px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .market-row-meta {
-    font-size: 10px;
-    letter-spacing: 0.5px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .market-row-price,
   .wall-street-shell .market-row-change {
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+    font-size: calc(12px * var(--look-text));
     text-align: right;
   }
   .market-row-table .market-row-change:not(.market-cell-picked) {
@@ -1087,7 +1086,7 @@
   /* MINE and the movers: name | price | change, on one line. */
   .wall-street-shell #mine-view .market-row,
   .wall-street-movers .market-row {
-    grid-template-columns: minmax(0, 1fr) auto 58px;
+    grid-template-columns: minmax(0, 1fr) auto calc(58px * var(--look-text));
     gap: 8px;
   }
   .wall-street-shell #mine-view .market-row-static {
@@ -1113,12 +1112,12 @@
     display: none;
   }
   .wall-street-shell .holdings-total .dashboard-total {
-    font-size: 20px;
-    letter-spacing: 0.5px;
+    font-size: calc(20px * var(--look-text));
+    letter-spacing: var(--spacing-text);
     white-space: nowrap;
   }
   .wall-street-shell .holdings-total .portfolios-total-change {
-    font-size: 12px;
+    font-size: calc(12px * var(--look-text));
     letter-spacing: 0;
     text-align: right;
   }
@@ -1127,16 +1126,16 @@
   }
   .wall-street-shell .movers-title {
     margin-bottom: 4px;
-    font-size: 11px;
-    letter-spacing: 2px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .breadth-list {
     gap: 8px;
   }
   .wall-street-shell .breadth-row {
     grid-template-columns: 84px minmax(0, 1fr) auto;
-    font-size: 11px;
-    letter-spacing: 0.5px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
 
   /* ----- The asset: its chart takes the height the rest leaves ----- */
@@ -1175,15 +1174,14 @@
   }
   .wall-street-shell .asset-follow {
     grid-area: follow;
-    min-height: 26px;
-    padding: 0 8px;
-    border-radius: 6px;
-    font-size: 11px;
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: calc(11px * var(--look-text));
   }
   .wall-street-shell .portfolio-detail-name {
     grid-area: name;
     padding: 0;
-    letter-spacing: 1px;
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .asset-symbol {
     grid-area: symbol;
@@ -1193,7 +1191,7 @@
     grid-area: price;
     justify-self: end;
     margin: 0;
-    font-size: 28px;
+    font-size: calc(28px * var(--look-text));
   }
   .wall-street-shell .asset-change {
     grid-area: change;
@@ -1204,7 +1202,7 @@
     grid-area: own;
     justify-self: end;
     margin: 0;
-    font-size: 12px;
+    font-size: calc(12px * var(--look-text));
   }
   /* The day pointed at is written in the chart. */
   .wall-street-shell .portfolio-detail-readout {
@@ -1212,7 +1210,7 @@
   }
   .wall-street-shell .asset-overview .period-picker {
     grid-area: periods;
-    margin: 4px 0 4px -7px;
+    margin: 6px 0;
   }
   .wall-street-shell .asset-overview .period-pick {
     min-height: 30px;
@@ -1221,7 +1219,7 @@
     grid-area: note;
     justify-self: end;
     margin: 0;
-    font-size: 11px;
+    font-size: calc(11px * var(--look-text));
   }
   .wall-street-shell .asset-chart-box {
     position: relative;
@@ -1252,19 +1250,19 @@
     gap: 2px;
   }
   .wall-street-shell .asset-figures dt {
-    font-size: 11px;
-    letter-spacing: 1px;
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .asset-figures dd {
     margin: 0;
-    font-size: 15px;
+    font-size: calc(15px * var(--look-text));
     text-align: left;
   }
   .wall-street-shell .asset-holding {
     grid-area: holding;
     margin-top: 10px;
     padding-top: 8px;
-    font-size: 12px;
+    font-size: calc(12px * var(--look-text));
   }
   /* An asset without a 52-week range: its returns take the whole row. */
   .wall-street-shell #asset-range[hidden] + .home-panel {
@@ -1274,28 +1272,18 @@
     gap: 8px 4px;
   }
   .wall-street-shell .returns-cell dt {
-    letter-spacing: 1px;
+    letter-spacing: var(--spacing-text);
   }
   .wall-street-shell .returns-cell dd {
     margin-top: 2px;
-    font-size: 12px;
+    font-size: calc(11.5px * var(--look-text));
+    letter-spacing: -0.02em;
   }
   .wall-street-shell .range-ends {
     flex-wrap: wrap;
     gap: 2px 12px;
-    font-size: 11px;
-    letter-spacing: 0.5px;
-  }
-
-  /* Smaller laptops: the price needs the room. */
-  @media (max-width: 1439px) {
-    .pulse-card .market-spark {
-      width: 32px;
-    }
-    .wall-street-shell .pulse-card-price {
-      font-size: 15px;
-      letter-spacing: 0;
-    }
+    font-size: calc(11px * var(--look-text));
+    letter-spacing: var(--spacing-text);
   }
 
   /* A touch screen this large: rows a finger can hit. */
@@ -1310,7 +1298,7 @@
 
 /* The axes of the laptop's chart and what the pointer marks on it. */
 .asset-chart-grid {
-  stroke: var(--auth-border);
+  stroke: var(--look-line);
   stroke-width: 1;
   opacity: 0.7;
 }
@@ -1319,7 +1307,7 @@
 .asset-chart-tag-text,
 .asset-chart-measure {
   font-family: var(--auth-font-body);
-  font-size: 11px;
+  font-size: calc(11px * var(--look-text));
 }
 
 .asset-chart-label {
@@ -1342,8 +1330,18 @@
 /* Readable over the line: ringed in the page color. */
 .asset-chart-measure {
   fill: currentColor;
-  font-size: 13px;
+  font-size: calc(13px * var(--look-text));
   paint-order: stroke;
   stroke: var(--auth-background);
   stroke-width: 4px;
+}
+
+/* ----- The classic look: labels in capitals (see css/app.css) ----- */
+
+:root[data-letters="capitals"] :is(
+  .wall-street-status, .wall-street-keys, .pulse-card-name, .fear-title, .fear-level, .fear-scale, .movers-title, .breadth-label,
+  .market-class, .market-column, .market-row-name, .market-row-meta, .asset-kind, .asset-follow, .asset-chart-message,
+  .asset-holding, .range-ends, .returns-cell dt
+) {
+  text-transform: uppercase;
 }

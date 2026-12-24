@@ -35,26 +35,26 @@ const MaxWallStreetFigures = (() => {
     { key: 'ytd', label: 'YTD' },
     { key: '1y', label: '1Y', days: 365 },
     { key: '5y', label: '5Y', days: 1826 },
-    { key: 'max', label: 'MAX' },
+    { key: 'max', label: 'Max' },
   ];
   // The changes a row of the desktop table shows; another period picked takes the place of the
   // one closest to it.
   const TABLE_PERIODS = ['1d', '1m', 'ytd', '1y'];
   const TABLE_PERIOD_REPLACED = { '1w': '1m', '3m': '1m', '5y': '1y', '10y': '1y' };
-  const MONTH_LABELS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const CLASSES = [
-    { key: 'index', label: 'INDEXES', one: 'INDEX' },
-    { key: 'stock', label: 'STOCKS', one: 'STOCK' },
-    { key: 'etf', label: 'ETFS', one: 'ETF' },
-    { key: 'metal', label: 'COMMODITIES', one: 'COMMODITY' },
-    { key: 'crypto', label: 'CRYPTO', one: 'CRYPTO' },
+    { key: 'index', label: 'Indexes', one: 'Index' },
+    { key: 'stock', label: 'Stocks', one: 'Stock' },
+    { key: 'etf', label: 'ETFs', one: 'ETF' },
+    { key: 'metal', label: 'Commodities', one: 'Commodity' },
+    { key: 'crypto', label: 'Crypto', one: 'Crypto' },
     { key: 'fx', label: 'FX', one: 'FX' },
   ];
   // The classes priced in money: converted to the currency picked.
   const MONEY_CLASSES = ['stock', 'etf', 'metal', 'crypto'];
   // The PULSE cards, in this order (the ones Randata tracks).
   const PULSE_SYMBOLS = ['^GSPC', '^IXIC', '^SSMI', '^STOXX50E', 'GC=F', 'BTC-USD'];
-  const PULSE_NAMES = { '^GSPC': 'S&P 500', '^IXIC': 'NASDAQ', '^SSMI': 'SMI', '^STOXX50E': 'EURO STOXX 50', 'GC=F': 'GOLD', 'BTC-USD': 'BITCOIN' };
+  const PULSE_NAMES = { '^GSPC': 'S&P 500', '^IXIC': 'Nasdaq', '^SSMI': 'SMI', '^STOXX50E': 'Euro Stoxx 50', 'GC=F': 'Gold', 'BTC-USD': 'Bitcoin' };
   const FEAR_GAUGE_SYMBOL = '^VIX';
   // Stablecoins hold their dollar: never movers.
   const STABLECOINS = ['USDT-USD', 'USDC-USD'];
@@ -74,9 +74,9 @@ const MaxWallStreetFigures = (() => {
     SA: 'SAR', SG: 'SGD',
   };
   const REGION_NAMES = {
-    US: 'UNITED STATES', CH: 'SWITZERLAND', DE: 'GERMANY', JP: 'JAPAN', KR: 'SOUTH KOREA', HK: 'HONG KONG', FR: 'FRANCE',
-    GB: 'UNITED KINGDOM', IT: 'ITALY', IN: 'INDIA', ES: 'SPAIN', DK: 'DENMARK', NL: 'NETHERLANDS', BE: 'BELGIUM',
-    SE: 'SWEDEN', NO: 'NORWAY', CA: 'CANADA', AU: 'AUSTRALIA', TW: 'TAIWAN', CN: 'CHINA', SA: 'SAUDI ARABIA', SG: 'SINGAPORE',
+    US: 'United States', CH: 'Switzerland', DE: 'Germany', JP: 'Japan', KR: 'South Korea', HK: 'Hong Kong', FR: 'France',
+    GB: 'United Kingdom', IT: 'Italy', IN: 'India', ES: 'Spain', DK: 'Denmark', NL: 'Netherlands', BE: 'Belgium',
+    SE: 'Sweden', NO: 'Norway', CA: 'Canada', AU: 'Australia', TW: 'Taiwan', CN: 'China', SA: 'Saudi Arabia', SG: 'Singapore',
   };
 
   // ==================== One asset ====================
@@ -246,10 +246,10 @@ const MaxWallStreetFigures = (() => {
   // The VIX level as a mood.
   function fearZone(level) {
     if (level == null || !(level >= 0)) return null;
-    if (level < 15) return { label: 'CALM', tone: 'calm' };
-    if (level < 20) return { label: 'NORMAL', tone: 'normal' };
-    if (level < 30) return { label: 'NERVOUS', tone: 'nervous' };
-    return { label: 'FEARFUL', tone: 'fearful' };
+    if (level < 15) return { label: 'Calm', tone: 'calm' };
+    if (level < 20) return { label: 'Normal', tone: 'normal' };
+    if (level < 30) return { label: 'Nervous', tone: 'nervous' };
+    return { label: 'Fearful', tone: 'fearful' };
   }
 
   // Where today's price sits in its 52-week range: 0 (the low) to 1 (the high), or null.

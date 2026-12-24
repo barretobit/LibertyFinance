@@ -18,11 +18,11 @@ const MaxAssets = (() => {
   const REAL_ESTATE = 'Real Estate';
   // What a year does to the value: the choices of the form.
   const YEARLY_CHANGES = [
-    ['same', 'STAYS THE SAME'],
-    ['loses', 'LOSES'],
-    ['gains', 'GAINS'],
+    ['same', 'Stays the same'],
+    ['loses', 'Loses'],
+    ['gains', 'Gains'],
   ];
-  const ENTRY_NAMES = { value: 'VALUE', mortgage: 'MORTGAGE', sale: 'SALE' };
+  const ENTRY_NAMES = { value: 'Value', mortgage: 'Mortgage', sale: 'Sale' };
 
   // ----- What is there -----
 
@@ -98,7 +98,7 @@ const MaxAssets = (() => {
 
     if (Number.isNaN(mortgage)) fieldErrors.mortgage = 'Enter the mortgage from 0 up, or leave it empty.';
     const changes = input.yearlyChange !== 'same';
-    if (changes && !(yearlyPercent > 0 && yearlyPercent <= 100)) fieldErrors.yearlypercent = 'Enter a percent above 0, at most 100, or pick STAYS THE SAME.';
+    if (changes && !(yearlyPercent > 0 && yearlyPercent <= 100)) fieldErrors.yearlypercent = 'Enter a percent above 0, at most 100, or pick Stays the same.';
     if (!(ownership > 0 && ownership <= 100)) fieldErrors.ownership = 'Enter your share as a percent above 0, at most 100.';
     if (Object.keys(fieldErrors).length) return { fieldErrors };
 

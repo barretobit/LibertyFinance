@@ -125,7 +125,7 @@ const GameChart = (() => {
       const { points, kind, format, averages, changeOf } = settings;
       const point = points[index];
       const change = index > 0 ? changeOf(point.close, points[index - 1].close) : null;
-      const parts = [make('span', { class: 'game-chart-day', text: point.isLive ? 'NOW' : GameFormat.day(point.day) })];
+      const parts = [make('span', { class: 'game-chart-day' + (point.isLive ? ' game-label' : ''), text: point.isLive ? 'Now' : GameFormat.day(point.day) })];
       if (kind === 'candles') {
         for (const [name, value] of [['O', point.open], ['H', point.high], ['L', point.low], ['C', point.close]]) {
           parts.push(make('span', {}, make('span', { class: 'game-chart-key', text: name + ' ' }), format(value)));
@@ -266,14 +266,16 @@ const GameChart = (() => {
       settings = {
         points, kind, lines, format, baseline, changeOf, emptyText,
         axisFormat: axisFormat || ((value) => (Math.abs(value) >= 100000 ? GameFormat.axisMoney(value) : format(value))),
-        averages: averages.map((average) => ({ ...average, name: 'AVG ' + average.length, values: movingAverage(closes, average.length).slice(earlier.length) })),
+        averages: averages.map((average) => ({ ...average, name: 'Avg ' + average.length, values: movingAverage(closes, average.length).slice(earlier.length) })),
       };
       pointed = null;
       render();
     }
 
     new ResizeObserver(render).observe(canvas);
-    MaxAppearanceStore.onChange(render);
+    // The labels of the axis decide how wide the picture is: again in another size, or once a font is there.
+    MaxPreferences.onChange(render);
+    document.fonts.addEventListener('loadingdone', render);
     return { show };
   }
 

@@ -23,7 +23,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v26';
+const CACHE = CACHE_PREFIX + 'v27';
 const FILES = [
   './',
   'index.html',
@@ -41,13 +41,15 @@ const FILES = [
   'manifest.json',
   'version.txt',
   'css/app.css',
+  'css/navigation.css',
+  'css/settings.css',
   'css/home-buttons.css',
   'fonts/oswald.woff2',
   'fonts/share-tech-mono.woff2',
   'css/wall-street.css',
   'css/status.css',
   'css/game.css',
-  'css/game-appearance.css',
+  'css/game-settings.css',
   'js/api-client.js',
   'js/forms.js',
   'js/current-profile.js',
@@ -57,8 +59,13 @@ const FILES = [
   'js/market.js',
   'js/valuation.js',
   'js/pull-refresh.js',
+  'js/preferences.js',
+  'js/navigation.js',
+  'js/dashboard-cards.js',
+  'js/wealth-chart.js',
   'js/dashboard.js',
   'js/format.js',
+  'js/year-chart.js',
   'js/money.js',
   'js/transactions.js',
   'js/assets.js',
@@ -68,6 +75,8 @@ const FILES = [
   'js/export.js',
   'js/debts.js',
   'js/goals.js',
+  'js/preference-choices.js',
+  'js/settings-preferences.js',
   'js/settings.js',
   'js/wall-street-figures.js',
   'js/wall-street-store.js',
@@ -86,8 +95,7 @@ const FILES = [
   'js/wallpapers.js',
   'js/appearance-options.js',
   'js/appearance.js',
-  'js/appearance-store.js',
-  'js/game-appearance.js',
+  'js/game-settings.js',
   'js/game-ticket.js',
   'js/game-trade.js',
   'js/game-portfolio.js',

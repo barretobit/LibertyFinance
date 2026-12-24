@@ -7,7 +7,7 @@
 const GameTrade = (() => {
   const { make, draw, toned, picker, figures, table, note, swap } = GameElements;
   const { state } = GameStore;
-  const CLASSES = [['favourites', '★'], ['held', 'MINE'], ['Stock', 'SHARES'], ['Etf', 'FUNDS'], ['Crypto', 'CRYPTO'], ['Metal', 'METALS']];
+  const CLASSES = [['favourites', '★'], ['held', 'Mine'], ['Stock', 'Shares'], ['Etf', 'Funds'], ['Crypto', 'Crypto'], ['Metal', 'Metals']];
   // In months. The game has the range of each day of the last months: candles. What starts before is a line of Randata's closes.
   const PERIODS = [['1M', 1], ['3M', 3], ['6M', 6], ['1Y', 12], ['5Y', 60], ['10Y', 120]];
   const CANDLE_PERIODS = new Set(['1M', '3M', '6M']);
@@ -74,7 +74,7 @@ const GameTrade = (() => {
       rows.set(asset.symbol, { row, price, change, dot });
       if (!isGrouped || asset.exchange === exchange) return [row];
       exchange = asset.exchange;
-      return [make('h3', { class: 'game-market-group' }, asset.exchange.toUpperCase(), make('small', { text: asset.opens.substring(0, 5) + ' – ' + asset.closes.substring(0, 5) + ' THERE' })), row];
+      return [make('h3', { class: 'game-market-group' }, asset.exchange, make('small', { text: asset.opens.substring(0, 5) + ' – ' + asset.closes.substring(0, 5) + ' there' })), row];
     }));
     if (assets.length === 0) list.append(note(search.value.trim() ? 'Nothing found.' : className === 'held' ? 'Nothing here yet. What you own and your open orders show up here.' : 'Tap the star of an asset to keep it here.'));
     drawPrices();
@@ -204,7 +204,7 @@ const GameTrade = (() => {
   function changes() {
     const { points, isWhole } = chartPoints();
     const shares = [['1D', GameStore.changeOf(symbol)]];
-    if (points.length > 1) shares.push([isWhole ? period : 'SINCE ' + GameFormat.day(points[0].day), GameChart.growth(points[points.length - 1].close, points[0].close)]);
+    if (points.length > 1) shares.push([isWhole ? period : 'Since ' + GameFormat.day(points[0].day), GameChart.growth(points[points.length - 1].close, points[0].close)]);
     return make('div', { class: 'game-asset-changes' }, shares.filter(([, share]) => share !== null).map(([name, share]) => make('span', {}, make('small', { text: name + ' ' }), toned(GameFormat.signedShare(share), share))));
   }
 
@@ -217,7 +217,7 @@ const GameTrade = (() => {
       make('button', { class: 'game-back-to-list', 'data-key': 'list', 'aria-label': 'Back to the markets', onclick: () => { view.dataset.pane = 'list'; } }, draw('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, draw('path', { d: 'M15 5l-7 7 7 7' }))),
       make('div', { class: 'game-asset-name' },
         make('h1', {}, asset.name),
-        make('p', {}, asset.symbol + ' · ' + asset.exchange.toUpperCase() + ' · ', make('span', { class: isOpen ? 'game-open-word' : '', text: isOpen ? 'OPEN' : 'CLOSED' }))),
+        make('p', {}, asset.symbol + ' · ' + asset.exchange + ' · ', make('span', { class: isOpen ? 'game-open-word' : '', text: isOpen ? 'Open' : 'Closed' }))),
       make('div', { class: 'game-asset-price' },
         make('strong', { text: GameFormat.price(GameStore.priceOf(symbol)) + ' ' + asset.currency }),
         changes()),
@@ -235,11 +235,11 @@ const GameTrade = (() => {
   function levels() {
     const lines = [];
     const { game } = state;
-    for (const position of game.positions.filter((entry) => entry.symbol === symbol)) lines.push({ price: position.averagePrice, label: position.short ? 'SOLD SHORT AT' : 'YOU PAID', tone: 'own' });
+    for (const position of game.positions.filter((entry) => entry.symbol === symbol)) lines.push({ price: position.averagePrice, label: position.short ? 'Sold short at' : 'You paid', tone: 'own' });
     for (const order of game.orders.filter((entry) => entry.symbol === symbol && !entry.option)) {
-      const side = order.side.toUpperCase();
-      if (order.stopPrice) lines.push({ price: order.stopPrice, label: side + ' STOP', tone: 'order' });
-      if (order.limitPrice) lines.push({ price: order.limitPrice, label: side + ' LIMIT', tone: 'order' });
+      const { side } = order;
+      if (order.stopPrice) lines.push({ price: order.stopPrice, label: side + ' stop', tone: 'order' });
+      if (order.limitPrice) lines.push({ price: order.limitPrice, label: side + ' limit', tone: 'order' });
     }
     return lines;
   }
@@ -255,7 +255,7 @@ const GameTrade = (() => {
     const { points, earlier } = chartPoints();
     chart.show({
       points, kind: isCandles ? 'candles' : 'line', averages: showsAverages ? AVERAGES : [], earlier, lines: state.game ? levels() : [],
-      emptyText: (isCandles ? bars.length : closes) ? 'No prices for this period.' : 'LOADING…',
+      emptyText: (isCandles ? bars.length : closes) ? 'No prices for this period.' : 'Loading…',
     });
   }
 
@@ -280,18 +280,18 @@ const GameTrade = (() => {
   function ordersTable() {
     const { game, gameId } = state;
     if (game.orders.length === 0) return note('No open orders.');
-    return table([{ label: 'ORDER' }, { label: 'TRADES' }, { label: '', class: 'game-cell-action' }], game.orders.map((order) => [
+    return table([{ label: 'Order' }, { label: 'Trades' }, { label: '', class: 'game-cell-action' }], game.orders.map((order) => [
       describeOrder(order),
       order.when + (order.goodUntil ? ', until ' + GameFormat.day(order.goodUntil) : '') + (order.twinId ? '. Cancels its twin once it trades' : ''),
-      make('button', { class: 'game-link', 'data-key': 'cancel-' + order.id, text: 'CANCEL', onclick: (event) => GameActions.perform(event.target, () => GameApi.cancelOrder(gameId, order.id), 'Order cancelled.') }),
+      make('button', { class: 'game-link', 'data-key': 'cancel-' + order.id, text: 'Cancel', onclick: (event) => GameActions.perform(event.target, () => GameApi.cancelOrder(gameId, order.id), 'Order cancelled.') }),
     ]), { caption: 'Open orders' });
   }
 
   function positionsTable() {
     const { game } = state;
-    if (game.positions.length === 0 && game.options.length === 0) return note('You own nothing yet. Pick an asset, enter an amount and press BUY.');
-    const columns = [{ label: 'ASSET' }, { label: 'UNITS', class: 'game-cell-number game-widest-only' }, { label: 'PAID', class: 'game-cell-number game-widest-only' }, { label: 'PRICE', class: 'game-cell-number game-wide-only' },
-      { label: 'VALUE IN ' + game.currency, class: 'game-cell-number' }, { label: 'TODAY', class: 'game-cell-number game-wide-only' }, { label: 'GAIN', class: 'game-cell-number' }, { label: '', class: 'game-cell-action' }];
+    if (game.positions.length === 0 && game.options.length === 0) return note('You own nothing yet. Pick an asset, enter an amount and press Buy.');
+    const columns = [{ label: 'Asset' }, { label: 'Units', class: 'game-cell-number game-widest-only' }, { label: 'Paid', class: 'game-cell-number game-widest-only' }, { label: 'Price', class: 'game-cell-number game-wide-only' },
+      { label: 'Value in ' + game.currency, class: 'game-cell-number' }, { label: 'Today', class: 'game-cell-number game-wide-only' }, { label: 'Gain', class: 'game-cell-number' }, { label: '', class: 'game-cell-action' }];
     const open = (chosen, side) => (event) => {
       event.stopPropagation();
       GameTrade.open(chosen, side);
@@ -299,21 +299,21 @@ const GameTrade = (() => {
     const positions = game.positions.map((position) => ({
       current: position.symbol === symbol, class: 'game-row-link', onclick: open(position.symbol),
       cells: [
-        make('span', { title: position.name }, position.symbol, position.short ? make('small', { text: ' SHORT' }) : null),
+        make('span', { title: position.name }, position.symbol, position.short ? make('small', { class: 'game-label', text: ' short' }) : null),
         GameFormat.units(Number(position.units.toFixed(4))), GameFormat.price(position.averagePrice), GameFormat.price(position.price), GameFormat.number(position.inAccount, 0),
         toned(GameFormat.money(position.todayGain, game.currency, { sign: true }), position.todayGain),
         make('span', { class: 'game-cell-gain' }, toned(GameFormat.money(position.gain, game.currency, { sign: true }), position.gain), ' ',
           position.gainShare === null ? null : toned(GameFormat.signedShare(position.gainShare, 1), position.gainShare)),
-        make('button', { class: 'game-link', 'data-key': 'close-' + position.symbol, text: position.short ? 'COVER' : 'SELL', onclick: open(position.symbol, position.short ? 'Cover' : 'Sell') }),
+        make('button', { class: 'game-link', 'data-key': 'close-' + position.symbol, text: position.short ? 'Cover' : 'Sell', onclick: open(position.symbol, position.short ? 'Cover' : 'Sell') }),
       ],
     }));
     const options = game.options.map((option) => ({
       class: 'game-row-link', onclick: open(option.symbol),
       cells: [
-        make('span', {}, option.symbol + ' ' + optionName(option), option.written ? make('small', { text: ' WRITTEN' }) : null),
+        make('span', {}, option.symbol + ' ' + optionName(option), option.written ? make('small', { class: 'game-label', text: ' written' }) : null),
         GameFormat.units(option.contracts), GameFormat.number(option.averagePrice, 2), GameFormat.number(option.price, 2), GameFormat.number(option.inAccount, 0), '',
         toned(GameFormat.money(option.gain, game.currency, { sign: true }), option.gain),
-        make('button', { class: 'game-link', 'data-key': 'option-' + option.id, text: 'CLOSE', onclick: (event) => {
+        make('button', { class: 'game-link', 'data-key': 'option-' + option.id, text: 'Close', onclick: (event) => {
           event.stopPropagation();
           closeOption(option);
         } }),
@@ -350,7 +350,7 @@ const GameTrade = (() => {
   function optionsTable() {
     if (!chain || chain.symbol !== symbol) {
       loadChain();
-      return make('p', { class: 'auth-status loading-message', text: 'LOADING…' });
+      return make('p', { class: 'auth-status loading-message', text: 'Loading…' });
     }
     const pick = (quote, kind, side) => {
       const isCall = kind === 'Call';
@@ -364,7 +364,7 @@ const GameTrade = (() => {
             kind, strike: quote.strike, expiry: chain.expiry, bid: isCall ? quote.callBid : quote.putBid, ask: isCall ? quote.callAsk : quote.putAsk,
             currency: chain.currency, unitsPerContract: chain.unitsPerContract, price: chain.price,
           }, side);
-          document.querySelector('.game-ticket').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          document.querySelector('.game-ticket').scrollIntoView({ block: 'nearest', behavior: MaxPreferences.isCalm() ? 'auto' : 'smooth' });
         },
       });
     };
@@ -374,10 +374,10 @@ const GameTrade = (() => {
     } }, chain.expiries.map((day) => make('option', { value: day, selected: day === chain.expiry, text: GameFormat.day(day) })));
     const numbers = 'game-cell-number';
     return make('div', { class: 'game-chain' },
-      make('div', { class: 'game-chain-head' }, make('label', { class: 'game-chain-expiry' }, make('span', { class: 'game-field-label', text: 'LAST DAY' }), select),
+      make('div', { class: 'game-chain-head' }, make('label', { class: 'game-chain-expiry' }, make('span', { class: 'game-field-label', text: 'Last day' }), select),
         note('A call gains when the price rises, a put when it falls. One contract is ' + chain.unitsPerContract + ' units, settled in cash on the last day. Expected swing: ' + GameFormat.share(chain.volatility, 0) + ' a year.')),
-      table([{ label: 'SELL CALL', class: numbers }, { label: 'BUY CALL', class: numbers }, { label: 'DELTA', class: numbers + ' game-wide-only' }, { label: 'STRIKE', class: 'game-cell-strike' },
-        { label: 'DELTA', class: numbers + ' game-wide-only' }, { label: 'SELL PUT', class: numbers }, { label: 'BUY PUT', class: numbers }],
+      table([{ label: 'Sell call', class: numbers }, { label: 'Buy call', class: numbers }, { label: 'Delta', class: numbers + ' game-wide-only' }, { label: 'Strike', class: 'game-cell-strike' },
+        { label: 'Delta', class: numbers + ' game-wide-only' }, { label: 'Sell put', class: numbers }, { label: 'Buy put', class: numbers }],
       chain.quotes.map((quote) => ({
         class: quote.strike <= chain.price ? 'game-call-in' : 'game-put-in',
         cells: [pick(quote, 'Call', 'Sell'), pick(quote, 'Call', 'Buy'), GameFormat.number(quote.callDelta, 2), GameFormat.price(quote.strike), GameFormat.number(quote.putDelta, 2), pick(quote, 'Put', 'Sell'), pick(quote, 'Put', 'Buy')],
@@ -395,16 +395,16 @@ const GameTrade = (() => {
       const worked = await GameActions.perform(form.querySelector('[type="submit"]'), () => GameApi.addPlan(state.gameId, { symbol: asset.symbol, amount: value, weekly: isWeekly }), 'Savings plan started.');
       if (worked) amount.value = '';
     } },
-    make('label', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'AMOUNT IN ' + game.currency }), amount),
-    picker('How often', [{ value: 'monthly', label: 'MONTHLY' }, { value: 'weekly', label: 'WEEKLY' }], 'monthly', (value) => { isWeekly = value === 'weekly'; }),
-    make('button', { class: 'game-button game-button-primary', type: 'submit', text: 'START PLAN' }));
+    make('label', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'Amount in ' + game.currency }), amount),
+    picker('How often', [{ value: 'monthly', label: 'Monthly' }, { value: 'weekly', label: 'Weekly' }], 'monthly', (value) => { isWeekly = value === 'weekly'; }),
+    make('button', { class: 'game-button game-button-primary', type: 'submit', text: 'Start plan' }));
     return form;
   }
 
   function detailsPanel() {
     const asset = state.assets.get(symbol);
     const plans = state.game.plans.filter((plan) => plan.symbol === symbol);
-    const percent = (share) => GameFormat.share(share, 2).replace(/\.?0+%$/, '%');
+    const percent = (share) => GameFormat.share(share, 2, 0);
     return make('div', { class: 'game-columns' },
       figures([
         ['Trades in', asset.currency],
@@ -416,14 +416,14 @@ const GameTrade = (() => {
         ['Can be sold short', asset.canBeShort ? 'Yes' : 'No'],
         ['Options', asset.hasOptions ? 'Yes' : 'No'],
       ]),
-      make('div', {}, make('h3', { class: 'game-subtitle', text: 'SAVINGS PLAN' }), note('Buys for the same amount on the first trading day of every month or week.'),
+      make('div', {}, make('h3', { class: 'game-subtitle', text: 'Savings plan' }), note('Buys for the same amount on the first trading day of every month or week.'),
         plans.length ? plansTable(plans) : null, planForm(asset)));
   }
 
   function plansTable(plans) {
-    return table([{ label: 'PLAN' }, { label: 'NEXT' }, { label: '', class: 'game-cell-action' }], plans.map((plan) => [
+    return table([{ label: 'Plan' }, { label: 'Next' }, { label: '', class: 'game-cell-action' }], plans.map((plan) => [
       plan.symbol + ', ' + GameFormat.money(plan.amount, state.game.currency) + (plan.weekly ? ' a week' : ' a month'), GameFormat.day(plan.nextOn, false),
-      make('button', { class: 'game-link', 'data-key': 'plan-' + plan.id, text: 'STOP', onclick: (event) => GameActions.perform(event.target, () => GameApi.stopPlan(state.gameId, plan.id), 'Savings plan stopped.') }),
+      make('button', { class: 'game-link', 'data-key': 'plan-' + plan.id, text: 'Stop', onclick: (event) => GameActions.perform(event.target, () => GameApi.stopPlan(state.gameId, plan.id), 'Savings plan stopped.') }),
     ]), { caption: 'Savings plans' });
   }
 
@@ -436,7 +436,7 @@ const GameTrade = (() => {
     const before = detailBox.querySelector('.game-detail-body');
     const scrolled = before && detailBox.dataset.shows === detail + symbol ? before.scrollTop : 0;
     detailBox.dataset.shows = detail + symbol;
-    const tabs = [['positions', 'POSITIONS', game.positions.length + game.options.length], ['orders', 'ORDERS', game.orders.length], ...(asset.hasOptions ? [['options', 'OPTIONS']] : []), ['details', 'DETAILS']];
+    const tabs = [['positions', 'Positions', game.positions.length + game.options.length], ['orders', 'Orders', game.orders.length], ...(asset.hasOptions ? [['options', 'Options']] : []), ['details', 'Details']];
     swap(detailBox,
       make('div', { class: 'game-subtabs', role: 'group', 'aria-label': 'Below the chart' }, tabs.map(([value, label, count]) => make('button', {
         'data-key': 'tab-' + value, 'aria-pressed': String(detail === value), text: label + (count ? ' ' + count : ''),
@@ -454,7 +454,7 @@ const GameTrade = (() => {
   function build(root) {
     view = root;
     view.dataset.pane = 'list';
-    search = make('input', { class: 'game-input', type: 'search', placeholder: 'SEARCH  /', 'aria-label': 'Search all markets', autocomplete: 'off', spellcheck: 'false', oninput: drawList });
+    search = make('input', { class: 'game-input', type: 'search', placeholder: 'Search  /', 'aria-label': 'Search all markets', autocomplete: 'off', spellcheck: 'false', oninput: drawList });
     search.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && rows.size) choose(rows.keys().next().value, true);
       if (event.key !== 'Escape') return;
@@ -479,7 +479,7 @@ const GameTrade = (() => {
     const chartBox = make('div', { class: 'game-price-chart' });
     detailBox = make('div', { class: 'game-detail' });
     const ticketBox = make('aside', { class: 'game-panel game-ticket', 'aria-label': 'Order' });
-    const averages = make('button', { class: 'game-pick game-averages', 'aria-pressed': 'false', title: 'The average close of the last 20 and 50 days', text: 'AVERAGES', onclick: () => {
+    const averages = make('button', { class: 'game-pick game-averages', 'aria-pressed': 'false', title: 'The average close of the last 20 and 50 days', text: 'Averages', onclick: () => {
       showsAverages = !showsAverages;
       averages.setAttribute('aria-pressed', String(showsAverages));
       drawChart();
@@ -492,9 +492,9 @@ const GameTrade = (() => {
     // On a phone the ticket is below the chart: two buttons lead to it.
     const jump = (side) => () => {
       ticket.show(symbol, side);
-      ticketBox.scrollIntoView({ behavior: 'smooth' });
+      ticketBox.scrollIntoView({ behavior: MaxPreferences.isCalm() ? 'auto' : 'smooth' });
     };
-    const quickSides = make('div', { class: 'game-quick-sides' }, make('button', { class: 'game-button game-submit-buy', text: 'BUY', onclick: jump('Buy') }), make('button', { class: 'game-button game-submit-sell', text: 'SELL', onclick: jump('Sell') }));
+    const quickSides = make('div', { class: 'game-quick-sides' }, make('button', { class: 'game-button game-submit-buy', text: 'Buy', onclick: jump('Buy') }), make('button', { class: 'game-button game-submit-sell', text: 'Sell', onclick: jump('Sell') }));
     view.append(
       make('aside', { class: 'game-panel game-markets', 'aria-label': 'Markets' }, search, classPicker, list),
       make('div', { class: 'game-panel game-asset' }, headBox, make('div', { class: 'game-chart-tools' }, periods, averages), chartBox, quickSides, detailBox),
@@ -548,7 +548,7 @@ const GameTrade = (() => {
   }
 
   return {
-    build, update, wantedSymbols, describeOrder, ordersTable, positionsTable, plansTable,
+    build, update, redraw: drawPrices, wantedSymbols, describeOrder, ordersTable, positionsTable, plansTable,
     // From another view, or a row of the table: shows the asset with its ticket.
     open: (chosen, side) => {
       Game.show('trade');

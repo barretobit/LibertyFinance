@@ -130,6 +130,7 @@
     const goalsResult = result();
     const mainCurrency = goalsResult.mainCurrency;
     document.getElementById('profile-name').textContent = data.profile.name;
+    MaxNavigation.showProfile(data);
     document.title = 'Goals · ' + data.profile.name + ' · Liberty Finance';
     targetHint.textContent = 'In ' + mainCurrency + ', the main currency of ' + data.profile.name + '. Priority 1 is funded first.';
 
@@ -144,11 +145,16 @@
 
   function renderFigures(goalsResult) {
     const withoutCents = { cents: false };
+    const fundedPercent = goalsResult.totalTarget > 0 ? (goalsResult.totalFunded / goalsResult.totalTarget) * 100 : null;
+    const ring = document.getElementById('goals-ring');
+    ring.hidden = fundedPercent === null;
+    ring.style.setProperty('--ring-percent', (fundedPercent || 0) + '%');
+    document.getElementById('goals-ring-percent').textContent = percent(fundedPercent || 0);
     const count = goalsResult.goals.length;
     const items = [
-      ['TARGETS', money(goalsResult.totalTarget, goalsResult.mainCurrency, withoutCents), 'What the targets of all goals come to'],
-      ['FUNDED', money(goalsResult.totalFunded, goalsResult.mainCurrency, withoutCents), 'What the goals take from their accounts, never more than their targets'],
-      ['REACHED', goalsResult.reachedCount + ' OF ' + count, 'Goals whose accounts give at least their target'],
+      ['Targets', money(goalsResult.totalTarget, goalsResult.mainCurrency, withoutCents), 'What the targets of all goals come to'],
+      ['Funded', money(goalsResult.totalFunded, goalsResult.mainCurrency, withoutCents), 'What the goals take from their accounts, never more than their targets'],
+      ['Reached', goalsResult.reachedCount + ' of ' + count, 'Goals whose accounts give at least their target'],
     ];
     figures.replaceChildren(
       ...items.map(([label, value, hint], index) => {
@@ -178,10 +184,10 @@
   }
 
   function statusOf(goal, mainCurrency) {
-    if (goal.target <= 0) return { text: 'NO TARGET', className: '' };
-    if (goal.difference < 0) return { text: 'SHORT BY ' + money(-goal.difference, mainCurrency, { cents: false }), className: 'amount-out' };
-    if (goal.difference > 0) return { text: 'EXCEEDS BY ' + money(goal.difference, mainCurrency, { cents: false }), className: 'amount-in' };
-    return { text: 'TARGET REACHED', className: 'amount-in' };
+    if (goal.target <= 0) return { text: 'No target', className: '' };
+    if (goal.difference < 0) return { text: 'Short by ' + money(-goal.difference, mainCurrency, { cents: false }), className: '' };
+    if (goal.difference > 0) return { text: 'Exceeds by ' + money(goal.difference, mainCurrency, { cents: false }), className: 'amount-in' };
+    return { text: 'Target reached', className: 'amount-in' };
   }
 
   // A goal: a button that opens it in the form. Only phrasing content inside (spans).
@@ -198,7 +204,7 @@
     head.append(
       element('span', 'goal-place', '#' + goal.place),
       element('span', 'goal-name', goal.name),
-      element('span', 'goal-percent' + (goal.reached ? ' amount-in' : ''), goal.reached ? 'REACHED' : percent(goal.percent)),
+      element('span', 'goal-percent' + (goal.reached ? ' amount-in' : ''), goal.reached ? 'Reached' : percent(goal.percent)),
     );
 
     const bar = element('span', 'goal-bar');
@@ -210,16 +216,16 @@
     const status = statusOf(goal, mainCurrency);
     const numbers = element('span', 'goal-row-figures');
     numbers.append(
-      element('span', 'goal-row-amounts', money(goal.available, mainCurrency, withoutCents) + ' OF ' + money(goal.target, mainCurrency, withoutCents)),
+      element('span', 'goal-row-amounts', money(goal.available, mainCurrency, withoutCents) + ' of ' + money(goal.target, mainCurrency, withoutCents)),
       element('span', 'goal-row-status ' + status.className, status.text),
     );
 
     const accounts = element('span', 'goal-accounts');
-    if (goal.allocations.length === 0) accounts.append(element('span', 'goal-account goal-account-none', 'NO ACCOUNT ASSIGNED'));
+    if (goal.allocations.length === 0) accounts.append(element('span', 'goal-account goal-account-none', 'No account assigned'));
     goal.allocations.forEach((allocation) => {
       const line = element('span', 'goal-account');
       line.append(
-        element('span', 'goal-account-name', allocation.accountName + (allocation.closed ? ' (CLOSED)' : '')),
+        element('span', 'goal-account-name', allocation.accountName + (allocation.closed ? ' (closed)' : '')),
         element('span', 'goal-account-share', percent(allocation.sharePercent)),
         element('span', 'goal-account-taken', money(allocation.taken, mainCurrency, withoutCents)),
       );
@@ -257,7 +263,7 @@
         group.label = portfolioNames.get(portfolioId) || 'Portfolio #' + portfolioId;
         accounts
           .sort((first, second) => first.name.localeCompare(second.name))
-          .forEach((account) => group.append(new Option(account.name + ' · ' + account.currency + (isActiveAccount(account) ? '' : ' (CLOSED)'), String(account.id))));
+          .forEach((account) => group.append(new Option(account.name + ' · ' + account.currency + (isActiveAccount(account) ? '' : ' (closed)'), String(account.id))));
         fragment.append(group);
       });
     return fragment;
@@ -287,7 +293,7 @@
     const shareId = accountId + '-share';
 
     const accountField = element('div', 'auth-field');
-    const accountLabel = element('label', 'auth-label', 'ACCOUNT');
+    const accountLabel = element('label', 'auth-label', 'Account');
     accountLabel.htmlFor = accountId;
     const select = element('select', 'auth-input auth-select');
     select.id = accountId;
@@ -303,7 +309,7 @@
     accountField.append(accountLabel, select);
 
     const shareField = element('div', 'auth-field');
-    const shareLabel = element('label', 'auth-label', 'SHARE %');
+    const shareLabel = element('label', 'auth-label', 'Share %');
     shareLabel.htmlFor = shareId;
     const share = element('input', 'auth-input');
     share.id = shareId;
@@ -344,8 +350,8 @@
     editing = goal || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = goal ? 'EDIT GOAL' : 'NEW GOAL';
-    form.querySelector('[type="submit"]').textContent = goal ? 'SAVE' : 'ADD';
+    form.querySelector('.profile-form-title').textContent = goal ? 'Edit goal' : 'New goal';
+    form.querySelector('[type="submit"]').textContent = goal ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !goal;
     const fields = form.elements;
     fields.namedItem('name').value = goal ? goal.name : '';
@@ -445,7 +451,7 @@
     const others = orderedGoals().filter((existing) => !changed || existing.id !== changed.id);
     const position = Math.min(Math.max(place, 1), others.length + 1) - 1;
     changing = true;
-    setBusy(form, true, 'SAVING…');
+    setBusy(form, true, 'Saving…');
     try {
       const details = { ...goal, priority: position + 1 };
       const saved = changed ? await ApiClient.updateGoal(profileId, changed.id, details) : await ApiClient.createGoal(profileId, details);
@@ -490,7 +496,7 @@
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'DELETING…';
+    deleteButton.textContent = 'Deleting…';
     try {
       await ApiClient.deleteGoal(profileId, goal.id);
       forget(goal);
@@ -599,6 +605,11 @@
   });
   form.querySelector('[data-cancel]').addEventListener('click', closeForm);
   form.querySelector('[data-delete]').addEventListener('click', remove);
+
+  // Numbers written another way (js/preferences.js).
+  MaxPreferences.onChange(() => {
+    if (data) render();
+  });
 
   start();
 })();

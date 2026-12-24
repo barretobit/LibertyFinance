@@ -67,12 +67,15 @@ test('every file a Max page loads is inside max/ and exists', () => {
   }
 });
 
-test('every Max page preloads the fonts of css/app.css and asks none from another site', () => {
+test('the fonts of css/app.css are asked for early, and none comes from another site', () => {
   const fonts = [...read('max/css/app.css').matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)].map((match) => match[1]);
   assert.strictEqual(fonts.length, 2);
+  // Whether a page needs them depends on the look.
+  for (const font of fonts) {
+    assert.ok(read('max/js/preferences.js').includes("'" + font + "'"), 'js/preferences.js does not know ' + font);
+  }
   for (const page of maxPages) {
     const html = read(page);
-    for (const font of fonts) assert.ok(html.includes('<link rel="preload" href="' + font + '" as="font" type="font/woff2" crossorigin />'), page + ' does not preload ' + font);
     assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(html), page + ' loads a font from Google');
   }
 });
@@ -93,7 +96,9 @@ test('the app chooser opens Luc and Max', () => {
   const chooser = read('index.html');
   assert.ok(chooser.includes('href="luc.html"'), 'no link to luc.html');
   assert.ok(chooser.includes('href="max/"'), 'no link to max/');
-  assert.deepStrictEqual(loadedFiles(chooser), ['logo.png'], 'the chooser should load no file of either app');
+  assert.deepStrictEqual(loadedFiles(chooser), ['logo.png', 'fonts/oswald.woff2', 'fonts/share-tech-mono.woff2'], 'the chooser should load no file of either app');
+  assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(chooser), 'the chooser waits for the fonts of another site');
+  for (const [, font] of chooser.matchAll(/url\("(fonts\/[^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', font)), font);
 });
 
 test("Max's service worker keeps a copy of every file Max loads, and only files that exist", () => {

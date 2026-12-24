@@ -21,7 +21,7 @@ const MaxQuickUpdate = (() => {
   const QUANTITY_DECIMALS = 6;
   const SHOWN_AT_FIRST = 6;
   // Short enough for five side by side on a phone.
-  const SHORT_TYPE_NAMES = { deposit: 'DEPOSIT', withdrawal: 'WITHDRAW', valuation: 'VALUE', buy: 'BUY', sell: 'SELL' };
+  const SHORT_TYPE_NAMES = { deposit: 'Deposit', withdrawal: 'Withdraw', valuation: 'Value', buy: 'Buy', sell: 'Sell' };
   // The type offered first on an account without transactions.
   const FIRST_TYPES = { 'Cash Account': 'deposit' };
 
@@ -149,14 +149,14 @@ const MaxQuickUpdate = (() => {
     }
 
     function draw(today) {
-      card.hidden = lines.length === 0;
-      progress.textContent = lines.filter((line) => line.isUpdated).length + '/' + lines.length + ' THIS MONTH';
+      card.toggleAttribute('data-empty', lines.length === 0);
+      progress.textContent = lines.filter((line) => line.isUpdated).length + '/' + lines.length + ' this month';
       const shown = showsAll ? lines : lines.slice(0, SHOWN_AT_FIRST);
       const shownItems = shown.map((line) => drawLine(line, today));
       // Nothing is moved while the same lines show: what has the focus keeps it.
       if (shownItems.length !== list.children.length || shownItems.some((item, index) => list.children[index] !== item)) list.replaceChildren(...shownItems);
       showAllButton.hidden = lines.length <= SHOWN_AT_FIRST;
-      showAllButton.textContent = showsAll ? 'SHOW LESS' : 'SHOW ALL (' + lines.length + ')';
+      showAllButton.textContent = showsAll ? 'Show less' : 'Show all (' + lines.length + ')';
       showAllButton.setAttribute('aria-expanded', String(showsAll));
       undoButton.hidden = !savedTransaction;
     }
@@ -184,7 +184,7 @@ const MaxQuickUpdate = (() => {
       row.setAttribute('aria-expanded', String(openAccountId === account.id));
       row.querySelector('.quick-mark').classList.toggle('quick-mark-done', isUpdated);
       row.querySelector('.money-row-name').textContent = account.name;
-      row.querySelector('.money-row-meta').textContent = dayLabel(updatedOn, today).toUpperCase() + ' · ' + portfolioName.toUpperCase();
+      row.querySelector('.money-row-meta').textContent = dayLabel(updatedOn, today) + ' · ' + portfolioName;
       row.querySelector('.money-row-amount').textContent = money(value, account.currency, withoutCents);
       return item;
     }
@@ -219,7 +219,7 @@ const MaxQuickUpdate = (() => {
       types.style.setProperty('--type-count', String(types.children.length));
       const hasNext = nextAccountId(lines, accountId) != null;
       saveButton.hidden = !hasNext;
-      submitButton.textContent = hasNext ? 'SAVE & NEXT' : 'SAVE';
+      submitButton.textContent = hasNext ? 'Save & next' : 'Save';
       showType(firstTypeFor(account, data.transactions));
       draw(localToday());
       items.get(accountId).append(form);
@@ -247,9 +247,9 @@ const MaxQuickUpdate = (() => {
       [...types.children].forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.type === type)));
       document.getElementById('quick-amount-field').hidden = isTrade;
       document.getElementById('quick-trade-fields').hidden = !isTrade;
-      document.getElementById('quick-amount-label').textContent = (type === 'valuation' ? 'VALUE' : 'AMOUNT') + ' (' + account.currency + ')';
-      document.getElementById('quick-price-label').textContent = 'PRICE (' + account.currency + ')';
-      document.getElementById('quick-fee-label').textContent = 'FEE (' + account.currency + ')';
+      document.getElementById('quick-amount-label').textContent = (type === 'valuation' ? 'Value' : 'Amount') + ' (' + account.currency + ')';
+      document.getElementById('quick-price-label').textContent = 'Price (' + account.currency + ')';
+      document.getElementById('quick-fee-label').textContent = 'Fee (' + account.currency + ')';
       showOutcome();
     }
 
@@ -285,12 +285,12 @@ const MaxQuickUpdate = (() => {
 
     function outcomeText(account, transaction) {
       const { before, after, isReplaced } = outcomeOf(account, transaction, data.transactions, localToday());
-      if (isReplaced) return 'VALUE STAYS ' + money(before, account.currency) + ': A LATER VALUATION COUNTS';
-      if (MaxTransactions.isTrade(transaction.type)) return (transaction.type === 'buy' ? 'COSTS ' : 'BRINGS ') + money(Math.abs(transaction.amount), account.currency);
+      if (isReplaced) return 'Value stays ' + money(before, account.currency) + ': a later valuation counts';
+      if (MaxTransactions.isTrade(transaction.type)) return (transaction.type === 'buy' ? 'Costs ' : 'Brings ') + money(Math.abs(transaction.amount), account.currency);
       const change = after - before;
       const changePercent = transaction.type === 'valuation' && before > 0 ? ' (' + signedPercent((change / before) * 100) + ')' : '';
-      const changeText = Math.abs(change) < smallestShown(true) ? 'NO CHANGE' : signedMoney(change, account.currency) + changePercent;
-      return 'NEW VALUE ' + money(after, account.currency) + ' · ' + changeText;
+      const changeText = Math.abs(change) < smallestShown(true) ? 'No change' : signedMoney(change, account.currency) + changePercent;
+      return 'New value ' + money(after, account.currency) + ' · ' + changeText;
     }
 
     function setBusy(isBusy) {
@@ -311,7 +311,7 @@ const MaxQuickUpdate = (() => {
       }
 
       setBusy(true);
-      MaxForms.setBusy(form, true, 'SAVING…');
+      MaxForms.setBusy(form, true, 'Saving…');
       try {
         const saved = await ApiClient.createTransaction(data.profile.id, transaction);
         lastDate = transaction.date === localToday() ? null : transaction.date;
@@ -342,7 +342,7 @@ const MaxQuickUpdate = (() => {
       if (busy || !savedTransaction) return;
       const { id } = savedTransaction;
       setBusy(true);
-      undoButton.textContent = 'REMOVING…';
+      undoButton.textContent = 'Removing…';
       try {
         try {
           await ApiClient.deleteTransaction(data.profile.id, id);
@@ -358,7 +358,7 @@ const MaxQuickUpdate = (() => {
         if (error.status === 401) return onSignedOut();
         status.textContent = 'Not removed: ' + error.message;
       } finally {
-        undoButton.textContent = 'UNDO';
+        undoButton.textContent = 'Undo';
         setBusy(false);
       }
     }

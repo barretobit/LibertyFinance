@@ -91,15 +91,15 @@ test('lists: search, order, regions, movers without stablecoins, and how many ro
   assert.deepStrictEqual(rises.map((item) => item.symbol), ['AAA'], 'no stablecoin, no index');
   assert.deepStrictEqual(falls.map((item) => item.symbol), ['BBB.SW']);
   const breadth = Figures.breadth(items);
-  assert.deepStrictEqual(breadth.find((row) => row.key === 'stock'), { key: 'stock', label: 'STOCKS', rose: 1, fell: 1, flat: 1 });
-  assert.deepStrictEqual(breadth.find((row) => row.key === 'index'), { key: 'index', label: 'INDEXES', rose: 1, fell: 0, flat: 0 }, 'the VIX is not a market');
+  assert.deepStrictEqual(breadth.find((row) => row.key === 'stock'), { key: 'stock', label: 'Stocks', rose: 1, fell: 1, flat: 1 });
+  assert.deepStrictEqual(breadth.find((row) => row.key === 'index'), { key: 'index', label: 'Indexes', rose: 1, fell: 0, flat: 0 }, 'the VIX is not a market');
 });
 
 test('the fear gauge and the 52-week range', () => {
-  assert.strictEqual(Figures.fearZone(12).label, 'CALM');
-  assert.strictEqual(Figures.fearZone(18).label, 'NORMAL');
-  assert.strictEqual(Figures.fearZone(25).label, 'NERVOUS');
-  assert.strictEqual(Figures.fearZone(35).label, 'FEARFUL');
+  assert.strictEqual(Figures.fearZone(12).label, 'Calm');
+  assert.strictEqual(Figures.fearZone(18).label, 'Normal');
+  assert.strictEqual(Figures.fearZone(25).label, 'Nervous');
+  assert.strictEqual(Figures.fearZone(35).label, 'Fearful');
   assert.strictEqual(Figures.fearZone(null), null);
   assertNear(Figures.rangePosition({ close: 75, low_52w: 50, high_52w: 100 }), 0.5, 'middle');
   assert.strictEqual(Figures.rangePosition({ close: 75, low_52w: null, high_52w: 100 }), null);
@@ -174,9 +174,9 @@ test('the chart\'s price axis: round values inside the range, with the decimals 
 test('the chart\'s days: days for a month, months for a year, else years, never too many', () => {
   const daily = (first, count) => Array.from({ length: count }, (unused, index) => ({ date: new Date(Date.parse(first) + index * 86400000).toISOString().substring(0, 10), value: 1 }));
   const labels = (points, count) => Figures.dateTicks(points, count).map((tick) => tick.label);
-  assert.deepStrictEqual(labels(daily('2026-06-01', 30), 3), ['1 JUN', '11 JUN', '21 JUN']);
-  assert.deepStrictEqual(labels(daily('2025-12-20', 365), 12), ['2026', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']);
-  assert.deepStrictEqual(labels(daily('2025-12-20', 365), 4), ['2026', 'APR', 'JUL', 'OCT']);
+  assert.deepStrictEqual(labels(daily('2026-06-01', 30), 3), ['1 Jun', '11 Jun', '21 Jun']);
+  assert.deepStrictEqual(labels(daily('2025-12-20', 365), 12), ['2026', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+  assert.deepStrictEqual(labels(daily('2025-12-20', 365), 4), ['2026', 'Apr', 'Jul', 'Oct']);
   assert.deepStrictEqual(labels(daily('2021-12-20', 1826), 5), ['2022', '2023', '2024', '2025', '2026']);
   assert.ok(labels(daily('2016-12-20', 3650), 3).length <= 3);
 });

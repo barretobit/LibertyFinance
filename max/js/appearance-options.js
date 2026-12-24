@@ -1,13 +1,16 @@
 /* ===== What can be chosen for a look (max/js/appearance-options.js) =====
  *
- * Plain lists. An appearance is an object with one id per list, for example { surface: 'ocean', … };
- * DEFAULT is the original look.
- * js/appearance.js turns it into colours, fonts and sizes; js/game-appearance.js shows the lists.
+ * Plain lists, the same for the profiles and for the game. An appearance is an object with one id per
+ * list, for example { surface: 'ocean', … }: js/appearance.js turns it into colours, fonts and sizes.
+ * js/preferences.js keeps what somebody picked; js/preference-choices.js shows the lists.
  */
 
 const MaxAppearanceOptions = (() => {
   // Fonts that come with phones and computers, so nothing is loaded from anywhere.
   const SYSTEM_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  // The newest ones of Windows and of Apple, which have letters drawn for small and for large sizes.
+  const NEW_TEXT_FONT = '"Segoe UI Variable Text", "SF Pro Text", ' + SYSTEM_FONT;
+  const NEW_TITLE_FONT = '"Segoe UI Variable Display", "SF Pro Display", ' + SYSTEM_FONT;
   // The two fonts of css/app.css.
   const TITLE_FONT = '"Oswald", Arial, sans-serif';
   const TEXT_FONT = '"Share Tech Mono", ui-monospace, Menlo, Consolas, monospace';
@@ -19,6 +22,7 @@ const MaxAppearanceOptions = (() => {
   }
 
   const SURFACES = [
+    surface('onyx', 'Onyx', 'dark', ['#060908', '#0e1311', '#161d1a', '#28332f', '#1a2320', '#edf4f1', '#a5b4ae', '#8b9b95']),
     surface('vault', 'Vault', 'dark', ['#050505', '#0a0a0a', '#121110', '#26231c', '#191713', '#d0d0d0', '#999999', '#888888']),
     surface('midnight', 'Midnight', 'dark', ['#050507', '#101012', '#18181b', '#29292e', '#1b1b1f', '#edeef2', '#a0a5b1', '#868b98']),
     surface('charcoal', 'Charcoal', 'dark', ['#131418', '#1a1c20', '#23252b', '#353841', '#25272d', '#e8eaf0', '#b0b5c1', '#9ba0ad']),
@@ -31,6 +35,7 @@ const MaxAppearanceOptions = (() => {
     surface('synthwave', 'Synthwave', 'dark', ['#160b2e', '#20113f', '#2b1953', '#47307c', '#2d1a55', '#f7eaff', '#c4aee4', '#ac96cf']),
     surface('terminal', 'Terminal', 'dark', ['#000800', '#041004', '#0a1c0a', '#174017', '#0b200b', '#c8ffc8', '#7dcf7d', '#62ad62']),
     surface('contrast', 'High contrast', 'dark', ['#000000', '#000000', '#1c1c1c', '#8a8a8a', '#5c5c5c', '#ffffff', '#e0e0e0', '#cccccc']),
+    surface('porcelain', 'Porcelain', 'light', ['#eff4f1', '#ffffff', '#e7eeea', '#c9d6d0', '#dfe8e3', '#101a16', '#46564f', '#55655e']),
     surface('paper', 'Paper', 'light', ['#f3f3f5', '#ffffff', '#ebecef', '#d0d3da', '#e6e7eb', '#1b1d22', '#50555f', '#5f646f']),
     surface('cream', 'Cream', 'light', ['#f5eedf', '#fdf9f0', '#eee5d3', '#d6c8ac', '#e9dfcb', '#3a2f22', '#625544', '#6d5f4c']),
     surface('salmon', 'Salmon press', 'light', ['#fbe4d2', '#fff1e5', '#f5d9c4', '#dfbda5', '#f0d6c3', '#33302e', '#5c524b', '#665b53']),
@@ -56,6 +61,7 @@ const MaxAppearanceOptions = (() => {
     { id: 'lime', name: 'Lime', color: '#a8e02f' },
     { id: 'forest', name: 'Forest', color: '#52c25b' },
     { id: 'liberty', name: 'Liberty', color: '#33ff33' },
+    { id: 'neon', name: 'Neon', color: '#3ff58a' },
     { id: 'mint', name: 'Mint', color: '#3ddc97' },
     { id: 'emerald', name: 'Emerald', color: '#2ee6a0' },
     { id: 'turquoise', name: 'Turquoise', color: '#22d3c9' },
@@ -84,6 +90,7 @@ const MaxAppearanceOptions = (() => {
   // size: some fonts run wider than others at the same size. strong: Terminal has one weight only.
   const FONTS = [
     { id: 'terminal', name: 'Terminal', text: TEXT_FONT, title: TITLE_FONT, size: 1, strong: 400 },
+    { id: 'modern', name: 'Modern', text: NEW_TEXT_FONT, title: NEW_TITLE_FONT, size: 1, strong: 600 },
     { id: 'headline', name: 'Headline', text: SYSTEM_FONT, title: TITLE_FONT, size: 1, strong: 600 },
     { id: 'system', name: 'System', text: SYSTEM_FONT, title: SYSTEM_FONT, size: 1, strong: 600 },
     { id: 'humanist', name: 'Humanist', text: 'Seravek, "Gill Sans Nova", "Gill Sans", Calibri, Ubuntu, "DejaVu Sans", sans-serif', size: 1.05, strong: 600 },
@@ -133,24 +140,28 @@ const MaxAppearanceOptions = (() => {
 
   const SCAN_LINES = [{ id: 'on', name: 'On' }, { id: 'off', name: 'Off' }];
   const MENUS = [{ id: 'top', name: 'On top' }, { id: 'side', name: 'At the side' }];
+  // Where the game has its order ticket.
   const TICKETS = [{ id: 'right', name: 'Right' }, { id: 'left', name: 'Left' }];
   // In pixels at the medium text size.
-  const WIDTHS = [{ id: 'narrow', name: 'Narrow', limit: 1280 }, { id: 'wide', name: 'Wide', limit: 1680 }, { id: 'full', name: 'Full', limit: null }];
+  const WIDTHS = [{ id: 'narrow', name: 'Narrow', limit: 1240 }, { id: 'wide', name: 'Wide', limit: 1680 }, { id: 'full', name: 'Full', limit: null }];
 
   const LISTS = {
     surface: SURFACES, accent: ACCENTS, market: MARKETS, font: FONTS, textSize: TEXT_SIZES, wallpaper: WALLPAPERS, panels: PANELS,
     density: DENSITIES, corners: CORNERS, scanLines: SCAN_LINES, menu: MENUS, ticket: TICKETS, width: WIDTHS,
   };
 
-  const DEFAULT = {
-    surface: 'vault', accent: 'amber', market: 'classic', font: 'terminal', textSize: 'medium', wallpaper: 'spotlight', panels: 'solid',
-    density: 'cozy', corners: 'round', scanLines: 'on', menu: 'top', ticket: 'right', width: 'wide',
+  // Ready-made looks, as preferences. A look sets these; the rest is about how somebody reads and works,
+  // and stays as it is. The first three have a dark and a light side, so the theme stays too.
+  const house = (id, name, choices) => ({ id, name, choices });
+  const look = (id, name, surfaceId, accent, font, wallpaper, panels, corners, scanLines = 'off') => {
+    const { scheme } = SURFACES.find((option) => option.id === surfaceId);
+    return { id, name, choices: { theme: scheme, [scheme + 'Surface']: surfaceId, accent, font, wallpaper, panels, corners, scanLines, letters: 'sentence' } };
   };
-
-  // A look sets these; the rest is about how somebody reads and works, and stays as it is.
-  const look = (id, name, surfaceId, accent, font, wallpaper, panels, corners, scanLines = 'off') => ({ id, name, choices: { surface: surfaceId, accent, font, wallpaper, panels, corners, scanLines } });
   const LOOKS = [
-    look('vaulty', 'Vaulty', 'vault', 'amber', 'terminal', 'spotlight', 'solid', 'round', 'on'),
+    house('liberty', 'Liberty', { darkSurface: 'onyx', lightSurface: 'porcelain', accent: 'neon', font: 'modern', wallpaper: 'glow', panels: 'glass', corners: 'round', scanLines: 'off', letters: 'sentence' }),
+    house('vaulty', 'Vaulty', { darkSurface: 'vault', lightSurface: 'cream', accent: 'amber', font: 'terminal', wallpaper: 'spotlight', panels: 'solid', corners: 'round', scanLines: 'on', letters: 'capitals' }),
+    // As Max looked until version 2.33.
+    house('classic', 'Classic', { darkSurface: 'vault', lightSurface: 'mint', accent: 'liberty', font: 'terminal', wallpaper: 'spotlight', panels: 'solid', corners: 'round', scanLines: 'on', letters: 'capitals' }),
     look('mainframe', 'Mainframe', 'terminal', 'liberty', 'terminal', 'grid', 'solid', 'sharp', 'on'),
     look('trading-floor', 'Trading floor', 'midnight', 'tangerine', 'headline', 'candles', 'glass', 'sharp'),
     look('night-city', 'Night city', 'vampire', 'gold', 'headline', 'skyline', 'glass', 'soft'),
@@ -170,5 +181,5 @@ const MaxAppearanceOptions = (() => {
     look('greenhouse', 'Greenhouse', 'mint', 'forest', 'slab', 'dots', 'solid', 'soft'),
   ];
 
-  return { LISTS, LOOKS, DEFAULT };
+  return { LISTS, LOOKS };
 })();

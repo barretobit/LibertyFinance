@@ -91,7 +91,7 @@
   const detailView = document.getElementById('portfolio-detail');
   const backLink = document.getElementById('back-link');
 
-  const { localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
+  const { localToday, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
   const withoutCents = { cents: false };
 
   let profileId = null;
@@ -263,7 +263,7 @@
   // "12.5 shares", "1 share"; up to 4 decimals for fractions.
   function sharesText(shares) {
     const rounded = Number(shares.toFixed(4));
-    return rounded.toLocaleString('en-GB', { maximumFractionDigits: 4 }) + (rounded === 1 ? ' share' : ' shares');
+    return MaxFormat.number(rounded, { maximumFractionDigits: 4 }) + (rounded === 1 ? ' share' : ' shares');
   }
 
   // ==================== Views ====================
@@ -325,7 +325,7 @@
     shownPortfolioId = shownId;
     const isDetailView = Boolean(selectedId) && !WIDE_SCREEN.matches;
     contentView.dataset.view = isDetailView ? 'detail' : 'list';
-    backLink.setAttribute('aria-label', isDetailView ? 'Back to all portfolios' : 'Back to the dashboard');
+    backLink.classList.toggle('is-shown', isDetailView);
 
     const yearHistories = historiesFor(LIST_PERIOD, today);
     renderTotal(result, yearHistories);
@@ -346,8 +346,9 @@
   // The top of the page: the profile and PORTFOLIOS, or the portfolio a phone shows (null: none)
   // with its value, as its accounts come first and its own card far below them.
   function renderHeader(portfolio, currency) {
-    setText('profile-name', portfolio ? 'PORTFOLIOS' : data.profile.name);
-    setText('page-title', portfolio ? portfolio.name : 'PORTFOLIOS');
+    MaxNavigation.showProfile(data);
+    setText('profile-name', portfolio ? 'Portfolios' : data.profile.name);
+    setText('page-title', portfolio ? portfolio.name : 'Portfolios');
     const value = document.getElementById('page-value');
     value.textContent = portfolio ? money(portfolio.value, currency, withoutCents) : '';
     value.hidden = !portfolio;
@@ -376,7 +377,7 @@
 
   function renderTotal(result, histories) {
     const currency = result.mainCurrency;
-    setText('portfolios-total', money(result.total, currency, withoutCents));
+    showLargeMoney(document.getElementById('portfolios-total'), result.total, currency);
 
     // The change since 1 January of all portfolios together.
     const changeLine = document.getElementById('portfolios-total-change');
@@ -430,7 +431,7 @@
         const accountCount = portfolio.accounts.length;
         text.append(
           element('span', 'portfolios-row-name', portfolio.name),
-          element('span', 'portfolios-row-meta', percent(portfolio.share) + ' · ' + accountCount + (accountCount === 1 ? ' ACCOUNT' : ' ACCOUNTS')),
+          element('span', 'portfolios-row-meta', percent(portfolio.share) + ' · ' + accountCount + (accountCount === 1 ? ' account' : ' accounts')),
         );
         const figures = element('span', 'portfolios-row-figures');
         figures.append(element('span', 'portfolios-row-value', money(portfolio.value, currency, withoutCents)));
@@ -465,9 +466,9 @@
         const text = element('span', 'portfolios-row-text');
         text.append(
           element('span', 'portfolios-row-name', account.name),
-          element('span', 'closed-account-meta', account.portfolioName.toUpperCase() + ' · CLOSED ' + dayLabel(account.closedOn, today).toUpperCase() + ' · ' + money(account.value, account.currency, withoutCents)),
+          element('span', 'closed-account-meta', account.portfolioName + ' · closed ' + dayLabel(account.closedOn, today) + ' · ' + money(account.value, account.currency, withoutCents)),
         );
-        const button = element('button', 'home-panel-action', 'REOPEN');
+        const button = element('button', 'home-panel-action', 'Reopen');
         button.type = 'button';
         button.setAttribute('aria-label', 'Reopen ' + account.name);
         button.addEventListener('click', () => reopenAccount(account.id, button));
@@ -483,7 +484,7 @@
     if (changing || !account) return;
     changing = true;
     button.disabled = true;
-    button.textContent = 'REOPENING…';
+    button.textContent = 'Reopening…';
     try {
       const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: null });
       data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
@@ -493,7 +494,7 @@
       if (error.status === 401) return goToSignIn();
       announce('portfolios-status', 'Not reopened: ' + error.message);
       button.disabled = false;
-      button.textContent = 'REOPEN';
+      button.textContent = 'Reopen';
     } finally {
       changing = false;
     }
@@ -503,15 +504,15 @@
 
   function renderDetail(portfolio, currency, today) {
     setText('detail-name', portfolio.name);
-    setText('accounts-heading', WIDE_SCREEN.matches ? portfolio.name + ' · ACCOUNTS' : 'ACCOUNTS');
+    setText('accounts-heading', WIDE_SCREEN.matches ? portfolio.name + ' · accounts' : 'Accounts');
     const description = document.getElementById('detail-description');
     description.textContent = portfolio.description;
     description.hidden = !portfolio.description;
 
     const valueLine = document.getElementById('detail-value');
     const readout = document.getElementById('detail-readout');
-    valueLine.textContent = money(portfolio.value, currency, withoutCents);
-    readout.textContent = 'TODAY';
+    showLargeMoney(valueLine, portfolio.value, currency);
+    readout.textContent = 'Today';
 
     document.querySelectorAll('[data-detail-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.detailPeriod === detailPeriod)));
 
@@ -526,8 +527,8 @@
       // While a day is pointed at: its value and date in place of today's.
       const showPoint = (index) => {
         const point = index == null ? null : history.points[index];
-        valueLine.textContent = money(point ? point.value : portfolio.value, currency, withoutCents);
-        readout.textContent = point ? dayLabel(point.date, today) : 'TODAY';
+        showLargeMoney(valueLine, point ? point.value : portfolio.value, currency);
+        readout.textContent = point ? dayLabel(point.date, today) : 'Today';
       };
       chartHolder.replaceChildren(valueChart(portfolio, history, currency, today, showPoint));
     } else {
@@ -589,7 +590,7 @@
         const bar = element('span', 'allocation-bar');
         bar.style.setProperty('--share', String(group.share));
         item.append(
-          element('span', 'allocation-name', group.name.toUpperCase()),
+          element('span', 'allocation-name', group.name),
           element('span', 'allocation-share', percent(group.share)),
           element('span', 'allocation-value', money(group.value, currency, withoutCents)),
           bar,
@@ -640,13 +641,13 @@
     editButton.addEventListener('click', () => openAccountForm(rawAccount(account.id)));
     head.append(element('h3', 'account-name', account.name), element('span', 'account-value', money(account.valueInMain, currency, withoutCents)), editButton);
 
-    const meta = [account.type.toUpperCase(), account.custodianName, account.currency].filter(Boolean).join(' · ');
+    const meta = [account.type, account.custodianName, account.currency].filter(Boolean).join(' · ');
     const details = element('div', 'account-details');
     details.append(element('span', 'account-meta', meta));
     if (account.currency !== currency) details.append(element('span', 'account-own-value', money(account.value, account.currency, withoutCents)));
 
     const notes = element('div', 'account-notes');
-    if (account.shareOfPortfolio != null) notes.append(element('span', 'account-share', percent(account.shareOfPortfolio) + ' OF PORTFOLIO'));
+    if (account.shareOfPortfolio != null) notes.append(element('span', 'account-share', percent(account.shareOfPortfolio) + ' of portfolio'));
     const gain = gainsById.get(account.id);
     if (gain) {
       const gainText = element(
@@ -658,10 +659,10 @@
       notes.append(gainText);
     }
     const flags = [];
-    if (!account.inNetWorth) flags.push('NOT IN NET WORTH');
-    else if (!account.inLiquidNetWorth) flags.push('NOT LIQUID');
-    if (account.valueOnly) flags.push('VALUE ONLY');
-    if (account.automaticValues) flags.push('AUTOMATIC VALUE');
+    if (!account.inNetWorth) flags.push('Not in net worth');
+    else if (!account.inLiquidNetWorth) flags.push('Not liquid');
+    if (account.valueOnly) flags.push('Value only');
+    if (account.automaticValues) flags.push('Automatic value');
     flags.forEach((flag) => notes.append(element('span', 'account-flag', flag)));
 
     item.append(head, details);
@@ -674,7 +675,7 @@
     }
 
     if (account.grams != null) {
-      const grams = element('p', 'account-holding-line', Number(account.grams.toFixed(2)).toLocaleString('en-GB') + ' g' + (account.metalType ? ' ' + account.metalType.toUpperCase() : ''));
+      const grams = element('p', 'account-holding-line', MaxFormat.number(account.grams, { maximumFractionDigits: 2 }) + ' g' + (account.metalType ? ' ' + account.metalType.toLowerCase() : ''));
       item.append(grams);
     }
     if (account.holdings.length) item.append(holdingsList(account));
@@ -697,7 +698,7 @@
     button.setAttribute('aria-label', name + ' of ' + account.name + ', ' + count);
     const arrow = svgElement('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
     arrow.append(svgElement('path', { d: 'M9 6l6 6-6 6' }));
-    button.append(arrow, element('span', '', name.toUpperCase()), element('span', 'account-transactions-count', count.toLocaleString('en-GB')));
+    button.append(arrow, element('span', '', name), element('span', 'account-transactions-count', MaxFormat.number(count)));
     button.addEventListener('click', () => {
       if (changing) return;
       closeOpenAccount();
@@ -714,7 +715,7 @@
   function addButton(account) {
     const hasAssets = ASSET_TYPES.includes(account.type);
     const isOpen = account.id === openAccountId && (hasAssets ? assetPanel.isAdding() : transactionFormOpen && !editingTransaction);
-    const button = element('button', 'account-transactions-toggle account-add-transaction', '+ ADD');
+    const button = element('button', 'account-transactions-toggle account-add-transaction', '+ Add');
     button.type = 'button';
     button.setAttribute('aria-label', (hasAssets ? 'Add an asset to ' : 'Add a transaction to ') + account.name);
     button.setAttribute('aria-controls', hasAssets ? 'asset-form' : transactionForm.id);
@@ -740,10 +741,10 @@
     account.holdings.forEach((holding) => {
       const row = element('li', 'holding-row');
       const text = element('span', 'holding-text');
-      text.append(element('span', 'holding-symbol', holding.symbol), element('span', 'holding-shares', sharesText(holding.shares) + ' · AVG ' + money(holding.averagePrice, account.currency)));
+      text.append(element('span', 'holding-symbol', holding.symbol), element('span', 'holding-shares', sharesText(holding.shares) + ' · avg ' + money(holding.averagePrice, account.currency)));
       const figure = element('span', 'holding-cost');
       if (holding.value == null) {
-        figure.append(element('span', 'holding-cost-label', 'COST'), element('span', 'holding-cost-value', money(holding.cost, account.currency, withoutCents)));
+        figure.append(element('span', 'holding-cost-label', 'Cost'), element('span', 'holding-cost-value', money(holding.cost, account.currency, withoutCents)));
       } else {
         const gainPercent = holding.cost > 0 ? ' (' + signedPercent((holding.gain / holding.cost) * 100) + ')' : '';
         const gain = element('span', 'holding-cost-label', signedMoney(holding.gain, account.currency, withoutCents) + gainPercent);
@@ -947,8 +948,8 @@
     portfolioFormMode = mode;
     document.getElementById(mode === 'new' ? 'portfolio-form-new-slot' : 'portfolio-form-edit-slot').append(portfolioForm);
     clearErrors(portfolioForm);
-    portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'NEW PORTFOLIO' : 'EDIT PORTFOLIO';
-    portfolioForm.querySelector('[type="submit"]').textContent = mode === 'new' ? 'ADD' : 'SAVE';
+    portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'New portfolio' : 'Edit portfolio';
+    portfolioForm.querySelector('[type="submit"]').textContent = mode === 'new' ? 'Add' : 'Save';
     const hasAccounts = Boolean(portfolio) && data.accounts.some((account) => account.portfolioId === portfolio.id);
     portfolioForm.querySelector('[data-delete]').hidden = mode === 'new' || hasAccounts;
     document.getElementById('portfolio-delete-hint').hidden = !hasAccounts;
@@ -973,7 +974,7 @@
 
     const changed = portfolioFormMode === 'change' ? rawPortfolio(shownPortfolioId) : null;
     changing = true;
-    setBusy(portfolioForm, true, 'SAVING…');
+    setBusy(portfolioForm, true, 'Saving…');
     try {
       const saved = changed ? await ApiClient.updatePortfolio(profileId, changed.id, { name, description }) : await ApiClient.createPortfolio(profileId, { name, description });
       if (changed) data.portfolios[data.portfolios.indexOf(changed)] = saved;
@@ -1001,7 +1002,7 @@
     const deleteButton = portfolioForm.querySelector('[data-delete]');
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'DELETING…';
+    deleteButton.textContent = 'Deleting…';
     try {
       await ApiClient.deletePortfolio(profileId, portfolio.id);
       forgetPortfolio(portfolio);
@@ -1013,7 +1014,7 @@
     } finally {
       changing = false;
       deleteButton.disabled = false;
-      deleteButton.textContent = 'DELETE PORTFOLIO';
+      deleteButton.textContent = 'Delete portfolio';
     }
   }
 
@@ -1050,7 +1051,7 @@
     if (!editingAccount || !isAutomaticInForm() || editingAccount.automaticValues) return what;
     const { id, currency } = editingAccount;
     const ownTransactions = data.transactions.filter((transaction) => transaction.accountId === id);
-    if (MaxValuation.holdingsOf(ownTransactions, localToday()).length === 0) return what + ' This account has no shares yet: its value stays as it is until you add a BUY.';
+    if (MaxValuation.holdingsOf(ownTransactions, localToday()).length === 0) return what + ' This account has no shares yet: its value stays as it is until you add a buy.';
     const switched = { ...data, accounts: data.accounts.map((account) => (account.id === id ? { ...account, automaticValues: true } : account)) };
     const valueIn = (someData) => MaxValuation.buildDashboard(someData, rates, localToday()).portfolios.flatMap((portfolio) => portfolio.accounts).find((account) => account.id === id).value;
     return what + ' Its value goes from ' + money(valueIn(data), currency, withoutCents) + ' to ' + money(valueIn(switched), currency, withoutCents) + '. The values entered so far stay in its history.';
@@ -1070,7 +1071,7 @@
     document.getElementById('account-assets-hint').hidden = !isAsset;
     document.getElementById('account-opening-quantity-field').hidden = !isMetal;
     document.getElementById('account-cost-basis-field').hidden = !COST_BASIS_TYPES.includes(type);
-    document.getElementById('account-opening-value-label').textContent = isMetal ? 'VALUE THEN (WHAT IT COST)' : 'VALUE THEN';
+    document.getElementById('account-opening-value-label').textContent = isMetal ? 'Value then (what it cost)' : 'Value then';
     document.getElementById('account-track-toggle').hidden = isAsset;
     document.getElementById('account-value-only-toggle').hidden = isAsset;
     document.getElementById('account-value-only-hint').hidden = isAsset;
@@ -1106,8 +1107,8 @@
     editingAccount = account || null;
     clearErrors(accountForm);
     const fields = accountForm.elements;
-    accountForm.querySelector('.profile-form-title').textContent = account ? 'EDIT ACCOUNT' : 'NEW ACCOUNT';
-    accountForm.querySelector('[type="submit"]').textContent = account ? 'SAVE' : 'ADD';
+    accountForm.querySelector('.profile-form-title').textContent = account ? 'Edit account' : 'New account';
+    accountForm.querySelector('[type="submit"]').textContent = account ? 'Save' : 'Add';
     accountForm.querySelector('[data-change-only]').hidden = !account;
     accountForm.querySelector('[data-delete]').hidden = !account || hasHistory(account);
 
@@ -1122,7 +1123,7 @@
     fields.namedItem('portfolio').value = String(account ? account.portfolioId : shownPortfolioId);
 
     const custodians = [...data.custodians].sort((first, second) => first.name.localeCompare(second.name));
-    fillSelect(fields.namedItem('custodian'), [['', '— NONE —'], ...custodians.map((custodian) => [String(custodian.id), custodian.name]), [NEW_CUSTODIAN, '+ NEW CUSTODIAN…']]);
+    fillSelect(fields.namedItem('custodian'), [['', '— None —'], ...custodians.map((custodian) => [String(custodian.id), custodian.name]), [NEW_CUSTODIAN, '+ New custodian…']]);
     fields.namedItem('custodian').value = account && account.custodianId ? String(account.custodianId) : '';
     fields.namedItem('custodianname').value = '';
     document.getElementById('account-custodian-name-field').hidden = true;
@@ -1168,7 +1169,7 @@
     const openingCostBasis = hasOpening && COST_BASIS_TYPES.includes(type) ? parseNumber(fields.namedItem('openingcostbasis').value, AMOUNT_DECIMALS) : null;
 
     if (!name) fieldErrors.name = 'Enter a name for the account.';
-    if (custodianChoice === NEW_CUSTODIAN && !custodianName) fieldErrors.custodianname = 'Enter the custodian’s name, or pick NONE.';
+    if (custodianChoice === NEW_CUSTODIAN && !custodianName) fieldErrors.custodianname = 'Enter the custodian’s name, or pick None.';
     if (!openingDate) fieldErrors.openingdate = 'Pick the day Max starts following the account.';
     if (Number.isNaN(openingValue)) fieldErrors.openingvalue = 'Enter an amount from 0 up, for example 1250.50, or leave it empty.';
     if (Number.isNaN(openingQuantity)) fieldErrors.openingquantity = 'Enter the grams from 0 up, for example 31.1, or leave it empty.';
@@ -1207,7 +1208,7 @@
 
     const changed = editingAccount;
     changing = true;
-    setBusy(accountForm, true, 'SAVING…');
+    setBusy(accountForm, true, 'Saving…');
     try {
       // A new custodian first: the account points to it. Kept even if the account then fails,
       // so a second try picks it from the list.
@@ -1246,11 +1247,11 @@
     if (changing || !account) return;
     const { value } = MaxValuation.buildPortfolios(data, rates, localToday()).portfolios.flatMap((portfolio) => portfolio.accounts).find((item) => item.id === account.id);
     const stillWorth = Math.abs(value) < smallestShown(true) ? '' : '\n\nIt is still worth ' + money(value, account.currency) + ', which leaves your totals. If you moved that money, enter it first.';
-    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves Max’s figures from today on and keeps its history. You can reopen it under CLOSED ACCOUNTS.' + stillWorth)) return;
-    await changeAccountWith(accountForm.querySelector('[data-close]'), 'CLOSING…', async () => {
+    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves Max’s figures from today on and keeps its history. You can reopen it under Closed accounts.' + stillWorth)) return;
+    await changeAccountWith(accountForm.querySelector('[data-close]'), 'Closing…', async () => {
       const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: localToday() });
       data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
-      return 'Closed: ' + account.name + '. It is under CLOSED ACCOUNTS, below the list of portfolios.';
+      return 'Closed: ' + account.name + '. It is under Closed accounts, below the list of portfolios.';
     });
   }
 
@@ -1265,7 +1266,7 @@
     const account = editingAccount;
     if (changing || !account) return;
     if (!confirm('Delete the account "' + account.name + '"? It never held anything.\n\nThis cannot be undone.')) return;
-    await changeAccountWith(accountForm.querySelector('[data-delete]'), 'DELETING…', async () => {
+    await changeAccountWith(accountForm.querySelector('[data-delete]'), 'Deleting…', async () => {
       try {
         await ApiClient.deleteAccount(profileId, account.id);
       } catch (error) {
@@ -1317,16 +1318,16 @@
     transactionList.replaceChildren(...transactions.slice(0, transactionsShown).map((transaction) => transactionRow(account, transaction, today)));
     const hiddenCount = Math.max(0, transactions.length - transactionsShown);
     moreTransactionsButton.hidden = hiddenCount === 0;
-    moreTransactionsButton.textContent = 'SHOW MORE (' + hiddenCount.toLocaleString('en-GB') + ')';
+    moreTransactionsButton.textContent = 'Show more (' + MaxFormat.number(hiddenCount) + ')';
     transactionsEmpty.hidden = transactions.length > 0 || transactionFormOpen;
   }
 
   // "12 × $250.00", with the fee when there was one; "" when it is no trade.
   function tradeText(account, transaction) {
     if (!MaxTransactions.isTrade(transaction.type) || transaction.quantity == null) return '';
-    const quantity = Number(transaction.quantity).toLocaleString('en-GB', { maximumFractionDigits: 6 });
+    const quantity = MaxFormat.number(Number(transaction.quantity), { maximumFractionDigits: 6 });
     const parts = [quantity + (MaxTransactions.isMetalAccount(account) ? ' g' : '') + ' × ' + money(transaction.unitPrice || 0, account.currency)];
-    if (transaction.fee) parts.push('FEE ' + money(transaction.fee, account.currency));
+    if (transaction.fee) parts.push('Fee ' + money(transaction.fee, account.currency));
     return parts.join(' · ');
   }
 
@@ -1338,8 +1339,8 @@
     row.setAttribute('aria-controls', transactionForm.id);
     row.setAttribute('aria-expanded', String(transactionFormOpen && editingTransaction !== null && editingTransaction.id === transaction.id));
     const text = element('span', 'money-row-text');
-    const name = (MaxTransactions.TYPE_NAMES[transaction.type] || transaction.type.toUpperCase()) + (transaction.symbol ? ' ' + transaction.symbol : '');
-    const meta = [dayLabel(transaction.date, today).toUpperCase(), tradeText(account, transaction), transaction.notes].filter(Boolean).join(' · ');
+    const name = (MaxTransactions.TYPE_NAMES[transaction.type] || transaction.type) + (transaction.symbol ? ' ' + transaction.symbol : '');
+    const meta = [dayLabel(transaction.date, today), tradeText(account, transaction), transaction.notes].filter(Boolean).join(' · ');
     text.append(element('span', 'money-row-name', name), element('span', 'money-row-meta', meta));
     const { amount, direction } = MaxTransactions.movement(account, transaction);
     const amountText = element('span', 'money-row-amount', direction === 0 ? money(amount, account.currency) : signedMoney(amount, account.currency));
@@ -1363,8 +1364,8 @@
     editingTransaction = transaction || null;
     clearErrors(transactionForm);
     const fields = transactionForm.elements;
-    transactionForm.querySelector('.profile-form-title').textContent = transaction ? 'EDIT TRANSACTION' : 'NEW TRANSACTION';
-    transactionForm.querySelector('[type="submit"]').textContent = transaction ? 'SAVE' : 'ADD';
+    transactionForm.querySelector('.profile-form-title').textContent = transaction ? 'Edit transaction' : 'New transaction';
+    transactionForm.querySelector('[type="submit"]').textContent = transaction ? 'Save' : 'Add';
     transactionForm.querySelector('[data-delete]').hidden = !transaction;
 
     const types = MaxTransactions.typesFor(account, transaction);
@@ -1403,10 +1404,10 @@
     document.getElementById('transaction-amount-field').hidden = isTrade;
     document.getElementById('transaction-trade-fields').hidden = !isTrade;
     document.getElementById('transaction-symbol-field').hidden = isMetal;
-    document.getElementById('transaction-amount-label').textContent = (type === 'valuation' ? 'ACCOUNT VALUE' : 'AMOUNT') + ' (' + account.currency + ')';
-    document.getElementById('transaction-quantity-label').textContent = isMetal ? 'GRAMS' : 'SHARES';
-    document.getElementById('transaction-price-label').textContent = 'PRICE PER ' + (isMetal ? 'GRAM' : 'SHARE') + ' (' + account.currency + ')';
-    document.getElementById('transaction-fee-label').textContent = 'FEE (' + account.currency + ')';
+    document.getElementById('transaction-amount-label').textContent = (type === 'valuation' ? 'Account value' : 'Amount') + ' (' + account.currency + ')';
+    document.getElementById('transaction-quantity-label').textContent = isMetal ? 'Grams' : 'Shares';
+    document.getElementById('transaction-price-label').textContent = 'Price per ' + (isMetal ? 'gram' : 'share') + ' (' + account.currency + ')';
+    document.getElementById('transaction-fee-label').textContent = 'Fee (' + account.currency + ')';
     const hint = document.getElementById('transaction-hint');
     if (type === 'valuation') hint.textContent = 'What the whole account is worth that day. The change counts as a gain or a loss, not as money put in.';
     else if (isTrade && !isMetal && MaxTransactions.hasAutomaticValues(account)) hint.textContent = 'What you buy counts as money put into the account, what you sell as money taken out. Its value follows the market.';
@@ -1424,7 +1425,7 @@
     const isComplete = MaxTransactions.isTrade(input.type) && input.quantity > 0 && input.unitPrice > 0 && !Number.isNaN(input.fee);
     const amount = isComplete ? MaxTransactions.tradeAmount(input.type, input.quantity, input.unitPrice, input.fee) : 0;
     const { currency } = rawAccount(openAccountId);
-    transactionTotal.textContent = isComplete ? (input.type === 'buy' ? 'COSTS ' + money(amount, currency) : 'BRINGS ' + money(-amount, currency)) : '';
+    transactionTotal.textContent = isComplete ? (input.type === 'buy' ? 'Costs ' + money(amount, currency) : 'Brings ' + money(-amount, currency)) : '';
     transactionTotal.hidden = !isComplete;
   }
 
@@ -1485,7 +1486,7 @@
     if (fieldErrors) return refuse(transactionForm, fieldErrors);
 
     changing = true;
-    setBusy(transactionForm, true, 'SAVING…');
+    setBusy(transactionForm, true, 'Saving…');
     try {
       const saved = changed ? await ApiClient.updateTransaction(profileId, changed.id, transaction) : await ApiClient.createTransaction(profileId, transaction);
       data = { ...data, transactions: [...data.transactions.filter((existing) => existing.id !== saved.id), saved] };
@@ -1512,7 +1513,7 @@
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'DELETING…';
+    deleteButton.textContent = 'Deleting…';
     try {
       try {
         await ApiClient.deleteTransaction(profileId, transaction.id);
@@ -1637,7 +1638,7 @@
   // The installed app has no browser pull to refresh: pulling the page down fetches the data again.
   MaxPullRefresh.enable({ refresh: start, isBusy: () => loading || changing });
 
-  // On a phone showing one portfolio, back goes to the list; otherwise to the dashboard.
+  // On a phone showing one portfolio, back goes to the list.
   backLink.addEventListener('click', (event) => {
     if (WIDE_SCREEN.matches || !selectedId) return;
     event.preventDefault();
@@ -1727,6 +1728,11 @@
       detailPeriod = button.dataset.detailPeriod;
       render();
     });
+  });
+
+  // Numbers written another way (js/preferences.js).
+  MaxPreferences.onChange(() => {
+    if (data) render();
   });
 
   start();

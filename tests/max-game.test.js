@@ -27,6 +27,40 @@ test('an amount drops its cents from 10,000 on, and where a currency has none', 
   assert.strictEqual(GameFormat.amountOf(1234.5, 'JPY'), GameFormat.money(1234.5, 'JPY').replace('JPY ', ''));
 });
 
+// The formats with these settings on.
+function formatsWith(settings) {
+  const MaxPreferences = { current: () => settings, CHOICES: { numbers: [{ id: 'apostrophe', group: '’', decimal: '.' }, { id: 'point', group: '.', decimal: ',' }] } };
+  return loadScripts(FORMAT_FILES, ['GameFormat'], { MaxPreferences }).GameFormat;
+}
+
+test('the numbers of the game follow the settings', () => {
+  const format = formatsWith({ numbers: 'point', cents: 'never' });
+  assert.strictEqual(format.money(1234.56, 'EUR'), 'EUR 1.235');
+  assert.strictEqual(format.money(0.4, 'EUR', { sign: true }), 'EUR 0');
+  assert.strictEqual(format.price(1234.5), '1.234,50', 'a price keeps its decimals');
+  assert.strictEqual(format.years(1.01), '1 year');
+  assert.strictEqual(format.share(0.28, 1, 0), '28%');
+  assert.strictEqual(GameFormat.money(1234.56, 'EUR', { sign: true }), '+EUR 1,234.56');
+  assert.strictEqual(GameFormat.money(1234.56, 'EUR', { cents: false }), 'EUR 1,235');
+});
+
+test('the texts of the server follow the settings too', () => {
+  const texts = ['Bought 1.5 VT at USD 1,103.07, costs USD 4.00', 'Sold short 40 SHEL.L at GBP 25.00, gain EUR 12.50', 'Order placed: sell 10 IBM 21 Jan 2028 200 put', 'Order placed: buy 5 AAPL, stop USD 190.00 limit USD 193.61', 'Exchanged USD 1,500.00 into EUR', 'Expired worthless: 2 AAPL 21 Jan 2028 200 put', 'Bought: First flat, to live in'];
+  for (const text of texts) assert.strictEqual(GameFormat.serverText(text), text);
+  assert.strictEqual(formatsWith({ numbers: 'apostrophe' }).serverText(texts[0]), 'Bought 1.5 VT at USD 1’103.07, costs USD 4.00');
+  assert.strictEqual(formatsWith({ numbers: 'point', cents: 'never' }).serverText(texts[0]), 'Bought 1,5 VT at USD 1.103,07, costs USD 4');
+});
+
+test('labels of the game are written as in a sentence: the look decides about capitals', () => {
+  const folder = path.join(__dirname, '..', 'max', 'js');
+  for (const file of fs.readdirSync(folder).filter((name) => /^game.*\.js$/.test(name))) {
+    const text = fs.readFileSync(path.join(folder, file), 'utf8');
+    assert.ok(!text.includes('.toUpperCase()'), file + ' writes capitals');
+    const shouted = [...text.matchAll(/(?:text|label|title|action): '([^'a-z]*[A-Z]{3,}[^'a-z]*)'/g)].map((match) => match[1]);
+    assert.deepStrictEqual(shouted, [], file);
+  }
+});
+
 test('every table of the game is in a box that scrolls, so that none leaves its panel', () => {
   const folder = path.join(__dirname, '..', 'max', 'js');
   const styles = fs.readFileSync(path.join(folder, '..', 'css', 'game.css'), 'utf8');

@@ -1,24 +1,17 @@
 /* ===== Status (status.html) =====
  *
  * Loaded after css/app.css, whose panels, header and two columns of the settings page it uses.
- * Good is the accent, what needs a look the warning color, a problem red. A sign or a word
+ * Good is green, what needs a look the warning color, a problem red. A sign or a word
  * always says the same.
  */
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 
 /* ----- The answer in one word ----- */
 
 .status-verdict {
-  --level-color: var(--auth-accent);
-  border-color: var(--level-color);
+  --level-color: var(--look-good);
+  background:
+    radial-gradient(90% 120% at 12% 0%, color-mix(in srgb, var(--level-color) 14%, transparent), transparent 62%),
+    var(--look-panel);
 }
 
 .status-verdict[data-level="attention"] {
@@ -32,10 +25,10 @@
 .status-title {
   margin: 0;
   font-family: var(--auth-font-title);
-  font-size: 28px;
+  font-size: calc(28px * var(--look-text));
   font-weight: 600;
   line-height: 1.15;
-  letter-spacing: 1.5px;
+  letter-spacing: var(--spacing-title);
   color: var(--level-color);
 }
 
@@ -44,7 +37,7 @@
   gap: 8px;
   margin: 0 0 12px;
   padding: 0;
-  font-size: 15px;
+  font-size: var(--type-body);
   line-height: 1.45;
   list-style: none;
   overflow-wrap: anywhere;
@@ -66,7 +59,7 @@
 .status-checked,
 .status-legend {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.45;
   color: var(--auth-text-secondary);
 }
@@ -83,7 +76,7 @@
 }
 
 .status-night {
-  --state-color: var(--auth-accent);
+  --state-color: var(--look-good);
   position: relative;
   display: grid;
   justify-items: center;
@@ -107,15 +100,14 @@
   place-items: center;
   width: 100%;
   height: 40px;
-  border: 1px solid var(--state-color);
-  border-radius: var(--auth-radius-small);
-  font-size: 17px;
+  background: color-mix(in srgb, var(--state-color) 14%, transparent);
+  border-radius: var(--auth-radius);
+  font-size: var(--type-large);
   color: var(--state-color);
 }
 
 .status-night-day {
-  font-size: 12px;
-  text-transform: uppercase;
+  font-size: var(--type-tiny);
   color: var(--auth-text-secondary);
 }
 
@@ -143,8 +135,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 10px 0;
-  border-top: 1px solid var(--auth-border);
-  font-size: 14px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--type-label);
   line-height: 1.45;
 }
 
@@ -154,7 +146,7 @@
 
 .status-fact dt {
   flex: none;
-  letter-spacing: 1px;
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -177,7 +169,7 @@
   display: grid;
   gap: 4px;
   padding: 10px 0;
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--hairline);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -187,7 +179,7 @@
 }
 
 .status-message-title {
-  font-size: 14px;
+  font-size: var(--type-label);
 }
 
 .status-message[data-level="problem"] .status-message-title {
@@ -195,13 +187,16 @@
 }
 
 .status-message-text {
-  font-size: 13px;
+  font-size: var(--type-small);
   color: var(--auth-text-secondary);
 }
 
 /* LOCK is a button beside a link: both classes, .footer-action alone is for links. */
 .footer-action.status-lock {
-  background: transparent;
   font-family: var(--auth-font-body);
   cursor: pointer;
+}
+
+:root[data-letters="capitals"] :is(.status-title, .status-night-day, .status-fact dt) {
+  text-transform: uppercase;
 }

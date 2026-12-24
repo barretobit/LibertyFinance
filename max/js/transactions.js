@@ -18,7 +18,7 @@
  */
 
 const MaxTransactions = (() => {
-  const TYPE_NAMES = { deposit: 'DEPOSIT', withdrawal: 'WITHDRAWAL', valuation: 'VALUATION', buy: 'BUY', sell: 'SELL' };
+  const TYPE_NAMES = { deposit: 'Deposit', withdrawal: 'Withdrawal', valuation: 'Valuation', buy: 'Buy', sell: 'Sell' };
   const MONEY_TYPES = ['deposit', 'withdrawal', 'valuation'];
   const TRADE_TYPES = ['buy', 'sell'];
   const ASSET_ACCOUNT_TYPES = ['Real Estate', 'Tangible Asset'];
@@ -110,7 +110,7 @@ const MaxTransactions = (() => {
         const others = transactions.filter((other) => other.accountId === account.id && !(existing && other.id === existing.id));
         const holding = MaxValuation.holdingsOf(others, date).find((item) => item.symbol === symbol);
         const held = isMetal ? MaxValuation.metalGrams(account, others, date) : holding ? holding.shares : 0;
-        const heldText = Number(held.toFixed(6)).toLocaleString('en-GB', { maximumFractionDigits: 6 }) + (isMetal ? ' g' : ' of ' + (symbol || 'these shares'));
+        const heldText = MaxFormat.number(held, { maximumFractionDigits: 6 }) + (isMetal ? ' g' : ' of ' + (symbol || 'these shares'));
         if (quantity > held + SMALLEST_QUANTITY) fieldErrors.quantity = 'The account held ' + heldText + ' that day.';
       }
       if (!(unitPrice > 0)) fieldErrors.unitprice = 'Enter a price above 0.';

@@ -1,6 +1,8 @@
 /* ===== Max settings (max/settings.html) =====
  *
- * A setting is a line with what it is now and a button; its form opens under it, one at a time.
+ * The profile, the user signed in and their data; the look and the other preferences of this device
+ * are in js/settings-preferences.js. A setting is a line with what it is now and a button; its form
+ * opens under it, one at a time.
  *   - THIS PROFILE: the profile's name and main currency (the same as its pencil on home), its
  *     closed accounts (reopened on the portfolios page), SWITCH to the other profiles (home).
  *   - CUSTODIANS: the banks, brokers and other institutions that hold the profile's accounts,
@@ -119,6 +121,7 @@
   function render() {
     if (!data) return;
     document.getElementById('profile-name').textContent = data.profile.name;
+    MaxNavigation.showProfile(data);
     document.title = 'Settings · ' + data.profile.name + ' · Liberty Finance';
     setText('profile-value', data.profile.name + ' · ' + data.profile.mainCurrency);
     const closedCount = data.accounts.filter(isClosed).length;
@@ -167,7 +170,7 @@
   }
 
   function accountsText(count) {
-    return count === 0 ? 'NO ACCOUNTS' : count === 1 ? '1 ACCOUNT' : count + ' ACCOUNTS';
+    return count === 0 ? 'No accounts' : count === 1 ? '1 account' : count + ' accounts';
   }
 
   function custodianRow(custodian) {
@@ -235,7 +238,7 @@
     clearErrors(userForm);
     const details = { name: fieldValue(userForm, 'name').trim(), email: fieldValue(userForm, 'email').trim(), username: fieldValue(userForm, 'username').trim() };
     if (!fieldValue(userForm, 'currentpassword')) return refuse(userForm, 'currentpassword', 'Enter your current password.');
-    const isSaved = await submitSetting(userForm, 'SAVING…', async () => {
+    const isSaved = await submitSetting(userForm, 'Saving…', async () => {
       data.user = await ApiClient.updateUser(details, fieldValue(userForm, 'currentpassword'));
     });
     if (!isSaved) return;
@@ -250,7 +253,7 @@
     if (newPassword.length < SHORTEST_PASSWORD) return refuse(passwordForm, 'newpassword', 'Enter at least ' + SHORTEST_PASSWORD + ' characters.');
     if (newPassword !== fieldValue(passwordForm, 'repeatpassword')) return refuse(passwordForm, 'repeatpassword', 'This is not the same as the new password.');
     let endedCount = 0;
-    const isSaved = await submitSetting(passwordForm, 'SAVING…', async () => {
+    const isSaved = await submitSetting(passwordForm, 'Saving…', async () => {
       ({ endedCount } = await ApiClient.changePassword(fieldValue(passwordForm, 'currentpassword'), newPassword));
     });
     if (!isSaved) return;
@@ -304,7 +307,7 @@
     clearErrors(deleteForm);
     if (fieldValue(deleteForm, 'username').trim().toLowerCase() !== data.user.username.toLowerCase()) return refuse(deleteForm, 'username', 'Type your username, ' + data.user.username + ', to go on.');
     if (!fieldValue(deleteForm, 'currentpassword')) return refuse(deleteForm, 'currentpassword', 'Enter your current password.');
-    const isDeleted = await submitSetting(deleteForm, 'DELETING…', () => ApiClient.deleteUser(fieldValue(deleteForm, 'currentpassword')));
+    const isDeleted = await submitSetting(deleteForm, 'Deleting…', () => ApiClient.deleteUser(fieldValue(deleteForm, 'currentpassword')));
     if (!isDeleted) return;
     MaxCurrentProfile.save(null);
     goToSignIn();
@@ -329,7 +332,7 @@
     if (profileNameTaken(name)) return showErrors(profileForm, profileNameError('You already have a profile named ' + name + '.'));
 
     changing = true;
-    setBusy(profileForm, true, 'SAVING…');
+    setBusy(profileForm, true, 'Saving…');
     try {
       const saved = await ApiClient.updateProfile(profileId, { name, mainCurrency });
       data.profile = saved;
@@ -357,8 +360,8 @@
     formOpen = true;
     editing = custodian || null;
     clearErrors(form);
-    form.querySelector('.profile-form-title').textContent = custodian ? 'EDIT CUSTODIAN' : 'NEW CUSTODIAN';
-    form.querySelector('[type="submit"]').textContent = custodian ? 'SAVE' : 'ADD';
+    form.querySelector('.profile-form-title').textContent = custodian ? 'Edit custodian' : 'New custodian';
+    form.querySelector('[type="submit"]').textContent = custodian ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !custodian;
     form.elements.namedItem('name').value = custodian ? custodian.name : '';
     form.elements.namedItem('notes').value = custodian ? custodian.notes || '' : '';
@@ -393,7 +396,7 @@
 
     const changed = editing;
     changing = true;
-    setBusy(form, true, 'SAVING…');
+    setBusy(form, true, 'Saving…');
     try {
       const saved = changed ? await ApiClient.updateCustodian(profileId, changed.id, { name, notes }) : await ApiClient.createCustodian(profileId, { name, notes });
       const index = changed ? data.custodians.findIndex((existing) => existing.id === changed.id) : -1;
@@ -422,7 +425,7 @@
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'DELETING…';
+    deleteButton.textContent = 'Deleting…';
     try {
       await ApiClient.deleteCustodian(profileId, custodian.id);
       forget(custodian);
@@ -461,11 +464,11 @@
     const key = fieldValue(keyForm, 'key').trim();
     if (!key) return;
     clearErrors(keyForm);
-    setBusy(keyForm, true, 'CHECKING…');
+    setBusy(keyForm, true, 'Checking…');
     const answer = await MaxStatus.checkKey(key);
     setBusy(keyForm, false);
     if (answer !== 'valid') {
-      const message = answer === 'invalid' ? 'NOT VALID' : 'Cannot be checked now. Try again later.';
+      const message = answer === 'invalid' ? 'Not valid' : 'Cannot be checked now. Try again later.';
       return showErrors(keyForm, { message, fieldErrors: { key: message } });
     }
     MaxStatus.saveKey(key, keyForm.elements.namedItem('remember').checked);
@@ -506,7 +509,14 @@
 
       showRefreshError(null);
       render();
+      const isFirst = contentView.hidden;
       showView('content');
+      if (isFirst) {
+        MaxSettingsPreferences.showPicked();
+        // settings.html#cards: the browser could not go there while the page was still empty.
+        const part = location.hash && document.getElementById(location.hash.slice(1));
+        if (part) part.scrollIntoView();
+      }
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       if (error.status === 404) {
@@ -547,8 +557,8 @@
     });
   });
 
-  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'SIGNING OUT…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
-  exportButton.addEventListener('click', () => runWith(exportButton, 'EXPORTING…', dataStatus, exportEverything));
+  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'Signing out…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
+  exportButton.addEventListener('click', () => runWith(exportButton, 'Exporting…', dataStatus, exportEverything));
 
   newButton.addEventListener('click', () => {
     if (!data) return;
@@ -578,9 +588,14 @@
   // Signs out even when the server cannot be reached (see ApiClient.logout).
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
-    logoutButton.textContent = 'SIGNING OUT…';
+    logoutButton.textContent = 'Signing out…';
     await ApiClient.logout();
     goToSignIn();
+  });
+
+  // Numbers written another way (js/preferences.js).
+  MaxPreferences.onChange(() => {
+    if (data) render();
   });
 
   start();

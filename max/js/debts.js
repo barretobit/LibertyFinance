@@ -118,6 +118,7 @@
     if (!data) return;
     const mainCurrency = data.profile.mainCurrency;
     document.getElementById('profile-name').textContent = data.profile.name;
+    MaxNavigation.showProfile(data);
     document.title = 'Debts · ' + data.profile.name + ' · Liberty Finance';
 
     missingRates.clear();
@@ -139,10 +140,16 @@
   function renderFigures(owe, owed, mainCurrency) {
     const withoutCents = { cents: false };
     const balance = owed - owe;
+    document.getElementById('debt-sides').hidden = owe + owed === 0;
+    Object.entries({ 'debt-side-owe': owe, 'debt-side-owed': owed }).forEach(([id, amount]) => {
+      const side = document.getElementById(id);
+      side.hidden = amount === 0;
+      side.style.flexGrow = String(amount / (owe + owed || 1));
+    });
     const items = [
-      ['I OWE', money(owe, mainCurrency, withoutCents), owe > 0 ? 'amount-out' : ''],
-      ['OWED TO ME', money(owed, mainCurrency, withoutCents), owed > 0 ? 'amount-in' : ''],
-      ['BALANCE', signedMoney(balance, mainCurrency, withoutCents), balance > 0 ? 'amount-in' : balance < 0 ? 'amount-out' : ''],
+      ['I owe', money(owe, mainCurrency, withoutCents), owe > 0 ? 'amount-out' : ''],
+      ['Owed to me', money(owed, mainCurrency, withoutCents), owed > 0 ? 'amount-in' : ''],
+      ['Balance', signedMoney(balance, mainCurrency, withoutCents), balance > 0 ? 'amount-in' : balance < 0 ? 'amount-out' : ''],
     ];
     figures.replaceChildren(
       ...items.map(([label, value, className]) => {
@@ -175,7 +182,7 @@
     button.setAttribute('aria-controls', form.id);
     button.setAttribute('aria-expanded', String(formOpen && editing !== null && editing.id === debt.id));
     const text = element('span', 'money-row-text');
-    const meta = [debt.person, dayLabel(debt.date, localToday()).toUpperCase(), debt.notes].filter(Boolean).join(' · ');
+    const meta = [debt.person, dayLabel(debt.date, localToday()), debt.notes].filter(Boolean).join(' · ');
     text.append(element('span', 'money-row-name', debt.description), element('span', 'money-row-meta', meta));
     const amount = element('span', 'money-row-amount', money(debt.amount, debt.currency));
     amount.classList.add(isOwedToMe(debt) ? 'amount-in' : 'amount-out');
@@ -201,8 +208,8 @@
     const owe = data.debts.filter((debt) => !isOwedToMe(debt)).sort(latestFirst);
     const owed = data.debts.filter(isOwedToMe).sort(latestFirst);
     const groups = [];
-    if (owe.length) groups.push(group('I OWE', owe));
-    if (owed.length) groups.push(group('OWED TO ME', owed));
+    if (owe.length) groups.push(group('I owe', owe));
+    if (owed.length) groups.push(group('Owed to me', owed));
     list.replaceChildren(...groups);
     listEmpty.hidden = data.debts.length > 0;
   }
@@ -223,8 +230,8 @@
     editing = debt || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = debt ? 'EDIT DEBT' : 'NEW DEBT';
-    form.querySelector('[type="submit"]').textContent = debt ? 'SAVE' : 'ADD';
+    form.querySelector('.profile-form-title').textContent = debt ? 'Edit debt' : 'New debt';
+    form.querySelector('[type="submit"]').textContent = debt ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !debt;
     const fields = form.elements;
     fields.namedItem('direction').value = debt ? (isOwedToMe(debt) ? 'owed' : 'owe') : 'owe';
@@ -294,7 +301,7 @@
 
     const changed = editing;
     changing = true;
-    setBusy(form, true, 'SAVING…');
+    setBusy(form, true, 'Saving…');
     try {
       const saved = changed ? await ApiClient.updateDebt(profileId, changed.id, debt) : await ApiClient.createDebt(profileId, debt);
       const index = changed ? data.debts.findIndex((existing) => existing.id === changed.id) : -1;
@@ -320,7 +327,7 @@
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'DELETING…';
+    deleteButton.textContent = 'Deleting…';
     try {
       await ApiClient.deleteDebt(profileId, debt.id);
       forget(debt);
@@ -412,6 +419,11 @@
   });
   form.querySelector('[data-cancel]').addEventListener('click', closeForm);
   form.querySelector('[data-delete]').addEventListener('click', remove);
+
+  // Numbers written another way (js/preferences.js).
+  MaxPreferences.onChange(() => {
+    if (data) render();
+  });
 
   start();
 })();

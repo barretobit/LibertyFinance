@@ -1,17 +1,17 @@
 /* ===== Starting a game (max/js/game-start.js) =====
  *
- * Nickname, level, city and currency, then START. The cities come with the figures of their
+ * Nickname, level, city and currency, then Start. The cities come with the figures of their
  * taxes, salaries and homes from the server; money shows in the currency the player prefers.
  */
 
 const GameStart = (() => {
-  const { make, toned, picker, figures, panel, note, swap } = GameElements;
+  const { make, toned, picker, figures, panel, word, note, swap } = GameElements;
   const { state } = GameStore;
   const SORTS = {
-    name: { label: 'NAME', of: (city) => city.name },
-    left: { label: 'LEFT A MONTH', of: (city) => -city.left * city.dollarsPerUnit },
-    tax: { label: 'TAX ON GAINS', of: (city) => city.longGainsRate },
-    home: { label: 'FIRST HOME', of: (city) => city.firstHomePrice * city.dollarsPerUnit },
+    name: { label: 'Name', of: (city) => city.name },
+    left: { label: 'Left a month', of: (city) => -city.left * city.dollarsPerUnit },
+    tax: { label: 'Tax on gains', of: (city) => city.longGainsRate },
+    home: { label: 'First home', of: (city) => city.firstHomePrice * city.dollarsPerUnit },
   };
   let root;
   let levelBox;
@@ -22,12 +22,12 @@ const GameStart = (() => {
   let nicknameError;
   const chosen = { level: 'normal', city: null, currency: null, sort: 'name' };
 
-  const percent = (share) => GameFormat.share(share, 1).replace('.0%', '%');
+  const percent = (share) => GameFormat.share(share, 1, 0);
   const times = (factor) => (factor === 1 ? null : '× ' + GameFormat.number(factor, 2, 0));
 
   function inPreferred(amount, city) {
     const currency = chosen.currency || city.currency;
-    return currency + ' ' + GameFormat.number((amount * city.dollarsPerUnit) / state.market.dollars[currency], 0);
+    return GameFormat.money((amount * city.dollarsPerUnit) / state.market.dollars[currency], currency, { cents: false });
   }
 
   // ----- Level -----
@@ -45,8 +45,8 @@ const GameStart = (() => {
         drawSummary();
       },
     },
-    make('span', { class: 'game-level-name' }, make('strong', { text: level.name.toUpperCase() }), make('span', { class: 'game-stars', role: 'img', 'aria-label': 'Difficulty ' + (index + 1) + ' of ' + levels.length, text: '●'.repeat(index + 1) + '○'.repeat(levels.length - index - 1) })),
-    make('span', { class: 'game-level-title', text: running.has(level.id) ? 'YOU ARE PLAYING THIS ONE' : level.title }),
+    make('span', { class: 'game-level-name' }, make('strong', { text: level.name }), make('span', { class: 'game-stars', role: 'img', 'aria-label': 'Difficulty ' + (index + 1) + ' of ' + levels.length, text: '●'.repeat(index + 1) + '○'.repeat(levels.length - index - 1) })),
+    make('span', { class: 'game-level-title' }, running.has(level.id) ? word('You are playing this one') : level.title),
     make('span', { class: 'game-level-story', text: level.story }),
     figures([
       ['Money for', yearsOrMonths(level.startYears)],
@@ -71,9 +71,9 @@ const GameStart = (() => {
       onclick: () => chooseCity(city.id),
     },
     make('span', { class: 'game-city-name' }, make('strong', { text: city.name }), make('small', { text: city.country })),
-    make('span', {}, make('small', { text: 'LEFT A MONTH' }), inPreferred(city.left, city)),
-    make('span', {}, make('small', { text: 'TAX ON GAINS' }), percent(city.longGainsRate)),
-    make('span', {}, make('small', { text: 'FIRST HOME' }), inPreferred(city.firstHomePrice, city)))));
+    make('span', {}, make('small', { text: 'Left a month' }), inPreferred(city.left, city)),
+    make('span', {}, make('small', { text: 'Tax on gains' }), percent(city.longGainsRate)),
+    make('span', {}, make('small', { text: 'First home' }), inPreferred(city.firstHomePrice, city)))));
   }
 
   function chooseCity(id) {
@@ -92,7 +92,7 @@ const GameStart = (() => {
 
   function drawCityDetail() {
     const city = GameStore.cityOf(chosen.city);
-    const own = (amount) => city.currency + ' ' + GameFormat.number(amount, 0);
+    const own = (amount) => GameFormat.money(amount, city.currency, { cents: false });
     const rate = (short, long) => (short === long ? percent(long) : percent(short) + ', ' + percent(long) + ' after ' + (city.longAfterDays >= 365 ? GameFormat.number(city.longAfterDays / 365, 1, 0) + ' years' : city.longAfterDays + ' days').replace(/^1 years$/, '1 year'));
     swap(cityDetail,
       make('h3', { class: 'game-city-title' }, city.name, make('small', { text: ' ' + city.country })),
@@ -115,7 +115,7 @@ const GameStart = (() => {
     const level = GameStore.levelOf(chosen.level);
     const city = GameStore.cityOf(chosen.city);
     const start = level.startYears * city.livingCostsPerYear * level.lifestyleFactor;
-    swap(summary, make('p', {}, make('strong', { text: level.name.toUpperCase() + ' · ' + city.name.toUpperCase() }), ' You start with about ' + inPreferred(start, city) + '. The ranking counts from day 1, a place needs ' + state.rules.rankedAfterDays + ' days.'));
+    swap(summary, make('p', {}, make('strong', { text: level.name + ' · ' + city.name }), ' You start with about ' + inPreferred(start, city) + '. The ranking counts from day 1, a place needs ' + state.rules.rankedAfterDays + ' days.'));
   }
 
   function validNickname() {
@@ -178,24 +178,32 @@ const GameStart = (() => {
         drawSummary();
       } }, state.rules.broker.currencies.map((code) => make('option', { value: code, text: code })));
       root.append(make('form', { class: 'game-start', novalidate: true, onsubmit: start },
-        make('div', { class: 'game-start-hello' }, make('h1', { text: 'A LIFE, A SALARY, A BROKER' }),
+        make('div', { class: 'game-start-hello' }, make('h1', { text: 'A life, a salary, a broker' }),
           make('p', { text: 'Real markets, real prices, play money. Live in one of ' + state.rules.cities.length + ' cities with its real taxes, rents and salaries, invest what is left, and climb the ranking of your level.' })),
-        panel('1. YOUR NICKNAME', {}, make('label', { class: 'game-field game-nickname' }, make('span', { class: 'visually-hidden', text: 'Nickname' }), nicknameInput), nicknameError,
+        panel('1. Your nickname', {}, make('label', { class: 'game-field game-nickname' }, make('span', { class: 'visually-hidden', text: 'Nickname' }), nicknameInput), nicknameError,
           note('Every player sees it in the ranking. Do not use your real name or the name you sign in with.')),
-        panel('2. LEVEL', {}, note('More money at the start comes with a more expensive life, higher fees and a levy on wealth. Every level has a ranking of its own.'), levelBox),
-        panel('3. CITY AND CURRENCY', {}, note('Low taxes usually come with high rents. The figures are for a normal life; your level changes them.'),
-          make('div', { class: 'game-city-tools' }, make('label', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'YOUR CURRENCY' }), currency),
-            make('div', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'ORDER BY' }), picker('Order by', Object.entries(SORTS).map(([value, sort]) => ({ value, label: sort.label })), chosen.sort, (value) => {
+        panel('2. Level', {}, note('More money at the start comes with a more expensive life, higher fees and a levy on wealth. Every level has a ranking of its own.'), levelBox),
+        panel('3. City and currency', {}, note('Low taxes usually come with high rents. The figures are for a normal life; your level changes them.'),
+          make('div', { class: 'game-city-tools' }, make('label', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'Your currency' }), currency),
+            make('div', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'Order by' }), picker('Order by', Object.entries(SORTS).map(([value, sort]) => ({ value, label: sort.label })), chosen.sort, (value) => {
               chosen.sort = value;
               drawCities();
             }))),
           make('div', { class: 'game-city-choice' }, cityBox, cityDetail)),
-        make('div', { class: 'game-start-end' }, summary, make('button', { class: 'game-button game-button-primary game-start-button', type: 'submit', text: 'START' }))));
+        make('div', { class: 'game-start-end' }, summary, make('button', { class: 'game-button game-button-primary game-start-button', type: 'submit', text: 'Start' }))));
       chooseCity(state.rules.cities[0].id);
     }
     drawLevels();
     drawSummary();
   }
 
-  return { build, show };
+  function redraw() {
+    if (!levelBox) return;
+    drawLevels();
+    drawCities();
+    drawCityDetail();
+    drawSummary();
+  }
+
+  return { build, show, redraw };
 })();

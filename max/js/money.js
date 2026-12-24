@@ -8,6 +8,7 @@
  *     change against the year before (for the year in progress: over its months so far).
  *     Expenses: what the plan costs over the year, a month on average and the change
  *     against the plan of the year before.
+ *     Under them the year's twelve months as bars (js/year-chart.js).
  *   - the list: incomes by month, the latest first, as a table (month, day, source, amount),
  *     with a total for a month that has several; expenses
  *     the costliest first. Tap one to change or delete it; + NEW adds one. The form opens
@@ -37,10 +38,10 @@
   const LARGEST_AMOUNT = 1e15;
   const PAYMENT_MONTH_HINTS = {
     yearly: 'Spread: a twelfth counts every month.',
-    once: 'Paid a single time. COPY TO the next year leaves it out.',
+    once: 'Paid a single time. Copy to the next year leaves it out.',
   };
 
-  const { localToday, smallestShown, money, signedMoney, signedPercent, dayLabel, monthName } = MaxFormat;
+  const { localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, monthName } = MaxFormat;
   const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
 
   // 'incomes' or 'expenses': the page this is, and the API collection it shows.
@@ -54,6 +55,7 @@
   const previousYearButton = document.getElementById('year-previous');
   const nextYearButton = document.getElementById('year-next');
   const yearFigures = document.getElementById('year-figures');
+  const yearChart = MaxYearChart.create(document.getElementById('year-chart'), showMonth);
   const ratesStatus = document.getElementById('rates-status');
   const listHeading = document.getElementById('list-heading');
   const listStatus = document.getElementById('list-status');
@@ -74,6 +76,8 @@
   // to date after each change.
   let data = null;
   let rates = null;
+  // The amount of each month of the year shown (byMonth of MaxValuation's result).
+  let monthAmounts = [];
   // 'none' (not needed or not asked yet), 'loading', 'failed', 'ready'
   let ratesState = 'none';
   let loading = false;
@@ -183,6 +187,7 @@
     if (!data) return;
     const mainCurrency = data.profile.mainCurrency;
     document.getElementById('profile-name').textContent = data.profile.name;
+    MaxNavigation.showProfile(data);
     document.title = (isIncomes ? 'Incomes' : 'Expenses') + ' · ' + data.profile.name + ' · Liberty Finance';
 
     const range = yearRange();
@@ -192,9 +197,10 @@
 
     const result = yearResult();
     renderFigures(result, mainCurrency);
+    renderMonths(result, mainCurrency);
     renderRatesStatus(result);
 
-    listHeading.textContent = (isIncomes ? 'INCOMES ' : 'EXPENSES ') + year;
+    listHeading.textContent = (isIncomes ? 'Incomes ' : 'Expenses ') + year;
     newButton.setAttribute('aria-expanded', String(formOpen && !editing));
     if (isIncomes) renderIncomes(result);
     else renderExpenses(result);
@@ -210,14 +216,14 @@
   function renderFigures(result, mainCurrency) {
     const withoutCents = { cents: false };
     const previousYear = year - 1;
-    let compared = 'VS ' + previousYear;
+    let compared = 'vs ' + previousYear;
     if (isIncomes && result.comparedMonths < 12) {
       const lastMonth = monthName(result.comparedMonths).substring(0, 3);
-      compared = 'VS ' + (result.comparedMonths === 1 ? lastMonth : 'JAN–' + lastMonth) + ' ' + previousYear;
+      compared = 'vs ' + (result.comparedMonths === 1 ? lastMonth : 'Jan–' + lastMonth) + ' ' + previousYear;
     }
     const figures = isIncomes
-      ? [['TOTAL', money(result.total, mainCurrency, withoutCents)], ['A MONTH', money(result.perMonth, mainCurrency, withoutCents), 'On average, over the months with an income']]
-      : [['A YEAR', money(result.total, mainCurrency, withoutCents)], ['A MONTH', money(result.perMonth, mainCurrency, withoutCents), 'On average: the year ÷ 12']];
+      ? [['Total', money(result.total, mainCurrency, withoutCents)], ['A month', money(result.perMonth, mainCurrency, withoutCents), 'On average, over the months with an income']]
+      : [['A year', money(result.total, mainCurrency, withoutCents)], ['A month', money(result.perMonth, mainCurrency, withoutCents), 'On average: the year ÷ 12']];
     figures.push([compared, changeText(result.change, mainCurrency)]);
 
     yearFigures.replaceChildren(
@@ -236,6 +242,23 @@
         return figure;
       }),
     );
+  }
+
+  function renderMonths(result, mainCurrency) {
+    monthAmounts = result.byMonth;
+    document.getElementById('year-months').hidden = !(Math.max(...monthAmounts) > 0);
+    const monthsPast = year < currentYear() ? 12 : year > currentYear() ? 0 : currentMonthNumber();
+    const texts = monthAmounts.map((amount, index) => monthName(index + 1) + ' ' + money(amount, mainCurrency, { cents: false }));
+    yearChart.draw(monthAmounts, monthsPast, (isIncomes ? 'Incomes ' : 'Expenses ') + year + ' by month: ' + texts.join(', '));
+    showMonth(null);
+  }
+
+  // The month pointed at in the chart (0 to 11); null: the highest one.
+  function showMonth(index) {
+    if (!data || !monthAmounts.length) return;
+    const shown = index === null ? monthAmounts.indexOf(Math.max(...monthAmounts)) : index;
+    document.getElementById('year-months-name').textContent = (index === null ? 'Highest: ' : '') + monthName(shown + 1);
+    document.getElementById('year-months-amount').textContent = money(monthAmounts[shown], data.profile.mainCurrency, { cents: false });
   }
 
   // Speaks up only when an amount in another currency counts 1:1.
@@ -267,7 +290,7 @@
   // 'YYYY-MM' as in a sentence: "December 2026".
   function monthInText(month) {
     const name = monthName(Number(month.substring(5, 7)));
-    return name.charAt(0) + name.substring(1).toLowerCase() + ' ' + month.substring(0, 4);
+    return name + ' ' + month.substring(0, 4);
   }
 
   function withNotes(meta, notes) {
@@ -294,7 +317,7 @@
         // The total says something new only with several incomes, or one in another currency.
         if (month.incomes.length > 1 || month.incomes[0].currency !== result.mainCurrency) {
           const total = element('li', 'income-total');
-          total.append(element('span', '', 'TOTAL'), element('span', '', money(month.total, result.mainCurrency)));
+          total.append(element('span', '', 'Total'), element('span', '', money(month.total, result.mainCurrency)));
           rows.append(total);
         }
         group.append(name, rows);
@@ -308,17 +331,25 @@
   function renderExpenses(result) {
     list.replaceChildren(
       ...result.expenses.map((expense) => {
-        const paidIn = expense.paymentMonth ? monthName(expense.paymentMonth) : 'SPREAD';
-        const when = expense.frequency === 'monthly' ? 'MONTHLY' : (isRecurring(expense) ? 'YEARLY · ' : 'ONCE · ') + paidIn;
+        const paidIn = expense.paymentMonth ? monthName(expense.paymentMonth) : 'Spread';
+        const when = expense.frequency === 'monthly' ? 'Monthly' : (isRecurring(expense) ? 'Yearly · ' : 'Once · ') + paidIn;
         const text = element('span', 'money-row-text');
         text.append(element('span', 'money-row-name', expense.description), element('span', 'money-row-meta', withNotes(when, expense.notes)));
-        return itemRow(expense, 'money-row', text, element('span', 'money-row-amount', money(expense.amount, expense.currency)));
+        // The amount, and how much of the year's plan it is; a line under them is as long.
+        const amount = element('span', 'money-row-amount', money(expense.amount, expense.currency));
+        const partOfYear = result.total > 0 ? expense.yearlyCost / result.total : 0;
+        const share = element('span', 'money-row-share', percent(partOfYear * 100));
+        share.title = 'Of the year';
+        if (partOfYear > 0) amount.append(share);
+        const row = itemRow(expense, 'money-row money-row-shared', text, amount);
+        row.firstChild.style.setProperty('--share', String(partOfYear));
+        return row;
       }),
     );
     listEmpty.textContent = 'No expense planned for ' + year + '.';
     listEmpty.hidden = result.expenses.length > 0;
     copyButton.hidden = !result.expenses.some(isRecurring);
-    if (!changing) copyButton.textContent = 'COPY TO ' + (year + 1);
+    if (!changing) copyButton.textContent = 'Copy to ' + (year + 1);
   }
 
   // ==================== Forms ====================
@@ -343,7 +374,7 @@
     paymentMonthField.hidden = value === 'monthly';
     const months = [];
     for (let monthNumber = 1; monthNumber <= 12; monthNumber++) months.push([String(monthNumber), monthName(monthNumber)]);
-    fillSelect(paymentMonthSelect, value === 'yearly' ? [['', 'SPREAD OVER THE YEAR'], ...months] : months);
+    fillSelect(paymentMonthSelect, value === 'yearly' ? [['', 'Spread over the year'], ...months] : months);
     paymentMonthSelect.value = picked || (value === 'once' ? String(currentMonthNumber()) : '');
     paymentMonthHint.textContent = PAYMENT_MONTH_HINTS[value] || '';
   }
@@ -371,8 +402,8 @@
     editing = item || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = (item ? 'EDIT ' : 'NEW ') + (isIncomes ? 'INCOME' : 'EXPENSE');
-    form.querySelector('[type="submit"]').textContent = item ? 'SAVE' : 'ADD';
+    form.querySelector('.profile-form-title').textContent = (item ? 'Edit ' : 'New ') + (isIncomes ? 'income' : 'expense');
+    form.querySelector('[type="submit"]').textContent = item ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !item;
     const fields = form.elements;
     setCurrency(fields.namedItem('currency'), item ? item.currency : data.profile.mainCurrency);
@@ -486,7 +517,7 @@
 
     const changed = editing;
     changing = true;
-    setBusy(form, true, 'SAVING…');
+    setBusy(form, true, 'Saving…');
     try {
       let saved;
       if (isIncomes) saved = changed ? await ApiClient.updateIncome(profileId, changed.id, item) : await ApiClient.createIncome(profileId, item);
@@ -522,7 +553,7 @@
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'DELETING…';
+    deleteButton.textContent = 'Deleting…';
     try {
       await (isIncomes ? ApiClient.deleteIncome(profileId, item.id) : ApiClient.deleteExpense(profileId, item.id));
       forget(item.id);
@@ -568,7 +599,7 @@
     changing = true;
     showListError('');
     copyButton.disabled = true;
-    copyButton.textContent = 'COPYING…';
+    copyButton.textContent = 'Copying…';
     let copied = 0;
     try {
       for (const expense of toCopy) {
@@ -682,6 +713,11 @@
   });
   form.querySelector('[data-cancel]').addEventListener('click', closeForm);
   form.querySelector('[data-delete]').addEventListener('click', remove);
+
+  // Numbers written another way (js/preferences.js).
+  MaxPreferences.onChange(() => {
+    if (data) render();
+  });
 
   start();
 })();

@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max incomes of one profile, a year at a time. Opened from the dashboard's INCOMES
-         button; ?year=<year> opens a year, the profile is ?profile=<id>, else the current one.
+    <!-- Max incomes of one profile, a year at a time. ?year=<year> opens a
+         year, the profile is ?profile=<id>, else the current one.
          Shares js/money.js with expenses.html (data-money on <body> says which page it is).
          Like every Max page it loads only files in this max/ folder (see index.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -22,31 +22,34 @@
 
     <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
     <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
-    <!-- The fonts load before the text is drawn (css/app.css names them). -->
-    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=59" />
+    <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=1"></script>
+    <link rel="stylesheet" href="css/app.css?v=60" />
+    <link rel="stylesheet" href="css/navigation.css?v=1" />
+    <script src="js/navigation.js?v=1"></script>
   </head>
   <body data-money="incomes">
+    <max-navigation></max-navigation>
     <div class="home-shell">
-      <!-- Back to the dashboard on the left (the installed app has no back button of its own),
-           the page's name centered with the profile's name above it. -->
+      <!-- The page's name, the profile's name above it; the other places are in the navigation. -->
       <header class="home-header money-header">
-        <a class="money-back" href="dashboard.html" aria-label="Back to the dashboard">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
-        </a>
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile" id="profile-name">MAX</span>
-          <h1 class="dashboard-profile money-title">INCOMES</h1>
+          <span class="home-brand-badge money-profile" id="profile-name">Max</span>
+          <h1 class="dashboard-profile money-title">Incomes</h1>
         </div>
+        <max-header-tools></max-header-tools>
       </header>
 
       <main class="home-main money-main">
         <!-- ===== Loading, or why it could not load ===== -->
-        <p class="auth-status home-loading" id="money-loading" role="status">LOADING&hellip;</p>
+        <p class="auth-status home-loading" id="money-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="money-error" hidden>
           <p class="auth-error" id="money-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="money-retry">TRY AGAIN</button>
+          <button type="button" class="form-button primary" id="money-retry">Try again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -65,6 +68,11 @@
               </button>
             </div>
             <dl class="dashboard-figures" id="year-figures"></dl>
+            <!-- A bar per month (js/year-chart.js), and the month pointed at. -->
+            <div class="year-months" id="year-months" hidden>
+              <p class="year-months-readout"><span id="year-months-name"></span><span id="year-months-amount"></span></p>
+              <div class="year-chart" id="year-chart" role="img" tabindex="0"></div>
+            </div>
             <!-- Only when exchange rates are missing. -->
             <p class="dashboard-rates period-rates" id="rates-status" role="status" hidden></p>
           </section>
@@ -72,8 +80,8 @@
           <!-- ===== The incomes of the year, and the form to add or change one ===== -->
           <section class="home-panel money-panel" aria-labelledby="list-heading">
             <div class="home-panel-header">
-              <h2 class="home-panel-title" id="list-heading">INCOMES</h2>
-              <button type="button" class="home-panel-action" id="new-button" aria-controls="income-form" aria-expanded="false">+ NEW</button>
+              <h2 class="home-panel-title" id="list-heading">Incomes</h2>
+              <button type="button" class="home-panel-action" id="new-button" aria-controls="income-form" aria-expanded="false">+ New</button>
             </div>
 
             <p class="home-announcement" id="list-status" role="status"></p>
@@ -81,40 +89,40 @@
 
             <!-- New income, or the one being changed (js/money.js sets the mode). -->
             <form id="income-form" class="auth-form money-form" aria-labelledby="income-form-title" novalidate hidden>
-              <h3 class="profile-form-title" id="income-form-title">NEW INCOME</h3>
+              <h3 class="profile-form-title" id="income-form-title">New income</h3>
               <div class="auth-field">
-                <label class="auth-label" for="income-source">SOURCE</label>
+                <label class="auth-label" for="income-source">Source</label>
                 <input class="auth-input" id="income-source" name="source" type="text" list="income-sources" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="100" placeholder="e.g. Salary" required aria-describedby="income-source-error" />
                 <datalist id="income-sources"></datalist>
                 <small class="auth-field-error" id="income-source-error" data-error-for="source" hidden></small>
               </div>
               <div class="money-amount">
                 <div class="auth-field">
-                  <label class="auth-label" for="income-amount">AMOUNT</label>
+                  <label class="auth-label" for="income-amount">Amount</label>
                   <input class="auth-input" id="income-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" required aria-describedby="income-amount-error" />
                 </div>
                 <div class="auth-field">
-                  <label class="auth-label" for="income-currency">CURRENCY</label>
+                  <label class="auth-label" for="income-currency">Currency</label>
                   <select class="auth-input auth-select" id="income-currency" name="currency" data-currencies></select>
                 </div>
                 <small class="auth-field-error" id="income-amount-error" data-error-for="amount" hidden></small>
               </div>
               <div class="auth-field">
-                <label class="auth-label" for="income-date">DATE</label>
+                <label class="auth-label" for="income-date">Date</label>
                 <input class="auth-input" id="income-date" name="date" type="date" required aria-describedby="income-date-hint income-date-error" />
                 <small class="auth-hint" id="income-date-hint" hidden></small>
                 <small class="auth-field-error" id="income-date-error" data-error-for="date" hidden></small>
               </div>
               <div class="auth-field">
-                <label class="auth-label" for="income-notes">NOTES</label>
+                <label class="auth-label" for="income-notes">Notes</label>
                 <textarea class="auth-input money-notes" id="income-notes" name="notes" rows="2" maxlength="1000" aria-describedby="income-notes-error"></textarea>
                 <small class="auth-field-error" id="income-notes-error" data-error-for="notes" hidden></small>
               </div>
               <p class="auth-error" role="alert" hidden></p>
               <div class="profile-form-actions">
-                <button type="submit" class="form-button primary">ADD</button>
-                <button type="button" class="form-button" data-cancel>CANCEL</button>
-                <button type="button" class="profile-delete" data-delete hidden>DELETE INCOME</button>
+                <button type="submit" class="form-button primary">Add</button>
+                <button type="button" class="form-button" data-cancel>Cancel</button>
+                <button type="button" class="profile-delete" data-delete hidden>Delete income</button>
               </div>
             </form>
 
@@ -125,19 +133,20 @@
       </main>
 
       <footer class="max-footer home-footer">
-        <span class="max-version" id="max-version">MAX</span>
+        <span class="max-version" id="max-version">Max</span>
       </footer>
     </div>
 
     <script src="js/api-client.js?v=15"></script>
-    <script src="js/forms.js?v=2"></script>
+    <script src="js/forms.js?v=3"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
-    <script src="js/format.js?v=3"></script>
-    <script src="js/valuation.js?v=15"></script>
+    <script src="js/format.js?v=4"></script>
+    <script src="js/valuation.js?v=16"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/money.js?v=7"></script>
+    <script src="js/year-chart.js?v=1"></script>
+    <script src="js/money.js?v=8"></script>
     <script src="js/install.js?v=2"></script>
-    <script src="js/version.js?v=1"></script>
+    <script src="js/version.js?v=2"></script>
   </body>
 </html>

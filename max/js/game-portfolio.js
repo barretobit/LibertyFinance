@@ -102,11 +102,11 @@ const GamePortfolio = (() => {
       }
       if (preview.problem) return GameActions.say(preview.problem, 'problem');
       const agreed = await GameActions.ask({
-        title: 'EXCHANGE', action: 'EXCHANGE',
+        title: 'Exchange', action: 'Exchange',
         rows: [['You give', GameFormat.money(units, from.value)], ['Rate', GameFormat.price(preview.price)], ['Fee', GameFormat.money(preview.commission, to.value)], ['You receive about', make('strong', { text: GameFormat.money(preview.total, to.value) })], ['When', preview.when]],
       });
       if (agreed && (await GameActions.perform(button, () => GameApi.placeOrder(state.gameId, order), 'Exchange ordered.'))) amount.value = '';
-    } }, amount, from, make('span', { text: 'TO' }), to, make('button', { class: 'game-button', type: 'submit', text: 'EXCHANGE' }));
+    } }, amount, from, make('span', { text: 'To' }), to, make('button', { class: 'game-button', type: 'submit', text: 'Exchange' }));
     return form;
   }
 
@@ -114,8 +114,8 @@ const GamePortfolio = (() => {
     const { game } = state;
     // An amount being typed stays.
     if (boxes.cash.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return;
-    swap(boxes.cash, make('h2', { class: 'game-panel-title', text: 'CASH' }),
-      table([{ label: 'CURRENCY' }, { label: 'BALANCE', class: 'game-cell-number' }, { label: 'IN ' + game.currency, class: 'game-cell-number' }, { label: 'INTEREST', class: 'game-cell-number' }],
+    swap(boxes.cash, make('h2', { class: 'game-panel-title', text: 'Cash' }),
+      table([{ label: 'Currency' }, { label: 'Balance', class: 'game-cell-number' }, { label: 'In ' + game.currency, class: 'game-cell-number' }, { label: 'Interest', class: 'game-cell-number' }],
         game.wallets.map((wallet) => [wallet.currency, toned(GameFormat.amountOf(wallet.balance, wallet.currency), Math.min(0, wallet.balance)), GameFormat.number(wallet.inAccount, 0), GameFormat.share(wallet.interestRate)]), { caption: 'Cash per currency' }),
       note('What you buy in another currency is exchanged for you, for the same fee.'), exchangeForm());
   }
@@ -137,7 +137,7 @@ const GamePortfolio = (() => {
     const { broker } = state.rules;
     const share = (value) => GameFormat.share(value, 0);
     const room = game.brokerValue - game.maintenance;
-    swap(boxes.account, make('h2', { class: 'game-panel-title', text: 'BROKER ACCOUNT' }),
+    swap(boxes.account, make('h2', { class: 'game-panel-title', text: 'Broker account' }),
       figures([
         ['Value of the account', GameFormat.money(game.brokerValue, game.currency)],
         ['Invested', GameFormat.money(game.invested, game.currency)],
@@ -145,9 +145,9 @@ const GamePortfolio = (() => {
         game.maintenance > 0 && ['Needed to keep positions', GameFormat.money(game.maintenance, game.currency)],
         game.maintenance > 0 && ['Room before a margin call', toned(GameFormat.money(room, game.currency), room)],
       ]),
-      settingSwitch('margin', 'MARGIN ACCOUNT', 'Trade with borrowed money and sell short. The broker asks for ' + share(broker.shareInitialMargin) + ' of a share\'s price and ' + share(broker.etfInitialMargin)
+      settingSwitch('margin', 'Margin account', 'Trade with borrowed money and sell short. The broker asks for ' + share(broker.shareInitialMargin) + ' of a share\'s price and ' + share(broker.etfInitialMargin)
         + ' of a fund\'s, and sells your positions when the account falls below what it needs. From USD ' + GameFormat.number(broker.marginMinimum, 0) + ' on.'),
-      settingSwitch('reinvestDividends', 'REINVEST DIVIDENDS', 'Every dividend buys more of the same share at the close of the day.'));
+      settingSwitch('reinvestDividends', 'Reinvest dividends', 'Every dividend buys more of the same share at the close of the day.'));
   }
 
   function drawTaxes() {
@@ -155,7 +155,7 @@ const GamePortfolio = (() => {
     const { taxes } = game;
     const city = GameStore.cityOf(game.city);
     const money = (amount) => GameFormat.money(amount, game.cityCurrency);
-    swap(boxes.taxes, make('h2', { class: 'game-panel-title', text: 'TAXES THIS YEAR' }),
+    swap(boxes.taxes, make('h2', { class: 'game-panel-title', text: 'Taxes this year' }),
       figures([
         ['On gains', money(taxes.gains)], ['On dividends, interest and rent', money(taxes.income)], ['On wealth', money(taxes.wealth)],
         ['Due at the end of the year', make('strong', { text: money(taxes.total) }), 'game-figure-total'],
@@ -174,15 +174,15 @@ const GamePortfolio = (() => {
     for (const name of ['parts', 'currencies', 'account', 'taxes']) boxes[name] = make('div', {});
     for (const name of ['positions', 'orders', 'plans', 'cash']) boxes[name] = make('div', { class: 'game-table-box' });
     view.append(boxes.summary, make('div', { class: 'game-board' },
-      make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Since the start' }, picker('What the line shows', [{ value: 'netWorth', label: 'NET WORTH' }, { value: 'returnShare', label: 'RETURN' }, { value: 'freedom', label: 'FREEDOM' }], measure, (value) => {
+      make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Since the start' }, picker('What the line shows', [{ value: 'netWorth', label: 'Net worth' }, { value: 'returnShare', label: 'Return' }, { value: 'freedom', label: 'Freedom' }], measure, (value) => {
         measure = value;
         drawChart();
       }), chartBox),
-      panel('POSITIONS', {}, boxes.positions),
-      panel('OPEN ORDERS', {}, boxes.orders, make('h3', { class: 'game-subtitle', text: 'SAVINGS PLANS' }), boxes.plans),
+      panel('Positions', {}, boxes.positions),
+      panel('Open orders', {}, boxes.orders, make('h3', { class: 'game-subtitle', text: 'Savings plans' }), boxes.plans),
       panel(null, { 'aria-label': 'Taxes' }, boxes.taxes)),
       make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Broker account' }, boxes.account),
-        panel('WHAT YOU OWN', {}, boxes.parts, make('h3', { class: 'game-subtitle', text: 'AT THE BROKER, BY CURRENCY' }), boxes.currencies),
+        panel('What you own', {}, boxes.parts, make('h3', { class: 'game-subtitle', text: 'At the broker, by currency' }), boxes.currencies),
         panel(null, { 'aria-label': 'Cash' }, boxes.cash))));
     chart = GameChart.create(chartBox, 'Your game since the start');
   }
@@ -196,13 +196,13 @@ const GamePortfolio = (() => {
     if (!game || part === 'quotes') return;
     const invested = game.positions.reduce((sum, position) => sum + position.gain, 0) + game.options.reduce((sum, option) => sum + option.gain, 0);
     swap(boxes.summary,
-      tile('NET WORTH', GameFormat.money(game.netWorth, game.currency), toned(GameFormat.money(game.todayChange, game.currency, { sign: true }) + ' today', game.todayChange)),
-      tile('RETURN', toned(GameFormat.signedShare(game.returnShare), game.returnShare), 'of your investments, after costs'),
-      tile('OPEN GAINS', toned(GameFormat.money(invested, game.currency, { sign: true }), invested), 'before taxes'),
-      tile('FREEDOM', GameFormat.years(game.freedom), 'you could live without a salary'));
+      tile('Net worth', GameFormat.money(game.netWorth, game.currency), toned(GameFormat.money(game.todayChange, game.currency, { sign: true }) + ' today', game.todayChange)),
+      tile('Return', toned(GameFormat.signedShare(game.returnShare), game.returnShare), 'of your investments, after costs'),
+      tile('Open gains', toned(GameFormat.money(invested, game.currency, { sign: true }), invested), 'before taxes'),
+      tile('Freedom', GameFormat.years(game.freedom), 'you could live without a salary'));
     swap(boxes.positions, GameTrade.positionsTable());
     swap(boxes.orders, GameTrade.ordersTable());
-    swap(boxes.plans, game.plans.length ? GameTrade.plansTable(game.plans) : note('None yet. DETAILS below a chart starts one.'));
+    swap(boxes.plans, game.plans.length ? GameTrade.plansTable(game.plans) : note('None yet. Details below a chart starts one.'));
     swap(boxes.parts, shareBars(wealthParts()));
     swap(boxes.currencies, shareBars(currencyParts()));
     drawCash();

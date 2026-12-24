@@ -3,7 +3,7 @@
  * Loaded after css/app.css, on the game's page only. Amber instead of Max's green, so nobody takes
  * play money for their own; gains and losses have colours of their own, always with a sign.
  *
- * The player picks the look (js/game-appearance.js). Colours, fonts, corners and spaces therefore
+ * The player picks the look (js/game-settings.js). Colours, fonts, corners and spaces therefore
  * come from variables only: --auth-* and --look-*, set by js/appearance.js on the root element.
  * Three rules follow from it: no fixed colour in this file; text sizes only from --text-*; and
  * nothing counts on a text being as wide as it is in the original look. What has to stay on one
@@ -25,19 +25,20 @@
   --text-large: calc(17px * var(--look-text));
   --text-title: calc(20px * var(--look-text));
   --text-figure: calc(22px * var(--look-text));
+  /* Between letters: labels in capitals need air, those written as in a sentence none. */
+  --look-air: 0px;
+}
+
+:root[data-letters="capitals"] {
+  --look-air: 1px;
 }
 
 .game-page {
   display: flex;
   flex-direction: column;
   font-size: var(--text-body);
-  letter-spacing: 0.3px;
+  letter-spacing: calc(0.3 * var(--look-air));
   font-variant-numeric: tabular-nums lining-nums;
-}
-
-/* The strip the browser keeps for the scroll bar shows the colour of the root element. */
-:root {
-  background: var(--look-edge);
 }
 
 .game-page::before {
@@ -163,8 +164,7 @@
 
 .game-brand-place {
   font-size: var(--text-tiny);
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  letter-spacing: var(--look-air);
   color: var(--auth-text-secondary);
 }
 
@@ -186,7 +186,7 @@
 
 .game-strip dt {
   font-size: var(--text-tiny);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   color: var(--auth-text-secondary);
 }
 
@@ -226,7 +226,7 @@
   border-bottom: 2px solid transparent;
   color: var(--auth-text-muted);
   font-size: var(--text-label);
-  letter-spacing: 1.5px;
+  letter-spacing: calc(1.5 * var(--look-air));
   cursor: pointer;
 }
 
@@ -305,7 +305,7 @@
   font-family: var(--auth-font-title);
   font-size: var(--text-medium);
   font-weight: 600;
-  letter-spacing: 1.5px;
+  letter-spacing: calc(1.5 * var(--look-air));
   color: var(--auth-text);
 }
 
@@ -314,7 +314,7 @@
   font-family: var(--auth-font-title);
   font-size: var(--text-label);
   font-weight: 500;
-  letter-spacing: 1.5px;
+  letter-spacing: calc(1.5 * var(--look-air));
   color: var(--auth-text-muted);
 }
 
@@ -361,7 +361,7 @@
   border-radius: var(--auth-radius-small);
   color: var(--auth-text);
   font-size: var(--text-label);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
@@ -423,7 +423,7 @@
   border: 0;
   color: var(--auth-accent);
   font-size: var(--text-small);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   cursor: pointer;
 }
 
@@ -453,7 +453,7 @@
   border-radius: var(--auth-radius-small);
   color: var(--auth-text-muted);
   font-size: var(--text-small);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   cursor: pointer;
 }
 
@@ -475,7 +475,7 @@
   color: var(--auth-text);
   font-family: var(--auth-font-body);
   font-size: var(--text-medium);
-  letter-spacing: 0.3px;
+  letter-spacing: calc(0.3 * var(--look-air));
 }
 
 .game-input::placeholder {
@@ -489,7 +489,7 @@
 
 .game-field-label {
   font-size: var(--text-small);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   color: var(--auth-text-secondary);
 }
 
@@ -605,7 +605,7 @@
   color: var(--auth-text-secondary);
   font-size: var(--text-tiny);
   font-weight: 400;
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   text-align: left;
 }
 
@@ -745,7 +745,7 @@
   color: var(--auth-text-muted);
   font-size: var(--text-tiny);
   font-weight: 400;
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
 }
 
 .game-market-group small {
@@ -861,7 +861,7 @@
   font-family: var(--auth-font-title);
   font-size: var(--text-title);
   font-weight: 600;
-  letter-spacing: 0.5px;
+  letter-spacing: calc(0.5 * var(--look-air));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1036,7 +1036,7 @@
   font-family: var(--auth-font-title);
   font-size: var(--text-large);
   font-weight: 600;
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
 }
 
 .game-ticket-title span {
@@ -1460,7 +1460,7 @@
 
 .game-setting strong {
   font-size: var(--text-label);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
 }
 
 .game-setting small {
@@ -1522,7 +1522,7 @@
   font-family: var(--auth-font-title);
   font-size: var(--text-large);
   font-weight: 500;
-  letter-spacing: 0.5px;
+  letter-spacing: calc(0.5 * var(--look-air));
   overflow-wrap: anywhere;
 }
 
@@ -1530,7 +1530,7 @@
   margin: 0;
   color: var(--auth-text-secondary);
   font-size: var(--text-tiny);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   overflow-wrap: anywhere;
 }
 
@@ -1592,7 +1592,7 @@
   padding: 14px 0 6px;
   color: var(--auth-accent);
   font-size: var(--text-small);
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
 }
 
 .game-history-entry {
@@ -1607,6 +1607,10 @@
 .game-history-kind {
   color: var(--auth-text-secondary);
   font-size: var(--text-small);
+}
+
+/* The server's own word for it: "dividend". */
+.game-history-kind::first-letter {
   text-transform: uppercase;
 }
 
@@ -1638,7 +1642,7 @@
   font-family: var(--auth-font-title);
   font-size: clamp(24px, 4vw, 36px);
   font-weight: 600;
-  letter-spacing: 1px;
+  letter-spacing: var(--look-air);
   color: var(--auth-accent);
 }
 
@@ -1763,7 +1767,7 @@
 .game-city-title small {
   color: var(--auth-text-secondary);
   font-size: var(--text-tiny);
-  letter-spacing: 0.5px;
+  letter-spacing: calc(0.5 * var(--look-air));
 }
 
 .game-city-title {
@@ -2060,7 +2064,7 @@
     border-bottom: 0;
     border-left: 2px solid transparent;
     font-size: var(--text-micro);
-    letter-spacing: 0.5px;
+    letter-spacing: calc(0.5 * var(--look-air));
   }
 
   :root[data-menu="side"] .game-tabs button[aria-current="page"] {
@@ -2170,7 +2174,7 @@
 
   .game-brand-place {
     overflow: hidden;
-    letter-spacing: 0.5px;
+    letter-spacing: calc(0.5 * var(--look-air));
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -2197,7 +2201,7 @@
     border-top: 2px solid transparent;
     border-bottom: 0;
     font-size: var(--text-micro);
-    letter-spacing: 0.5px;
+    letter-spacing: calc(0.5 * var(--look-air));
   }
 
   .game-tabs button[aria-current="page"] {
@@ -2243,7 +2247,7 @@
   .game-subtabs button {
     flex: 1 1 auto;
     padding: 0 6px;
-    letter-spacing: 0.5px;
+    letter-spacing: calc(0.5 * var(--look-air));
   }
 
   .game-icon-button {
@@ -2387,8 +2391,17 @@
 
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .game-page * {
-    transition: none !important;
-  }
+/* ----- Labels in capitals (data-letters, as in css/app.css) -----
+ *
+ * Every label is written as in a sentence; .game-label is one inside other text. */
+
+:root[data-letters="capitals"] :is(
+  .game-label, .game-panel-title, .game-subtitle, .game-field-label, .game-button, .game-link, .game-pick, .game-side,
+  .game-tabs button, .game-subtabs button, .game-shares button, .game-brand-place, .game-strip dt, .game-table th,
+  .game-market-group, .game-asset-name p, .game-asset-changes small, .game-chart-average, .game-chart-level-label,
+  .game-tile > span, .game-exchange > span, .game-setting strong, .game-history-kind, .game-saved small, .game-saved-open,
+  .game-start-hello h1, .game-start-summary strong, .game-level-name strong, .game-city > :not(.game-city-name) small
+),
+:root[data-letters="capitals"] .game-markets > .game-input::placeholder {
+  text-transform: uppercase;
 }

@@ -11,7 +11,7 @@
 (() => {
   const SIGN_IN_PAGE = './';
   const SETTINGS_PAGE = 'settings.html';
-  const TITLES = { good: 'ALL GOOD', attention: 'NEEDS A LOOK', problem: 'PROBLEM' };
+  const TITLES = { good: 'All good', attention: 'Needs a look', problem: 'Problem' };
   // Never color alone: a sign per state, named under the nights when it shows.
   const NIGHT_STATES = {
     finished: { sign: '✓', name: 'finished' },
@@ -104,15 +104,15 @@
     if (!report.nights) return;
     drawNights(report.nights);
     const facts = [];
-    if (report.runningSince) facts.push(['RUNNING NOW', 'since ' + clockOf(report.runningSince)]);
+    if (report.runningSince) facts.push(['Running now', 'since ' + clockOf(report.runningSince)]);
     const { lastRun } = report;
     if (lastRun) {
-      facts.push(['LAST FINISHED', momentOf(lastRun.finishedAt)]);
-      facts.push(['TOOK', numberText(lastRun.minutes) + ' minutes']);
-      if (lastRun.assets !== null) facts.push(['ASSETS', numberText(lastRun.assets) + ', ' + (lastRun.failedCount || 'none') + ' failed']);
-      facts.push(['PRICES WRITTEN', numberText(lastRun.rows)]);
+      facts.push(['Last finished', momentOf(lastRun.finishedAt)]);
+      facts.push(['Took', numberText(lastRun.minutes) + ' minutes']);
+      if (lastRun.assets !== null) facts.push(['Assets', numberText(lastRun.assets) + ', ' + (lastRun.failedCount || 'none') + ' failed']);
+      facts.push(['Prices written', numberText(lastRun.rows)]);
     } else {
-      facts.push(['LAST FINISHED', 'not in the last 7 days']);
+      facts.push(['Last finished', 'not in the last 7 days']);
     }
     drawFacts('run-facts', facts);
   }
@@ -120,19 +120,19 @@
   function drawServer({ server, prices }) {
     const facts = [];
     if (server) {
-      facts.push(['VERSION', server.version + ' (' + server.commit + ')']);
-      facts.push(['ANSWERED IN', numberText(server.seconds) + ' seconds']);
+      facts.push(['Version', server.version + ' (' + server.commit + ')']);
+      facts.push(['Answered in', numberText(server.seconds) + ' seconds']);
     } else {
-      facts.push(['SERVER', 'no answer']);
+      facts.push(['Server', 'no answer']);
     }
     if (prices) {
-      facts.push(['NEWEST PRICE', MaxFormat.dayLabel(prices.newestDate, MaxFormat.localToday())]);
-      facts.push(['PRICES LOADED', momentOf(prices.loadedAt)]);
-      facts.push(['ASSETS', numberText(prices.assets)]);
+      facts.push(['Newest price', MaxFormat.dayLabel(prices.newestDate, MaxFormat.localToday())]);
+      facts.push(['Prices loaded', momentOf(prices.loadedAt)]);
+      facts.push(['Assets', numberText(prices.assets)]);
       const outdated = prices.outdatedAssets.map((asset) => asset.symbol + ' (' + (asset.last_date ? MaxFormat.dayLabel(asset.last_date, MaxFormat.localToday()) : 'no price') + ')');
-      facts.push(['OUTDATED', outdated.join(', ') || 'none']);
+      facts.push(['Outdated', outdated.join(', ') || 'none']);
     } else if (server) {
-      facts.push(['PRICES', 'none']);
+      facts.push(['Prices', 'none']);
     }
     drawFacts('server-facts', facts);
   }
@@ -164,7 +164,7 @@
 
     loading = true;
     refreshButton.disabled = true;
-    refreshButton.textContent = 'CHECKING…';
+    refreshButton.textContent = 'Checking…';
     const answers = await MaxStatus.load(key);
     if (answers.logs.status === 403) {
       MaxStatus.forgetKey();
@@ -178,7 +178,7 @@
     loadingView.hidden = true;
     contentView.hidden = false;
     refreshButton.disabled = false;
-    refreshButton.textContent = 'REFRESH';
+    refreshButton.textContent = 'Refresh';
     loading = false;
   }
 

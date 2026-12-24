@@ -1,7 +1,8 @@
 /* ===== Small helpers to build the game's pages (max/js/game-elements.js) =====
  *
- * make('button', { class: 'game-button', text: 'BUY', onclick: buy }, ...children)
- * Text is always written as text, never as HTML.
+ * make('button', { class: 'game-button', text: 'Buy', onclick: buy }, ...children)
+ * Text is always written as text, never as HTML, and as in a sentence: a look with labels in
+ * capitals gets them from css/game.css.
  */
 
 const GameElements = (() => {
@@ -89,9 +90,14 @@ const GameElements = (() => {
     if (again) again.focus({ preventScroll: true });
   }
 
+  // A word that is a label inside other text: in capitals where labels are.
+  function word(text) {
+    return make('span', { class: 'game-label', text });
+  }
+
   function note(text) {
     return make('p', { class: 'game-note', text });
   }
 
-  return { make, draw, toned, picker, field, figures, table, panel, note, swap };
+  return { make, draw, toned, picker, field, figures, table, panel, word, note, swap };
 })();

@@ -1,0 +1,545 @@
+/* ===== Getting around Max (js/navigation.js) =====
+ *
+ * After css/app.css, on the pages of a profile. From 900px wide a rail at the left, or a bar on top
+ * (data-menu, js/preferences.js): icons, and from 1360px their names too. Below 900px a bar at the
+ * bottom edge, in reach of the thumb.
+ */
+
+:root {
+  --rail-width: 0px;
+  --tabs-height: 0px;
+}
+
+/* From page to page: the new one fades in, and the rail and the bar stay where they are. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+
+:root[data-motion="calm"]::view-transition-group(*),
+:root[data-motion="calm"]::view-transition-old(*),
+:root[data-motion="calm"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+.nav-rail,
+.nav-tabs {
+  position: fixed;
+  z-index: 20;
+  background: var(--look-bar);
+}
+
+.nav-rail svg,
+.nav-tabs svg,
+.nav-sheet svg,
+.nav-search svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-rail a,
+.nav-tabs a,
+.nav-sheet a {
+  text-decoration: none;
+}
+
+/* ===== The rail, at the left ===== */
+
+.nav-rail {
+  view-transition-name: nav-rail;
+  display: none;
+  inset: 0 auto 0 0;
+  flex-direction: column;
+  gap: 6px;
+  width: var(--rail-width);
+  padding: max(14px, env(safe-area-inset-top)) 12px 14px max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-right: 1px solid var(--hairline);
+}
+
+.nav-places {
+  display: grid;
+  gap: 2px;
+}
+
+.nav-place,
+.nav-search-button,
+.nav-rail .nav-profile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--auth-radius) * 1.2);
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-text);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.nav-place[aria-current="page"] {
+  background: var(--auth-accent-glow);
+  color: var(--auth-accent);
+  font-weight: var(--look-strong);
+}
+
+.nav-rail .nav-profile {
+  min-height: 52px;
+  margin-bottom: 6px;
+  padding: 0 9px;
+}
+
+.nav-profile-initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--auth-radius);
+  background: var(--look-accent-fill);
+  color: var(--look-on-accent);
+  font-family: var(--auth-font-title);
+  font-size: var(--type-medium);
+  font-weight: 700;
+}
+
+.nav-profile-name {
+  overflow: hidden;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  text-overflow: ellipsis;
+  color: var(--auth-text);
+}
+
+.nav-search-button {
+  margin-bottom: 8px;
+  background: var(--wash);
+}
+
+.nav-key {
+  margin-left: auto;
+  font-family: var(--auth-font-body);
+  font-size: var(--type-tiny);
+  color: var(--auth-text-secondary);
+}
+
+@media (min-width: 900px) {
+  :root[data-menu="side"] {
+    --rail-width: calc(72px + env(safe-area-inset-left));
+  }
+  .nav-rail {
+    display: flex;
+  }
+  /* The rail has the search. */
+  .header-tools {
+    display: none;
+  }
+  body:has(max-navigation) {
+    padding-left: var(--rail-width);
+  }
+}
+
+/* Icons only: the names show beside them when pointed at, or when the keyboard gets there. */
+@media (min-width: 900px) and (max-width: 1359px) {
+  .nav-rail {
+    overflow: visible;
+  }
+  .nav-place,
+  .nav-search-button {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+  .nav-rail .nav-profile {
+    justify-content: center;
+    padding: 0;
+  }
+  .nav-key {
+    display: none;
+  }
+  .nav-rail :is(.place-name, .nav-profile-name) {
+    position: absolute;
+    left: calc(100% + 10px);
+    z-index: 1;
+    max-width: 240px;
+    padding: 7px 12px;
+    background: var(--look-raised);
+    border: 1px solid var(--hairline);
+    border-radius: var(--auth-radius);
+    box-shadow: var(--float-shadow);
+    font-size: var(--type-small);
+    font-weight: 400;
+    color: var(--auth-text);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .nav-rail .nav-profile {
+    position: relative;
+  }
+  .nav-rail :is(a, button):is(:hover, :focus-visible) > :is(.place-name, .nav-profile-name) {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@media (min-width: 1360px) {
+  :root[data-menu="side"] {
+    --rail-width: calc(224px * var(--look-scale) + env(safe-area-inset-left));
+  }
+}
+
+/* ===== The same on top ===== */
+
+@media (min-width: 900px) {
+  :root[data-menu="top"] {
+    --bar-height: calc(58px + env(safe-area-inset-top));
+  }
+  :root[data-menu="top"] body:has(max-navigation) {
+    padding-top: var(--bar-height);
+  }
+  :root[data-menu="top"] body:has(max-navigation) .home-shell {
+    min-height: calc(100vh - var(--bar-height));
+    min-height: calc(100dvh - var(--bar-height));
+  }
+  :root[data-menu="top"] .nav-rail {
+    inset: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    height: var(--bar-height);
+    padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  :root[data-menu="top"] .nav-places {
+    display: flex;
+    margin: 0 auto;
+  }
+  :root[data-menu="top"] :is(.nav-place, .nav-search-button, .nav-rail .nav-profile) {
+    flex: none;
+    width: auto;
+    min-width: 46px;
+    min-height: 42px;
+    margin: 0;
+  }
+  :root[data-menu="top"] .nav-search-button {
+    order: 1;
+  }
+}
+
+/* The names below their icons, those at the edges inside the window. */
+@media (min-width: 900px) and (max-width: 1359px) {
+  :root[data-menu="top"] .nav-rail :is(.place-name, .nav-profile-name) {
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  :root[data-menu="top"] .nav-rail .nav-profile-name {
+    left: 0;
+    transform: none;
+  }
+  :root[data-menu="top"] .nav-search-button .place-name {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+}
+
+/* All of them on one line: the names grow with the window, not with the size picked. */
+@media (min-width: 1360px) {
+  :root[data-menu="top"] :is(.nav-place, .nav-search-button) {
+    gap: 9px;
+    padding: 0 clamp(8px, 0.8vw, 16px);
+    font-size: min(var(--type-label), 1vw);
+  }
+  :root[data-menu="top"] .nav-rail .nav-profile {
+    max-width: 15vw;
+    padding: 0 8px 0 4px;
+  }
+  :root[data-menu="top"] .nav-search-button .place-name {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .nav-place:not([aria-current="page"]):hover,
+  .nav-rail .nav-profile:hover,
+  .nav-search-button:hover {
+    background: var(--wash-strong);
+    color: var(--auth-text);
+  }
+}
+
+/* ===== The bar of a phone ===== */
+
+@media (max-width: 899px) {
+  :root {
+    --tabs-height: calc(60px + env(safe-area-inset-bottom));
+  }
+  body:has(max-navigation) {
+    padding-bottom: var(--tabs-height);
+  }
+  body:has(max-navigation) .home-shell {
+    min-height: calc(100vh - var(--tabs-height));
+    min-height: calc(100dvh - var(--tabs-height));
+    padding-bottom: 16px;
+  }
+}
+
+.nav-tabs {
+  view-transition-name: nav-tabs;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: var(--tabs-height);
+  padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--look-bar) 82%, transparent);
+  border-top: 1px solid var(--hairline);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+}
+
+@media (min-width: 900px) {
+  .nav-tabs {
+    display: none;
+  }
+}
+
+.nav-tab {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--auth-text-secondary);
+  font-family: var(--auth-font-body);
+  font-size: min(11px * var(--look-text), 3.2vw, 12px);
+  letter-spacing: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.nav-tab .place-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav-tab svg {
+  box-sizing: content-box;
+  padding: 3px 14px;
+  border-radius: var(--radius-pill);
+  transition: background 0.2s;
+}
+
+.nav-tab:is([aria-current="page"], .is-current) {
+  color: var(--auth-accent);
+  font-weight: var(--look-strong);
+}
+
+.nav-tab:is([aria-current="page"], .is-current) svg {
+  background: var(--auth-accent-glow);
+}
+
+.nav-tab:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--auth-radius);
+}
+
+/* ===== Windows: More, and the search ===== */
+
+.nav-sheet,
+.nav-search {
+  padding: 0;
+  overflow: hidden;
+  background: var(--look-panel-solid);
+  border: 1px solid var(--hairline);
+  color: var(--auth-text);
+  box-shadow: var(--float-shadow);
+}
+
+.nav-sheet::backdrop,
+.nav-search::backdrop {
+  background: var(--look-backdrop);
+}
+
+.nav-sheet {
+  width: 100%;
+  max-width: 560px;
+  margin: auto auto 0;
+  border-width: 1px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+
+.nav-sheet[open] {
+  animation: nav-rise 0.32s var(--ease);
+}
+
+@keyframes nav-rise {
+  from { transform: translateY(40%); opacity: 0; }
+}
+
+.nav-sheet-places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 20px 14px 10px;
+}
+
+.nav-sheet-place {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 8px 2px;
+  border-radius: var(--auth-radius-large);
+  color: var(--auth-text);
+  font-size: var(--type-tiny);
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.nav-sheet-place svg {
+  width: 26px;
+  height: 26px;
+  color: var(--auth-accent);
+}
+
+.nav-sheet-place[aria-current="page"] {
+  background: var(--auth-accent-glow);
+}
+
+.nav-sheet-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px;
+  padding: 12px 6px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hairline);
+}
+
+.nav-sheet .nav-profile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+}
+
+.nav-search {
+  width: min(560px, 100vw - 24px);
+  margin: min(14vh, 120px) auto auto;
+  border-radius: var(--radius-card);
+}
+
+.nav-search[open] {
+  animation: nav-appear 0.18s var(--ease);
+}
+
+@keyframes nav-appear {
+  from { transform: translateY(-8px) scale(0.98); opacity: 0; }
+}
+
+.nav-search-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--auth-text-secondary);
+}
+
+.nav-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 58px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  font-size: max(16px, var(--type-large));
+}
+
+.nav-search-input::placeholder {
+  color: var(--auth-text-secondary);
+}
+
+.nav-search-list {
+  max-height: min(420px, 60vh);
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nav-search-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: var(--auth-radius);
+  color: var(--auth-text-muted);
+  cursor: pointer;
+}
+
+.nav-search-row[aria-selected="true"] {
+  background: var(--auth-accent-glow);
+  color: var(--auth-accent);
+}
+
+.nav-search-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--auth-text);
+}
+
+.nav-search-kind {
+  font-size: var(--type-tiny);
+  color: var(--auth-text-secondary);
+}
+
+.nav-search-none {
+  margin: 0;
+  padding: 16px 12px;
+  color: var(--auth-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-sheet[open],
+  .nav-search[open] {
+    animation: none;
+  }
+}

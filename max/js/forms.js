@@ -87,7 +87,7 @@ const MaxForms = (() => {
   function setPasswordVisible(button, visible) {
     const input = button.parentElement.querySelector('input');
     input.type = visible ? 'text' : 'password';
-    button.textContent = visible ? 'HIDE' : 'SHOW';
+    button.textContent = visible ? 'Hide' : 'Show';
     button.setAttribute('aria-pressed', String(visible));
     button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
   }

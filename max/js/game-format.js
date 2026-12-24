@@ -2,29 +2,33 @@
  *
  * Money carries its currency code ("USD 1,234.56"), not a sign: the game trades in a dozen
  * currencies and five of them are written "$". No page access: plain functions.
+ *
+ * The settings (js/preferences.js) may ask for other signs in numbers, or for no cents.
  */
 
 const GameFormat = (() => {
   const WITHOUT_CENTS = new Set(['JPY', 'KRW']);
-  const formats = new Map();
 
   function number(value, mostDecimals = 2, leastDecimals = mostDecimals) {
-    const key = mostDecimals + '/' + leastDecimals;
-    if (!formats.has(key)) formats.set(key, new Intl.NumberFormat('en-GB', { maximumFractionDigits: mostDecimals, minimumFractionDigits: leastDecimals }));
     // No "-0.00" for a number that rounds to zero.
-    return formats.get(key).format(Math.abs(value) < 0.5 / 10 ** mostDecimals ? 0 : value);
+    return MaxFormat.number(Math.abs(value) < 0.5 / 10 ** mostDecimals ? 0 : value, { maximumFractionDigits: mostDecimals, minimumFractionDigits: leastDecimals });
   }
 
-  // An amount of a currency without its code: from 10,000 on without cents.
+  // From 10,000 on without cents.
+  function decimalsOf(amount, currency) {
+    return WITHOUT_CENTS.has(currency) || Math.abs(amount) >= 10000 || !MaxFormat.showsCents(true) ? 0 : 2;
+  }
+
+  // An amount without the code of its currency.
   function amountOf(amount, currency) {
-    return number(amount, WITHOUT_CENTS.has(currency) || Math.abs(amount) >= 10000 ? 0 : 2);
+    return number(amount, decimalsOf(amount, currency));
   }
 
-  // "USD 1,234.56". { sign: true }: a plus before gains.
-  function money(amount, currency, { sign = false } = {}) {
-    const text = amountOf(Math.abs(amount), currency);
-    const isZero = Number(text.replace(/,/g, '')) === 0;
-    return (isZero ? '' : amount < 0 ? '-' : sign ? '+' : '') + currency + ' ' + text;
+  // "USD 1,234.56". { sign: true }: a plus before gains. { cents: false }: rounded.
+  function money(amount, currency, { sign = false, cents = true } = {}) {
+    const decimals = cents ? decimalsOf(amount, currency) : 0;
+    const isZero = Math.abs(amount) < 0.5 / 10 ** decimals;
+    return (isZero ? '' : amount < 0 ? '-' : sign ? '+' : '') + currency + ' ' + number(Math.abs(amount), decimals);
   }
 
   // For the axis of a wealth chart: enough digits to tell close values apart.
@@ -44,13 +48,26 @@ const GameFormat = (() => {
   }
 
   // 0.1234 is "12.34%".
-  function share(value, decimals = 2) {
-    return number(value * 100, decimals) + '%';
+  function share(value, mostDecimals = 2, leastDecimals = mostDecimals) {
+    return number(value * 100, mostDecimals, leastDecimals) + '%';
   }
 
   function signedShare(value, decimals = 2) {
     const text = share(value, decimals);
     return (value > 0 && /[1-9]/.test(text) ? '+' : '') + text;
+  }
+
+  // The server writes its texts in one style: "Bought 2.5 VT at USD 1,103.07, costs USD 4.00".
+  // Here its numbers follow the settings.
+  const UNITS_IN_TEXT = /\b(Bought|Sold|Sold short|Covered|buy|sell|short|cover|Dividend of|Dividend owed on|broker:|Expired:|worthless:) (\d[\d,]*(?:\.\d+)?)(?= )/g;
+  // The server writes money with two decimals at least; "IBM 21 Jan" is an option.
+  const MONEY_IN_TEXT = /(\b(?:at|limit|stop) )?\b([A-Z]{3}) (\d[\d,]*\.\d{2,})/g;
+  const valueOf = (text) => Number(text.replace(/,/g, ''));
+
+  function serverText(text) {
+    return text
+      .replace(UNITS_IN_TEXT, (all, verb, count) => verb + ' ' + units(valueOf(count)))
+      .replace(MONEY_IN_TEXT, (all, isPrice, currency, amount) => (isPrice ? isPrice + currency + ' ' + price(valueOf(amount)) : money(valueOf(amount), currency)));
   }
 
   // For the colour of a number: 'up', 'down' or 'flat'.
@@ -70,9 +87,8 @@ const GameFormat = (() => {
       const months = Math.round(value * 12);
       return months + (Math.abs(months) === 1 ? ' month' : ' months');
     }
-    const text = number(value, 1);
-    return text === '1.0' ? '1 year' : text + ' years';
+    return Math.round(value * 10) === 10 ? '1 year' : number(value, 1) + ' years';
   }
 
-  return { number, amountOf, money, axisMoney, price, units, share, signedShare, tone, day, years };
+  return { number, amountOf, money, axisMoney, price, units, share, signedShare, serverText, tone, day, years };
 })();

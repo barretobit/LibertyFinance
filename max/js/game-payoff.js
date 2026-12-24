@@ -60,7 +60,7 @@ const GamePayoff = (() => {
       draw('line', { class: 'game-chart-grid', x1: 0, x2: width, y1: y(0), y2: y(0) }),
       draw('line', { class: 'game-payoff-now', x1: x(priceNow), x2: x(priceNow), y1: plot.top, y2: plot.bottom }),
       draw('path', { class: 'game-payoff-line', d: 'M' + prices.map((price, index) => x(price).toFixed(1) + ' ' + y(results[index]).toFixed(1)).join('L') }),
-      label(priceNow, 'NOW ' + GameFormat.price(priceNow), 'game-chart-axis'),
+      label(priceNow, 'Now ' + GameFormat.price(priceNow), 'game-chart-axis game-label'),
       cursor);
     const readout = make('p', { class: 'game-payoff-readout', text: 'Point at the picture to read a result' });
     svg.addEventListener('pointermove', (event) => {

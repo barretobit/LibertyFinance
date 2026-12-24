@@ -1,7 +1,8 @@
-/* ===== Max (max/index.html, home.html, dashboard.html, incomes.html, expenses.html, portfolios.html) =====
+/* ===== Max: every page =====
  *
  * Self-contained: Max loads no file of Luc (css/style.css and the rest at the
- * repository root), so nothing here can change Luc. Same Liberty City look.
+ * repository root), so nothing here can change Luc. The places to go to (js/navigation.js) have
+ * css/navigation.css.
  *
  * Phones first:
  *   - safe areas: content stays clear of the notch, Dynamic Island, punch-hole
@@ -10,14 +11,12 @@
  *     push the form off screen
  *   - 16px inputs: iOS does not zoom in when a field gets focus
  *   - touch targets at least 48px tall
- * The panel stays 420px wide on tablets and desktops, centered.
- * Text: 17px in fields, 13px at the smallest (labels, hints), with light letter
- * spacing so the monospace font stays easy to read.
  */
 
 /* The fonts are Max's own files (from Google Fonts, SIL Open Font License, Latin letters), so
-   they are there before the text is drawn and without a connection. Every page preloads them,
-   and sw.js answers them from the device: give a font that changes a new file name.
+   they are there before the text is drawn and without a connection. A page whose look has them
+   preloads them (js/preferences.js; the game always), and sw.js answers them from the device: give
+   a font that changes a new file name.
    block: text waits for its font instead of showing in another one first. */
 @font-face {
   font-family: "Oswald";
@@ -34,25 +33,54 @@
 }
 
 :root {
-  --auth-background: #050505;
-  --auth-panel: rgba(0, 0, 0, 0.6);
-  --auth-input-background: #0a0a0a;
-  --auth-border: #2a2a2a;
-  --auth-text: #d0d0d0;
-  --auth-text-secondary: #888888;
-  --auth-text-muted: #999999;
-  --auth-accent: #33ff33;
-  --auth-accent-glow: rgba(51, 255, 51, 0.15);
-  --auth-danger: #ff5c5c;
-  --auth-warning: #ffb84d;
-  --auth-info: #33ccff;
-  --auth-font-title: "Oswald", Arial, sans-serif;
-  --auth-font-body: "Share Tech Mono", ui-monospace, Menlo, Consolas, monospace;
-  --auth-radius-large: 18px;
-  --auth-radius: 12px;
-  --auth-radius-small: 9px;
+  /* Colours, fonts, corners and spaces come from js/appearance.js (--auth-*, --look-*), which every
+     page loads before this file (js/preferences.js). So there is no fixed colour here, and every look
+     works on every page. */
+  --auth-info: var(--look-order);
   --auth-touch: 48px;
-  color-scheme: dark;
+  /* Text sizes, which grow with the size picked in the settings. */
+  --type-tiny: calc(12px * var(--look-text));
+  --type-small: calc(13px * var(--look-text));
+  --type-label: calc(14px * var(--look-text));
+  --type-body: calc(15px * var(--look-text));
+  --type-medium: calc(16px * var(--look-text));
+  --type-large: calc(18px * var(--look-text));
+  --type-title: calc(21px * var(--look-text));
+  /* Large letters stand closer together. The capitals of the classic look need air instead (below). */
+  --spacing-label: 0;
+  --spacing-text: 0;
+  --spacing-title: -0.01em;
+  --spacing-figure: -0.025em;
+  --radius-card: calc(var(--auth-radius-large) * 1.3);
+  --radius-pill: calc(var(--auth-radius) * 2);
+  --page-width: var(--look-width);
+  /* The menu, where it is a bar on top (css/navigation.css): what sticks to the top stops below it. */
+  --bar-height: 0px;
+  --card-pad: min(calc(var(--look-pad) * 1.5), 5vw);
+  --page-gap: calc(var(--look-gap) * 1.6);
+  /* Thin lines and quiet fills in the colour of the text, so they fit any background. */
+  --hairline: color-mix(in srgb, var(--auth-text) 9%, transparent);
+  --wash: color-mix(in srgb, var(--auth-text) 5%, transparent);
+  --wash-strong: color-mix(in srgb, var(--auth-text) 10%, transparent);
+  --float-shadow: 0 20px 60px -16px var(--look-backdrop);
+  /* The one picked of a row of buttons: raised out of the row. */
+  --picked: var(--look-raised);
+  --picked-shadow: 0 0 0 1px var(--hairline), 0 2px 8px -2px var(--look-backdrop);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* On a light panel, what is raised is lighter, not darker. */
+:root[data-scheme="light"] {
+  --picked: var(--look-panel-solid);
+  --picked-shadow: 0 0 0 1px var(--hairline), 0 2px 6px -3px var(--look-backdrop);
+}
+
+/* Labels in capitals, as in the classic look: spaced out, as capitals read better. */
+:root[data-letters="capitals"] {
+  --spacing-label: 1.5px;
+  --spacing-text: 0.5px;
+  --spacing-title: 1.5px;
+  --spacing-figure: 1px;
 }
 
 *,
@@ -64,9 +92,10 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  background: var(--auth-background);
+  background: var(--look-edge);
   /* Room for the scroll bar also on short pages: every page sits at the same place. */
   scrollbar-gutter: stable;
+  scrollbar-color: var(--look-line-strong) transparent;
 }
 
 body {
@@ -75,26 +104,56 @@ body {
   min-height: 100dvh;
   color: var(--auth-text);
   font-family: var(--auth-font-body);
+  font-size: var(--type-body);
+  font-variant-numeric: tabular-nums lining-nums;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Background glow on a fixed layer: background-attachment: fixed is unreliable on iOS. */
+/* The wallpaper on a fixed layer: background-attachment: fixed is unreliable on iOS. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(ellipse at 50% 40%, #1a3f1a 0%, #0c1f0c 30%, #050505 70%);
+  background: var(--look-wallpaper);
+  background-color: var(--auth-background);
 }
 
-/* CRT scanlines, as on the landing page. */
+/* On a computer the wallpaper ends before the room for the scroll bar: it fades into the colour that
+   the page has there, so no line shows. The game has bars of its own. */
+@media (min-width: 900px) {
+  body:not(.game-page)::before {
+    background-color: transparent;
+    -webkit-mask: linear-gradient(90deg, #000 50%, rgba(0, 0, 0, 0.86) 65%, rgba(0, 0, 0, 0.5) 81%, rgba(0, 0, 0, 0.14) 94%, transparent);
+    mask: linear-gradient(90deg, #000 50%, rgba(0, 0, 0, 0.86) 65%, rgba(0, 0, 0, 0.5) 81%, rgba(0, 0, 0, 0.14) 94%, transparent);
+  }
+}
+
+/* The lines of an old screen, in the looks that have them. */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 40;
   pointer-events: none;
-  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.12) 2px, rgba(0, 0, 0, 0.12) 4px);
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--look-scan-line) 2px, var(--look-scan-line) 4px);
+}
+
+:root[data-scan-lines="off"] body::after {
+  display: none;
+}
+
+::selection {
+  background: var(--look-accent-line);
+}
+
+/* Browsers give form elements a font of their own. */
+button,
+input,
+select,
+textarea {
+  font-variant-numeric: inherit;
 }
 
 [hidden] {
@@ -130,37 +189,36 @@ body::after {
 }
 
 .auth-badge {
-  font-size: 12px;
-  letter-spacing: 4px;
-  color: var(--auth-accent);
-  opacity: 0.7;
   margin-bottom: 14px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-muted);
 }
 
 .auth-title {
   margin: 0 0 12px;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: clamp(40px, 13vw, 64px);
+  font-family: var(--auth-font-title);
+  font-size: clamp(38px, 12vw, 58px);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: clamp(3px, 1vw, 6px);
-  color: var(--auth-accent);
-  text-shadow:
-    0 0 40px var(--auth-accent-glow),
-    0 0 80px rgba(51, 255, 51, 0.1);
+  letter-spacing: var(--spacing-figure);
+  color: var(--auth-text);
 }
 
 .auth-panel {
   padding: clamp(18px, 5.5vw, 28px);
-  background: var(--auth-panel);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius-large);
+  background: var(--look-panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: var(--float-shadow);
 }
 
 .auth-status {
   margin: 0 0 14px;
-  font-size: 13px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -170,46 +228,46 @@ body::after {
   min-height: var(--auth-touch);
   padding: 0 16px;
   border-radius: var(--auth-radius);
-  font-size: 14px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-muted);
   text-decoration: none;
 }
 
 /* ===== Switch: a choice of two or more (sign in or create account, how often, the type of a
- * transaction, Wall Street's views). The one picked is tinted, as the SAVE button. ===== */
+ * transaction, Wall Street's views). The one picked stands out of the row. ===== */
 
 .auth-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 2px;
   margin-bottom: 22px;
   padding: 4px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
+  background: var(--wash);
+  border: 0;
   border-radius: var(--auth-radius);
 }
 
 .auth-switch-button {
-  min-height: 44px;
+  min-height: 42px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--auth-radius-small);
   background: transparent;
-  color: var(--auth-text-secondary);
-  font-family: var(--auth-font-title);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .auth-switch-button[aria-pressed="true"] {
-  background: var(--auth-accent-glow);
-  box-shadow: 0 0 0 1px var(--auth-accent) inset;
-  color: var(--auth-accent);
+  background: var(--picked);
+  box-shadow: var(--picked-shadow);
+  color: var(--auth-text);
 }
 
 /* ===== Fields ===== */
@@ -225,28 +283,42 @@ body::after {
 }
 
 .auth-label {
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  color: var(--auth-text-secondary);
+  font-size: var(--type-small);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-muted);
 }
 
 .auth-input {
   width: 100%;
-  min-height: 52px;
-  padding: 13px 16px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
+  min-height: 50px;
+  padding: 12px 15px;
+  background: var(--wash);
+  border: 1px solid var(--hairline);
   border-radius: var(--auth-radius);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
-  font-size: 17px;
+  /* Never below 16px: iOS zooms in on smaller fields. */
+  font-size: max(16px, var(--type-medium));
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.auth-input::placeholder {
+  color: var(--auth-text-secondary);
+  opacity: 0.75;
+}
+
+/* The list of a select is drawn by the browser: a plain background, not the wash. */
+.auth-input option,
+.auth-input optgroup {
+  background: var(--look-panel-solid);
+  color: var(--auth-text);
 }
 
 .auth-input:focus {
   border-color: var(--auth-accent);
-  box-shadow: 0 0 0 3px var(--auth-accent-glow);
+  box-shadow: 0 0 0 4px var(--auth-accent-glow);
 }
 
 .auth-input[aria-invalid="true"] {
@@ -272,20 +344,20 @@ body::after {
   background: transparent;
   color: var(--auth-accent);
   font-family: var(--auth-font-body);
-  font-size: 13px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .auth-hint {
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.45;
   color: var(--auth-text-muted);
 }
 
 .auth-field-error {
-  font-size: 14px;
+  font-size: var(--type-label);
   line-height: 1.45;
   color: var(--auth-danger);
 }
@@ -293,12 +365,12 @@ body::after {
 .auth-error {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid var(--auth-danger);
+  border: 1px solid color-mix(in srgb, var(--auth-danger) 45%, transparent);
   border-radius: var(--auth-radius);
-  font-size: 15px;
+  font-size: var(--type-label);
   line-height: 1.45;
   color: var(--auth-danger);
-  background: rgba(255, 92, 92, 0.08);
+  background: color-mix(in srgb, var(--auth-danger) 9%, transparent);
 }
 
 /* ===== Buttons ===== */
@@ -308,25 +380,31 @@ body::after {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 54px;
+  min-height: 52px;
   padding: 0 16px;
-  background: transparent;
-  border: 2px solid var(--auth-accent);
+  background: var(--wash);
+  border: 1px solid var(--hairline);
   border-radius: var(--auth-radius);
-  color: var(--auth-accent);
-  font-family: var(--auth-font-title);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 2.5px;
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-medium);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: background 0.2s, color 0.2s, filter 0.2s, transform 0.2s var(--ease);
 }
 
 .auth-button.primary {
-  background: var(--auth-accent);
-  color: var(--auth-background);
+  background: var(--look-accent-fill);
+  border-color: transparent;
+  color: var(--look-on-accent);
+}
+
+.auth-button:active,
+.form-button:active {
+  transform: scale(0.98);
 }
 
 .auth-button:disabled {
@@ -337,15 +415,14 @@ body::after {
 /* Hover only where there is a mouse: on touch screens hover styles stick after a tap. */
 @media (hover: hover) {
   .auth-button:not(:disabled):hover {
-    box-shadow: 0 0 30px var(--auth-accent-glow);
+    filter: brightness(1.08);
   }
   .auth-button:not(.primary):not(:disabled):hover {
-    background: var(--auth-accent);
-    color: var(--auth-background);
+    background: var(--wash-strong);
   }
   .auth-switch-button[aria-pressed="false"]:hover,
   .auth-back:hover {
-    color: var(--auth-accent);
+    color: var(--auth-text);
   }
   .auth-reveal:hover,
   .max-install-dismiss:hover {
@@ -364,7 +441,7 @@ body::after {
 
 .max-note {
   margin: 0 0 22px;
-  font-size: 14px;
+  font-size: var(--type-label);
   line-height: 1.5;
   color: var(--auth-text-muted);
 }
@@ -383,7 +460,7 @@ body::after {
   align-items: center;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: max(16px, env(safe-area-inset-top));
+  padding-top: max(20px, env(safe-area-inset-top));
   padding-right: max(16px, env(safe-area-inset-right));
   padding-bottom: max(16px, env(safe-area-inset-bottom));
   padding-left: max(16px, env(safe-area-inset-left));
@@ -400,7 +477,7 @@ body::after {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 8px 4px 20px;
+  padding: 4px 2px 20px;
 }
 
 .home-brand {
@@ -411,29 +488,27 @@ body::after {
 }
 
 .home-brand-badge {
-  font-size: 11px;
-  letter-spacing: 4px;
-  color: var(--auth-accent);
-  opacity: 0.7;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-secondary);
 }
 
 .home-brand-title {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 22px;
+  font-family: var(--auth-font-title);
+  font-size: calc(22px * var(--look-text));
   font-weight: 700;
-  letter-spacing: 3px;
-  color: var(--auth-accent);
-  text-shadow: 0 0 24px var(--auth-accent-glow);
+  letter-spacing: var(--spacing-title);
+  color: var(--auth-text);
 }
 
 .home-main {
   display: grid;
-  gap: 16px;
+  gap: var(--page-gap);
 }
 
 .home-content {
   display: grid;
-  gap: 16px;
+  gap: var(--page-gap);
 }
 
 /* While something loads: a green light that runs around a dark ring, the words under it.
@@ -457,7 +532,7 @@ body::after {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: conic-gradient(var(--auth-border) 25%, var(--auth-accent));
+  background: conic-gradient(var(--hairline) 25%, var(--auth-accent));
   /* Only the ring shows, not the disc inside it. */
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-width) - 0.5px), #000 calc(100% - var(--ring-width)));
   mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-width) - 0.5px), #000 calc(100% - var(--ring-width)));
@@ -469,25 +544,88 @@ body::after {
   height: 32px;
 }
 
+/* The pages with the navigation show where their cards will be instead of the ring, so that going
+   from one to the next does not jump. The word is still there for a screen reader. The markets keep
+   the ring and its words: they can take a minute. */
+:is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading:not([hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  justify-items: stretch;
+  align-items: start;
+  gap: var(--page-gap);
+  margin: 0;
+  font-size: 0;
+}
+
+:is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading::before,
+:is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading::after {
+  content: "";
+  box-sizing: border-box;
+  grid-row: 1;
+  width: auto;
+  height: 300px;
+  background:
+    linear-gradient(var(--wash-strong), var(--wash-strong)) var(--card-pad) 30px / 96px 12px no-repeat,
+    linear-gradient(var(--wash-strong), var(--wash-strong)) var(--card-pad) 60px / min(60%, 240px) 30px no-repeat,
+    linear-gradient(var(--wash), var(--wash)) var(--card-pad) 116px / calc(100% - 2 * var(--card-pad)) 1px no-repeat,
+    var(--look-panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  -webkit-mask: none;
+  mask: none;
+  animation: none;
+}
+
+:is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading::after {
+  grid-row: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading::before,
+  :is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading::after {
+    animation: card-to-come 0.9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes card-to-come {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+
+@media (min-width: 900px) {
+  .money-main:not(.wall-street-main) > .home-loading:not([hidden]) {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  }
+  .home-main.dashboard-main > .home-loading:not([hidden]) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  :is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading::before,
+  :is(.dashboard-main, .money-main:not(.wall-street-main)) > .home-loading::after {
+    grid-row: 1;
+    height: 420px;
+  }
+}
+
 .home-hello {
   margin: 0;
-  padding: 16px 4px 8px;
+  padding: 12px 4px 10px;
   font-family: var(--auth-font-title);
-  font-size: clamp(26px, 7.5vw, 34px);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: 1.5px;
+  font-size: clamp(30px, 8vw, 42px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: var(--spacing-figure);
   text-align: center;
-  text-transform: uppercase;
   color: var(--auth-text);
   overflow-wrap: anywhere;
 }
 
 .home-panel {
-  padding: clamp(16px, 5vw, 24px);
-  background: var(--auth-panel);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius-large);
+  padding: var(--card-pad);
+  background: var(--look-panel);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  /* A thin light on the upper edge, as on a sheet of glass. */
+  box-shadow: inset 0 1px 0 var(--wash);
 }
 
 .home-panel-header {
@@ -498,15 +636,15 @@ body::after {
   margin-bottom: 14px;
 }
 
-/* Card titles are light grey. Green is kept for the name of the page, its main totals, gains and
-   what can be tapped, so these stand out. */
+/* Titles and amounts have the colour of the text. The accent is kept for what can be tapped and for
+   what is picked, green and red for gains and losses, so these stand out. */
 .home-panel-title {
   margin: 0 0 14px;
   font-family: var(--auth-font-title);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  font-size: var(--type-large);
+  font-weight: var(--look-strong);
+  line-height: 1.25;
+  letter-spacing: var(--spacing-title);
   color: var(--auth-text);
 }
 
@@ -514,32 +652,31 @@ body::after {
   margin: 0;
 }
 
-/* + NEW: small text, level with the panel's title. The button is larger than its text, to be
-   easy to tap: the extra space hangs out of the header, so it takes no room. */
+/* + New: a small button, level with the panel's title. Its margins take back what makes it easy to
+   tap, so the header stays as high as its title. */
 .home-panel-action {
   flex: none;
-  min-height: 44px;
-  margin: -10px -8px -10px 0;
-  padding: 0 8px;
-  background: transparent;
+  min-height: 36px;
+  margin: -6px 0;
+  padding: 0 14px;
+  background: var(--auth-accent-glow);
   border: 0;
-  border-radius: var(--auth-radius-small);
+  border-radius: var(--radius-pill);
   color: var(--auth-accent);
   font-family: var(--auth-font-body);
-  font-size: 13px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-small);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: color 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
-/* Its form is open: underlined, as the period shown on the dashboard. */
+/* Its form is open. */
 .home-panel-action[aria-expanded="true"] {
-  color: var(--auth-text);
-  text-decoration: underline;
-  text-decoration-color: var(--auth-accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
+  background: var(--look-accent-fill);
+  color: var(--look-on-accent);
 }
 
 /* TRY AGAIN under the reason a page could not load. */
@@ -550,9 +687,9 @@ body::after {
 /* A short confirmation under the panel title; takes no room when empty. */
 .home-announcement {
   margin: 0 0 12px;
-  font-size: 14px;
+  font-size: var(--type-label);
   line-height: 1.45;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--spacing-text);
   color: var(--auth-accent);
 }
 
@@ -569,12 +706,12 @@ body::after {
 }
 
 .home-profiles-title {
-  margin: 0 0 6px;
+  margin: 0 0 2px;
+  padding: 0 4px;
   font-family: var(--auth-font-body);
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 3px;
-  text-align: center;
+  font-size: var(--type-small);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-muted);
 }
 
@@ -595,15 +732,15 @@ body::after {
 .profile-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  background: var(--auth-panel);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  background: var(--look-panel);
+  border: 1px solid var(--hairline);
+  border-radius: calc(var(--auth-radius-large) * 1.1);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.3s var(--ease);
 }
 
 .profile-item:has(.profile-card[aria-current="true"]) {
-  border-color: var(--auth-accent);
-  box-shadow: 0 0 24px var(--auth-accent-glow);
+  border-color: var(--look-accent-line);
+  box-shadow: 0 0 30px var(--auth-accent-glow);
 }
 
 .profile-card {
@@ -619,6 +756,8 @@ body::after {
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
+  min-height: 72px;
+  padding: 13px 12px 13px 14px;
 }
 
 /* NEW PROFILE: a quiet, dashed row, its sign under the initials of the profiles. */
@@ -627,25 +766,26 @@ body::after {
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 56px;
-  padding: 7px 11px;
+  min-height: 60px;
+  padding: 9px 14px;
   background: transparent;
-  border: 1px dashed rgba(51, 255, 51, 0.3);
-  border-radius: var(--auth-radius);
+  border: 1px dashed var(--look-line-strong);
+  border-radius: calc(var(--auth-radius-large) * 1.1);
   color: var(--auth-text-muted);
   font-family: var(--auth-font-body);
-  font-size: 14px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s, color 0.2s;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
 }
 
 .profile-new-sign {
   flex: none;
   width: 40px;
-  font-size: 22px;
+  font-size: var(--type-title);
   line-height: 1;
   text-align: center;
   color: var(--auth-accent);
@@ -656,19 +796,19 @@ body::after {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--auth-radius-small);
+  width: 42px;
+  height: 42px;
+  border-radius: var(--auth-radius);
   background: var(--auth-accent-glow);
   color: var(--auth-accent);
   font-family: var(--auth-font-title);
-  font-size: 19px;
-  font-weight: 600;
+  font-size: calc(19px * var(--look-text));
+  font-weight: 700;
 }
 
 .profile-card[aria-current="true"] .profile-initial {
-  background: var(--auth-accent);
-  color: var(--auth-background);
+  background: var(--look-accent-fill);
+  color: var(--look-on-accent);
 }
 
 .profile-name {
@@ -676,18 +816,17 @@ body::after {
   min-width: 0;
   overflow: hidden;
   font-family: var(--auth-font-title);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 1px;
+  font-size: var(--type-large);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-title);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .profile-currency {
   flex: none;
-  font-size: 13px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -698,12 +837,12 @@ body::after {
   width: 44px;
   padding: 0;
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--auth-radius);
   color: var(--auth-text-secondary);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .profile-edit svg {
@@ -717,21 +856,15 @@ body::after {
 }
 
 .profile-edit[aria-expanded="true"] {
-  border-color: var(--auth-accent);
   color: var(--auth-accent);
   background: var(--auth-accent-glow);
 }
 
-/* The profile's box has a border already. */
-.profile-item .profile-edit[aria-expanded="true"] {
-  border-color: transparent;
-}
-
 .profile-empty {
-  padding: 16px;
-  border: 1px dashed var(--auth-border);
+  padding: 20px;
+  border: 1px dashed var(--look-line-strong);
   border-radius: var(--auth-radius);
-  font-size: 14px;
+  font-size: var(--type-label);
   line-height: 1.5;
   color: var(--auth-text-muted);
 }
@@ -740,13 +873,14 @@ body::after {
   margin: 0;
 }
 
-.profile-empty .profile-empty a {
+.profile-empty a {
   color: var(--auth-accent);
 }
 
 .profile-empty-title {
   margin-bottom: 6px;
-  letter-spacing: 1.5px;
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text);
 }
 
@@ -757,53 +891,62 @@ body::after {
 .profile-form-title {
   margin: 0;
   font-family: var(--auth-font-title);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 2px;
+  font-size: var(--type-large);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-title);
   color: var(--auth-text);
 }
 
 /* The buttons of a form on one row: ADD or SAVE, CANCEL, and at the other end DELETE, which goes
-   below when there is no room. As quiet as + NEW: small text, only ADD or SAVE in a box. */
+   below when there is no room. Only Add or Save has a colour. */
 .profile-form-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
-.form-button,
-.profile-delete {
+.form-button {
   min-height: 44px;
-  padding: 0 12px;
-  background: transparent;
+  padding: 0 18px;
+  background: var(--wash);
   border: 1px solid transparent;
-  border-radius: var(--auth-radius);
-  color: var(--auth-text-muted);
+  border-radius: var(--radius-pill);
+  color: var(--auth-text);
   font-family: var(--auth-font-body);
-  font-size: 14px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-label);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s, filter 0.2s, transform 0.2s var(--ease);
 }
 
 .form-button.primary {
-  min-width: 88px;
-  padding: 0 20px;
-  background: var(--auth-accent-glow);
-  border-color: var(--auth-accent);
-  color: var(--auth-accent);
+  min-width: 96px;
+  padding: 0 24px;
+  background: var(--look-accent-fill);
+  color: var(--look-on-accent);
 }
 
 /* Its text lines up with the right edge of the fields. */
 .profile-delete {
+  min-height: 44px;
   margin-left: auto;
   margin-right: -10px;
   padding: 0 10px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
   color: var(--auth-danger);
-  font-size: 13px;
+  font-family: var(--auth-font-body);
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s;
 }
 
 .form-button:disabled,
@@ -819,9 +962,8 @@ body::after {
   align-items: center;
   justify-content: space-between;
   gap: 4px 12px;
-  margin-top: 8px;
-  padding: 8px 0 0 4px;
-  border-top: 1px solid var(--auth-border);
+  margin-top: 4px;
+  padding: 0 4px;
 }
 
 .home-account .home-sign-out {
@@ -831,8 +973,8 @@ body::after {
 .home-account-user {
   margin: 0;
   min-width: 0;
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
   overflow-wrap: anywhere;
 }
@@ -844,14 +986,15 @@ body::after {
 /* Plain text, on the home page and in the settings. */
 .home-sign-out {
   min-height: 44px;
+  margin-right: -12px;
   padding: 0 12px;
   background: transparent;
   border: 0;
-  border-radius: var(--auth-radius);
+  border-radius: var(--radius-pill);
   color: var(--auth-text-muted);
   font-family: var(--auth-font-body);
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
   touch-action: manipulation;
   transition: color 0.2s;
@@ -868,8 +1011,8 @@ body::after {
   appearance: none;
   padding-right: 44px;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--auth-accent) 50%),
-    linear-gradient(135deg, var(--auth-accent) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--auth-text-muted) 50%),
+    linear-gradient(135deg, var(--auth-text-muted) 50%, transparent 50%);
   background-position:
     calc(100% - 22px) 50%,
     calc(100% - 16px) 50%;
@@ -890,7 +1033,7 @@ body::after {
    fixed distance, not centered: nothing moves when the form opens. */
 @media (min-width: 900px) and (min-height: 700px) {
   .home-page {
-    padding-top: 12vh;
+    padding-top: 11vh;
   }
   .home-page .home-header,
   .home-page .home-main {
@@ -910,32 +1053,63 @@ a.profile-card {
  * performance, then the trend, the forecast and the places card, each across both columns.
  */
 
-/* The header holds the profile's name alone, centered on phones and computers. */
-.dashboard-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
+/* The page's name on the left, large, with a line above it (the day, or the profile's name); on the
+   right, on a phone, the search. */
+.dashboard-header,
+.money-header {
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 18px;
 }
 
 .dashboard-heading {
   display: grid;
-  gap: 2px;
-  width: 100%;
+  gap: 1px;
   min-width: 0;
-  text-align: center;
 }
 
 .dashboard-profile {
   margin: 0;
   overflow: hidden;
   font-family: var(--auth-font-title);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: 1.5px;
+  font-size: clamp(26px, 7vw, calc(32px * var(--look-text)));
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: var(--spacing-figure);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
-  color: var(--auth-accent);
+  color: var(--auth-text);
+}
+
+.header-tools {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.header-tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--wash);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--auth-text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, color 0.2s;
+}
+
+.header-tool svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* minmax(0, 1fr): a card never grows wider than the page, even with the slides of the monthly
@@ -943,7 +1117,7 @@ a.profile-card {
 .dashboard-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--page-gap);
 }
 
 /* Home and dashboard: why a refresh failed, above what stays on screen. */
@@ -951,81 +1125,201 @@ a.profile-card {
   margin: 0;
 }
 
-/* ----- Wealth: net worth and liquid net worth, centered -----
- *
- * The same space (--wealth-space) above the first value, between the two and below the
- * second: it is the card's top and bottom padding and the gap. When the card is taller
- * than its content (on a computer it matches the height of the month card beside it),
- * space-evenly shares the extra height out the same way, so the spaces stay equal.
- */
+/* ----- Wealth: net worth today and how it went, liquid net worth beside it ----- */
 
 .dashboard-wealth {
-  --wealth-space: clamp(24px, 7vw, 34px);
-  display: grid;
-  align-content: space-evenly;
-  justify-items: center;
-  gap: var(--wealth-space);
-  padding-top: var(--wealth-space);
-  padding-bottom: var(--wealth-space);
-  text-align: center;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
   background:
-    radial-gradient(ellipse 75% 65% at 50% 50%, rgba(51, 255, 51, 0.07), transparent 70%),
-    var(--auth-panel);
+    radial-gradient(90% 120% at 12% 0%, var(--auth-accent-glow), transparent 62%),
+    var(--look-panel);
+}
+
+.wealth-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 24px;
 }
 
 .dashboard-wealth-item {
   display: grid;
-  justify-items: center;
-  gap: 10px;
-  max-width: 100%;
+  gap: 4px;
+  min-width: 0;
 }
 
-/* The label sits between two short accent lines: ── NET WORTH ── */
 .dashboard-label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   margin: 0;
-  font-size: 13px;
-  font-weight: normal;
-  letter-spacing: 3px;
-  color: var(--auth-text-secondary);
-}
-
-.dashboard-label::before,
-.dashboard-label::after {
-  content: "";
-  width: 24px;
-  height: 1px;
-  background: linear-gradient(to right, transparent, var(--auth-accent));
-  opacity: 0.6;
-}
-
-/* The letter spacing after the last letter widens the right side: the left line makes up for it. */
-.dashboard-label::before {
-  margin-right: 3px;
-}
-
-.dashboard-label::after {
-  transform: scaleX(-1);
+  font-size: var(--type-label);
+  font-weight: 400;
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-muted);
 }
 
 .dashboard-total {
   margin: 0;
   font-family: var(--auth-font-title);
-  font-size: clamp(34px, 10vw, 46px);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: 1px;
-  font-variant-numeric: tabular-nums;
-  color: var(--auth-accent);
-  text-shadow: 0 0 24px var(--auth-accent-glow);
+  font-size: clamp(36px, 10.5vw, calc(54px * var(--look-text)));
+  font-weight: var(--look-strong);
+  line-height: 1.08;
+  letter-spacing: var(--spacing-figure);
+  color: var(--auth-text);
   overflow-wrap: anywhere;
+}
+
+/* The currency before a large amount is only a reminder: smaller, and quieter. */
+.amount-currency {
+  margin-right: 0.28em;
+  font-size: 0.5em;
+  font-weight: 400;
+  letter-spacing: 0;
+  vertical-align: 0.32em;
+  color: var(--auth-text-muted);
+}
+
+.wealth-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 28px;
+  margin: 6px 0 0;
+  font-size: var(--type-label);
+  color: var(--auth-text-muted);
+}
+
+/* A change in a tinted pill, with its sign. */
+.change-pill {
+  padding: 3px 10px;
+  background: var(--wash);
+  border-radius: var(--radius-pill);
+  font-weight: var(--look-strong);
+  color: var(--auth-text);
+}
+
+.change-pill.amount-in {
+  background: color-mix(in srgb, var(--look-up-glow) 65%, transparent);
+}
+
+.change-pill.amount-out {
+  background: color-mix(in srgb, var(--look-down-glow) 65%, transparent);
+}
+
+/* A phone: the periods across the card, in reach of either thumb. */
+@media (max-width: 599px) {
+  .dashboard-wealth .period-picker {
+    flex: 1 1 100%;
+  }
+  .dashboard-wealth .period-pick {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Out to the edges of the card. */
+.wealth-chart {
+  position: relative;
+  flex: 1;
+  min-height: 170px;
+  margin: 18px calc(var(--card-pad) * -1) 0;
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.wealth-chart:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--auth-radius);
+}
+
+.wealth-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.wealth-line {
+  fill: none;
+  stroke: var(--auth-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wealth-area-top {
+  stop-color: var(--look-accent-fill);
+  stop-opacity: 0.28;
+}
+
+.wealth-area-end {
+  stop-color: var(--look-accent-fill);
+  stop-opacity: 0;
+}
+
+.wealth-hairline {
+  stroke: var(--auth-text-secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.wealth-dot {
+  fill: var(--auth-accent);
+  stroke: var(--look-panel-solid);
+  stroke-width: 3;
+}
+
+/* Liquid net worth and its part of the whole. */
+.wealth-foot .goal-bar {
+  height: 6px;
+}
+
+.wealth-foot {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+/* Without a chart above it (a new profile). */
+.wealth-chart[hidden] + .wealth-foot {
+  margin-top: 20px;
+}
+
+.wealth-liquid {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wealth-liquid-value {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: var(--type-title);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-title);
+}
+
+.wealth-liquid-share:not(:empty) {
+  margin-left: 8px;
+  font-family: var(--auth-font-body);
+  font-size: var(--type-small);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--auth-text-secondary);
 }
 
 .dashboard-rates {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.5;
   color: var(--auth-text-muted);
 }
@@ -1054,8 +1348,7 @@ a.profile-card {
 /* ----- Period: cash flow and investment performance ----- */
 
 /* The dashboard's cards with a period of their own: the title and the periods to
-   pick from on one row, or the periods below when they do not fit. The periods stay quiet, so
-   the figures come first: plain text, the one shown underlined. */
+   pick from on one row, or the periods below when they do not fit. */
 .period-header {
   display: flex;
   flex-wrap: wrap;
@@ -1073,58 +1366,65 @@ a.profile-card {
   margin-bottom: 16px;
 }
 
-/* The buttons are larger than their text, to be easy to tap. The extra space hangs out of the
-   row: the text lines up with the card's edges, and the title stays level with other cards'. */
+/* One quiet row; the one shown stands out of it. */
 .period-picker {
   display: flex;
-  margin: -8px -10px;
+  gap: 1px;
+  margin: -5px 0;
+  padding: 3px;
+  background: var(--wash);
+  border-radius: var(--radius-pill);
 }
 
 .period-pick {
   min-width: 40px;
-  min-height: 40px;
+  min-height: 32px;
   padding: 0 10px;
   background: transparent;
   border: 0;
-  border-radius: var(--auth-radius-small);
-  color: var(--auth-text-secondary);
+  border-radius: calc(var(--radius-pill) * 0.8);
+  color: var(--auth-text-muted);
   font-family: var(--auth-font-body);
-  font-size: 13px;
-  letter-spacing: 1px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-text);
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: color 0.2s;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .period-pick {
+    min-height: 38px;
+  }
 }
 
 .period-pick[aria-pressed="true"] {
+  background: var(--picked);
+  box-shadow: var(--picked-shadow);
   color: var(--auth-text);
-  text-decoration: underline;
-  text-decoration-color: var(--auth-accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
+  font-weight: var(--look-strong);
 }
 
 /* A row of its own, centered: a portfolio's chart, Wall Street and its asset's chart. Up to
    eight periods on one row, down to 320px wide. */
 .period-picker-centered {
-  justify-content: center;
-  margin: 0 -10px;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
 }
 
 .period-picker-centered .period-pick {
-  min-width: 34px;
-  padding: 0 7px;
-}
-
-@media (min-width: 400px) {
-  .period-picker-centered {
-    gap: 4px;
-  }
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
 }
 
 .dashboard-figures {
   display: grid;
-  gap: 16px;
+  gap: calc(var(--look-row) * 1.7);
   margin: 0;
 }
 
@@ -1137,21 +1437,17 @@ a.profile-card {
 }
 
 .dashboard-figure dt {
-  font-size: 15px;
-  letter-spacing: 1.5px;
-  color: var(--auth-text-secondary);
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-muted);
 }
 
 /* margin-left: auto keeps a value that wraps under its label on the right */
 .dashboard-figure dd {
   margin: 0 0 0 auto;
-  font-size: 18px;
+  font-size: var(--type-medium);
+  font-weight: var(--look-strong);
   text-align: right;
-}
-
-/* A loss shows in red */
-.dashboard-figure dd.amount-out {
-  color: var(--auth-danger);
 }
 
 .period-rates {
@@ -1171,14 +1467,17 @@ a.profile-card {
  */
 
 .portfolio-period {
-  font-size: 12px;
-  letter-spacing: 2px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   text-decoration: none;
   color: var(--auth-text-secondary);
 }
 
 .portfolio-list {
   display: grid;
+  /* name | chart | value and gain */
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1186,9 +1485,10 @@ a.profile-card {
 
 .portfolio-row {
   display: grid;
-  /* Equal sides keep the figures in the middle; the chart's side never gets narrower than the chart. */
-  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
-  grid-template-areas: "name figures chart";
+  /* The columns of the list, so that the charts of all rows are under each other. */
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-areas: "name chart figures";
   align-items: center;
   gap: 12px;
   min-height: 60px;
@@ -1196,7 +1496,7 @@ a.profile-card {
 }
 
 .portfolio-row + .portfolio-row {
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .portfolio-name {
@@ -1204,12 +1504,11 @@ a.profile-card {
   margin: 0;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--auth-font-title);
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: 1px;
+  font-family: var(--auth-font-body);
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1218,7 +1517,7 @@ a.profile-card {
   justify-self: end;
   width: 96px;
   border-radius: 6px;
-  color: var(--auth-text-secondary);
+  color: var(--auth-accent);
   cursor: crosshair;
   /* A finger moving across reads the chart; moving up or down still scrolls the page. */
   touch-action: pan-y;
@@ -1227,11 +1526,11 @@ a.profile-card {
 }
 
 .portfolio-chart.trend-up {
-  color: var(--auth-accent);
+  color: var(--look-up);
 }
 
 .portfolio-chart.trend-down {
-  color: var(--auth-danger);
+  color: var(--look-down);
 }
 
 .portfolio-chart:focus-visible {
@@ -1261,7 +1560,7 @@ a.profile-card {
 }
 
 .sparkline-start {
-  stroke: var(--auth-text-secondary);
+  stroke: var(--look-line-strong);
   stroke-width: 1;
   stroke-dasharray: 2 3;
   vector-effect: non-scaling-stroke;
@@ -1273,10 +1572,10 @@ a.profile-card {
   vector-effect: non-scaling-stroke;
 }
 
-/* The dot on today (or the day pointed at), ringed in the page color. */
+/* The dot on today (or the day pointed at), ringed in the color of the panel. */
 .sparkline-dot {
   fill: currentColor;
-  stroke: var(--auth-background);
+  stroke: var(--look-panel-solid);
   stroke-width: 1.5;
 }
 
@@ -1285,17 +1584,18 @@ a.profile-card {
   display: grid;
   gap: 2px;
   min-width: 84px;
-  text-align: center;
+  text-align: right;
 }
 
 .portfolio-value {
-  font-size: 15px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
   white-space: nowrap;
 }
 
 .portfolio-gain {
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-text);
   white-space: nowrap;
   color: var(--auth-text-muted);
 }
@@ -1309,9 +1609,8 @@ a.profile-card {
 
 .investments-dates {
   margin: 0 0 10px;
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -1332,12 +1631,12 @@ a.profile-card {
 }
 
 .investment-row + .investment-row {
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .investment-name {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--type-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1349,11 +1648,12 @@ a.profile-card {
 }
 
 .investment-gain {
-  font-size: 15px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
 }
 
 .investment-percent {
-  font-size: 14px;
+  font-size: var(--type-label);
   color: var(--auth-text-muted);
 }
 
@@ -1384,19 +1684,17 @@ a.profile-card {
 .year-label {
   margin: 0;
   font-family: var(--auth-font-title);
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: 1.5px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-large);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-title);
   text-align: center;
   color: var(--auth-text);
 }
 
 .slides-dates {
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -1435,9 +1733,11 @@ a.profile-card {
 }
 
 .slide-section-title {
-  justify-content: center;
-  margin: 18px 0 12px;
-  font-size: 12px;
+  margin: 20px 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: var(--type-small);
+  font-weight: var(--look-strong);
 }
 
 .slide-figures {
@@ -1445,11 +1745,11 @@ a.profile-card {
 }
 
 .slide-figures dt {
-  font-size: 14px;
+  font-size: var(--type-label);
 }
 
 .slide-figures dd {
-  font-size: 16px;
+  font-size: var(--type-medium);
 }
 
 /* The change against the period before: a line like the others, set in under its figure. */
@@ -1460,11 +1760,11 @@ a.profile-card {
 /* On a phone, smaller text keeps a long change on one line, so every line has the same height. */
 @media (max-width: 440px) {
   .slide-figures dt {
-    font-size: 12px;
-    letter-spacing: 0.5px;
+    font-size: var(--type-tiny);
+    letter-spacing: var(--spacing-text);
   }
   .slide-figures dd {
-    font-size: 14px;
+    font-size: var(--type-label);
   }
 }
 
@@ -1472,13 +1772,33 @@ a.profile-card {
 .dashboard-figure .figure-change {
   flex-basis: 100%;
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   text-align: right;
 }
 
 .figure-change {
   color: var(--auth-text-muted);
+}
+
+/* Next to a taller card the dots stay at the bottom. */
+.dashboard-months,
+.dashboard-months .slides {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-months .slides {
+  flex: 1;
+}
+
+.dashboard-months .slides[hidden] {
+  display: none;
+}
+
+.dashboard-months .slides-dots {
+  margin-top: auto;
+  padding-top: 18px;
 }
 
 .slides-dots {
@@ -1492,112 +1812,25 @@ a.profile-card {
 .slides-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--look-radius-round);
   background: var(--auth-text-secondary);
   opacity: 0.35;
-  transition: opacity 0.2s, transform 0.2s, background 0.2s;
+  transition: opacity 0.2s, width 0.3s var(--ease), background 0.2s;
 }
 
 .slides-dot-shown {
+  width: 18px;
+  border-radius: 3px;
   background: var(--auth-accent);
   opacity: 1;
-  transform: scale(1.4);
-}
-
-/* ----- Places: a button with an icon for each other place of Max (dashboard.html) -----
- *
- * Phones: three a row, the last row centered; from 560px wide four, and from 900px (the
- * card is two columns wide there) all seven on one row.
- */
-
-.place-list {
-  --place-gap: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--place-gap);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.place-list > li {
-  flex: 0 0 calc((100% - 2 * var(--place-gap)) / 3);
-  min-width: 0;
-}
-
-.place-tile {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 8px;
-  height: 100%;
-  min-height: 96px;
-  padding: 14px 6px 12px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-  color: var(--auth-text);
-  text-align: center;
-  text-decoration: none;
-  touch-action: manipulation;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-/* Line icons drawn in the accent color, 24 units square. */
-.place-icon {
-  width: 28px;
-  height: 28px;
-  fill: none;
-  stroke: var(--auth-accent);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 6px var(--auth-accent-glow));
-}
-
-.place-icon .place-icon-fill {
-  fill: var(--auth-accent);
-  stroke: none;
-}
-
-/* The knobs of the settings sliders hide the line behind them. */
-.place-icon .place-icon-knob {
-  fill: var(--auth-input-background);
-}
-
-.place-label {
-  font-family: var(--auth-font-title);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 1px;
-}
-
-@media (min-width: 560px) {
-  .place-list > li {
-    flex-basis: calc((100% - 3 * var(--place-gap)) / 4);
-  }
-}
-
-@media (hover: hover) {
-  a.place-tile[href]:hover {
-    border-color: var(--auth-accent);
-    box-shadow: 0 0 18px var(--auth-accent-glow);
-  }
-}
-
-a.place-tile[href]:focus-visible {
-  outline: 2px solid var(--auth-accent);
-  outline-offset: 2px;
 }
 
 .amount-in {
-  color: var(--auth-accent);
+  color: var(--look-up);
 }
 
 .amount-out {
-  color: var(--auth-danger);
+  color: var(--look-down);
 }
 
 .dashboard-empty-note {
@@ -1620,8 +1853,8 @@ a.place-tile[href]:focus-visible {
 }
 
 .quick-mark-done {
-  background: var(--auth-accent);
-  border-color: var(--auth-accent);
+  background: var(--look-up);
+  border-color: var(--look-up);
 }
 
 /* What was saved, with UNDO beside it */
@@ -1639,7 +1872,6 @@ a.place-tile[href]:focus-visible {
 
 .footer-action.quick-undo {
   flex: none;
-  background: transparent;
   font-family: var(--auth-font-body);
   cursor: pointer;
 }
@@ -1647,9 +1879,9 @@ a.place-tile[href]:focus-visible {
 .quick-form {
   gap: 14px;
   margin-top: 8px;
-  padding: 14px;
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
+  padding: 16px;
+  background: var(--wash);
+  border-radius: var(--auth-radius-large);
 }
 
 /* As many types as the account takes, on one row, each as wide as its name needs */
@@ -1662,8 +1894,8 @@ a.place-tile[href]:focus-visible {
 
 .quick-types .auth-switch-button {
   padding: 0 2px;
-  font-size: 13px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-text);
 }
 
 /* Two fields side by side: amount and date; or shares and price, fee and date (the symbol above).
@@ -1695,25 +1927,25 @@ a.place-tile[href]:focus-visible {
 
 .quick-form .auth-input[type="date"] {
   padding: 11px 8px;
-  font-size: 16px;
+  font-size: var(--type-medium);
 }
 
 .transaction-total.quick-outcome {
-  font-size: 14px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-text);
 }
 
 /* ----- SURPLUS AND SAVED TREND and FORECAST: line charts of one column per month (js/dashboard.js) -----
  *
  * Above the chart: the month shown and its value on each line, each with the line's color
  * (they double as the legend). Under it: the months it covers. Each line has its color in
- * --series-color: the surplus green, saved blue; history in the text color, the pessimistic
- * projection red, the neutral one blue, the optimistic one orange. On a computer (below, at
+ * --series-color: the surplus as a gain, saved blue; history in the text color, the pessimistic
+ * projection as a loss, the neutral one blue, the optimistic one orange. On a computer (below, at
  * 900px) each card is as wide as the page, with a larger chart that has amounts and months on
  * its axes, and the values beside it.
  */
 .series-surplus {
-  --series-color: var(--auth-accent);
+  --series-color: var(--look-up);
 }
 
 .series-saved,
@@ -1726,7 +1958,7 @@ a.place-tile[href]:focus-visible {
 }
 
 .series-pessimistic {
-  --series-color: var(--auth-danger);
+  --series-color: var(--look-down);
 }
 
 .series-optimistic {
@@ -1744,9 +1976,10 @@ a.place-tile[href]:focus-visible {
 
 .chart-point-name {
   margin: 0;
-  font-size: 14px;
-  font-weight: normal;
-  letter-spacing: 2px;
+  font-family: var(--auth-font-title);
+  font-size: var(--type-large);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-title);
   color: var(--auth-text);
 }
 
@@ -1768,8 +2001,8 @@ a.place-tile[href]:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -1784,8 +2017,8 @@ a.place-tile[href]:focus-visible {
 
 .chart-value dd {
   margin: 0;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-medium);
+  font-weight: var(--look-strong);
 }
 
 .chart-values-left-out dd {
@@ -1806,7 +2039,7 @@ a.place-tile[href]:focus-visible {
 .chart-line {
   fill: none;
   stroke: var(--series-color);
-  stroke-width: 2;
+  stroke-width: 2.25;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -1833,8 +2066,8 @@ a.place-tile[href]:focus-visible {
 .chart-end-label {
   fill: var(--auth-text-secondary);
   font-family: var(--auth-font-body);
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
 }
 
 .chart-axis-year {
@@ -1847,12 +2080,12 @@ a.place-tile[href]:focus-visible {
 
 .chart-area {
   fill: var(--series-color);
-  opacity: 0.08;
+  opacity: 0.1;
 }
 
 /* A month left out of the trend: a faint red line across the chart */
 .chart-left-out {
-  stroke: var(--auth-danger);
+  stroke: var(--look-down);
   stroke-width: 1;
   opacity: 0.35;
   vector-effect: non-scaling-stroke;
@@ -1861,7 +2094,7 @@ a.place-tile[href]:focus-visible {
 /* Between the pessimistic and the optimistic projection */
 .forecast-band {
   fill: var(--auth-info);
-  opacity: 0.08;
+  opacity: 0.1;
 }
 
 .chart-dates {
@@ -1870,14 +2103,12 @@ a.place-tile[href]:focus-visible {
 
 .footer-action.trend-toggle {
   flex: none;
-  background: transparent;
   font-family: var(--auth-font-body);
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .footer-action.trend-toggle:hover {
-    border-color: var(--auth-accent);
     color: var(--auth-accent);
   }
 }
@@ -1896,24 +2127,20 @@ a.place-tile[href]:focus-visible {
 }
 
 .trend-statistics thead th {
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
 .trend-statistics tbody th {
   text-align: left;
-  font-size: 14px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
 .trend-statistics tbody td {
-  font-size: 16px;
-}
-
-.trend-statistics td.amount-out {
-  color: var(--auth-danger);
+  font-size: var(--type-medium);
 }
 
 .forecast-figures {
@@ -1927,7 +2154,7 @@ a.place-tile[href]:focus-visible {
 
 .forecast-note {
   margin: 16px 0 0;
-  font-size: 12px;
+  font-size: var(--type-tiny);
 }
 
 /* An amount without a line of its own in the chart */
@@ -1937,36 +2164,35 @@ a.place-tile[href]:focus-visible {
 
 /* ===== Incomes and expenses (incomes.html, expenses.html) =====
  *
- * One column on a phone, as home. The header: a back arrow to the dashboard on the left, the
- * page's name centered (the profile's name above it). Then the year card (‹ year › and the
- * year's figures, as the dashboard's period card) and the list card: incomes by month,
+ * One column on a phone, as home. The header: the page's name, the profile's name above it. Then the
+ * year card (‹ year › and the year's figures) and the list card: incomes by month,
  * expenses the costliest first, each a row to tap to change it. On a computer (900px and
  * wider) the page is as wide as the dashboard: the year card on the left, staying in view,
  * the list on the right.
  */
 
-.money-header {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 8px;
-}
-
+/* Only while a phone shows one of a list (a portfolio, an asset): back to the list. */
 .money-back {
-  display: grid;
+  display: none;
+  flex: none;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--auth-radius);
-  color: var(--auth-text-secondary);
+  background: var(--wash);
+  border-radius: var(--radius-pill);
+  color: var(--auth-text);
   touch-action: manipulation;
-  transition: color 0.2s;
+  transition: background 0.2s, color 0.2s;
+}
+
+.money-back.is-shown {
+  display: grid;
 }
 
 .money-back svg,
 .year-step svg {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -1977,22 +2203,14 @@ a.place-tile[href]:focus-visible {
 .money-profile {
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
-}
-
-/* Fits between the arrow and its mirror space down to 320px wide. */
-.money-title {
-  font-size: clamp(15px, 5vw, 22px);
-  letter-spacing: 1px;
 }
 
 /* Under the page's name: what the portfolio shown is worth (portfolios.html on a phone). */
 .money-title-value {
   margin: 0;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  color: var(--auth-text);
+  font-size: var(--type-medium);
+  color: var(--auth-text-muted);
 }
 
 /* ----- The year: ‹ 2026 › ----- */
@@ -2011,10 +2229,10 @@ a.place-tile[href]:focus-visible {
   width: 44px;
   height: 44px;
   padding: 0;
-  background: transparent;
+  background: var(--wash);
   border: 0;
-  border-radius: var(--auth-radius);
-  color: var(--auth-text-secondary);
+  border-radius: var(--radius-pill);
+  color: var(--auth-text-muted);
   cursor: pointer;
   touch-action: manipulation;
   transition: background 0.2s, color 0.2s, opacity 0.2s;
@@ -2025,12 +2243,13 @@ a.place-tile[href]:focus-visible {
   cursor: default;
 }
 
-/* ----- The form: above the list, apart from it by a line ----- */
+/* ----- The form: above the list, on a shade of its own ----- */
 
 .money-form {
   margin-bottom: 18px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--auth-border);
+  padding: 18px;
+  background: var(--wash);
+  border-radius: var(--auth-radius-large);
 }
 
 /* Amount and currency side by side; the amount's message under both. */
@@ -2079,18 +2298,18 @@ a.place-tile[href]:focus-visible {
 
 .income-month {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: calc(46px * var(--look-text)) minmax(0, 1fr);
   padding: 2px 0;
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .income-month-name {
   margin: 0;
-  font-family: var(--auth-font-title);
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  font-weight: var(--look-strong);
   line-height: 44px;
-  letter-spacing: 1.5px;
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -2100,8 +2319,8 @@ a.place-tile[href]:focus-visible {
   list-style: none;
 }
 
-/* The line of the open form is enough above the first month. */
-.money-form:not([hidden]) + .money-list .income-month:first-child {
+/* The panel's title is enough above the first month. */
+.money-list .income-month:first-child {
   border-top: 0;
 }
 
@@ -2112,13 +2331,13 @@ a.place-tile[href]:focus-visible {
   column-gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 11px 8px;
+  padding: 11px 10px;
   background: transparent;
   border: 0;
-  border-radius: var(--auth-radius-small);
+  border-radius: var(--auth-radius);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
-  font-size: 16px;
+  font-size: var(--type-body);
   line-height: 22px;
   text-align: left;
   cursor: pointer;
@@ -2127,7 +2346,8 @@ a.place-tile[href]:focus-visible {
 }
 
 .income-row[aria-expanded="true"] {
-  box-shadow: 0 0 0 1px var(--auth-accent) inset;
+  background: var(--auth-accent-glow);
+  box-shadow: 0 0 0 1px var(--look-accent-line) inset;
 }
 
 .income-row:focus-visible {
@@ -2136,7 +2356,7 @@ a.place-tile[href]:focus-visible {
 }
 
 .income-day {
-  font-size: 14px;
+  font-size: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--auth-text-secondary);
@@ -2149,24 +2369,25 @@ a.place-tile[href]:focus-visible {
 
 .income-notes {
   grid-column: 2 / -1;
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 18px;
   color: var(--auth-text-secondary);
 }
 
 .income-amount {
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--look-strong);
 }
 
-/* Under the sources and the amounts: 38px is a row's side space, the day and the gap. */
+/* Under the sources and the amounts: 40px is a row's side space, the day and the gap. */
 .income-total {
   display: flex;
   justify-content: space-between;
   padding: 2px 8px 11px 38px;
-  font-size: 14px;
+  font-size: var(--type-label);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
+  padding: 2px 10px 11px 40px;
 }
 
 .income-total span:last-child {
@@ -2184,15 +2405,15 @@ a.place-tile[href]:focus-visible {
 
 .money-month-name {
   margin: 0;
-  font-family: var(--auth-font-title);
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 2px;
-  color: var(--auth-text-secondary);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-muted);
 }
 
 .money-month-total {
-  font-size: 14px;
+  font-size: var(--type-label);
   font-variant-numeric: tabular-nums;
   color: var(--auth-text);
 }
@@ -2203,22 +2424,42 @@ a.place-tile[href]:focus-visible {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 58px;
-  padding: 9px 14px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
+  min-height: 60px;
+  padding: var(--look-pad) calc(var(--look-pad) * 1.05);
+  padding-block: calc(var(--look-row) * 1.25);
+  background: var(--wash);
+  border: 1px solid transparent;
+  border-radius: calc(var(--auth-radius) * 1.25);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+/* An expense: a line as long as its share of the year's plan (--share, 0 to 1, js/money.js). */
+.money-row-shared {
+  --side: calc(var(--look-pad) * 1.05);
+  position: relative;
+  padding-bottom: calc(var(--look-row) * 1.25 + 9px);
+}
+
+.money-row-shared::after {
+  content: "";
+  position: absolute;
+  bottom: 9px;
+  left: var(--side);
+  width: calc((100% - 2 * var(--side)) * var(--share, 0));
+  min-width: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--look-accent-line), var(--look-accent-fill));
 }
 
 .money-row[aria-expanded="true"] {
-  border-color: var(--auth-accent);
-  box-shadow: 0 0 0 1px var(--auth-accent) inset, 0 0 24px var(--auth-accent-glow);
+  background: var(--auth-accent-glow);
+  border-color: var(--look-accent-line);
 }
 
 .money-row-text {
@@ -2236,20 +2477,110 @@ a.place-tile[href]:focus-visible {
 }
 
 .money-row-name {
-  font-size: 16px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
 }
 
 .money-row-meta {
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
 .money-row-amount {
   flex: none;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
   text-align: right;
+}
+
+/* How much of the year's plan an expense is, under its amount. */
+.money-row-share {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--type-small);
+  font-weight: 400;
+  color: var(--auth-text-secondary);
+}
+
+/* ----- The year in twelve bars (js/year-chart.js) ----- */
+
+.year-months {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.year-months-readout {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  font-size: var(--type-label);
+  color: var(--auth-text-muted);
+}
+
+.year-months-readout :last-child {
+  font-weight: var(--look-strong);
+  color: var(--auth-text);
+}
+
+.year-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  height: calc(132px * var(--look-scale));
+  border-radius: var(--auth-radius-small);
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.year-chart:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 6px;
+}
+
+.year-bar {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  justify-items: center;
+  padding: 0 2px;
+}
+
+.year-bar-fill {
+  position: relative;
+  align-self: end;
+  width: 100%;
+  max-width: 22px;
+  height: var(--bar-height, 0%);
+  background: linear-gradient(var(--look-accent-fill), color-mix(in srgb, var(--look-accent-fill) 55%, transparent));
+  border-radius: calc(var(--auth-radius-small) * 0.6) calc(var(--auth-radius-small) * 0.6) 2px 2px;
+  transition: height 0.5s var(--ease), opacity 0.2s;
+}
+
+.year-bar-name {
+  font-size: var(--type-tiny);
+  line-height: 1;
+  color: var(--auth-text-secondary);
+}
+
+.year-bar.is-ahead .year-bar-fill {
+  opacity: 0.4;
+}
+
+.year-chart.is-pointed .year-bar:not(.is-shown) .year-bar-fill {
+  opacity: 0.32;
+}
+
+.year-bar.is-shown .year-bar-fill {
+  opacity: 1;
+}
+
+.year-bar.is-shown .year-bar-name {
+  color: var(--auth-text);
+  font-weight: var(--look-strong);
 }
 
 /* COPY TO <next year>: quiet, centered under the expenses. Both classes: .footer-action
@@ -2257,7 +2588,6 @@ a.place-tile[href]:focus-visible {
 .footer-action.money-copy {
   display: flex;
   margin: 18px auto 0;
-  background: transparent;
   font-family: var(--auth-font-body);
   cursor: pointer;
 }
@@ -2268,40 +2598,39 @@ a.place-tile[href]:focus-visible {
 }
 
 @media (hover: hover) {
-  .money-back:hover {
-    color: var(--auth-accent);
+  .money-back:hover,
+  .header-tool:hover {
+    background: var(--wash-strong);
+    color: var(--auth-text);
   }
   .year-step:not(:disabled):hover {
-    background: var(--auth-accent-glow);
+    background: var(--wash-strong);
   }
   .year-step:not(:disabled):hover,
   .period-pick:hover {
-    color: var(--auth-accent);
+    color: var(--auth-text);
   }
   .money-row:hover {
-    border-color: var(--auth-accent);
+    background: var(--wash-strong);
   }
   .income-row:hover {
-    background: var(--auth-accent-glow);
+    background: var(--wash);
   }
 }
 
 @media (min-width: 900px) {
   .money-header,
   .money-main {
-    max-width: 1040px;
+    max-width: var(--page-width);
   }
   .money-content {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     align-items: start;
   }
-  .settings-content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
   /* The year and its totals stay in view while the list scrolls. */
   .money-year {
     position: sticky;
-    top: 16px;
+    top: calc(var(--bar-height) + 16px);
   }
 }
 
@@ -2315,8 +2644,8 @@ a.place-tile[href]:focus-visible {
 
 .goals-note {
   margin: 16px 0 0;
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
 }
 
 /* ----- A goal: #place, name and percent; a bar; available of target and how far off;
@@ -2326,21 +2655,21 @@ a.place-tile[href]:focus-visible {
   display: grid;
   gap: 10px;
   width: 100%;
-  padding: 12px 14px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
+  padding: calc(var(--look-pad) * 0.95) var(--look-pad);
+  background: var(--wash);
+  border: 1px solid transparent;
+  border-radius: calc(var(--auth-radius) * 1.25);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .goal-row[aria-expanded="true"] {
-  border-color: var(--auth-accent);
-  box-shadow: 0 0 0 1px var(--auth-accent) inset, 0 0 24px var(--auth-accent-glow);
+  background: var(--auth-accent-glow);
+  border-color: var(--look-accent-line);
 }
 
 .goal-row-head {
@@ -2352,48 +2681,119 @@ a.place-tile[href]:focus-visible {
 
 .goal-place {
   flex: none;
-  font-family: var(--auth-font-title);
-  font-size: 14px;
-  letter-spacing: 1px;
-  color: var(--auth-text-secondary);
+  padding: 1px 8px;
+  background: var(--wash);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-tiny);
+  font-weight: var(--look-strong);
+  color: var(--auth-text-muted);
 }
 
 .goal-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 16px;
+  font-size: var(--type-medium);
+  font-weight: var(--look-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .goal-percent {
   flex: none;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+}
+
+/* All goals together: a ring as full as their targets are. */
+.goals-ring {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: calc(156px * var(--look-text));
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 4px auto 22px;
+  isolation: isolate;
+}
+
+.goals-ring[hidden] {
+  display: none;
+}
+
+.goals-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: conic-gradient(var(--look-accent-line), var(--look-accent-fill) var(--ring-percent, 0%), var(--wash-strong) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+}
+
+.goals-ring-percent {
+  font-family: var(--auth-font-title);
+  font-size: calc(30px * var(--look-text));
+  font-weight: var(--look-strong);
+  line-height: 1.1;
+}
+
+.goals-ring-label {
+  font-size: var(--type-small);
+  color: var(--auth-text-secondary);
+}
+
+/* What I owe against what is owed to me. */
+.debt-sides {
+  display: flex;
+  gap: 4px;
+  height: 10px;
+  margin: 2px 0 20px;
+}
+
+.debt-sides[hidden],
+.debt-side[hidden] {
+  display: none;
+}
+
+.debt-side {
+  flex: 0 1 0;
+  min-width: 6px;
+  border-radius: var(--radius-pill);
+  transition: flex-grow 0.6s var(--ease);
+}
+
+.debt-side-owe {
+  background: var(--look-down);
+}
+
+.debt-side-owed {
+  background: var(--look-up);
 }
 
 .goal-bar {
   display: block;
-  height: 8px;
+  height: 10px;
   overflow: hidden;
-  background: var(--auth-border);
-  border-radius: 4px;
+  background: var(--wash-strong);
+  border-radius: calc(var(--auth-radius) * 0.42);
 }
 
 .goal-bar-fill {
   display: block;
   width: var(--goal-percent, 0%);
+  min-width: 4px;
   height: 100%;
-  background: var(--auth-accent);
-  border-radius: 4px;
-  opacity: 0.7;
+  background: linear-gradient(90deg, var(--look-accent-line), var(--look-accent-fill));
+  border-radius: inherit;
+  transition: width 0.6s var(--ease);
 }
 
 .is-reached .goal-bar-fill {
-  opacity: 1;
-  box-shadow: 0 0 12px var(--auth-accent-glow);
+  background: var(--look-up);
 }
 
 .goal-row-figures {
@@ -2401,9 +2801,8 @@ a.place-tile[href]:focus-visible {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -2429,16 +2828,17 @@ a.place-tile[href]:focus-visible {
 }
 
 .is-reached .goal-outlook {
-  color: var(--auth-accent);
+  color: var(--look-up);
 }
 
 .goal-accounts {
   display: grid;
   gap: 4px;
   padding-top: 8px;
-  border-top: 1px dashed var(--auth-border);
-  font-size: 12px;
+  font-size: var(--type-tiny);
   color: var(--auth-text-muted);
+  border-top: 1px solid var(--hairline);
+  font-size: var(--type-small);
 }
 
 /* name | share | taken */
@@ -2462,7 +2862,7 @@ a.place-tile[href]:focus-visible {
 
 .goal-account-none {
   display: block;
-  letter-spacing: 1px;
+  letter-spacing: var(--spacing-label);
 }
 
 /* ----- The goal form: target and priority side by side, then the accounts ----- */
@@ -2505,15 +2905,15 @@ a.place-tile[href]:focus-visible {
   display: grid;
   place-items: center;
   width: 44px;
-  height: 52px;
+  height: 50px;
   padding: 0;
   background: transparent;
-  border: 1px solid var(--auth-border);
+  border: 0;
   border-radius: var(--auth-radius);
   color: var(--auth-text-secondary);
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .goal-allocation-remove svg {
@@ -2527,13 +2927,12 @@ a.place-tile[href]:focus-visible {
 
 .goal-allocation-empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 /* Both classes: .footer-action (below) comes later and would win. */
 .footer-action.goal-add-account {
   justify-self: start;
-  background: transparent;
   font-family: var(--auth-font-body);
   cursor: pointer;
 }
@@ -2542,7 +2941,7 @@ a.place-tile[href]:focus-visible {
 
 .settings-column {
   display: grid;
-  gap: 16px;
+  gap: var(--page-gap);
   align-content: start;
 }
 
@@ -2550,9 +2949,23 @@ a.place-tile[href]:focus-visible {
   align-items: start;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .setting {
-  padding: 14px 0;
-  border-top: 1px solid var(--auth-border);
+  padding: calc(var(--look-pad) * 0.95) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.setting:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .setting:last-child {
@@ -2571,20 +2984,20 @@ a.place-tile[href]:focus-visible {
 }
 
 .setting-name {
-  margin: 0 0 4px;
+  margin: 0 0 3px;
   font-family: var(--auth-font-body);
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 1.5px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text);
   overflow-wrap: anywhere;
 }
 
 .setting-value {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-small);
   line-height: 1.45;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
   overflow-wrap: anywhere;
 }
@@ -2602,34 +3015,33 @@ a.home-panel-action {
 }
 
 .home-panel-action.setting-danger {
+  background: color-mix(in srgb, var(--auth-danger) 12%, transparent);
   color: var(--auth-danger);
 }
 
 .setting .money-form {
   margin: 14px 0 0;
-  padding: 0;
-  border: 0;
 }
 
 .setting-warning {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--type-label);
   line-height: 1.5;
   color: var(--auth-danger);
 }
 
 .form-button.danger {
-  padding: 0 20px;
-  border-color: var(--auth-danger);
+  padding: 0 24px;
+  background: color-mix(in srgb, var(--auth-danger) 16%, transparent);
   color: var(--auth-danger);
 }
 
 @media (hover: hover) {
   .goal-row:hover {
-    border-color: var(--auth-accent);
+    background: var(--wash-strong);
   }
   .goal-allocation-remove:hover {
-    border-color: var(--auth-danger);
+    background: var(--wash);
     color: var(--auth-danger);
   }
 }
@@ -2655,16 +3067,17 @@ a.home-panel-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-  color: var(--auth-text-secondary);
-  font-size: 12px;
-  letter-spacing: 1.5px;
+  min-height: 38px;
+  padding: 0 16px;
+  background: var(--wash);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--auth-text-muted);
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   text-decoration: none;
   touch-action: manipulation;
-  transition: border-color 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 /* display above would otherwise win over the hidden attribute. */
@@ -2695,10 +3108,10 @@ a.home-panel-action {
   width: 44px;
   height: 44px;
   margin-left: -22px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--hairline);
   border-radius: 50%;
-  background: var(--auth-input-background);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  background: var(--look-raised);
+  box-shadow: var(--float-shadow);
   color: var(--auth-text-secondary);
   opacity: 0;
   pointer-events: none;
@@ -2707,7 +3120,7 @@ a.home-panel-action {
 }
 
 .pull-refresh-icon {
-  font-size: 22px;
+  font-size: var(--type-title);
   line-height: 1;
   transform: rotate(var(--pull-rotation));
 }
@@ -2723,9 +3136,8 @@ a.home-panel-action {
 
 .pull-refresh-ready,
 .pull-refresh-loading {
-  border-color: var(--auth-accent);
+  border-color: var(--look-accent-line);
   color: var(--auth-accent);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), 0 0 16px var(--auth-accent-glow);
 }
 
 .pull-refresh-loading .pull-refresh-icon {
@@ -2744,7 +3156,7 @@ a.home-panel-action {
 
 @media (hover: hover) {
   .footer-action:hover {
-    border-color: var(--auth-text-secondary);
+    background: var(--wash-strong);
     color: var(--auth-text);
   }
 }
@@ -2752,71 +3164,45 @@ a.home-panel-action {
 @media (min-width: 900px) {
   .dashboard-header,
   .dashboard-main {
-    max-width: 1040px;
+    max-width: var(--page-width);
   }
+  /* Twelve columns: a card takes six or all of them. Net worth takes eight when the summary comes
+     right after it. Which cards show, their order and is-wide come from js/dashboard-cards.js. */
   .dashboard-content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "wealth period"
-      "portfolios investments"
-      "update update"
-      "goals goals"
-      "months years"
-      "trend trend"
-      "forecast forecast"
-      "places places"
-      "rates rates";
-    align-items: start;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
-  .dashboard-rates {
-    grid-area: rates;
+  .dashboard-content > * {
+    grid-column: span 6;
   }
-  .dashboard-wealth {
-    grid-area: wealth;
-    align-self: stretch;
+  .dashboard-content > .is-wide {
+    grid-column: 1 / -1;
   }
-  .dashboard-period {
-    grid-area: period;
+  .dashboard-content > .dashboard-wealth.is-beside {
+    grid-column: span 8;
   }
-  .dashboard-portfolios {
-    grid-area: portfolios;
-    align-self: stretch;
+  .dashboard-content > .dashboard-period.is-beside {
+    grid-column: span 4;
+  }
+  /* As high as net worth beside it: its figures spread out. */
+  .dashboard-period.is-beside {
+    display: flex;
+    flex-direction: column;
+  }
+  .dashboard-period.is-beside .dashboard-figures {
+    flex: 1;
+    align-content: space-evenly;
   }
   .portfolio-chart {
     width: 128px;
   }
-  .dashboard-investments {
-    grid-area: investments;
-    align-self: stretch;
-  }
-  .dashboard-update {
-    grid-area: update;
-  }
-  .dashboard-goals {
-    grid-area: goals;
-  }
   .goals-progress {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px 32px;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px 40px;
   }
   .quick-list {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
-    gap: 8px 16px;
-  }
-  .dashboard-months {
-    grid-area: months;
-    align-self: stretch;
-  }
-  .dashboard-years {
-    grid-area: years;
-    align-self: stretch;
-  }
-  .dashboard-trend {
-    grid-area: trend;
-  }
-  .dashboard-forecast {
-    grid-area: forecast;
+    gap: 8px 12px;
   }
   /* The chart on the left; on the right the month shown, with the trend's statistics below. */
   .trend-content,
@@ -2834,7 +3220,7 @@ a.home-panel-action {
   .chart-details {
     grid-column: 2;
     padding-left: 24px;
-    border-left: 1px solid var(--auth-border);
+    border-left: 1px solid var(--hairline);
   }
   .chart-readout {
     grid-row: 1;
@@ -2856,17 +3242,18 @@ a.home-panel-action {
     margin: 12px 0 0;
   }
   .chart-readout .chart-value {
-    grid-template-columns: auto minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 2px 8px;
   }
   .chart-readout .chart-value dt {
-    font-size: 13px;
-    letter-spacing: 1px;
+    font-size: var(--type-small);
+    letter-spacing: var(--spacing-label);
   }
   .chart-readout .chart-value dd {
-    font-size: 17px;
-    text-align: right;
+    margin-left: auto;
+    font-size: var(--type-large);
   }
   /* From the highest line of the chart to the lowest. */
   .chart-value.series-optimistic {
@@ -2892,7 +3279,7 @@ a.home-panel-action {
     padding: 9px 0;
   }
   .trend-statistics tbody td {
-    font-size: 15px;
+    font-size: var(--type-body);
   }
   /* The months under the chart say it already. */
   #forecast-dates {
@@ -2915,14 +3302,14 @@ a.home-panel-action {
     gap: 16px 20px;
     margin-top: 20px;
     padding-top: 20px;
-    border-top: 1px solid var(--auth-border);
+    border-top: 1px solid var(--hairline);
   }
   .forecast-figures .dashboard-figure {
     display: block;
   }
   .forecast-figures dt {
     margin-bottom: 6px;
-    font-size: 12px;
+    font-size: var(--type-tiny);
   }
   .forecast-figures dd,
   .forecast-figures .figure-change {
@@ -2932,21 +3319,15 @@ a.home-panel-action {
   .forecast-figures .figure-change {
     margin-top: 4px;
   }
-  .dashboard-places {
-    grid-area: places;
-  }
-  .place-list > li {
-    flex-basis: calc((100% - 6 * var(--place-gap)) / 7);
-  }
 }
 
 @media (hover: hover) {
-  .profile-item:has(.profile-card:hover),
-  .profile-new:hover {
-    border-color: var(--auth-accent);
+  .profile-item:has(.profile-card:hover) {
+    border-color: var(--look-accent-line);
   }
   .profile-new:hover {
-    color: var(--auth-accent);
+    background: var(--wash);
+    color: var(--auth-text);
   }
   .profile-edit[aria-expanded="false"]:hover {
     color: var(--auth-accent);
@@ -2958,14 +3339,14 @@ a.home-panel-action {
   .profile-delete:not(:disabled):hover {
     color: var(--auth-text);
   }
-  .form-button:not(.primary):not(:disabled):hover {
-    color: var(--auth-accent);
+  .form-button:not(.primary):not(.danger):not(:disabled):hover {
+    background: var(--wash-strong);
   }
   .form-button.primary:not(:disabled):hover {
-    background: var(--auth-accent);
-    color: var(--auth-background);
+    filter: brightness(1.08);
   }
-  .home-panel-action:hover {
+  .home-panel-action:not([aria-expanded="true"]):hover {
+    background: var(--look-accent-line);
     color: var(--auth-text);
   }
 }
@@ -2987,10 +3368,9 @@ a.home-panel-action {
   align-items: center;
   gap: 12px;
   padding: 12px 12px 12px 16px;
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-  background: var(--auth-panel);
-  font-size: 14px;
+  border-radius: var(--auth-radius-large);
+  background: var(--look-panel);
+  font-size: var(--type-label);
   line-height: 1.45;
 }
 
@@ -3007,13 +3387,13 @@ a.home-panel-action {
 .max-install-dismiss {
   min-width: var(--auth-touch);
   min-height: var(--auth-touch);
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--hairline);
   border-radius: var(--auth-radius-small);
   background: transparent;
   color: var(--auth-accent);
   font-family: var(--auth-font-body);
-  font-size: 14px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -3030,8 +3410,8 @@ a.home-panel-action {
 }
 
 .max-version {
-  font-size: 12px;
-  letter-spacing: 2px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
@@ -3079,41 +3459,38 @@ button.max-version {
 
 /* ----- TOTAL: the value, its change since 1 January, each portfolio's share ----- */
 
-/* As the dashboard's wealth card (not its class: on a computer that one has a place in the
-   dashboard's grid). */
 .portfolios-total {
-  --wealth-space: clamp(20px, 6vw, 28px);
   display: grid;
-  justify-items: center;
-  gap: var(--wealth-space);
-  padding-top: var(--wealth-space);
-  padding-bottom: var(--wealth-space);
-  text-align: center;
+  gap: 20px;
   background:
-    radial-gradient(ellipse 75% 65% at 50% 50%, rgba(51, 255, 51, 0.07), transparent 70%),
-    var(--auth-panel);
+    radial-gradient(90% 120% at 12% 0%, var(--auth-accent-glow), transparent 62%),
+    var(--look-panel);
+}
+
+.portfolios-total .dashboard-total {
+  font-size: clamp(32px, 9vw, calc(40px * var(--look-text)));
 }
 
 .portfolios-total-change {
   margin: 0;
-  font-size: 14px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-muted);
 }
 
 .share-bar {
   display: flex;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
-  height: 8px;
+  height: 12px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: calc(var(--auth-radius) * 0.5);
 }
 
 .share-segment {
   flex: var(--share) 0 0;
   min-width: 3px;
-  background: var(--auth-accent);
+  background: var(--look-accent-fill);
   opacity: var(--share-opacity);
 }
 
@@ -3121,7 +3498,7 @@ button.max-version {
 
 .portfolios-list {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3134,29 +3511,29 @@ button.max-version {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 62px;
-  padding: 9px 10px 9px 12px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
+  min-height: 64px;
+  padding: calc(var(--look-row) * 1.3) 10px calc(var(--look-row) * 1.3) 12px;
+  background: var(--wash);
+  border: 1px solid transparent;
+  border-radius: calc(var(--auth-radius) * 1.25);
   color: var(--auth-text);
   font-family: var(--auth-font-body);
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 }
 
 /* The portfolio shown beside the list (computers only). */
 .portfolios-row[aria-current="true"] {
-  border-color: var(--auth-accent);
-  box-shadow: 0 0 0 1px var(--auth-accent) inset, 0 0 24px var(--auth-accent-glow);
+  background: var(--auth-accent-glow);
+  border-color: var(--look-accent-line);
 }
 
 .share-swatch {
   align-self: stretch;
   border-radius: 2px;
-  background: var(--auth-accent);
+  background: var(--look-accent-fill);
   opacity: var(--share-opacity);
 }
 
@@ -3169,19 +3546,17 @@ button.max-version {
 
 .portfolios-row-name {
   overflow: hidden;
-  font-family: var(--auth-font-title);
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 1px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .portfolios-row-meta {
   overflow: hidden;
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-label);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--auth-text-secondary);
@@ -3192,14 +3567,14 @@ button.max-version {
 }
 
 .portfolios-row-value {
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
   white-space: nowrap;
 }
 
 .portfolios-row-gain {
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   white-space: nowrap;
   color: var(--auth-text-muted);
 }
@@ -3207,12 +3582,12 @@ button.max-version {
 /* Green and red win over the muted color of these two. */
 .portfolios-row-gain.amount-in,
 .account-gain.amount-in {
-  color: var(--auth-accent);
+  color: var(--look-up);
 }
 
 .portfolios-row-gain.amount-out,
 .account-gain.amount-out {
-  color: var(--auth-danger);
+  color: var(--look-down);
 }
 
 .portfolios-row-arrow {
@@ -3229,8 +3604,7 @@ button.max-version {
 
 .portfolio-overview {
   display: grid;
-  justify-items: center;
-  text-align: center;
+  justify-items: start;
 }
 
 .portfolio-detail-name {
@@ -3238,43 +3612,40 @@ button.max-version {
   margin: 0;
   overflow-wrap: anywhere;
   font-family: var(--auth-font-title);
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  font-size: var(--type-title);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-title);
   color: var(--auth-text);
 }
 
 .portfolio-detail-description {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--type-small);
   color: var(--auth-text-secondary);
 }
 
 .portfolio-detail-value {
-  margin: 14px 0 2px;
+  margin: 12px 0 2px;
   font-family: var(--auth-font-title);
-  font-size: clamp(30px, 9vw, 40px);
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: 1px;
-  font-variant-numeric: tabular-nums;
-  color: var(--auth-accent);
-  text-shadow: 0 0 24px var(--auth-accent-glow);
+  font-size: clamp(34px, 9.5vw, calc(46px * var(--look-text)));
+  font-weight: var(--look-strong);
+  line-height: 1.08;
+  letter-spacing: var(--spacing-figure);
+  color: var(--auth-text);
   overflow-wrap: anywhere;
 }
 
 /* TODAY, or the day pointed at in the chart. */
 .portfolio-detail-readout {
   margin: 0 0 16px;
-  font-size: 12px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
 }
 
 .portfolio-overview .period-picker,
 .asset-overview .period-picker {
+  margin-inline: 0;
   margin-bottom: 12px;
 }
 
@@ -3293,14 +3664,13 @@ button.max-version {
 
 .portfolio-overview .dashboard-figures {
   width: 100%;
-  text-align: left;
 }
 
 /* ----- ALLOCATION: a line per account type and per currency, each with its bar ----- */
 
 .allocation-title {
   margin: 4px 0 12px;
-  font-size: 12px;
+  font-size: var(--type-tiny);
 }
 
 /* Space between the two splits only when both show. */
@@ -3326,31 +3696,32 @@ button.max-version {
 
 .allocation-name {
   overflow: hidden;
-  font-size: 14px;
-  letter-spacing: 1px;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .allocation-share {
-  font-size: 13px;
+  font-size: var(--type-small);
   color: var(--auth-text-secondary);
 }
 
 .allocation-value {
   min-width: 84px;
-  font-size: 14px;
+  font-size: var(--type-label);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  font-weight: var(--look-strong);
 }
 
 .allocation-bar {
   grid-column: 1 / -1;
   display: block;
-  height: 4px;
+  height: 6px;
   overflow: hidden;
-  border-radius: 2px;
-  background: var(--auth-border);
+  border-radius: 3px;
+  background: var(--wash-strong);
 }
 
 .allocation-bar::before {
@@ -3359,8 +3730,8 @@ button.max-version {
   width: calc(var(--share) * 1%);
   max-width: 100%;
   height: 100%;
-  background: var(--auth-accent);
-  box-shadow: 0 0 8px var(--auth-accent-glow);
+  border-radius: inherit;
+  background: var(--look-accent-fill);
 }
 
 /* ----- ACCOUNTS: the largest first ----- */
@@ -3387,7 +3758,7 @@ button.max-version {
 }
 
 .account-item + .account-item {
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .account-head,
@@ -3403,26 +3774,24 @@ button.max-version {
   margin: 0;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--auth-font-title);
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 1px;
+  font-size: var(--type-medium);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .account-value {
   flex: none;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--type-medium);
+  font-weight: var(--look-strong);
 }
 
 .account-meta {
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-label);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--auth-text-secondary);
@@ -3430,7 +3799,7 @@ button.max-version {
 
 .account-own-value {
   flex: none;
-  font-size: 13px;
+  font-size: var(--type-small);
   font-variant-numeric: tabular-nums;
   color: var(--auth-text-muted);
 }
@@ -3440,8 +3809,8 @@ button.max-version {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
 }
 
 .account-share {
@@ -3453,12 +3822,12 @@ button.max-version {
 }
 
 .account-flag {
-  padding: 2px 7px;
-  border: 1px solid var(--auth-border);
-  border-radius: 6px;
-  font-size: 11px;
-  letter-spacing: 1px;
-  color: var(--auth-text-secondary);
+  padding: 2px 9px;
+  background: var(--wash);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
+  color: var(--auth-text-muted);
 }
 
 .account-bar {
@@ -3467,8 +3836,8 @@ button.max-version {
 
 .account-holding-line {
   margin: 2px 0 0;
-  font-size: 13px;
-  letter-spacing: 1px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text-muted);
 }
 
@@ -3486,10 +3855,9 @@ button.max-version {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 12px;
-  background: var(--auth-input-background);
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius-small);
+  padding: 9px 13px;
+  background: var(--wash);
+  border-radius: var(--auth-radius);
 }
 
 .holding-text,
@@ -3505,24 +3873,26 @@ button.max-version {
 }
 
 .holding-symbol {
-  font-size: 15px;
-  letter-spacing: 1px;
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text);
 }
 
 .holding-shares,
 .holding-cost-label {
   overflow: hidden;
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--auth-text-secondary);
 }
 
 .holding-cost-value {
-  font-size: 14px;
+  font-size: var(--type-label);
   font-variant-numeric: tabular-nums;
+  font-weight: var(--look-strong);
 }
 
 /* ----- The transactions of an account, opened under it by its TRANSACTIONS button ----- */
@@ -3546,8 +3916,8 @@ button.max-version {
   border-radius: var(--auth-radius-small);
   color: var(--auth-text-secondary);
   font-family: var(--auth-font-body);
-  font-size: 13px;
-  letter-spacing: 1.5px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   cursor: pointer;
   touch-action: manipulation;
   transition: color 0.2s;
@@ -3618,8 +3988,8 @@ button.max-version {
 
 .transaction-total {
   margin: 0;
-  font-size: 15px;
-  letter-spacing: 1px;
+  font-size: var(--type-body);
+  letter-spacing: var(--spacing-label);
   font-variant-numeric: tabular-nums;
   color: var(--auth-text);
 }
@@ -3644,11 +4014,11 @@ button.max-version {
 }
 
 .asset-details .dashboard-figure dt {
-  font-size: 13px;
+  font-size: var(--type-small);
 }
 
 .asset-details .dashboard-figure dd {
-  font-size: 16px;
+  font-size: var(--type-medium);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3668,8 +4038,8 @@ button.max-version {
   border-radius: var(--auth-radius-small);
   color: var(--auth-text-secondary);
   font-family: var(--auth-font-body);
-  font-size: 13px;
-  letter-spacing: 1px;
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
@@ -3723,7 +4093,7 @@ button.max-version {
 
 /* Room for the pencil beside a long name. */
 .portfolio-detail-name {
-  padding: 0 40px;
+  padding-right: 40px;
 }
 
 /* The portfolio form, when it opens in the portfolio's card: as wide as the card, left aligned,
@@ -3738,7 +4108,7 @@ button.max-version {
 }
 
 .portfolio-form-slot .money-form {
-  margin-top: 36px;
+  margin-top: 44px;
 }
 
 /* The opening fields sit in one wrapper (hidden for asset types): the form's own spacing. */
@@ -3773,19 +4143,44 @@ button.max-version {
   align-items: center;
   gap: 12px;
   min-height: 40px;
-  font-size: 14px;
-  letter-spacing: 1px;
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
   color: var(--auth-text);
   cursor: pointer;
 }
 
+/* A check box drawn as a switch. */
 .form-toggle input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 42px;
+  height: 26px;
   margin: 0;
-  accent-color: var(--auth-accent);
+  background: var(--look-line-strong);
+  border-radius: calc(var(--radius-pill) * 0.6);
   cursor: pointer;
+  transition: background 0.2s;
+}
+
+.form-toggle input::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 20px;
+  background: var(--look-panel-solid);
+  border-radius: calc(var(--radius-pill) * 0.45);
+  transition: translate 0.25s var(--ease), background 0.2s;
+}
+
+.form-toggle input:checked {
+  background: var(--look-accent-fill);
+}
+
+.form-toggle input:checked::before {
+  translate: 16px 0;
+  background: var(--look-on-accent);
 }
 
 .form-toggle:has(input:disabled) {
@@ -3826,16 +4221,16 @@ button.max-version {
 }
 
 .closed-account + .closed-account {
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .closed-account .portfolios-row-name {
-  color: var(--auth-text-secondary);
+  color: var(--auth-text-muted);
 }
 
 .closed-account-meta {
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: var(--type-tiny);
+  letter-spacing: var(--spacing-text);
   color: var(--auth-text-secondary);
 }
 
@@ -3883,7 +4278,7 @@ button.max-version {
 
 @media (hover: hover) {
   .portfolios-row:hover {
-    border-color: var(--auth-accent);
+    background: var(--wash-strong);
   }
   .portfolio-name a:hover {
     color: var(--auth-accent);
@@ -3911,6 +4306,40 @@ button.max-version {
   }
 }
 
+/* ===== Labels in capitals: the classic look (data-letters, js/preferences.js) =====
+ *
+ * Every label is written as in a sentence and is put in capitals here, so that no other rule has
+ * to know about it. What somebody typed stays as it is, but for the names that are titles. */
+
+:root[data-letters="capitals"] :is(
+  .auth-badge, .auth-label, .auth-status, .auth-back, .auth-button, .auth-reveal, .auth-switch-button,
+  .home-brand-badge, .home-brand-title, .home-hello, .home-panel-title, .home-panel-action, .home-profiles-title,
+  .home-account-user, .home-sign-out, .profile-new, .profile-name, .profile-empty-title, .profile-form-title,
+  .form-button, .profile-delete, .dashboard-profile, .dashboard-label, .dashboard-figure dt, .period-pick,
+  .portfolio-period, .portfolio-name, .investments-dates, .slides-label, .slides-dates, .year-label,
+  .chart-point-name, .chart-value dt, .trend-statistics th, .footer-action, .income-month-name, .income-total,
+  .money-month-name, .money-row-meta, .goal-percent, .goal-row-figures, .goal-account-none, .setting-name,
+  .goals-ring-label, .year-months-readout,
+  .portfolios-row-name, .portfolios-row-meta, .portfolio-detail-name, .portfolio-detail-readout, .allocation-name,
+  .account-name, .account-meta, .account-notes, .account-transactions-toggle, .asset-action, .closed-account-meta,
+  .max-version, .place-name, .choice-name
+) {
+  text-transform: uppercase;
+}
+
+/* The accent for the main figures, as light on a dark screen. */
+:root[data-letters="capitals"] :is(.dashboard-total, .portfolio-detail-value, .dashboard-profile, .auth-title) {
+  color: var(--auth-accent);
+  text-shadow: 0 0 24px var(--auth-accent-glow);
+}
+
+/* ===== Less movement: asked for in the settings, or by the device (at the end of this file) ===== */
+
+:root[data-motion="calm"] :is(*, *::before, *::after) {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* ===== Small and short screens ===== */
 
 /* Phones in landscape: keep the form in view next to the keyboard. */
@@ -3934,15 +4363,15 @@ button.max-version {
 @media (min-width: 900px) and (max-width: 1023px) {
   .chart-axis-label,
   .chart-end-label {
-    font-size: 14px;
+    font-size: var(--type-label);
   }
 }
 
 /* Phones: the switch labels must fit on one line. */
 @media (max-width: 389px) {
   .auth-switch-button {
-    font-size: 13px;
-    letter-spacing: 0.5px;
+    font-size: var(--type-small);
+    letter-spacing: var(--spacing-text);
   }
 }
 
@@ -3954,7 +4383,7 @@ button.max-version {
   .income-row {
     column-gap: 8px;
     padding: 11px 4px;
-    font-size: 14px;
+    font-size: var(--type-label);
   }
   .income-total {
     padding: 2px 4px 11px 30px;
@@ -3975,7 +4404,7 @@ button.max-version {
   .profile-initial {
     width: 36px;
     height: 36px;
-    font-size: 17px;
+    font-size: var(--type-large);
   }
   .profile-new {
     gap: 10px;

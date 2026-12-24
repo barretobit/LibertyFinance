@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app="game">
   <head>
     <meta charset="UTF-8" />
     <!-- VAULTY, the game in Max. Its rules, prices and results live on the server (LibertyFinanceGame
@@ -20,18 +20,16 @@
 
     <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
     <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
-    <!-- The fonts load before the text is drawn (css/app.css names them). -->
-    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- The look the player picked, on before anything is drawn. -->
+    <!-- The settings, on before anything is drawn: the look, its fonts, the menu. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=1"></script>
-    <script src="js/appearance.js?v=1"></script>
-    <script src="js/appearance-store.js?v=1"></script>
-    <link rel="stylesheet" href="css/app.css?v=59" />
-    <link rel="stylesheet" href="css/game.css?v=2" />
-    <link rel="stylesheet" href="css/game-appearance.css?v=1" />
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=1"></script>
+    <link rel="stylesheet" href="css/app.css?v=60" />
+    <link rel="stylesheet" href="css/game.css?v=3" />
+    <link rel="stylesheet" href="css/settings.css?v=1" />
+    <link rel="stylesheet" href="css/game-settings.css?v=1" />
   </head>
   <body class="game-page">
     <header class="game-header">
@@ -42,9 +40,9 @@
       </div>
       <dl class="game-strip" id="game-strip" hidden></dl>
       <div class="game-header-actions">
-        <button type="button" class="game-icon-button" id="game-look" aria-label="Looks, colors and layout" title="Looks, colors and layout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10zM7.5 12.5v0M9.5 8v0M14.5 7.5v0M17.5 11.2v0" /></svg></button>
+        <button type="button" class="game-icon-button" id="game-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
         <button type="button" class="game-icon-button" id="game-help" aria-label="How it works" title="How it works" hidden>?</button>
-        <button type="button" class="game-button" id="game-menu" hidden>GAMES</button>
+        <button type="button" class="game-button" id="game-menu" hidden>Games</button>
       </div>
     </header>
     <nav class="game-tabs" id="game-tabs" aria-label="Views of the game" hidden></nav>
@@ -52,15 +50,15 @@
     <main class="game-main">
       <p class="game-offline" id="game-offline" role="status" hidden>No connection. The figures are from the last time it worked.</p>
       <div class="game-over" id="game-over" role="alert" hidden>
-        <p>BANKRUPT. The bank took what was left, and this game is over.</p>
-        <button type="button" class="game-button game-button-primary" id="game-over-new">NEW GAME</button>
+        <p><span class="game-label">Bankrupt</span>. The bank took what was left, and this game is over.</p>
+        <button type="button" class="game-button game-button-primary" id="game-over-new">New game</button>
       </div>
 
       <!-- ===== Loading, or why it could not load ===== -->
-      <p class="auth-status home-loading" id="game-loading" role="status">LOADING&hellip;</p>
+      <p class="auth-status home-loading" id="game-loading" role="status">Loading&hellip;</p>
       <div class="home-panel game-error" id="game-error" hidden>
         <p class="auth-error" id="game-error-message" role="alert"></p>
-        <button type="button" class="form-button primary" id="game-retry">TRY AGAIN</button>
+        <button type="button" class="form-button primary" id="game-retry">Try again</button>
       </div>
 
       <!-- ===== The views, filled by js/game-*.js ===== -->
@@ -73,29 +71,30 @@
     </main>
 
     <footer class="max-footer game-footer">
-      <span class="max-version" id="max-version">MAX</span>
+      <span class="max-version" id="max-version">Max</span>
     </footer>
 
     <script src="js/api-client.js?v=15"></script>
-    <script src="js/forms.js?v=2"></script>
-    <script src="js/format.js?v=3"></script>
+    <script src="js/forms.js?v=3"></script>
+    <script src="js/format.js?v=4"></script>
     <script src="js/wall-street-store.js?v=4"></script>
     <script src="js/game-api.js?v=1"></script>
-    <script src="js/game-format.js?v=2"></script>
+    <script src="js/game-format.js?v=3"></script>
     <script src="js/game-flags.js?v=1"></script>
-    <script src="js/game-elements.js?v=2"></script>
-    <script src="js/game-chart.js?v=2"></script>
-    <script src="js/game-payoff.js?v=1"></script>
+    <script src="js/game-elements.js?v=3"></script>
+    <script src="js/game-chart.js?v=3"></script>
+    <script src="js/game-payoff.js?v=2"></script>
     <script src="js/game-store.js?v=1"></script>
-    <script src="js/game-actions.js?v=2"></script>
-    <script src="js/game-appearance.js?v=1"></script>
-    <script src="js/game-ticket.js?v=1"></script>
-    <script src="js/game-trade.js?v=2"></script>
-    <script src="js/game-portfolio.js?v=2"></script>
-    <script src="js/game-life.js?v=2"></script>
-    <script src="js/game-ranking.js?v=2"></script>
-    <script src="js/game-start.js?v=2"></script>
-    <script src="js/game.js?v=2"></script>
-    <script src="js/version.js?v=1"></script>
+    <script src="js/game-actions.js?v=3"></script>
+    <script src="js/preference-choices.js?v=1"></script>
+    <script src="js/game-settings.js?v=1"></script>
+    <script src="js/game-ticket.js?v=2"></script>
+    <script src="js/game-trade.js?v=3"></script>
+    <script src="js/game-portfolio.js?v=3"></script>
+    <script src="js/game-life.js?v=3"></script>
+    <script src="js/game-ranking.js?v=3"></script>
+    <script src="js/game-start.js?v=3"></script>
+    <script src="js/game.js?v=3"></script>
+    <script src="js/version.js?v=2"></script>
   </body>
 </html>

@@ -12,12 +12,13 @@ const GameActions = (() => {
   let messages = null;
 
   // tone: 'up', 'down' or 'flat' for money, 'done' or 'problem' for what the player did.
+  // A problem is told by the server.
   function say(text, tone = 'flat') {
     if (!messages) {
       messages = make('div', { class: 'game-messages', role: 'status' });
       document.body.append(messages);
     }
-    const message = make('p', { class: 'game-message game-message-' + tone, text });
+    const message = make('p', { class: 'game-message game-message-' + tone, text: tone === 'problem' ? GameFormat.serverText(text) : text });
     messages.append(message);
     while (messages.children.length > MESSAGES_SHOWN) messages.firstChild.remove();
     setTimeout(() => message.remove(), MESSAGE_SECONDS * 1000);
@@ -51,7 +52,7 @@ const GameActions = (() => {
             agreed = true;
             dialog.close();
           } }),
-          make('button', { class: 'game-button', text: 'CANCEL', onclick: () => dialog.close() }))));
+          make('button', { class: 'game-button', text: 'Cancel', onclick: () => dialog.close() }))));
       dialog.addEventListener('close', () => resolve(agreed));
     });
   }

@@ -199,8 +199,8 @@
     editingProfileId = profile ? profile.id : null;
     profileForm.reset();
     clearErrors(profileForm);
-    profileFormTitle.textContent = profile ? 'EDIT PROFILE' : 'NEW PROFILE';
-    document.getElementById('profile-submit').textContent = profile ? 'SAVE' : 'CREATE';
+    profileFormTitle.textContent = profile ? 'Edit profile' : 'New profile';
+    document.getElementById('profile-submit').textContent = profile ? 'Save' : 'Create';
     profileForm.elements.namedItem('name').value = profile ? profile.name : '';
     const current = findProfile(currentProfileId);
     profileForm.elements.namedItem('mainCurrency').value = profile ? profile.mainCurrency : current ? current.mainCurrency : DEFAULT_CURRENCY;
@@ -244,7 +244,7 @@
     if (nameTaken(name)) return showErrors(profileForm, nameError('You already have a profile named ' + name + '.'));
 
     const isNew = editingProfileId === null;
-    setBusy(profileForm, true, isNew ? 'CREATING…' : 'SAVING…');
+    setBusy(profileForm, true, isNew ? 'Creating…' : 'Saving…');
     changing = true;
     try {
       let saved;
@@ -277,7 +277,7 @@
     if (!confirm(question)) return;
 
     profileDeleteButton.disabled = true;
-    profileDeleteButton.textContent = 'DELETING…';
+    profileDeleteButton.textContent = 'Deleting…';
     changing = true;
     try {
       await ApiClient.deleteProfile(profile.id);
@@ -288,7 +288,7 @@
     } finally {
       changing = false;
       profileDeleteButton.disabled = false;
-      profileDeleteButton.textContent = 'DELETE PROFILE';
+      profileDeleteButton.textContent = 'Delete profile';
     }
   }
 
@@ -344,7 +344,7 @@
   // Signs out even when the server cannot be reached (see ApiClient.logout).
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
-    logoutButton.textContent = 'SIGNING OUT…';
+    logoutButton.textContent = 'Signing out…';
     await ApiClient.logout();
     goToSignIn();
   });

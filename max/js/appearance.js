@@ -1,18 +1,17 @@
 /* ===== How the page looks (max/js/appearance.js) =====
  *
- * Turns an appearance (one id per list of js/appearance-options.js) into the CSS variables and
- * attributes the stylesheets read, so that no stylesheet knows which look is on:
+ * Turns an appearance (one id per list of js/appearance-options.js) into the CSS variables the
+ * stylesheets read, so that no stylesheet knows which look is on:
  *
- *   --auth-*   the variables every page of Max has (css/app.css), here with other values
- *   --look-*   the ones only a page with looks needs
- *   data-*     on the root element, for what changes more than a value: the place of the menu …
+ *   --auth-*, --look-*   colours, fonts, corners and spaces, read by every stylesheet of Max
+ *   data-scheme          on the root element: "dark" or "light"
  *
  * Any accent goes with any background: text and lines get as much darker or lighter as they need.
  */
 
 const MaxAppearance = (() => {
   const { isColor, mix, withOpacity, contrast, readable, textOn, difference } = MaxColors;
-  const { LISTS, LOOKS, DEFAULT } = MaxAppearanceOptions;
+  const { LISTS } = MaxAppearanceOptions;
   // WCAG 2: small text, and lines or marks.
   const TEXT_CONTRAST = 4.5;
   const MARK_CONTRAST = 3;
@@ -26,27 +25,16 @@ const MaxAppearance = (() => {
   // The averages in a chart take the two of these that differ most from the other colours in it.
   const AVERAGES = ['#3987e5', '#9085e9', '#22b8b0', '#e06fb0', '#d9a429'];
 
-  // An accent is one of the list or a colour of the player's own.
-  function isKnown(key, value) {
-    return LISTS[key].some((option) => option.id === value) || (key === 'accent' && isColor(value));
-  }
-
-  // Whatever was kept, by this or another version: what is not known becomes the original.
-  function normalize(kept) {
-    const appearance = {};
-    for (const key of Object.keys(LISTS)) appearance[key] = kept && isKnown(key, kept[key]) ? kept[key] : DEFAULT[key];
-    return appearance;
-  }
-
   function chosen(appearance, key) {
     return LISTS[key].find((option) => option.id === appearance[key]);
   }
 
+  // An accent is one of the list or a colour of one's own.
   function accentColor(appearance) {
     return isColor(appearance.accent) ? appearance.accent : chosen(appearance, 'accent').color;
   }
 
-  // The accent as it is, unless it disappears: a pale grey on paper, or a dark colour of the player's own.
+  // The accent as it is, unless it disappears: a pale grey on paper, or a dark colour of one's own.
   function visibleAccent(appearance, background) {
     const accent = accentColor(appearance);
     return difference(accent, background) < SMALLEST_DIFFERENCE ? readable(accent, background, MARK_CONTRAST) : accent;
@@ -83,9 +71,6 @@ const MaxAppearance = (() => {
 
     return {
       '--auth-background': background,
-      '--auth-panel': panel,
-      '--auth-input-background': background,
-      '--auth-border': line,
       '--auth-text': text,
       '--auth-text-muted': onPage(surface.textMuted),
       '--auth-text-secondary': onPage(surface.textFaint),
@@ -126,7 +111,7 @@ const MaxAppearance = (() => {
       '--look-average-short': readable(averageShort, panel, MARK_CONTRAST),
       '--look-average-long': readable(averageLong, panel, MARK_CONTRAST),
       '--look-strong': String(font.strong),
-      // Letters follow the size of the font too; columns only the size the player picked.
+      // Letters follow the size of the font too; columns only the size picked.
       '--look-text': String(Number((scale * font.size).toFixed(3))),
       '--look-scale': String(scale),
       '--look-gap': density.gap + 'px',
@@ -145,33 +130,12 @@ const MaxAppearance = (() => {
     const root = document.documentElement;
     const { scheme, background } = chosen(appearance, 'surface');
     dress(root, appearance);
-    Object.assign(root.dataset, { scheme, scanLines: appearance.scanLines, menu: appearance.menu, ticket: appearance.ticket });
+    root.dataset.scheme = scheme;
     // Also fields, scroll bars and the bars of the phone around the page.
     root.style.colorScheme = scheme;
     document.querySelector('meta[name="color-scheme"]').content = scheme;
     document.querySelector('meta[name="theme-color"]').content = background;
   }
 
-  // The ready-made look that is on, unless something of it was changed since.
-  function lookOf(appearance) {
-    return LOOKS.find(({ choices }) => Object.entries(choices).every(([key, value]) => appearance[key] === value));
-  }
-
-  function nameOf(appearance) {
-    const look = lookOf(appearance);
-    if (look) return look.name;
-    return (isColor(appearance.accent) ? 'Your own color' : chosen(appearance, 'accent').name) + ' on ' + chosen(appearance, 'surface').name.toLowerCase();
-  }
-
-  // Any colours, with the font, wallpaper and corners of one look, so that these go together.
-  function surprise(appearance, random = Math.random) {
-    const pick = (list) => list[Math.floor(random() * list.length)];
-    return {
-      ...pick(LOOKS).choices,
-      surface: pick(LISTS.surface.filter((option) => option.id !== appearance.surface)).id,
-      accent: pick(LISTS.accent.filter((option) => option.id !== appearance.accent)).id,
-    };
-  }
-
-  return { normalize, variables, dress, dressPage, accentColor, lookOf, nameOf, surprise };
+  return { variables, dress, dressPage };
 })();

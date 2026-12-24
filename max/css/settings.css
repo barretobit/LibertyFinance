@@ -1,0 +1,500 @@
+/* ===== Settings (settings.html, and the settings window of the game) =====
+ *
+ * After css/app.css, which has the lines with a button (.setting). Here: the preferences, groups of
+ * buttons that js/preference-choices.js draws, each as what it does.
+ */
+
+/* ----- The parts of the page: a row that stays in view and scrolls sideways on a phone ----- */
+
+.settings-parts {
+  position: sticky;
+  top: max(var(--bar-height) + 8px, env(safe-area-inset-top));
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--look-bar) 78%, transparent);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+
+.settings-parts a {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: calc(var(--radius-pill) * 0.85);
+  color: var(--auth-text-muted);
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* A part opened from there stops below that row. */
+.settings-content .home-panel {
+  scroll-margin-top: calc(var(--bar-height) + 72px + env(safe-area-inset-top));
+}
+
+.settings-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ----- A preference: its name, what it is about, its options ----- */
+
+.choices {
+  display: grid;
+  gap: calc(var(--look-pad) * 1.4);
+}
+
+.choice {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+
+.choice-group {
+  gap: calc(var(--look-pad) * 1.2);
+}
+
+.card-choices {
+  margin-top: 22px;
+}
+
+.choice .setting-name {
+  margin: 0;
+}
+
+.choice-note {
+  margin: -6px 0 0;
+  font-size: var(--type-small);
+  line-height: 1.45;
+  color: var(--auth-text-secondary);
+}
+
+/* The name of the look, and the button for another one. */
+.choice-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: -4px;
+}
+
+.choice-line .choice-note {
+  margin: 0;
+}
+
+.device-note {
+  margin: -8px 0 18px;
+  font-size: var(--type-small);
+  line-height: 1.45;
+  color: var(--auth-text-secondary);
+}
+
+/* ----- Options in words ----- */
+
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-options[data-kind="segments"] {
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: 100%;
+  max-width: 460px;
+  padding: 4px;
+  background: var(--wash);
+  border-radius: var(--radius-pill);
+}
+
+.choice-segment,
+.choice-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-pill) * 0.85);
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.choice-segment {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.choice-segment[aria-pressed="true"] {
+  background: var(--picked);
+  box-shadow: var(--picked-shadow);
+  color: var(--auth-text);
+  font-weight: var(--look-strong);
+}
+
+.choice-chip {
+  background: var(--wash);
+  border-radius: var(--radius-pill);
+}
+
+.choice-chip[aria-pressed="true"] {
+  background: var(--auth-accent-glow);
+  border-color: var(--look-accent-line);
+  color: var(--auth-accent);
+}
+
+/* ----- Options drawn small ----- */
+
+.choice-options[data-kind="looks"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 14px 12px;
+}
+
+.choice-options:is([data-kind="surfaces"], [data-kind="wallpapers"]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 12px 10px;
+}
+
+.choice-tile {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--auth-text-muted);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-small);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice-tile .choice-name {
+  overflow: hidden;
+  padding-left: 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice-tile[aria-pressed="true"] {
+  color: var(--auth-text);
+  font-weight: var(--look-strong);
+}
+
+/* The colours, corners and letters in these are those of the option (MaxAppearance.dress). */
+.look-preview,
+.surface-preview {
+  display: block;
+  position: relative;
+  z-index: 0;
+  height: 92px;
+  padding: 14px 0 0 14px;
+  overflow: hidden;
+  background: var(--auth-background);
+  border: 1px solid var(--look-line);
+  border-radius: 14px;
+}
+
+/* The wallpaper at half its size, so that more of its pattern shows. */
+.look-preview::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  width: 200%;
+  height: 200%;
+  background: var(--look-wallpaper);
+  transform: scale(0.5);
+  transform-origin: 0 0;
+}
+
+/* Lines and points this fine are gone at half their size. */
+.wallpaper-preview:is([data-option="dots"], [data-option="grid"])::before {
+  transform: none;
+}
+
+.wallpaper-preview,
+.surface-preview {
+  height: 58px;
+}
+
+/* What is picked: a ring in the colour of the page's own accent, with a gap. */
+.choice-tile[aria-pressed="true"] > :first-child,
+.choice-swatch[aria-pressed="true"],
+.own-accent.is-picked input {
+  outline: 2px solid var(--picked-ring);
+  outline-offset: 2px;
+}
+
+.choice-options,
+.own-accent {
+  --picked-ring: var(--auth-accent);
+}
+
+.look-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  overflow: hidden;
+  background: var(--look-panel);
+  border: 1px solid var(--look-line);
+  border-width: 1px 0 0 1px;
+  border-radius: var(--auth-radius) 0 0 0;
+}
+
+.look-card-figure {
+  padding: 9px 11px 0;
+  font-family: var(--auth-font-title);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--auth-text);
+}
+
+.look-card svg {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.look-card-line {
+  fill: none;
+  stroke: var(--auth-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.look-card-area {
+  fill: var(--auth-accent-glow);
+}
+
+.surface-preview {
+  padding: 12px 0 0 12px;
+}
+
+.surface-preview-panel {
+  display: block;
+  height: 100%;
+  padding: 6px 10px;
+  background: var(--look-panel-solid);
+  border: 1px solid var(--look-line);
+  border-width: 1px 0 0 1px;
+  border-radius: 9px 0 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--auth-text);
+}
+
+.choice-options[data-kind="accents"] {
+  gap: 10px;
+}
+
+.choice-swatch {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--swatch);
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.2s var(--ease);
+}
+
+.own-accent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  min-height: 40px;
+  font-size: var(--type-label);
+  color: var(--auth-text-muted);
+  cursor: pointer;
+}
+
+.own-accent input {
+  width: 48px;
+  height: 32px;
+  padding: 3px;
+  background: var(--wash);
+  border: 1px solid var(--hairline);
+  border-radius: var(--auth-radius);
+  cursor: pointer;
+}
+
+/* ----- Numbers ----- */
+
+.number-sample {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: var(--wash);
+  border-radius: var(--auth-radius-large);
+  font-size: var(--type-medium);
+  font-weight: var(--look-strong);
+  white-space: pre-wrap;
+}
+
+/* ----- The dashboard's cards ----- */
+
+.card-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 14px;
+  background: var(--wash);
+  border-radius: calc(var(--auth-radius) * 1.25);
+}
+
+.card-toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.card-row.is-off .card-toggle {
+  color: var(--auth-text-secondary);
+}
+
+.card-arrows {
+  display: flex;
+}
+
+.card-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--auth-radius);
+  color: var(--auth-text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, color 0.2s;
+}
+
+.card-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.card-arrow svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .settings-parts a:hover,
+  .choice-segment:not([aria-pressed="true"]):hover,
+  .choice-chip:not([aria-pressed="true"]):hover,
+  .card-arrow:not(:disabled):hover {
+    background: var(--wash-strong);
+    color: var(--auth-text);
+  }
+  .choice-swatch:hover {
+    transform: scale(1.14);
+  }
+  .choice-tile:hover {
+    color: var(--auth-text);
+  }
+}
+
+@media (max-width: 599px) {
+  /* A phone: what is drawn side by side, to push along; the backgrounds and wallpapers in two rows. */
+  .choice-options:is([data-kind="looks"], [data-kind="surfaces"], [data-kind="wallpapers"]) {
+    grid-template-columns: none;
+    grid-auto-columns: 136px;
+    grid-auto-flow: column;
+    margin: -4px calc(var(--card-pad) * -1);
+    padding: 4px var(--card-pad) 8px;
+    overflow-x: auto;
+    scroll-padding: 0 var(--card-pad);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .choice-options:is([data-kind="surfaces"], [data-kind="wallpapers"]) {
+    grid-template-rows: auto auto;
+    grid-auto-columns: 92px;
+  }
+  .choice-options .choice-tile {
+    scroll-snap-align: start;
+  }
+  .choice-swatch {
+    width: 36px;
+    height: 36px;
+  }
+  .settings-parts {
+    width: auto;
+    margin-inline: -4px;
+  }
+}
+
+/* A phone has its menu at the bottom and is as wide as its page. */
+@media (max-width: 899px) {
+  .choice-computer {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .settings-content {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .settings-content > .settings-wide {
+    grid-column: 1 / -1;
+  }
+  .settings-wide .choices {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: calc(var(--look-pad) * 1.6) calc(var(--look-pad) * 2.4);
+  }
+  .settings-wide .choice-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ----- The classic look: labels in capitals (see css/app.css) ----- */
+
+:root[data-letters="capitals"] :is(.settings-parts a, .choice-segment, .choice-chip, .own-accent) {
+  text-transform: uppercase;
+}
+
+/* These two say themselves what they do. */
+:root[data-letters="capitals"] [data-preference="letters"] .choice-segment {
+  text-transform: none;
+}

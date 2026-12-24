@@ -1,3 +1,17 @@
+v2.34 — 24 Dec 2026
+- Max has a new look on every page: rounder glass cards, a brighter green, larger figures, words instead of capitals, and more room around things. The look until now is one tap away: Settings, Look, Classic
+- Getting around is new. On a computer all places are always at the left; on a phone the main ones are at the bottom, the others under More. Search (Ctrl K) goes to any place, portfolio or setting
+- Dashboard: net worth comes first, with its chart and its change over YTD, 3M, 6M, 1Y or everything. Point at the chart to see a day
+- Incomes and expenses show the twelve months of the year as bars. Each expense says how much of the year's plan it is, with a line as long
+- Goals show how much of all targets is funded as a ring, debts what you owe against what you are owed
+- While a page loads you see the shape of its cards, and going from one page to the next is smooth
+- Settings has four new parts, on at once and kept on this device:
+  Look: 20 ready-made looks or a surprise, light or dark or as your device, 32 accents or a color of your own, backgrounds, wallpapers, corners, and the colors of gains and losses
+  Reading and layout: text size, 11 fonts, spacing, labels in capitals or not, no movement, the menu at the side or on top, and the width of the page
+  Numbers: 1,234.56 or 1’234.56 or 1.234,56 or 1 234,56, and no cents
+  Dashboard: which cards show and in what order, the period they open on, and whether signing in opens your last profile
+- VAULTY has the same settings as your profiles, and keeps its own choices: new there are light, dark or as your device, the looks Liberty and Classic, labels as in a sentence, no movement, other number styles, and no cents. A look you picked in VAULTY stays as it is
+
 v2.33 — 24 Dec 2026
 - VAULTY can look the way you like: the palette button in its header opens YOUR LOOK, and the game changes while you pick
 - 18 ready-made looks, from the original to a trading floor, a night city, Miami, a morning paper or a notebook. SURPRISE ME mixes a new one

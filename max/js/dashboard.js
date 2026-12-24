@@ -1,7 +1,7 @@
 /* ===== Max dashboard (max/dashboard.html) =====
  *
- * One profile's wealth today and over a period: net worth, liquid net worth, the cash
- * flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), one line per
+ * One profile's wealth today and over a period: net worth with a chart of it, liquid net worth,
+ * the cash flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), one line per
  * portfolio with its value, its gain and a small chart since the start of the year, the
  * performance of each investment account over a period picked in its own card, a line per
  * account to add a transaction to it (UPDATE ACCOUNTS, js/quick-update.js), how far each savings
@@ -9,9 +9,8 @@
  * last months and one of the last years, a slide each (EARNING PERFORMANCE, YEARLY
  * PERFORMANCE), each month's surplus and saved over a range picked in its card (SURPLUS AND
  * SAVED TREND), liquid net worth or net worth projected over the next months from past returns
- * and the surplus expected (FORECAST), and buttons to the other places of Max (plain markup in
- * dashboard.html, nothing here). The numbers
- * come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
+ * and the surplus expected (FORECAST). Which of the cards below net worth show, and in what
+ * order, is a preference (js/preferences.js, js/dashboard-cards.js). The numbers come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
  * MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
  *
  * The profile: ?profile=<id> in the address, else the current profile; opening it makes
@@ -28,9 +27,9 @@
  * says so only when rates could not be loaded.
  * Text that comes from the user or the server is written with textContent only.
  *
- * No buttons in the header, only the profile's name. Refresh: pull the page down
+ * Refresh: pull the page down
  * (js/pull-refresh.js in the installed app; a browser tab has its own, which loads the page
- * again). Other profiles: CHANGE PROFILE at the bottom of the page, a link to home.html.
+ * again).
  */
 
 (() => {
@@ -74,8 +73,10 @@
   let loading = false;
   // The period shown: one of MaxValuation.PERIODS. The period card and the investments card
   // each have their own.
-  let period = MaxValuation.PERIODS[0];
-  let investmentsPeriod = MaxValuation.PERIODS[0];
+  let period = MaxPreferences.current().period;
+  let investmentsPeriod = period;
+  // Net worth has its own too: one of those, or 'max'.
+  let wealthPeriod = period;
   // The surplus and saved trend: its range (one of MaxValuation.TREND_RANGES), the month whose
   // figures it shows ('YYYY-MM'; null: the latest of the range) and the months left out of its
   // lines and statistics, kept until the page is left.
@@ -96,7 +97,12 @@
   // The portfolio histories last computed, and what they were computed from: they are
   // computed again only when the data, the rates or the day change.
   let portfolioHistories = { data: null, rates: null, today: null, closesOn: null, histories: null };
-  // What metals and shares cost on each day the portfolio charts draw.
+  // The same for net worth, over the period picked in its card.
+  let netWorthHistory = { portfolios: null, period: null, history: null };
+  // What the net worth card shows today, for when the pointer leaves the chart.
+  let wealth = null;
+  const wealthChart = MaxWealthChart.create(document.getElementById('wealth-chart'), (index) => showWealthDay(index));
+  // What metals and shares cost on each day the charts of net worth and the portfolios draw.
   const priceHistory = MaxMarket.createPriceHistory(() => renderSoon());
 
   // UPDATE ACCOUNTS: a transaction it saved or deleted changes everything the page shows.
@@ -128,7 +134,7 @@
 
   // ==================== Formatting ====================
 
-  const { localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
+  const { localToday, number, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
 
   function element(tagName, className, text) {
     const node = document.createElement(tagName);
@@ -169,14 +175,12 @@
     const dashboard = MaxValuation.buildDashboard(data, rates, today);
     const currency = dashboard.mainCurrency;
 
+    setText('today', new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
     setText('profile-name', data.profile.name);
+    MaxNavigation.showProfile(data);
     document.title = data.profile.name + ' · Liberty Finance';
 
-    // ----- Wealth -----
-    // Net worth and the period: whole amounts, no cents.
-    const withoutCents = { cents: false };
-    setText('net-worth', money(dashboard.netWorth, currency, withoutCents));
-    setText('liquid-net-worth', money(dashboard.liquidNetWorth, currency, withoutCents));
+    renderWealth(dashboard, today);
     renderRatesStatus(dashboard);
 
     renderPeriod(currency, today);
@@ -184,6 +188,7 @@
     renderInvestments(today);
     quickUpdate.render(data, dashboard);
     renderGoals(currency, today);
+    MaxDashboardCards.layOut(contentView, MaxPreferences.current());
     renderPerformanceCards(currency, today);
     renderTrend(currency, today);
     renderForecast(currency, today);
@@ -207,6 +212,56 @@
     status.textContent = messages.join(' ');
     status.hidden = messages.length === 0;
     status.classList.toggle('dashboard-rates-warning', messages.length > 0 && ratesState !== 'loading');
+  }
+
+  // ----- Wealth: net worth over the period picked, and liquid net worth -----
+
+  function netWorthHistoryFor(today) {
+    // Another object as soon as the data, the rates or the day changed.
+    const portfolios = historiesFor(today);
+    if (netWorthHistory.portfolios !== portfolios || netWorthHistory.period !== wealthPeriod) {
+      netWorthHistory = { portfolios, period: wealthPeriod, history: MaxValuation.buildNetWorthHistory(data, wealthPeriod, rates, today, priceHistory.closesOn()) };
+    }
+    return netWorthHistory.history;
+  }
+
+  function renderWealth(dashboard, today) {
+    const { mainCurrency: currency, netWorth, liquidNetWorth } = dashboard;
+    const withoutCents = { cents: false };
+    const history = netWorthHistoryFor(today);
+    wealth = { history, netWorth, currency, today };
+
+    // Without a history there is no period to pick.
+    document.querySelector('.dashboard-wealth .period-picker').hidden = !history;
+    document.querySelectorAll('[data-wealth-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.wealthPeriod === wealthPeriod)));
+    const label = history ? 'Net worth: ' + money(history.startValue, currency, withoutCents) + ' on ' + dayLabel(history.points[0].date, today) + ', ' + money(netWorth, currency, withoutCents) + ' today' : '';
+    wealthChart.draw(history ? history.points : [], label);
+    showRatesLoading(document.getElementById('wealth-chart'), priceHistory.isLoading());
+    showWealthDay(null);
+
+    setText('liquid-net-worth', money(liquidNetWorth, currency, withoutCents));
+    const share = netWorth > 0 ? Math.min(100, Math.max(0, (liquidNetWorth / netWorth) * 100)) : null;
+    setText('liquid-share', share == null ? '' : percent(Math.round(share)));
+    const bar = document.getElementById('liquid-bar');
+    bar.hidden = share == null;
+    bar.style.setProperty('--goal-percent', (share || 0) + '%');
+  }
+
+  // The day pointed at in the chart (an index of its points), or null: today.
+  function showWealthDay(index) {
+    const { history, netWorth, currency, today } = wealth;
+    const isPast = index != null && index < history.points.length - 1;
+    const value = isPast ? history.points[index].value : netWorth;
+    showLargeMoney(document.getElementById('net-worth'), value, currency);
+
+    // "+CHF 12,300 · +4.2%", and the days it is about. The first day has nothing before it.
+    const change = history ? value - history.startValue : 0;
+    const pill = document.getElementById('wealth-change');
+    pill.parentElement.hidden = !history;
+    pill.hidden = !history || index === 0;
+    pill.textContent = signedMoney(change, currency, { cents: false }) + (history && history.startValue > 0 ? ' · ' + signedPercent((change / history.startValue) * 100) : '');
+    colorBySign(pill, change, smallestShown(false));
+    setText('wealth-dates', !history ? '' : index === 0 ? dayLabel(history.points[0].date, today) : rangeLabel(MaxValuation.periodStart(wealthPeriod, today, data), isPast ? history.points[index].date : today));
   }
 
   function renderPeriod(currency, today) {
@@ -472,15 +527,15 @@
   function monthsText(count) {
     const years = Math.floor(count / 12);
     const months = count % 12;
-    return [years && years + (years === 1 ? ' YEAR' : ' YEARS'), months && months + (months === 1 ? ' MONTH' : ' MONTHS')].filter(Boolean).join(' ');
+    return [years && years + (years === 1 ? ' year' : ' years'), months && months + (months === 1 ? ' month' : ' months')].filter(Boolean).join(' ');
   }
 
   function goalOutlook(goal) {
-    if (goal.outlook === 'reached') return 'REACHED';
-    if (goal.allocations.length === 0) return 'NO ACCOUNT FUNDS IT';
-    if (goal.outlook === 'predicted') return 'ABOUT ' + monthLabel(goal.reachedMonth) + ' · IN ' + monthsText(goal.monthsAhead);
-    if (goal.outlook === 'tooFar') return 'MORE THAN 30 YEARS AWAY';
-    return goal.outlook === 'tooEarly' ? 'TOO EARLY TO TELL' : 'NOT AT THIS PACE';
+    if (goal.outlook === 'reached') return 'Reached';
+    if (goal.allocations.length === 0) return 'No account funds it';
+    if (goal.outlook === 'predicted') return 'About ' + monthLabel(goal.reachedMonth) + ' · in ' + monthsText(goal.monthsAhead);
+    if (goal.outlook === 'tooFar') return 'More than 30 years away';
+    return goal.outlook === 'tooEarly' ? 'Too early to tell' : 'Not at this pace';
   }
 
   function goalRow(goal, currency) {
@@ -492,18 +547,18 @@
     bar.append(element('span', 'goal-bar-fill'));
     const figures = element('div', 'goal-row-figures');
     const withoutCents = { cents: false };
-    figures.append(element('span', '', money(goal.available, currency, withoutCents) + ' OF ' + money(goal.target, currency, withoutCents)), element('span', 'goal-outlook', goalOutlook(goal)));
+    figures.append(element('span', '', money(goal.available, currency, withoutCents) + ' of ' + money(goal.target, currency, withoutCents)), element('span', 'goal-outlook', goalOutlook(goal)));
     item.append(head, bar, figures);
     return item;
   }
 
   function renderGoals(currency, today) {
     const card = document.getElementById('goals-card');
-    card.hidden = data.goals.length === 0;
+    card.toggleAttribute('data-empty', data.goals.length === 0);
     if (card.hidden) return;
     const forecast = MaxValuation.buildGoalForecast(data, rates, pastRatesByDay, today);
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
-    setText('goals-reached', forecast.reachedCount + ' OF ' + forecast.goals.length + ' REACHED');
+    setText('goals-reached', forecast.reachedCount + ' of ' + forecast.goals.length + ' reached');
     const list = document.getElementById('goals-progress');
     list.replaceChildren(...forecast.goals.map((goal) => goalRow(goal, currency)));
 
@@ -560,7 +615,7 @@
       if (item) track.scrollTo({ left: item.offsetLeft, behavior });
     }
 
-    const stepBehavior = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+    const stepBehavior = () => (MaxPreferences.isCalm() ? 'auto' : 'smooth');
     track.addEventListener(
       'scroll',
       () => {
@@ -661,23 +716,23 @@
     const returnFigure = ([label, value]) =>
       slideFigure(label, hasInvestments && value != null ? signedPercent(value) : '—', hasInvestments && value != null ? { signed: { value, smallest: 0.05 } } : {});
     return [
-      slideSection('CASH FLOW', [
-        slideFigure('INCOME', money(slide.income, currency, withoutCents), { change: changes.income }),
-        slideFigure('EXPENSES', money(slide.expenses, currency, withoutCents), { change: changes.expenses }),
-        slideFigure('SURPLUS', money(slide.surplus, currency, withoutCents), { negative: { value: slide.surplus, smallest: smallestMoney } }),
-        slideFigure('SURPLUS RATE', rateText(slide.surplusRate), { negative: { value: slide.surplusRate || 0, smallest: 0.05 }, change: changes.surplusRate }),
+      slideSection('Cash flow', [
+        slideFigure('Income', money(slide.income, currency, withoutCents), { change: changes.income }),
+        slideFigure('Expenses', money(slide.expenses, currency, withoutCents), { change: changes.expenses }),
+        slideFigure('Surplus', money(slide.surplus, currency, withoutCents), { negative: { value: slide.surplus, smallest: smallestMoney } }),
+        slideFigure('Surplus rate', rateText(slide.surplusRate), { negative: { value: slide.surplusRate || 0, smallest: 0.05 }, change: changes.surplusRate }),
       ]),
-      slideSection('SAVING', [
-        slideFigure('SAVED', money(slide.saved, currency, withoutCents), { negative: { value: slide.saved, smallest: smallestMoney } }),
-        slideFigure('SURPLUS SAVED', rateText(slide.surplusSaved)),
+      slideSection('Saving', [
+        slideFigure('Saved', money(slide.saved, currency, withoutCents), { negative: { value: slide.saved, smallest: smallestMoney } }),
+        slideFigure('Surplus saved', rateText(slide.surplusSaved)),
       ]),
-      slideSection('INVESTING', [
-        slideFigure('GAIN', hasInvestments ? signedMoney(performance.gain, currency, withoutCents) : '—', hasInvestments ? { signed: { value: performance.gain, smallest: smallestMoney } } : {}),
+      slideSection('Investing', [
+        slideFigure('Gain', hasInvestments ? signedMoney(performance.gain, currency, withoutCents) : '—', hasInvestments ? { signed: { value: performance.gain, smallest: smallestMoney } } : {}),
         ...returns.map(returnFigure),
       ]),
-      slideSection('WEALTH · ' + (slide.isRunning ? 'TODAY' : wealthEnd), [
-        slideFigure('NET WORTH', money(slide.netWorth, currency, withoutCents), { negative: { value: slide.netWorth, smallest: smallestMoney }, change: moneyChange(slide.netWorthChange, currency, versus) }),
-        slideFigure('LIQUID NET WORTH', money(slide.liquidNetWorth, currency, withoutCents), {
+      slideSection('Wealth · ' + (slide.isRunning ? 'today' : wealthEnd), [
+        slideFigure('Net worth', money(slide.netWorth, currency, withoutCents), { negative: { value: slide.netWorth, smallest: smallestMoney }, change: moneyChange(slide.netWorthChange, currency, versus) }),
+        slideFigure('Liquid net worth', money(slide.liquidNetWorth, currency, withoutCents), {
           negative: { value: slide.liquidNetWorth, smallest: smallestMoney },
           change: moneyChange(slide.liquidNetWorthChange, currency, versus),
         }),
@@ -689,7 +744,7 @@
   // days, "1 – 30 Nov" or "1 Jan – 31 Dec" (the name says the year).
   function slideDates(slide, isYear) {
     const endDay = MaxFormat.shortDate(slide.endDate);
-    if (slide.isRunning) return 'TO DATE · ' + endDay;
+    if (slide.isRunning) return 'To date · ' + endDay;
     return (isYear ? '1 Jan' : '1') + ' – ' + endDay;
   }
 
@@ -699,7 +754,7 @@
       label: MaxFormat.monthName(Number(month.month.substring(5, 7))) + ' ' + month.month.substring(0, 4),
       dates: slideDates(month),
       figures: month,
-      content: slideContent(month, currency, { returns: [['RETURN', month.performance.percent]], wealthEnd: 'END OF MONTH', versus: 'VS ' + shortMonthName(month.startDay) }),
+      content: slideContent(month, currency, { returns: [['Return', month.performance.percent]], wealthEnd: 'end of month', versus: 'vs ' + shortMonthName(month.startDay) }),
     };
   }
 
@@ -709,8 +764,8 @@
     const against = year.cashFlowChange;
     const changes = {};
     if (against) {
-      const months = against.monthCount === 12 ? '' : against.monthCount === 1 ? 'JAN ' : 'JAN–' + MaxFormat.monthName(against.monthCount).substring(0, 3) + ' ';
-      const versus = 'VS ' + months + against.year;
+      const months = against.monthCount === 12 ? '' : against.monthCount === 1 ? 'Jan ' : 'Jan–' + MaxFormat.monthName(against.monthCount).substring(0, 3) + ' ';
+      const versus = 'vs ' + months + against.year;
       changes.income = moneyChange(against.income, currency, versus);
       changes.expenses = moneyChange(against.expenses, currency, versus, true);
       if (against.surplusRatePoints != null) {
@@ -725,11 +780,11 @@
       content: slideContent(year, currency, {
         changes,
         returns: [
-          ['MARKET RETURN (TWR)', year.performance.timeWeightedReturn],
-          ['YOUR RETURN (MWR)', year.performance.moneyWeightedReturn],
+          ['Market return (TWR)', year.performance.timeWeightedReturn],
+          ['Your return (MWR)', year.performance.moneyWeightedReturn],
         ],
-        wealthEnd: 'END OF YEAR',
-        versus: 'VS ' + (year.year - 1),
+        wealthEnd: 'end of year',
+        versus: 'vs ' + (year.year - 1),
       }),
     };
   }
@@ -810,16 +865,16 @@
   }
 
   // "2.5K", "232.5K", "1.25M": an amount beside the chart, without its currency (written in capitals).
-  const axisAmountFormat = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 4 });
+  const axisAmount = (amount) => number(amount, { notation: 'compact', maximumFractionDigits: 4 }).toUpperCase();
   // The same, rounded, for an amount that is not a round one.
-  const endAmountFormat = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumSignificantDigits: 4 });
+  const endAmount = (amount) => number(amount, { notation: 'compact', maximumSignificantDigits: 4 }).toUpperCase();
 
   // The lines across the chart with their amounts (the one at zero brighter), and the months
   // below: each, or every 2nd, 3rd, 6th or 12th, with the year under the first and each January.
   function drawAxes(svg, amounts, months, x, y, frame) {
     amounts.forEach((amount) => {
       const label = svgElement('text', { class: 'chart-axis-label', x: frame.left - 12, y: y(amount) + 4, 'text-anchor': 'end' });
-      label.textContent = axisAmountFormat.format(amount).toUpperCase();
+      label.textContent = axisAmount(amount);
       svg.append(svgElement('line', { class: 'chart-grid' + (amount === 0 ? ' chart-grid-zero' : ''), x1: frame.left, x2: frame.width - frame.right, y1: y(amount), y2: y(amount) }), label);
     });
     const step = [1, 2, 3, 6, 12].find((candidate) => months.length / candidate <= AXIS_MONTHS) || 12;
@@ -987,12 +1042,12 @@
       const item = months[index];
       const isLeftOut = trendLeftOut.has(item.month);
       chart.mark(index);
-      setText('trend-month-name', monthLabel(item.month) + (isLeftOut ? ' · LEFT OUT' : ''));
+      setText('trend-month-name', monthLabel(item.month) + (isLeftOut ? ' · left out' : ''));
       document.getElementById('trend-month-values').classList.toggle('chart-values-left-out', isLeftOut);
       showAmount(document.getElementById('trend-month-surplus'), item.surplus, currency);
       showAmount(document.getElementById('trend-month-saved'), item.saved, currency);
       const toggle = document.getElementById('trend-toggle');
-      toggle.textContent = isLeftOut ? 'COUNT IN' : 'LEAVE OUT';
+      toggle.textContent = isLeftOut ? 'Count in' : 'Leave out';
       toggle.setAttribute('aria-label', (isLeftOut ? 'Count ' : 'Leave ') + monthLabel(item.month) + (isLeftOut ? ' in the trend' : ' out of the trend'));
     }
     trendMonth = months[pickedIndex()].month;
@@ -1003,7 +1058,7 @@
     const leftOut = months.length - counted.length;
     setText(
       'trend-dates',
-      (first === last ? first : first + ' – ' + last) + ' · ' + months.length + (months.length === 1 ? ' MONTH' : ' MONTHS') + (leftOut ? ' · ' + leftOut + ' LEFT OUT' : ''),
+      (first === last ? first : first + ' – ' + last) + ' · ' + months.length + (months.length === 1 ? ' month' : ' months') + (leftOut ? ' · ' + leftOut + ' left out' : ''),
     );
 
     const statistics = MaxValuation.trendStatistics(counted);
@@ -1057,13 +1112,13 @@
         );
         if (!frame.hasAxes) return;
         const todayLabel = svgElement('text', { class: 'chart-axis-label', x: x(todayIndex), y: topY - 8, 'text-anchor': 'middle' });
-        todayLabel.textContent = 'TODAY';
+        todayLabel.textContent = 'Today';
         svg.append(todayLabel);
         const areApart = y(projected.pessimistic) - y(projected.neutral) >= END_LABEL_GAP && y(projected.neutral) - y(projected.optimistic) >= END_LABEL_GAP;
         (areApart ? ['pessimistic', 'optimistic', 'neutral'] : ['neutral']).forEach((name) => {
           const endX = x(columns.length - 1);
           const endLabel = svgElement('text', { class: 'chart-end-label', x: endX + 10, y: y(projected[name]) + 4 });
-          endLabel.textContent = endAmountFormat.format(projected[name]).toUpperCase();
+          endLabel.textContent = endAmount(projected[name]);
           svg.append(svgElement('circle', { class: 'chart-dot series-' + name, cx: endX, cy: y(projected[name]), r: frame.dotRadius }), endLabel);
         });
       },
@@ -1075,7 +1130,7 @@
     function showForecastPoint(index) {
       const column = columns[index == null ? columns.length - 1 : index];
       chart.mark(index);
-      setText('forecast-point-name', index === todayIndex ? 'TODAY' : monthLabel(column.month) + (index == null ? ' · IN ' + forecast.monthCount + ' MONTHS' : ''));
+      setText('forecast-point-name', index === todayIndex ? 'Today' : monthLabel(column.month) + (index == null ? ' · in ' + forecast.monthCount + ' months' : ''));
       ['history', 'neutral', 'pessimistic', 'optimistic', 'surplus'].forEach((key) => showAmount(document.getElementById('forecast-point-' + key), column[key], currency));
     }
     showForecastPoint(null);
@@ -1098,13 +1153,13 @@
     showSigned('forecast-surplus', hasSurplus ? totals.surplus : null);
     setText(
       'forecast-cash-flow',
-      hasSurplus ? 'IN ' + money(totals.income, currency, withoutCents) + ' · OUT ' + money(totals.expenses, currency, withoutCents) : 'NEEDS RECENT INCOMES AND EXPENSES',
+      hasSurplus ? 'In ' + money(totals.income, currency, withoutCents) + ' · out ' + money(totals.expenses, currency, withoutCents) : 'Needs recent incomes and expenses',
     );
     showSigned('forecast-saved', hasSurplus ? totals.saved : null);
-    setText('forecast-saved-share', hasSurplus && totals.surplus > 0 ? percent(forecast.savedShare * 100) + ' OF IT' : '');
+    setText('forecast-saved-share', hasSurplus && totals.surplus > 0 ? percent(forecast.savedShare * 100) + ' of it' : '');
     showSigned('forecast-gain', totals.gain);
-    setText('forecast-return', forecast.returns.length ? signedPercent(forecast.meanReturn) + ' ± ' + percent(forecast.spread) + ' A MONTH' : 'NO RETURNS YET');
-    const others = [forecast.hasProperty && 'PROPERTY', forecast.hasPensions && 'PENSIONS'].filter(Boolean);
+    setText('forecast-return', forecast.returns.length ? signedPercent(forecast.meanReturn) + ' ± ' + percent(forecast.spread) + ' a month' : 'No returns yet');
+    const others = [forecast.hasProperty && 'Property', forecast.hasPensions && 'Pensions'].filter(Boolean);
     document.getElementById('forecast-other-figure').hidden = others.length === 0;
     setText('forecast-other-name', others.join(', '));
     showSigned('forecast-other', totals.property + totals.pensions);
@@ -1239,6 +1294,15 @@
     });
   });
 
+  document.querySelectorAll('[data-wealth-period]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (!data || button.dataset.wealthPeriod === wealthPeriod) return;
+      wealthPeriod = button.dataset.wealthPeriod;
+      const today = localToday();
+      renderWealth(MaxValuation.buildDashboard(data, rates, today), today);
+    });
+  });
+
   document.querySelectorAll('[data-trend-range]').forEach((button) => {
     button.addEventListener('click', () => {
       if (!data || button.dataset.trendRange === trendRange) return;
@@ -1265,6 +1329,11 @@
 
   // The charts of the trend and the forecast are drawn for a phone or for a computer.
   COMPUTER_LAYOUT.addEventListener('change', () => {
+    if (data) render();
+  });
+
+  // Numbers written another way, other cards …
+  MaxPreferences.onChange(() => {
     if (data) render();
   });
 

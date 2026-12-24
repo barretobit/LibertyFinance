@@ -49,7 +49,7 @@ const GameTicket = (() => {
     } }, ORDER_TYPES.map(([value, label]) => make('option', { value, text: label })));
     const typeHint = make('small', { class: 'game-hint' });
     const quantity = numberInput('quantity', changed, 'How much');
-    const byPicker = picker('Count in', [{ value: 'amount', label: 'MONEY' }, { value: 'units', label: 'UNITS' }], 'amount', (value) => {
+    const byPicker = picker('Count in', [{ value: 'amount', label: 'Money' }, { value: 'units', label: 'Units' }], 'amount', (value) => {
       const before = parseNumber(quantity.value, 8);
       const price = GameStore.priceOf(ticket.symbol);
       ticket.isAmount = value === 'amount';
@@ -62,9 +62,9 @@ const GameTicket = (() => {
     const limitPrice = numberInput('limitPrice', changed);
     const stopPrice = numberInput('stopPrice', changed);
     const trail = numberInput('trail', changed);
-    const limitField = field('LIMIT PRICE', limitPrice);
-    const stopField = field('STOP PRICE', stopPrice);
-    const trailField = field('DISTANCE IN %', trail);
+    const limitField = field('Limit price', limitPrice);
+    const stopField = field('Stop price', stopPrice);
+    const trailField = field('Distance in %', trail);
     const todayOnly = make('input', { type: 'checkbox', onchange: changed });
     const todayField = make('label', { class: 'game-check' }, todayOnly, make('span', { text: 'Only for the next trading day' }));
     const protect = make('input', { type: 'checkbox', onchange: () => {
@@ -78,7 +78,7 @@ const GameTicket = (() => {
     const takeProfitHint = make('small', { class: 'game-hint' });
     const stopLossHint = make('small', { class: 'game-hint' });
     const exits = make('div', { class: 'game-field-pair' },
-      make('div', {}, field('TAKE PROFIT AT', takeProfit), takeProfitHint), make('div', {}, field('STOP LOSS AT', stopLoss), stopLossHint));
+      make('div', {}, field('Take profit at', takeProfit), takeProfitHint), make('div', {}, field('Stop loss at', stopLoss), stopLossHint));
     const withShares = make('input', { type: 'checkbox', onchange: () => {
       ticket.withShares = withShares.checked;
       describe();
@@ -91,7 +91,7 @@ const GameTicket = (() => {
     const submit = make('button', { class: 'game-button game-submit', type: 'submit' });
     const form = make('form', { class: 'game-ticket-form', novalidate: true, onsubmit: place },
       title, sides,
-      make('div', { class: 'game-field game-type-field' }, make('label', {}, make('span', { class: 'game-field-label', text: 'ORDER' }), typeSelect), typeHint),
+      make('div', { class: 'game-field game-type-field' }, make('label', {}, make('span', { class: 'game-field-label', text: 'Order' }), typeSelect), typeHint),
       make('div', { class: 'game-field' }, make('div', { class: 'game-field-row' }, quantityLabel, byPicker), quantity, shares),
       limitField, stopField, trailField, protectField, exits, todayField, withSharesField, payoff, costs, problem, submit);
     root.replaceChildren(form);
@@ -203,14 +203,14 @@ const GameTicket = (() => {
       const current = asset();
       if (!current) return;
       const { option } = ticket;
-      const sideOptions = option ? [['Buy', 'BUY'], ['Sell', 'SELL']] : [['Buy', 'BUY'], ['Sell', 'SELL'], ...(current.canBeShort ? [['Short', 'SHORT'], ['Cover', 'COVER']] : [])];
+      const sideOptions = option ? [['Buy', 'Buy'], ['Sell', 'Sell']] : [['Buy', 'Buy'], ['Sell', 'Sell'], ...(current.canBeShort ? [['Short', 'Short'], ['Cover', 'Cover']] : [])];
       swap(sides, sideOptions.map(([value, label]) => make('button', {
         class: 'game-side game-side-' + (value === 'Buy' || value === 'Cover' ? 'buy' : 'sell'), 'data-key': value, 'aria-pressed': String(ticket.side === value), text: label, onclick: () => pickSide(value),
         title: value === 'Short' ? 'Sell borrowed shares, to buy them back cheaper later' : value === 'Cover' ? 'Buy back shares sold short' : null,
       })));
       swap(title, option
-        ? [make('div', {}, make('strong', { text: ticket.symbol + ' ' + GameFormat.price(option.strike) + ' ' + option.kind.toUpperCase() }), make('span', { text: 'LAST DAY ' + GameFormat.day(option.expiry).toUpperCase() })),
-          make('button', { class: 'game-link', 'data-key': 'shares', text: 'BACK TO ' + (current.type === 'Etf' ? 'THE FUND' : 'THE SHARE'), onclick: () => show(ticket.symbol) })]
+        ? [make('div', { class: 'game-label' }, make('strong', { text: ticket.symbol + ' ' + GameFormat.price(option.strike) + ' ' + option.kind.toLowerCase() }), make('span', { text: 'Last day ' + GameFormat.day(option.expiry) })),
+          make('button', { class: 'game-link', 'data-key': 'shares', text: 'Back to ' + (current.type === 'Etf' ? 'the fund' : 'the share'), onclick: () => show(ticket.symbol) })]
         : make('div', {}, make('strong', { text: current.symbol }), make('span', { text: current.name })));
 
       typeSelect.value = ticket.type;
@@ -218,9 +218,9 @@ const GameTicket = (() => {
       form.querySelector('.game-type-field').hidden = Boolean(option);
       const inMoney = takesAmount() && ticket.isAmount;
       byPicker.hidden = !takesAmount();
-      quantityLabel.textContent = option ? 'CONTRACTS OF ' + option.unitsPerContract : inMoney ? 'AMOUNT IN ' + current.currency : 'UNITS';
+      quantityLabel.textContent = option ? 'Contracts of ' + option.unitsPerContract : inMoney ? 'Amount in ' + current.currency : 'Units';
       shares.hidden = Boolean(option);
-      swap(shares, [0.1, 0.25, 0.5, 1].map((share) => make('button', { 'data-key': share, text: share === 1 ? 'ALL' : share * 100 + '%', onclick: () => fillShare(share) })));
+      swap(shares, [0.1, 0.25, 0.5, 1].map((share) => make('button', { 'data-key': share, text: share === 1 ? 'All' : share * 100 + '%', onclick: () => fillShare(share) })));
       limitField.hidden = option || !(ticket.type === 'Limit' || ticket.type === 'StopLimit');
       stopField.hidden = option || !(ticket.type === 'Stop' || ticket.type === 'StopLimit');
       trailField.hidden = option || ticket.type !== 'TrailingStop';
@@ -257,8 +257,8 @@ const GameTicket = (() => {
       const { option } = ticket;
       const count = parseNumber(quantity.value, 8) || 0;
       const isAmount = takesAmount() && ticket.isAmount;
-      submit.textContent = option ? ticket.side.toUpperCase() + ' ' + GameFormat.units(count) + (count === 1 ? ' CONTRACT' : ' CONTRACTS')
-        : ticket.side.toUpperCase() + ' ' + (isAmount ? 'FOR ' + GameFormat.money(count, current.currency) : GameFormat.units(count) + ' ' + current.symbol);
+      submit.textContent = option ? ticket.side + ' ' + GameFormat.units(count) + (count === 1 ? ' contract' : ' contracts')
+        : ticket.side + ' ' + (isAmount ? 'for ' + GameFormat.money(count, current.currency) : GameFormat.units(count) + ' ' + current.symbol);
 
       const held = position();
       const hasShares = Boolean(option && held && !held.short);
@@ -270,7 +270,7 @@ const GameTicket = (() => {
         shares: hasShares && ticket.withShares ? { units: held.units, averagePrice: held.averagePrice } : null,
       };
       const { best, worst, breakEvens } = GamePayoff.outcomes(trade);
-      swap(payoff, make('h3', { class: 'game-field-label', text: 'RESULT ON THE LAST DAY' }), GamePayoff.picture(trade, option.price, option.currency), figures([
+      swap(payoff, make('h3', { class: 'game-field-label', text: 'Result on the last day' }), GamePayoff.picture(trade, option.price, option.currency), figures([
         ['Best', best === null ? 'No limit' : GameElements.toned(GameFormat.money(best, option.currency, { sign: true }), best)],
         ['Worst', worst === null ? 'No limit' : GameElements.toned(GameFormat.money(worst, option.currency, { sign: true }), worst)],
         ['Even at', breakEvens.length ? breakEvens.map((price) => GameFormat.price(price)).join(' and ') : '–'],
@@ -306,7 +306,7 @@ const GameTicket = (() => {
       } catch (error) {
         if (number !== previewCount || GameActions.isSignedOut(error)) return;
         preview = null;
-        problem.textContent = error.message;
+        problem.textContent = GameFormat.serverText(error.message);
         problem.hidden = false;
         submit.disabled = true;
       } finally {
@@ -326,7 +326,7 @@ const GameTicket = (() => {
     function showPreview() {
       const { game } = GameStore.state;
       const { currency } = preview;
-      problem.textContent = preview.problem || '';
+      problem.textContent = GameFormat.serverText(preview.problem || '');
       problem.hidden = !preview.problem;
       submit.disabled = Boolean(preview.problem);
       if (!preview.price) return costs.replaceChildren();

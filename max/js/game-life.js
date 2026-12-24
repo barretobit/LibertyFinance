@@ -4,7 +4,7 @@
  */
 
 const GameLife = (() => {
-  const { make, draw, toned, figures, panel, note, swap } = GameElements;
+  const { make, draw, toned, figures, panel, word, note, swap } = GameElements;
   const { state } = GameStore;
   const boxes = {};
   // The mortgage chosen for each kind of home: kept while the page is redrawn.
@@ -14,7 +14,7 @@ const GameLife = (() => {
   const HOME = 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6';
 
   const money = (amount, options) => GameFormat.money(amount, state.game.cityCurrency, options);
-  const whole = (amount) => state.game.cityCurrency + ' ' + GameFormat.number(amount, 0);
+  const whole = (amount) => money(amount, { cents: false });
   const icon = (path) => draw('svg', { class: 'game-icon', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, draw('path', { d: path }));
   const stars = (count) => make('span', { class: 'game-stars', role: 'img', 'aria-label': count + ' of 5 stars', text: '★'.repeat(count) + '☆'.repeat(5 - count) });
   const act = (key, text, run, className = 'game-button') => make('button', { class: className, 'data-key': key, text, onclick: (event) => run(event.target) });
@@ -25,7 +25,7 @@ const GameLife = (() => {
     const { budget } = state.game;
     const { game } = state;
     const minus = (label, amount) => amount > 0 && [label, '-' + money(amount)];
-    swap(boxes.budget, make('h2', { class: 'game-panel-title', text: 'EVERY MONTH' }),
+    swap(boxes.budget, make('h2', { class: 'game-panel-title', text: 'Every month' }),
       figures([
         ['Salary before taxes', money(budget.grossSalary)],
         minus('Social insurance', budget.contributions),
@@ -53,12 +53,12 @@ const GameLife = (() => {
       if (!value) return amount.focus();
       amount.blur();
       GameActions.perform(form.querySelector('[type="submit"]'), () => send(Math.min(value, largest)), done);
-    } }, amount, make('button', { class: 'game-button', type: 'submit', text: 'PAY BACK' }));
+    } }, amount, make('button', { class: 'game-button', type: 'submit', text: 'Pay back' }));
     return form;
   }
 
   function loanPanel(loan) {
-    return make('div', { class: 'game-loan' }, make('h3', { class: 'game-subtitle', text: 'PERSONAL LOAN' }),
+    return make('div', { class: 'game-loan' }, make('h3', { class: 'game-subtitle', text: 'Personal loan' }),
       figures([['Still owed', money(loan.balance)], ['Interest', GameFormat.share(loan.rate, 1) + ' a year'], ['Payment a month', money(loan.payment)]]),
       repayForm('Pay back the loan', loan.balance, (amount) => GameApi.repayLoan(state.gameId, amount), 'Loan paid down.'));
   }
@@ -71,7 +71,7 @@ const GameLife = (() => {
     const { gameId } = state;
     const gain = home.value - home.paid;
     return make('article', { class: 'game-card game-card-owned' },
-      make('header', {}, icon(HOME), make('div', {}, make('h3', { text: homeName(home.type) }), make('p', { text: home.livedIn ? 'YOU LIVE HERE' : 'RENTED OUT' })), make('strong', { text: whole(home.value) })),
+      make('header', {}, icon(HOME), make('div', {}, make('h3', { text: homeName(home.type) }), make('p', {}, word(home.livedIn ? 'You live here' : 'Rented out'))), make('strong', { text: whole(home.value) })),
       figures([
         ['Since you bought it', toned(money(gain, { sign: true }), gain)],
         home.mortgage > 0 && ['Mortgage left', money(home.mortgage)],
@@ -81,10 +81,10 @@ const GameLife = (() => {
       ]),
       home.mortgage > 0 ? repayForm('Pay back the mortgage', home.mortgage, (amount) => GameApi.repayMortgage(gameId, home.id, amount), 'Mortgage paid down.') : null,
       make('div', { class: 'game-actions' },
-        home.livedIn ? null : act('move-' + home.id, 'MOVE IN', (button) => GameActions.perform(button, () => GameApi.moveInto(gameId, home.id), 'Welcome home.')),
-        act('sell-home-' + home.id, 'SELL', async (button) => {
+        home.livedIn ? null : act('move-' + home.id, 'Move in', (button) => GameActions.perform(button, () => GameApi.moveInto(gameId, home.id), 'Welcome home.')),
+        act('sell-home-' + home.id, 'Sell', async (button) => {
           const agreed = await GameActions.ask({
-            title: 'SELL THIS HOME?', action: 'SELL', isDanger: true, rows: [['Value', money(home.value)], home.mortgage > 0 && ['Mortgage to pay back', money(home.mortgage)]].filter(Boolean),
+            title: 'Sell this home?', action: 'Sell', isDanger: true, rows: [['Value', money(home.value)], home.mortgage > 0 && ['Mortgage to pay back', money(home.mortgage)]].filter(Boolean),
             text: 'The costs of the sale and the taxes of ' + GameStore.cityOf(state.game.city).name + ' come off the price.',
           });
           if (agreed) GameActions.perform(button, () => GameApi.sellHome(gameId, home.id), 'Home sold.');
@@ -112,17 +112,17 @@ const GameLife = (() => {
     describe();
     const rent = game.budget.rent;
     return make('article', { class: 'game-card' },
-      make('header', {}, icon(HOME), make('div', {}, make('h3', { text: homeName(offer.type) }), make('p', { text: GameFormat.number(offer.area, 0) + ' M²' })), make('strong', { text: whole(offer.price) })),
-      slider ? make('label', { class: 'game-field' }, make('span', { class: 'game-field-row' }, make('span', { class: 'game-field-label', text: 'LESS MORTGAGE' }), make('span', { class: 'game-field-label', text: 'MORE' })), slider) : null,
+      make('header', {}, icon(HOME), make('div', {}, make('h3', { text: homeName(offer.type) }), make('p', {}, word(GameFormat.number(offer.area, 0) + ' m²'))), make('strong', { text: whole(offer.price) })),
+      slider ? make('label', { class: 'game-field' }, make('span', { class: 'game-field-row' }, make('span', { class: 'game-field-label', text: 'Less mortgage' }), make('span', { class: 'game-field-label', text: 'More' })), slider) : null,
       make('dl', { class: 'game-figures' },
         make('div', {}, make('dt', { text: 'You pay now, with costs' }), downPayment),
         make('div', {}, make('dt', { text: 'Mortgage a month, ' + GameFormat.share(offer.mortgageRate) }), payment),
         make('div', {}, make('dt', { text: 'Upkeep and tax a month' }), make('dd', { text: money(offer.upkeepPerMonth) })),
         make('div', {}, make('dt', { text: rent > 0 ? 'Rent you save, if you move in' : 'Rent it brings' }), make('dd', { text: '+' + money(rent > 0 ? rent : offer.rentPerMonth) }))),
-      make('div', { class: 'game-actions' }, act('buy-home-' + offer.type, 'BUY', async (button) => {
+      make('div', { class: 'game-actions' }, act('buy-home-' + offer.type, 'Buy', async (button) => {
         const mortgage = mortgageOf();
         const agreed = await GameActions.ask({
-          title: 'BUY THE ' + homeName(offer.type).toUpperCase() + '?', action: 'BUY',
+          title: 'Buy the ' + homeName(offer.type).toLowerCase() + '?', action: 'Buy',
           rows: [['Price', money(offer.price)], ['Taxes, notary and agent', money(offer.buyingCosts)], ['Mortgage', money(mortgage)], ['You pay now', make('strong', { text: money(offer.price - mortgage + offer.buyingCosts) }), 'game-figure-total']],
           text: 'You need this much cash. The bank decides by your salary how much it lends.',
         });
@@ -133,7 +133,7 @@ const GameLife = (() => {
   function drawHomes() {
     const { game } = state;
     const city = GameStore.cityOf(game.city);
-    swap(boxes.homes, make('h2', { class: 'game-panel-title', text: 'HOMES IN ' + city.name.toUpperCase() }),
+    swap(boxes.homes, make('h2', { class: 'game-panel-title', text: 'Homes in ' + city.name }),
       note('Prices here rise about ' + GameFormat.share(city.homeGrowth, 1) + ' a year, the average of the last years. A home you live in ends the rent; any other is rented out.'),
       make('div', { class: 'game-cards' }, game.homes.map(ownedHome), game.homeOffers.map(homeOffer)));
   }
@@ -146,8 +146,8 @@ const GameLife = (() => {
     return make('article', { class: 'game-card game-card-owned' },
       make('header', {}, icon(path), make('div', {}, make('p', { text: model.brand }), make('h3', { text: model.name })), make('strong', { text: whole(item.value) })),
       make('div', { class: 'game-card-line' }, stars(model.status), make('span', {}, 'Since bought ', toned(money(item.value - item.paid, { sign: true }), item.value - item.paid))),
-      make('div', { class: 'game-actions' }, act('sell-' + kind + '-' + item.id, 'SELL FOR ' + whole(item.sellPrice), async (button) => {
-        const agreed = await GameActions.ask({ title: 'SELL THE ' + (model.brand + ' ' + model.name).toUpperCase() + '?', action: 'SELL', isDanger: true, rows: [['You paid', money(item.paid)], ['You get', make('strong', { text: money(item.sellPrice) })]] });
+      make('div', { class: 'game-actions' }, act('sell-' + kind + '-' + item.id, 'Sell for ' + whole(item.sellPrice), async (button) => {
+        const agreed = await GameActions.ask({ title: 'Sell the ' + model.brand + ' ' + model.name + '?', action: 'Sell', isDanger: true, rows: [['You paid', money(item.paid)], ['You get', make('strong', { text: money(item.sellPrice) })]] });
         if (agreed) GameActions.perform(button, () => (isCar ? GameApi.sellCar(gameId, item.id) : GameApi.sellWatch(gameId, item.id)), 'Sold.');
       })));
   }
@@ -158,11 +158,11 @@ const GameLife = (() => {
     // How much money that is, in a measure that hurts.
     const months = game.budget.left > 0 ? offer.price / game.budget.left : null;
     return make('article', { class: 'game-card' },
-      make('header', {}, icon(path), make('div', {}, make('p', { text: model.brand + (model.electric ? ' · ELECTRIC' : '') }), make('h3', { text: model.name })), make('strong', { text: whole(offer.price) })),
+      make('header', {}, icon(path), make('div', {}, make('p', {}, model.brand, model.electric ? word(' · electric') : null), make('h3', { text: model.name })), make('strong', { text: whole(offer.price) })),
       make('div', { class: 'game-card-line' }, stars(model.status), make('small', { text: isCar ? whole(offer.costPerMonth) + ' a month' : '' })),
-      make('div', { class: 'game-actions' }, act('buy-' + model.id, 'BUY', async (button) => {
+      make('div', { class: 'game-actions' }, act('buy-' + model.id, 'Buy', async (button) => {
         const agreed = await GameActions.ask({
-          title: (model.brand + ' ' + model.name).toUpperCase(), action: 'BUY',
+          title: model.brand + ' ' + model.name, action: 'Buy',
           rows: [['Price', make('strong', { text: money(offer.price) })], isCar && ['Costs a month', money(offer.costPerMonth)], months !== null && ['That is', GameFormat.number(months, 1) + ' months of what you have left']].filter(Boolean),
           text: isCar ? 'A car loses value from the first day on.' : 'Some watches keep their price, most do not.',
         });
@@ -178,7 +178,7 @@ const GameLife = (() => {
     const shop = isCar ? game.carShop : game.watchShop;
     const path = isCar ? CAR : WATCH;
     const modelOf = (id) => models.find((model) => model.id === id);
-    swap(isCar ? boxes.cars : boxes.watches, make('h2', { class: 'game-panel-title', text: isCar ? 'CARS' : 'WATCHES' }),
+    swap(isCar ? boxes.cars : boxes.watches, make('h2', { class: 'game-panel-title', text: isCar ? 'Cars' : 'Watches' }),
       note(isCar ? 'With the taxes and prices of your country. Your best one shows in the ranking.' : 'Your best one shows in the ranking.'),
       make('div', { class: 'game-cards game-cards-small' },
         owned.map((item) => belongingCard({ kind, item, model: modelOf(item.model), path })),

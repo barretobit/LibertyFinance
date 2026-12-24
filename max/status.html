@@ -20,26 +20,33 @@
     <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <!-- The fonts load before the text is drawn (css/app.css names them). -->
-    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=59" />
-    <link rel="stylesheet" href="css/status.css?v=1" />
+    <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=1"></script>
+    <link rel="stylesheet" href="css/app.css?v=60" />
+    <link rel="stylesheet" href="css/navigation.css?v=1" />
+    <script src="js/navigation.js?v=1"></script>
+    <link rel="stylesheet" href="css/status.css?v=2" />
   </head>
   <body data-page="status">
+    <max-navigation></max-navigation>
     <div class="home-shell">
       <header class="home-header money-header">
-        <a class="money-back" href="settings.html" aria-label="Back to the settings">
+        <a class="money-back is-shown" href="settings.html" aria-label="Back to the settings">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile">RANDATA</span>
-          <h1 class="dashboard-profile money-title">STATUS</h1>
+          <span class="home-brand-badge money-profile">Randata</span>
+          <h1 class="dashboard-profile money-title">Status</h1>
         </div>
+        <max-header-tools></max-header-tools>
       </header>
 
       <main class="home-main money-main">
-        <p class="auth-status home-loading" id="status-loading" role="status">LOADING&hellip;</p>
+        <p class="auth-status home-loading" id="status-loading" role="status">Loading&hellip;</p>
 
         <div class="home-content settings-content" id="status-content" hidden>
           <div class="settings-column">
@@ -47,7 +54,7 @@
             <section class="home-panel status-verdict" id="verdict" aria-labelledby="verdict-title">
               <div class="home-panel-header">
                 <h2 class="status-title" id="verdict-title" role="status"></h2>
-                <button type="button" class="home-panel-action" id="refresh-button">REFRESH</button>
+                <button type="button" class="home-panel-action" id="refresh-button">Refresh</button>
               </div>
               <ul class="status-reasons" id="reasons"></ul>
               <p class="status-checked" id="checked"></p>
@@ -55,7 +62,7 @@
 
             <!-- ===== The nightly run: the last 7 nights, then the last run ===== -->
             <section class="home-panel" id="run-panel" aria-labelledby="run-heading">
-              <h2 class="home-panel-title" id="run-heading">NIGHTLY RUN</h2>
+              <h2 class="home-panel-title" id="run-heading">Nightly run</h2>
               <ol class="status-nights" id="nights" aria-label="The last 7 nights"></ol>
               <p class="status-legend" id="nights-legend"></p>
               <dl class="status-facts" id="run-facts"></dl>
@@ -64,13 +71,13 @@
 
           <div class="settings-column">
             <section class="home-panel" aria-labelledby="server-heading">
-              <h2 class="home-panel-title" id="server-heading">SERVER AND PRICES</h2>
+              <h2 class="home-panel-title" id="server-heading">Server and prices</h2>
               <dl class="status-facts" id="server-facts"></dl>
             </section>
 
             <!-- ===== What the runs wrote down in 7 days: errors in full, warnings counted ===== -->
             <section class="home-panel" id="messages-panel" aria-labelledby="messages-heading">
-              <h2 class="home-panel-title" id="messages-heading">MESSAGES, 7 DAYS</h2>
+              <h2 class="home-panel-title" id="messages-heading">Messages, 7 days</h2>
               <ul class="status-messages" id="messages"></ul>
               <p class="setting-value" id="messages-empty">None.</p>
             </section>
@@ -81,18 +88,18 @@
       <footer class="max-footer home-footer">
         <div class="footer-actions">
           <!-- Adds assets and downloads histories. It asks for the key again. -->
-          <a class="footer-action" href="../randata.html">CONSOLE</a>
-          <button type="button" class="footer-action status-lock" id="lock-button">LOCK</button>
+          <a class="footer-action" href="../randata.html">Console</a>
+          <button type="button" class="footer-action status-lock" id="lock-button">Lock</button>
         </div>
-        <span class="max-version" id="max-version">MAX</span>
+        <span class="max-version" id="max-version">Max</span>
       </footer>
     </div>
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/format.js?v=3"></script>
+    <script src="js/format.js?v=4"></script>
     <script src="js/status-report.js?v=1"></script>
-    <script src="js/status.js?v=1"></script>
-    <script src="js/version.js?v=1"></script>
+    <script src="js/status.js?v=2"></script>
+    <script src="js/version.js?v=2"></script>
   </body>
 </html>

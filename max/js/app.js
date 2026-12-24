@@ -9,6 +9,8 @@
 
 (() => {
   const HOME_PAGE = 'home.html';
+  // Where the last profile opens at once, for those who asked for it in the settings.
+  const DASHBOARD_PAGE = 'dashboard.html';
 
   const checkingView = document.getElementById('auth-checking');
   const formsView = document.getElementById('auth-forms');
@@ -39,7 +41,8 @@
 
   // replace, not a link: the back button must not lead to the sign in form again.
   function goHome() {
-    location.replace(HOME_PAGE);
+    const opensLastProfile = MaxPreferences.current().startPage === 'dashboard' && MaxCurrentProfile.read();
+    location.replace(opensLastProfile ? DASHBOARD_PAGE : HOME_PAGE);
   }
 
   // Signed in. When the browser blocks site storage the session key cannot reach the
@@ -66,7 +69,7 @@
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearErrors(loginForm);
-    setBusy(loginForm, true, 'SIGNING IN…');
+    setBusy(loginForm, true, 'Signing in…');
     try {
       await ApiClient.login(fieldValue(loginForm, 'login').trim(), fieldValue(loginForm, 'password'));
       loginForm.reset();
@@ -82,7 +85,7 @@
   registerForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearErrors(registerForm);
-    setBusy(registerForm, true, 'CREATING…');
+    setBusy(registerForm, true, 'Creating…');
     try {
       await ApiClient.register({
         name: fieldValue(registerForm, 'name').trim(),

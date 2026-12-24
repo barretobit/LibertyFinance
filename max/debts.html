@@ -2,8 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max debts of one profile: what the user owes and what is owed to them. Opened from the dashboard DEBTS
-         button; the profile is ?profile=<id>, else the current one. Script: js/debts.js.
+    <!-- Max debts of one profile: what the user owes and what is owed to them.
+         The profile is ?profile=<id>, else the current one. Script: js/debts.js.
          Like every Max page it loads only files in this max/ folder (see index.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
@@ -21,31 +21,34 @@
 
     <!-- Connects to the API while the page loads, so its first call does not wait for it. -->
     <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
-    <!-- The fonts load before the text is drawn (css/app.css names them). -->
-    <link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/app.css?v=59" />
+    <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=1"></script>
+    <link rel="stylesheet" href="css/app.css?v=60" />
+    <link rel="stylesheet" href="css/navigation.css?v=1" />
+    <script src="js/navigation.js?v=1"></script>
   </head>
   <body data-page="debts">
+    <max-navigation></max-navigation>
     <div class="home-shell">
-      <!-- Back to the dashboard on the left (the installed app has no back button of its own),
-           the page's name centered with the profile's name above it. -->
+      <!-- The page's name, the profile's name above it; the other places are in the navigation. -->
       <header class="home-header money-header">
-        <a class="money-back" href="dashboard.html" aria-label="Back to the dashboard">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
-        </a>
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile" id="profile-name">MAX</span>
-          <h1 class="dashboard-profile money-title">DEBTS</h1>
+          <span class="home-brand-badge money-profile" id="profile-name">Max</span>
+          <h1 class="dashboard-profile money-title">Debts</h1>
         </div>
+        <max-header-tools></max-header-tools>
       </header>
 
       <main class="home-main money-main">
         <!-- ===== Loading, or why it could not load ===== -->
-        <p class="auth-status home-loading" id="money-loading" role="status">LOADING&hellip;</p>
+        <p class="auth-status home-loading" id="money-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="money-error" hidden>
           <p class="auth-error" id="money-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="money-retry">TRY AGAIN</button>
+          <button type="button" class="form-button primary" id="money-retry">Try again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -54,7 +57,12 @@
         <div class="home-content money-content" id="money-content" hidden>
           <!-- ===== The totals in the main currency (js/debts.js) ===== -->
           <section class="home-panel money-year" aria-labelledby="totals-label">
-            <h2 class="home-panel-title" id="totals-label">TOTALS</h2>
+            <h2 class="home-panel-title" id="totals-label">Totals</h2>
+            <!-- What is owed, one side against the other (js/debts.js); the figures say the same. -->
+            <div class="debt-sides" id="debt-sides" aria-hidden="true" hidden>
+              <span class="debt-side debt-side-owe" id="debt-side-owe"></span>
+              <span class="debt-side debt-side-owed" id="debt-side-owed"></span>
+            </div>
             <dl class="dashboard-figures" id="debt-figures"></dl>
             <!-- Only when exchange rates are missing. -->
             <p class="dashboard-rates period-rates" id="rates-status" role="status" hidden></p>
@@ -63,58 +71,58 @@
           <!-- ===== The debts, and the form to add or change one ===== -->
           <section class="home-panel money-panel" aria-labelledby="list-heading">
             <div class="home-panel-header">
-              <h2 class="home-panel-title" id="list-heading">DEBTS</h2>
-              <button type="button" class="home-panel-action" id="new-button" aria-controls="debt-form" aria-expanded="false">+ NEW</button>
+              <h2 class="home-panel-title" id="list-heading">Debts</h2>
+              <button type="button" class="home-panel-action" id="new-button" aria-controls="debt-form" aria-expanded="false">+ New</button>
             </div>
 
             <p class="home-announcement" id="list-status" role="status"></p>
             <p class="auth-error money-list-error" id="list-error" role="alert" hidden></p>
 
             <form id="debt-form" class="auth-form money-form" aria-labelledby="debt-form-title" novalidate hidden>
-              <h3 class="profile-form-title" id="debt-form-title">NEW DEBT</h3>
+              <h3 class="profile-form-title" id="debt-form-title">New debt</h3>
               <div class="auth-field">
-                <label class="auth-label" for="debt-direction">DIRECTION</label>
+                <label class="auth-label" for="debt-direction">Direction</label>
                 <select class="auth-input auth-select" id="debt-direction" name="direction">
-                  <option value="owe">I OWE</option>
-                  <option value="owed">OWED TO ME</option>
+                  <option value="owe">I owe</option>
+                  <option value="owed">Owed to me</option>
                 </select>
               </div>
               <div class="auth-field">
-                <label class="auth-label" for="debt-description">DESCRIPTION</label>
+                <label class="auth-label" for="debt-description">Description</label>
                 <input class="auth-input" id="debt-description" name="description" type="text" autocomplete="off" enterkeyhint="next" maxlength="200" placeholder="e.g. Car loan" required aria-describedby="debt-description-error" />
                 <small class="auth-field-error" id="debt-description-error" data-error-for="description" hidden></small>
               </div>
               <div class="auth-field">
-                <label class="auth-label" for="debt-person">PERSON</label>
+                <label class="auth-label" for="debt-person">Person</label>
                 <input class="auth-input" id="debt-person" name="person" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="100" aria-describedby="debt-person-error" />
                 <small class="auth-field-error" id="debt-person-error" data-error-for="person" hidden></small>
               </div>
               <div class="money-amount">
                 <div class="auth-field">
-                  <label class="auth-label" for="debt-amount">AMOUNT</label>
+                  <label class="auth-label" for="debt-amount">Amount</label>
                   <input class="auth-input" id="debt-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" required aria-describedby="debt-amount-error" />
                 </div>
                 <div class="auth-field">
-                  <label class="auth-label" for="debt-currency">CURRENCY</label>
+                  <label class="auth-label" for="debt-currency">Currency</label>
                   <select class="auth-input auth-select" id="debt-currency" name="currency" data-currencies></select>
                 </div>
                 <small class="auth-field-error" id="debt-amount-error" data-error-for="amount" hidden></small>
               </div>
               <div class="auth-field">
-                <label class="auth-label" for="debt-date">DATE</label>
+                <label class="auth-label" for="debt-date">Date</label>
                 <input class="auth-input" id="debt-date" name="date" type="date" required aria-describedby="debt-date-error" />
                 <small class="auth-field-error" id="debt-date-error" data-error-for="date" hidden></small>
               </div>
               <div class="auth-field">
-                <label class="auth-label" for="debt-notes">NOTES</label>
+                <label class="auth-label" for="debt-notes">Notes</label>
                 <textarea class="auth-input money-notes" id="debt-notes" name="notes" rows="2" maxlength="1000" aria-describedby="debt-notes-error"></textarea>
                 <small class="auth-field-error" id="debt-notes-error" data-error-for="notes" hidden></small>
               </div>
               <p class="auth-error" role="alert" hidden></p>
               <div class="profile-form-actions">
-                <button type="submit" class="form-button primary">ADD</button>
-                <button type="button" class="form-button" data-cancel>CANCEL</button>
-                <button type="button" class="profile-delete" data-delete hidden>DELETE DEBT</button>
+                <button type="submit" class="form-button primary">Add</button>
+                <button type="button" class="form-button" data-cancel>Cancel</button>
+                <button type="button" class="profile-delete" data-delete hidden>Delete debt</button>
               </div>
             </form>
 
@@ -125,19 +133,19 @@
       </main>
 
       <footer class="max-footer home-footer">
-        <span class="max-version" id="max-version">MAX</span>
+        <span class="max-version" id="max-version">Max</span>
       </footer>
     </div>
 
     <script src="js/api-client.js?v=15"></script>
-    <script src="js/forms.js?v=2"></script>
+    <script src="js/forms.js?v=3"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
-    <script src="js/format.js?v=3"></script>
-    <script src="js/valuation.js?v=15"></script>
+    <script src="js/format.js?v=4"></script>
+    <script src="js/valuation.js?v=16"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/debts.js?v=3"></script>
+    <script src="js/debts.js?v=4"></script>
     <script src="js/install.js?v=2"></script>
-    <script src="js/version.js?v=1"></script>
+    <script src="js/version.js?v=2"></script>
   </body>
 </html>
