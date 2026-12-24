@@ -330,6 +330,8 @@ const ApiClient = (() => {
     baseUrl,
     resolveBaseUrl,
     ApiError,
+    // For the game (js/game-api.js), which knows its own addresses.
+    request,
     hasSession: () => Boolean(readSessionKey()),
     hasSavedSession,
     currentUser,

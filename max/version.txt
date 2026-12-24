@@ -1,3 +1,10 @@
+v2.32 — 24 Dec 2026
+- New: VAULTY, the game, on the home page under your profiles. Real markets and real prices, with play money. It is fully separate: nothing you do in the game touches your profiles, and nothing in your profiles counts in the game
+- Live in one of 20 cities, one per country, each with its own salary, taxes, rent, living costs and home prices. Every month the salary comes in, life goes out, and the rest is yours to invest
+- A broker with shares, funds, crypto, metals, currencies and options: market, limit, stop, stop limit and trailing stop orders, take profit and stop loss, savings plans, a margin account and short selling, with commissions, spreads, exchange fees and taxes. No day trading: what you buy today can be sold from tomorrow on
+- Five levels, from EASY to EXTREME, each with its own ranking, by return or by years of freedom. Pick a nickname first: other players see it
+- Homes with a mortgage, cars and watches. Made for a desktop screen, and it works on a phone
+
 v2.31 — 23 Dec 2026
 - Shares in AUTOMATIC VALUE accounts are now right on past days: they count at the price traded that day. Until now, shares that pay dividends counted too low on every day before a dividend, so charts started too low and gains of a month or a year came out too high. Values of today do not change
 - The gain of these shares is their change in price. A dividend is not part of it
