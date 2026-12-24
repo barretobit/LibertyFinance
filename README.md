@@ -278,7 +278,7 @@ LibertyFinance/
 │   ├── portfolios.html     # portfolios of one profile: the total, a row each, one portfolio's chart, allocation, accounts and holdings; add, change and delete portfolios and accounts
 │   ├── goals.html          # savings goals of one profile, funded from its accounts in priority order; add, change, reorder and delete goals
 │   ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
-│   ├── settings.html       # settings: the look, reading, numbers and dashboard of this device, this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
+│   ├── settings.html       # settings: the look, reading, numbers and dashboard on every device, this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
 │   ├── status.html         # status of Randata at a glance: nightly runs, prices, server, messages; read only, opens with Randata's admin key
 │   ├── game.html           # VAULTY, the game with play money at real prices; its rules are on the LibertyFinance API, apart from the profiles
 │   ├── css/app.css         # Max styles (self-contained, mobile first), without a fixed color: they come from the look picked
@@ -293,7 +293,8 @@ LibertyFinance/
 │   ├── js/app.js           # sign in, create account
 │   ├── js/home.js          # home page: profiles list, create / edit / delete, sign out
 │   ├── js/home-buttons.js  # draws what moves in the home page's buttons
-│   ├── js/preferences.js   # how somebody likes Max: look, numbers, menu, dashboard cards; kept in the browser and put on before the page is drawn. The profiles and the game have the same choices, and each keeps its own
+│   ├── js/preferences.js   # how somebody likes Max: look, numbers, menu, dashboard cards; a copy in the browser is put on before the page is drawn. The profiles and the game have the same choices, and each keeps its own
+│   ├── js/preferences-sync.js # saves these choices in the login (/style, /game/style) and brings what was picked on another device
 │   ├── js/preference-choices.js # draws these choices, each as what it does, for the settings page and the game (a new choice goes here and into preferences.js)
 │   ├── js/navigation.js    # the places of Max on every page, the search
 │   ├── js/current-profile.js # the profile Max opens, kept on the device

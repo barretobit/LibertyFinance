@@ -1,6 +1,6 @@
 /* ===== Max settings (max/settings.html) =====
  *
- * The profile, the user signed in and their data; the look and the other preferences of this device
+ * The profile, the user signed in and their data; the look and the other preferences
  * are in js/settings-preferences.js. A setting is a line with what it is now and a button; its form
  * opens under it, one at a time.
  *   - THIS PROFILE: the profile's name and main currency (the same as its pencil on home), its
@@ -589,6 +589,7 @@
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
     logoutButton.textContent = 'Signing out…';
+    await MaxPreferencesSync.save();
     await ApiClient.logout();
     goToSignIn();
   });

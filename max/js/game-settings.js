@@ -18,7 +18,7 @@ const GameSettings = (() => {
       section('Reading and layout', 'reading'),
       section('Numbers', 'numbers'),
       make('div', { 'data-choices': 'reset' }),
-      note('On this device. Your profiles have the same choices, and keep their own.'));
+      note('Saved in your login: the same on all your devices. Your profiles have the same choices, and keep their own.'));
     const dialog = GameActions.openDialog('Settings', content, 'game-settings');
     const { showPicked, stop } = MaxPreferenceChoices.fill(content);
     dialog.addEventListener('close', stop);

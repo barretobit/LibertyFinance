@@ -23,7 +23,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v27';
+const CACHE = CACHE_PREFIX + 'v28';
 const FILES = [
   './',
   'index.html',
@@ -60,6 +60,7 @@ const FILES = [
   'js/valuation.js',
   'js/pull-refresh.js',
   'js/preferences.js',
+  'js/preferences-sync.js',
   'js/navigation.js',
   'js/dashboard-cards.js',
   'js/wealth-chart.js',

@@ -345,6 +345,7 @@
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
     logoutButton.textContent = 'Signing out…';
+    await MaxPreferencesSync.save();
     await ApiClient.logout();
     goToSignIn();
   });

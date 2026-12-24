@@ -60,7 +60,7 @@ test('preferences: the profiles and the game each keep their own, and start with
   assert.deepStrictEqual([MaxPreferences.nameOf(ORIGINAL), Game.nameOf(Game.ORIGINAL)], ['Liberty', 'Vaulty']);
   const game = preferencesWith(undefined, { app: 'game' });
   game.MaxPreferences.change({ corners: 'sharp' });
-  assert.deepStrictEqual([...game.storage.keys()], [GAME_KEY]);
+  assert.deepStrictEqual([...game.storage.keys()], [GAME_KEY, GAME_KEY + '-state']);
   assert.strictEqual(game.root.dataset.ticket, 'right');
   assert.ok(!('ticket' in preferencesWith().root.dataset));
 });

@@ -1,3 +1,10 @@
+v2.35 — 24 Dec 2026
+- Your settings are saved in your login: pick a look on one device and all your devices have it. Your profiles and VAULTY each keep their own
+- The first device you open with this version saves its choices, the others take them over. From then on the latest change counts
+- A change is on at once, also without a connection. It is saved as soon as there is one
+- Fixed: on a computer the title of the status page was at the far right
+- Fixed: the title of the dashboard moved down when its figures came
+
 v2.34 — 24 Dec 2026
 - Max has a new look on every page: rounder glass cards, a brighter green, larger figures, words instead of capitals, and more room around things. The look until now is one tap away: Settings, Look, Classic
 - Getting around is new. On a computer all places are always at the left; on a phone the main ones are at the bottom, the others under More. Search (Ctrl K) goes to any place, portfolio or setting

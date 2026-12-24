@@ -11,12 +11,17 @@
  * dashboard's cards and the page after signing in, and the order ticket of the game. A new choice
  * belongs into BOTH, and then into js/preference-choices.js, which shows them in both.
  *
- * Kept in this browser only; keeping it in the account later means changing read() and keep() only.
+ * This browser keeps a copy, so the page never waits for its look. js/preferences-sync.js saves it in
+ * the login and brings what was picked on another device.
  */
 
 const MaxPreferences = (() => {
   const isGame = document.documentElement.dataset.app === 'game';
   const KEY = isGame ? 'liberty-finance-max-game-appearance' : 'liberty-finance-max-preferences';
+  // Whether the login has what is kept here: 'saved', 'waiting' for that, or nothing: never tried.
+  const STATE_KEY = KEY + '-state';
+  // The same of the profiles and of the game, for a new login.
+  const STATE_KEYS = ['liberty-finance-max-preferences-state', 'liberty-finance-max-game-appearance-state'];
   const { LISTS, LOOKS } = MaxAppearanceOptions;
   const surfacesOf = (scheme) => LISTS.surface.filter((surface) => surface.scheme === scheme);
 
@@ -119,6 +124,56 @@ const MaxPreferences = (() => {
 
   let current = normalize(read());
 
+  // ----- In the login (js/preferences-sync.js) -----
+
+  // For a browser that blocks storage.
+  let stateInMemory = null;
+
+  function readState() {
+    try {
+      return localStorage.getItem(STATE_KEY) || stateInMemory;
+    } catch (storageError) {
+      return stateInMemory;
+    }
+  }
+
+  function keepState(state) {
+    stateInMemory = state;
+    try {
+      localStorage.setItem(STATE_KEY, state);
+    } catch (storageError) {
+      // for this visit only
+    }
+  }
+
+  const isOriginal = () => JSON.stringify(current) === JSON.stringify(normalize(ORIGINAL));
+
+  // The login has none yet. True when this browser has some that were never saved: they wait now.
+  function markNeverSaved() {
+    const isWorthSaving = !readState() && !isOriginal();
+    if (isWorthSaving) keepState('waiting');
+    return isWorthSaving;
+  }
+
+  function dropWaiting() {
+    stateInMemory = null;
+    try {
+      STATE_KEYS.filter((key) => localStorage.getItem(key) === 'waiting').forEach((key) => localStorage.setItem(key, 'saved'));
+    } catch (storageError) {
+      // nothing kept
+    }
+  }
+
+  // What the login has, an empty object when nothing was ever picked.
+  function takeOver(style) {
+    const before = JSON.stringify(current);
+    current = normalize(style);
+    keepState('saved');
+    if (JSON.stringify(current) === before) return;
+    keep();
+    tell();
+  }
+
   // ==================== The look ====================
 
   function schemeOf(preferences) {
@@ -182,16 +237,17 @@ const MaxPreferences = (() => {
 
   // ==================== Changing ====================
 
-  function tell() {
+  function tell(isOwnChange = false) {
     dressPage();
-    listeners.forEach((listener) => listener(current));
+    listeners.forEach((listener) => listener(current, isOwnChange));
   }
 
   // choices: what changes, for example { theme: 'light' }.
   function change(choices) {
     current = normalize({ ...current, ...choices });
     keep();
-    tell();
+    keepState('waiting');
+    tell(true);
   }
 
   function readAgain() {
@@ -221,7 +277,11 @@ const MaxPreferences = (() => {
     change,
     reset: () => change(ORIGINAL),
     surprise,
-    // Runs listener(preferences) after every change, for what CSS alone cannot redraw. Answers how to stop it.
+    isWaiting: () => readState() === 'waiting',
+    markSaved: () => keepState('saved'),
+    markNeverSaved, dropWaiting, takeOver,
+    // Runs listener(preferences, isOwnChange) after every change, for what CSS alone cannot redraw.
+    // isOwnChange: picked on this page, not on another tab or device. Answers how to stop it.
     onChange: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

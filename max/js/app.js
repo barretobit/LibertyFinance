@@ -47,11 +47,13 @@
 
   // Signed in. When the browser blocks site storage the session key cannot reach the
   // next page, which would bring the visitor straight back here without a word.
-  function signedIn(form) {
+  async function signedIn(form) {
     if (!ApiClient.hasSavedSession()) {
       showErrors(form, { message: 'This browser blocks site storage, so Max cannot keep you signed in. Allow cookies and site data for this site, then sign in again.' });
       return;
     }
+    // The look of this login, and whether it opens the last profile.
+    await MaxPreferencesSync.signedIn();
     goHome();
   }
 
@@ -74,7 +76,7 @@
       await ApiClient.login(fieldValue(loginForm, 'login').trim(), fieldValue(loginForm, 'password'));
       loginForm.reset();
       hidePasswords(loginForm);
-      signedIn(loginForm);
+      await signedIn(loginForm);
     } catch (error) {
       showErrors(loginForm, error);
     } finally {
@@ -95,7 +97,7 @@
       });
       registerForm.reset();
       hidePasswords(registerForm);
-      signedIn(registerForm);
+      await signedIn(registerForm);
     } catch (error) {
       showErrors(registerForm, error);
     } finally {

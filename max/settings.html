@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max settings: how Max looks and what it shows on this device (js/preference-choices.js),
+    <!-- Max settings: how Max looks and what it shows on every device (js/preference-choices.js),
          this profile (its name and main currency, its custodians), the user signed in (name, email,
          username, password, devices), and all their data (export, delete; js/settings.js). The
          profile is ?profile=<id>, else the current one. settings.html#cards opens that part.
@@ -28,8 +28,8 @@
     <script src="js/wallpapers.js?v=1"></script>
     <script src="js/appearance-options.js?v=2"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=1"></script>
-    <link rel="stylesheet" href="css/app.css?v=60" />
+    <script src="js/preferences.js?v=2"></script>
+    <link rel="stylesheet" href="css/app.css?v=61" />
     <link rel="stylesheet" href="css/navigation.css?v=1" />
     <link rel="stylesheet" href="css/settings.css?v=1" />
     <script src="js/navigation.js?v=1"></script>
@@ -71,11 +71,11 @@
             <a href="#data">Data</a>
           </nav>
 
-          <!-- ===== Preferences: kept on this device, for every profile, on at once
+          <!-- ===== Preferences: saved in the login, for every profile, on at once
                (js/preferences.js; js/preference-choices.js draws them, here and in the game) ===== -->
           <section class="home-panel settings-wide" id="look" aria-labelledby="look-heading">
             <h2 class="home-panel-title" id="look-heading">Look</h2>
-            <p class="device-note">On this device, in every profile. The game has the same choices, and keeps its own.</p>
+            <p class="device-note">Saved in your login: the same on all your devices and in every profile. The game has the same choices, and keeps its own.</p>
             <div data-choices="look"></div>
           </section>
 
@@ -377,6 +377,7 @@
     </div>
 
     <script src="js/api-client.js?v=15"></script>
+    <script src="js/preferences-sync.js?v=1"></script>
     <script src="js/forms.js?v=3"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/pull-refresh.js?v=1"></script>
@@ -385,7 +386,7 @@
     <script src="js/status-report.js?v=1"></script>
     <script src="js/preference-choices.js?v=1"></script>
     <script src="js/settings-preferences.js?v=1"></script>
-    <script src="js/settings.js?v=6"></script>
+    <script src="js/settings.js?v=7"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=2"></script>
   </body>
