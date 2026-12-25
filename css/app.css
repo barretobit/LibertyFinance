@@ -3807,6 +3807,10 @@ button.max-version {
   color: var(--auth-text-muted);
 }
 
+.account-fees {
+  color: var(--auth-text-muted);
+}
+
 .account-flag {
   padding: 2px 9px;
   background: var(--wash);
@@ -3983,6 +3987,66 @@ button.max-version {
 @media (hover: hover) {
   .account-transactions-toggle:hover {
     color: var(--auth-accent);
+  }
+}
+
+/* ----- The list a stock or fund is picked from (js/asset-picker.js), under its field ----- */
+
+.asset-options {
+  position: relative;
+  max-height: min(300px, 42vh);
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--look-panel-solid);
+  border: 1px solid var(--hairline);
+  border-radius: var(--auth-radius);
+}
+
+.asset-option {
+  display: grid;
+  grid-template-columns: minmax(82px, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: var(--auth-radius-small);
+  cursor: pointer;
+}
+
+.asset-option[aria-selected="true"] {
+  background: var(--auth-accent-glow);
+}
+
+.asset-option-symbol {
+  font-size: var(--type-body);
+  font-weight: var(--look-strong);
+  color: var(--auth-text);
+}
+
+.asset-option-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--type-small);
+  color: var(--auth-text-muted);
+}
+
+.asset-option-kind {
+  font-size: var(--type-tiny);
+  color: var(--auth-text-secondary);
+}
+
+.asset-option-none {
+  margin: 0;
+  padding: 10px;
+  font-size: var(--type-small);
+  color: var(--auth-text-muted);
+}
+
+@media (hover: hover) {
+  .asset-option:hover {
+    background: var(--wash);
   }
 }
 

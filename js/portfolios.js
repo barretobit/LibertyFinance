@@ -28,9 +28,9 @@
  *     portfolio renames it, or deletes it once it has no accounts. The one form moves to where it opens.
  *   - + NEW on ACCOUNTS adds an account to the portfolio shown; the pencil on an account changes
  *     it (also to another portfolio) or closes it (DisabledOn today: it leaves Max's figures and
- *     keeps its history). Only an account that never held anything can be deleted. AUTOMATIC VALUE
- *     on an investment account makes it worth its shares at the market price, as metal is worth
- *     its grams: it then takes buys and sells only. The form shows the
+ *     keeps its history). Only an account that never held anything can be deleted. An investment
+ *     account is one of two kinds (ITS VALUE): updated by the user, or worth its stocks and funds at
+ *     the market price, as metal is worth its grams: it then takes buys and sells only. The form shows the
  *     fields of the account's type: the metal for Precious Metal, what it held on the day Max
  *     starts following it (grams for metal, the own money in it for investments), nothing for
  *     Real Estate and Tangible Asset (valued from their assets). A custodian is picked from the
@@ -38,9 +38,11 @@
  *   - TRANSACTIONS on an account opens its transactions under it, the latest first, one account at
  *     a time. + ADD beside it adds one; tap one to change or delete it. The form shows the fields of its
  *     type: an amount for a deposit, a withdrawal or a valuation; for a buy or a sell the grams
- *     (metal) or the symbol and shares, the price and the fee. The rules: MaxTransactions
- *     (js/transactions.js). Symbols are suggested from Randata's market overview, the copy the
- *     Wall Street page keeps on this device (MaxWallStreetStore).
+ *     (metal) or the symbol and shares, the price and the fee; an account worth its stocks and
+ *     funds takes the total paid instead, and says what the fee was. The rules: MaxTransactions
+ *     (js/transactions.js). Symbols are picked from Randata's market overview, the copy the
+ *     Wall Street page keeps on this device (MaxWallStreetStore), or, for a sale in such an account,
+ *     from what it holds (js/asset-picker.js). The market price of the day shows under the price.
  *   - ASSETS on a Real Estate or Tangible Asset account opens its assets the same way: add,
  *     change, sell and delete them, and record their value and mortgage by date (js/asset-panel.js).
  *
@@ -84,6 +86,9 @@
   const NEW_CUSTODIAN = 'new';
   // An account's transactions show this many at first, and as many more at each SHOW MORE.
   const TRANSACTIONS_SHOWN = 10;
+  // A price this many times the market's of that day, or as many times below it, is likely wrong.
+  const UNLIKELY_PRICE_FACTOR = 1.5;
+  const ASSET_KINDS = { stock: 'Stock', etf: 'Fund' };
 
   const loadingView = document.getElementById('portfolios-loading');
   const errorView = document.getElementById('portfolios-error');
@@ -133,9 +138,13 @@
   // The transaction form: open or not, and the transaction it changes (null: a new one).
   let transactionFormOpen = false;
   let editingTransaction = null;
-  // Randata's stocks and ETFs by symbol, to suggest while typing one; null until loaded.
+  // Randata's stocks and ETFs by symbol, to pick from; null until loaded.
   let marketAssets = null;
   let marketAssetsLoading = false;
+  // The market price of the share and day in the form: what was asked for, and the price in the
+  // account's currency once it is there (null: none).
+  let marketPriceAsked = '';
+  let marketPriceFound = null;
   const announcementTimers = new Map();
 
   const portfolioForm = document.getElementById('portfolio-form');
@@ -155,6 +164,16 @@
   const moreTransactionsButton = document.getElementById('more-transactions');
   const transactionTotal = document.getElementById('transaction-total');
   const symbolHint = document.getElementById('transaction-symbol-hint');
+  const priceHint = document.getElementById('transaction-price-hint');
+  const symbolPicker = MaxAssetPicker.connect({
+    input: transactionForm.elements.namedItem('symbol'),
+    list: document.getElementById('transaction-symbols'),
+    onPick: () => {
+      clearErrors(transactionForm);
+      updateTransactionHints();
+      transactionForm.elements.namedItem('quantity').focus();
+    },
+  });
   const openItem = document.createElement('li');
   openItem.className = 'account-item';
   const assetPanel = MaxAssetPanel.create({
@@ -664,6 +683,7 @@
     if (account.valueOnly) flags.push('Value only');
     if (account.automaticValues) flags.push('Automatic value');
     flags.forEach((flag) => notes.append(element('span', 'account-flag', flag)));
+    if (account.fees > 0) notes.append(element('span', 'account-fees', 'Fees paid ' + money(account.fees, account.currency)));
 
     item.append(head, details);
     if (notes.children.length) item.append(notes);
@@ -1035,7 +1055,7 @@
 
   // Worth its shares at the market price, as the form says.
   function isAutomaticInForm() {
-    return accountForm.elements.namedItem('type').value === 'Investment Account' && accountForm.elements.namedItem('automaticvalues').checked;
+    return accountForm.elements.namedItem('type').value === 'Investment Account' && accountForm.elements.namedItem('valuedby').value === 'market';
   }
 
   // Such an account starts with its first buy. What one updated by hand held when Max began to
@@ -1045,16 +1065,19 @@
     return !isAutomaticInForm() || Boolean(editingAccount && editingAccount.openingValue > 0);
   }
 
-  // What AUTOMATIC VALUE does, and for an account that is there already, what it will be worth.
+  // What the kind picked means, and for an account that changes its kind, what it will be worth.
   function automaticHint() {
-    const what = 'Max works out its value every day: its shares at their market price. You enter only what you buy and sell. Cash in the account does not count.';
-    if (!editingAccount || !isAutomaticInForm() || editingAccount.automaticValues) return what;
+    const isAutomatic = isAutomaticInForm();
+    const what = isAutomatic
+      ? 'You enter what you buy and sell, also what you bought years ago. Max works out its value every day from the market prices, so it cannot be typed in. Cash in the account does not count.'
+      : 'You enter the money you put in and take out, and from time to time what it is worth. The rest is its gain or loss.';
+    if (!editingAccount || editingAccount.type !== 'Investment Account' || isAutomatic === Boolean(editingAccount.automaticValues)) return what;
     const { id, currency } = editingAccount;
     const ownTransactions = data.transactions.filter((transaction) => transaction.accountId === id);
-    if (MaxValuation.holdingsOf(ownTransactions, localToday()).length === 0) return what + ' This account has no shares yet: its value stays as it is until you add a buy.';
-    const switched = { ...data, accounts: data.accounts.map((account) => (account.id === id ? { ...account, automaticValues: true } : account)) };
+    if (MaxValuation.holdingsOf(ownTransactions, localToday()).length === 0) return isAutomatic ? what + ' This account has no shares yet: its value stays as it is until you add a buy.' : what;
+    const switched = { ...data, accounts: data.accounts.map((account) => (account.id === id ? { ...account, automaticValues: isAutomatic } : account)) };
     const valueIn = (someData) => MaxValuation.buildDashboard(someData, rates, localToday()).portfolios.flatMap((portfolio) => portfolio.accounts).find((account) => account.id === id).value;
-    return what + ' Its value goes from ' + money(valueIn(data), currency, withoutCents) + ' to ' + money(valueIn(switched), currency, withoutCents) + '. The values entered so far stay in its history.';
+    return what + ' Its value goes from ' + money(valueIn(data), currency, withoutCents) + ' to ' + money(valueIn(switched), currency, withoutCents) + (isAutomatic ? '. The values entered so far stay in its history.' : ': add a valuation to set it.');
   }
 
   // Shows the fields that fit the type picked; on a new account the switches take the type's
@@ -1068,6 +1091,8 @@
     document.getElementById('account-automatic-field').hidden = type !== 'Investment Account';
     setText('account-automatic-hint', automaticHint());
     document.getElementById('account-opening-fields').hidden = !hasOpeningFields();
+    // It counts from its first buy, whenever that was.
+    document.getElementById('account-opening-date-field').hidden = isAutomaticInForm() && !hasOpeningFields();
     document.getElementById('account-assets-hint').hidden = !isAsset;
     document.getElementById('account-opening-quantity-field').hidden = !isMetal;
     document.getElementById('account-cost-basis-field').hidden = !COST_BASIS_TYPES.includes(type);
@@ -1115,7 +1140,7 @@
     fields.namedItem('name').value = account ? account.name : '';
     fields.namedItem('type').value = account ? account.type : 'Cash Account';
     fields.namedItem('metaltype').value = account && account.metalType ? account.metalType : 'Gold';
-    fields.namedItem('automaticvalues').checked = Boolean(account && account.automaticValues);
+    fields.namedItem('valuedby').value = account && account.automaticValues ? 'market' : 'user';
     setCurrency(fields.namedItem('currency'), account ? account.currency : data.profile.mainCurrency);
 
     const portfolios = [...data.portfolios].sort((first, second) => first.name.localeCompare(second.name));
@@ -1380,13 +1405,15 @@
     fields.namedItem('quantity').value = isTrade ? numberText(transaction.quantity) : '';
     fields.namedItem('unitprice').value = isTrade ? numberText(transaction.unitPrice) : '';
     fields.namedItem('fee').value = isTrade ? numberText(transaction.fee) : '';
+    fields.namedItem('total').value = isTrade ? numberText(Math.abs(transaction.amount)) : '';
     fields.namedItem('notes').value = transaction ? transaction.notes || '' : '';
     updateTransactionFields();
 
     render();
     transactionForm.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     // A new one: straight to typing. A change: no keyboard popping up over the form.
-    if (!transaction) fields.namedItem(MaxTransactions.isTrade(types[0]) ? 'quantity' : 'amount').focus({ preventScroll: true });
+    const firstField = MaxTransactions.holdsShares(account) ? 'symbol' : MaxTransactions.isTrade(types[0]) ? 'quantity' : 'amount';
+    if (!transaction) fields.namedItem(firstField).focus({ preventScroll: true });
   }
 
   function closeTransactionForm() {
@@ -1401,60 +1428,138 @@
     const type = transactionForm.elements.namedItem('type').value;
     const isTrade = MaxTransactions.isTrade(type);
     const isMetal = MaxTransactions.isMetalAccount(account);
+    const isPaidInTotal = MaxTransactions.holdsShares(account);
     document.getElementById('transaction-amount-field').hidden = isTrade;
     document.getElementById('transaction-trade-fields').hidden = !isTrade;
     document.getElementById('transaction-symbol-field').hidden = isMetal;
+    document.getElementById('transaction-fee-field').hidden = isPaidInTotal;
+    document.getElementById('transaction-total-field').hidden = !isPaidInTotal;
+    document.getElementById('transaction-symbol-label').textContent = isPaidInTotal ? 'Stock or fund' : 'Symbol';
+    document.getElementById('transaction-paid-label').textContent = (type === 'sell' ? 'Total received' : 'Total paid') + ' (' + account.currency + ')';
+    document.getElementById('transaction-paid-hint').textContent = type === 'sell' ? 'What reached you, after the fees and taxes.' : 'All it cost you, with the fees and taxes.';
     document.getElementById('transaction-amount-label').textContent = (type === 'valuation' ? 'Account value' : 'Amount') + ' (' + account.currency + ')';
     document.getElementById('transaction-quantity-label').textContent = isMetal ? 'Grams' : 'Shares';
     document.getElementById('transaction-price-label').textContent = 'Price per ' + (isMetal ? 'gram' : 'share') + ' (' + account.currency + ')';
     document.getElementById('transaction-fee-label').textContent = 'Fee (' + account.currency + ')';
     const hint = document.getElementById('transaction-hint');
     if (type === 'valuation') hint.textContent = 'What the whole account is worth that day. The change counts as a gain or a loss, not as money put in.';
-    else if (isTrade && !isMetal && MaxTransactions.hasAutomaticValues(account)) hint.textContent = 'What you buy counts as money put into the account, what you sell as money taken out. Its value follows the market.';
+    else if (isTrade && isPaidInTotal) hint.textContent = 'What you buy counts as money put into the account, what you sell as money taken out. Its value follows the market.';
     else if (isTrade && !isMetal) hint.textContent = 'Shares are bought and sold with money already in the account, so its value stays the same. A valuation updates it.';
     else hint.textContent = '';
     hint.hidden = !hint.textContent;
     if (isTrade && !isMetal) loadMarketAssets();
-    updateTransactionTotal();
-    updateSymbolHint();
+    symbolPicker.close();
+    updateTransactionHints();
   }
 
-  // What the trade typed so far costs or brings.
+  // What follows from the fields typed so far.
+  function updateTransactionHints() {
+    updateSymbolChoices();
+    updateSymbolHint();
+    updatePriceHint();
+    updateTransactionTotal();
+  }
+
+  // What the trade typed so far costs or brings, or, when the total is typed, its fee.
   function updateTransactionTotal() {
     const input = transactionInput();
+    const account = rawAccount(openAccountId);
+    if (MaxTransactions.isTrade(input.type) && MaxTransactions.holdsShares(account)) {
+      const isComplete = input.quantity > 0 && input.unitPrice > 0 && input.total > 0;
+      const sharesValue = input.quantity * input.unitPrice;
+      const fee = isComplete ? MaxTransactions.tradeFee(input.type, input.quantity, input.unitPrice, input.total, account.currency) : null;
+      const sharesValueText = 'Shares ' + money(sharesValue, account.currency);
+      transactionTotal.hidden = !isComplete;
+      if (!isComplete) transactionTotal.textContent = '';
+      else if (fee == null) transactionTotal.textContent = sharesValueText + ' · ' + (input.type === 'buy' ? 'the total is less than that' : 'the total is more than that');
+      else if (fee === 0) transactionTotal.textContent = sharesValueText + ' · No fees';
+      else transactionTotal.textContent = sharesValueText + ' · Fees ' + money(fee, account.currency) + ' (' + MaxFormat.number((fee / sharesValue) * 100, { maximumFractionDigits: 2 }) + '%)';
+      return;
+    }
     const isComplete = MaxTransactions.isTrade(input.type) && input.quantity > 0 && input.unitPrice > 0 && !Number.isNaN(input.fee);
     const amount = isComplete ? MaxTransactions.tradeAmount(input.type, input.quantity, input.unitPrice, input.fee) : 0;
-    const { currency } = rawAccount(openAccountId);
+    const { currency } = account;
     transactionTotal.textContent = isComplete ? (input.type === 'buy' ? 'Costs ' + money(amount, currency) : 'Brings ' + money(-amount, currency)) : '';
     transactionTotal.hidden = !isComplete;
   }
 
-  // Randata's stocks and ETFs: the copy kept on this device, else a new one. Without them a
-  // symbol is typed with no suggestions.
+  // Randata's stocks and ETFs: the copy kept on this device, else a new one. Without them the
+  // symbol of an account updated by hand is typed with no suggestions.
   async function loadMarketAssets() {
     if (marketAssets || marketAssetsLoading) return;
     marketAssetsLoading = true;
     try {
       const { overview } = (await MaxWallStreetStore.savedOverview()) || (await MaxWallStreetStore.fetchOverview());
       marketAssets = new Map(overview.assets.filter((asset) => asset.type === 'stock' || asset.type === 'etf').map((asset) => [asset.symbol.toUpperCase(), asset]));
-      document.getElementById('transaction-symbols').replaceChildren(...[...marketAssets.values()].map((asset) => new Option(asset.name || asset.symbol, asset.symbol)));
-      updateSymbolHint();
     } catch (error) {
       // tried again the next time the form shows the symbol
     } finally {
       marketAssetsLoading = false;
+      if (transactionFormOpen && rawAccount(openAccountId)) updateTransactionHints();
     }
+  }
+
+  // What the symbol field offers: what the account holds that day for a sale, when all it holds is
+  // recorded; else every stock and fund of Randata.
+  function updateSymbolChoices() {
+    const account = rawAccount(openAccountId);
+    const { type, date } = transactionInput();
+    const choiceOf = (symbol) => {
+      const asset = marketAssets && marketAssets.get(symbol);
+      return { symbol: asset ? asset.symbol : symbol, name: asset ? asset.name : '', kind: asset ? ASSET_KINDS[asset.type] : '' };
+    };
+    if (type === 'sell' && MaxTransactions.holdsShares(account)) {
+      const others = data.transactions.filter((transaction) => transaction.accountId === account.id && !(editingTransaction && transaction.id === editingTransaction.id));
+      const holdings = MaxValuation.holdingsOf(others, date || localToday());
+      return symbolPicker.setAssets(holdings.map((holding) => ({ ...choiceOf(holding.symbol), kind: sharesText(holding.shares) })), 'The account held no shares that day.');
+    }
+    symbolPicker.setAssets(marketAssets ? [...marketAssets.keys()].map(choiceOf) : [], marketAssetsLoading ? 'Loading the list…' : 'The list could not be loaded. Try again in a moment.');
+  }
+
+  // The market price of the share picked on the day picked, to compare with the price paid.
+  function updatePriceHint() {
+    const account = rawAccount(openAccountId);
+    const input = transactionInput();
+    const asset = marketAssets && marketAssets.get(input.symbol.trim().toUpperCase());
+    const isAsked = Boolean(asset) && MaxTransactions.isTrade(input.type) && MaxTransactions.holdsShares(account) && Boolean(input.date) && input.date <= localToday();
+    const asked = isAsked ? [asset.symbol, input.date, account.currency].join(' ') : '';
+    if (asked !== marketPriceAsked) {
+      marketPriceAsked = asked;
+      marketPriceFound = null;
+      if (asked) loadMarketPrice(asked, asset.symbol, input.date, account);
+    }
+
+    const texts = [];
+    const quoteCurrency = asset ? MaxMarket.quoteOf(asset.symbol).currency : null;
+    if (isAsked && quoteCurrency !== account.currency) texts.push('It trades in ' + quoteCurrency + ': enter the price in ' + account.currency + '.');
+    if (marketPriceFound) {
+      texts.push('Market price that day: ' + money(marketPriceFound, account.currency) + '.');
+      const factor = input.unitPrice > 0 ? input.unitPrice / marketPriceFound : 1;
+      if (factor > UNLIKELY_PRICE_FACTOR || factor < 1 / UNLIKELY_PRICE_FACTOR) texts.push('Yours is far from it. If the share was split since, enter the shares and the price as they are after the split.');
+    }
+    priceHint.textContent = texts.join(' ');
+    priceHint.hidden = !texts.length;
+  }
+
+  async function loadMarketPrice(asked, symbol, date, account) {
+    const symbols = MaxMarket.symbolsOf({ profile: data.profile, accounts: [account], transactions: [{ accountId: account.id, symbol }] });
+    const dayRates = await MaxMarket.loadOn(date, localToday(), symbols);
+    // Another share or day was picked meanwhile, or the form was closed.
+    if (asked !== marketPriceAsked || !rawAccount(openAccountId)) return;
+    marketPriceFound = dayRates ? dayRates.sharePrice(symbol, account.currency) : null;
+    updatePriceHint();
   }
 
   // The name of the symbol typed, or a word of warning when Randata does not know it.
   function updateSymbolHint() {
     const symbol = transactionForm.elements.namedItem('symbol').value.trim().toUpperCase();
     const asset = marketAssets && marketAssets.get(symbol);
-    if (!symbol) symbolHint.textContent = 'As on Wall Street: AAPL, or NESN.SW for a Swiss share.';
+    const isPicked = MaxTransactions.holdsShares(rawAccount(openAccountId));
+    if (!symbol) symbolHint.textContent = isPicked ? '' : 'As on Wall Street: AAPL, or NESN.SW for a Swiss share.';
     else if (asset) symbolHint.textContent = asset.name || asset.symbol;
-    else if (!marketAssets) symbolHint.textContent = '';
-    else if (MaxTransactions.hasAutomaticValues(rawAccount(openAccountId))) symbolHint.textContent = 'Max has no market price for this symbol: it would stay at the price of its last trade.';
+    else if (!marketAssets || isPicked) symbolHint.textContent = '';
     else symbolHint.textContent = 'Not one of Wall Street’s symbols: no market price will show for it.';
+    symbolHint.hidden = !symbolHint.textContent;
   }
 
   // The form's fields; a number is null when empty and NaN when it is not one.
@@ -1473,6 +1578,7 @@
       quantity: parseNumber(fields.namedItem('quantity').value, QUANTITY_DECIMALS),
       unitPrice: parseNumber(fields.namedItem('unitprice').value, QUANTITY_DECIMALS),
       fee: parseNumber(fields.namedItem('fee').value, AMOUNT_DECIMALS),
+      total: parseNumber(fields.namedItem('total').value, AMOUNT_DECIMALS),
       notes: fields.namedItem('notes').value.trim(),
     };
   }
@@ -1482,8 +1588,16 @@
     const account = rawAccount(openAccountId);
     const changed = editingTransaction;
     clearErrors(transactionForm);
-    const { transaction, fieldErrors } = MaxTransactions.build(account, transactionInput(), { existing: changed, transactions: data.transactions, today: localToday() });
-    if (fieldErrors) return refuse(transactionForm, fieldErrors);
+    const { transaction, fieldErrors } = MaxTransactions.build(account, transactionInput(), {
+      existing: changed,
+      transactions: data.transactions,
+      today: localToday(),
+      knownSymbols: marketAssets && new Set(marketAssets.keys()),
+    });
+    if (fieldErrors) {
+      if (!marketAssets && !MaxTransactions.isMetalAccount(account)) loadMarketAssets();
+      return refuse(transactionForm, fieldErrors);
+    }
 
     changing = true;
     setBusy(transactionForm, true, 'Saving…');
@@ -1690,7 +1804,7 @@
   });
   clearFieldErrorOnInput(accountForm);
   accountForm.elements.namedItem('type').addEventListener('change', () => updateAccountFields(!editingAccount));
-  accountForm.elements.namedItem('automaticvalues').addEventListener('change', () => updateAccountFields(false));
+  accountForm.elements.namedItem('valuedby').addEventListener('change', () => updateAccountFields(false));
   accountForm.elements.namedItem('innetworth').addEventListener('change', updateAccountSwitches);
   accountForm.elements.namedItem('valueonly').addEventListener('change', updateAccountSwitches);
   accountForm.elements.namedItem('custodian').addEventListener('change', updateCustodianField);
@@ -1707,10 +1821,7 @@
     renderTransactions(rawAccount(openAccountId));
   });
   clearFieldErrorOnInput(transactionForm);
-  transactionForm.addEventListener('input', () => {
-    updateTransactionTotal();
-    updateSymbolHint();
-  });
+  transactionForm.addEventListener('input', updateTransactionHints);
   transactionForm.elements.namedItem('type').addEventListener('change', () => {
     clearErrors(transactionForm);
     updateTransactionFields();

@@ -83,6 +83,7 @@ LibertyFinance/
 ├── js/transactions.js  # the rules of an account's transactions: types per account, what the form makes, how they read (no page access, tested)
 ├── js/assets.js        # the rules of an account's assets: what the forms make, what an asset is worth today (no page access, tested)
 ├── js/asset-panel.js   # portfolios page: the assets of an account, their forms and history
+├── js/asset-picker.js  # the field that picks a stock or fund from Randata's list (search tested)
 ├── js/quick-update.js  # the dashboard's UPDATE ACCOUNTS card: a line per account, a short form to add a transaction, on to the next account
 ├── js/goals.js         # goals page: the totals, the goals with their accounts, add / change / reorder / delete
 ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete

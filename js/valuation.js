@@ -671,7 +671,7 @@ const MaxValuation = (() => {
   // an open account last, by name, so a new one can get its first account), with its share of
   // all portfolios, its accounts (the largest first, each with
   // its custodian, its share of the portfolio, the shares it holds, what they are worth when the
-  // account follows them (automaticValues), and, for metal, its grams)
+  // account follows them (automaticValues), with the fees paid on them, and, for metal, its grams)
   // and its split by account type and by currency. `total` is what the portfolios are worth
   // together, which is net worth.
   function buildPortfolios(data, rates, today) {
@@ -704,6 +704,7 @@ const MaxValuation = (() => {
                 return { ...holding, price, value: holding.shares * price, gain: holding.shares * price - holding.cost };
               })
             : holdings,
+          fees: isShareAccount(account) ? sumOf(transactions.filter((transaction) => isTrade(transaction) && transaction.date <= today).map((transaction) => transaction.fee || 0)) : 0,
           automaticValues: isMarketAccount(account),
           valueOnly: Boolean(account.valueOnly),
           tracksPerformance: isPerformanceAccount(account),

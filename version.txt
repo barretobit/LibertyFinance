@@ -1,3 +1,9 @@
+v2.37 — 25 Dec 2026
+- Investment accounts are of two kinds, picked under ITS VALUE when you add one. I UPDATE IT MYSELF is what they were: deposits, withdrawals and values. FROM ITS STOCKS AND FUNDS is worth what it holds at the market price, every day, and its value cannot be typed in. It takes the place of the AUTOMATIC VALUE switch: accounts that had it on stay as they are
+- Buying there takes four things: the stock or fund, picked from a list you can search by name; how many; the price per share; and the total paid. Max works out the fees, and each account shows all it paid
+- Enter what you bought years ago too. Max shows the market price of that day, and says when yours is far from it
+- Selling offers only what the account held that day
+
 v2.36 — 24 Dec 2026
 - Max is the main app now: Liberty Finance opens it at once, without asking which app. Old links and bookmarks lead to the new addresses
 - Installed Max on your phone? Remove it and install it again from the sign in page: the address changed

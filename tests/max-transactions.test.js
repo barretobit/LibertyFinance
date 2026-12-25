@@ -80,7 +80,7 @@ test('transactions: an account that follows its shares cannot sell more than it 
     { id: 1, accountId: 5, type: 'buy', date: '2026-03-01', symbol: 'AAPL', quantity: 10, amount: 2000 },
     { id: 2, accountId: 5, type: 'buy', date: '2026-06-01', symbol: 'AAPL', quantity: 5, amount: 1000 },
   ];
-  const sell = (details) => build(shares, { type: 'sell', symbol: 'aapl', quantity: 12, unitPrice: 250, ...details }, { transactions });
+  const sell = (details) => build(shares, { type: 'sell', symbol: 'aapl', quantity: 12, unitPrice: 250, total: 2990, ...details }, { transactions });
   assert.strictEqual(sell({ date: '2026-07-01' }).transaction.quantity, 12);
   assert.strictEqual(sell({ date: '2026-04-01' }).fieldErrors.quantity, 'The account held 10 of AAPL that day.');
   assert.strictEqual(sell({ date: '2026-07-01', symbol: 'MSFT' }).fieldErrors.quantity, 'The account held 0 of MSFT that day.');
@@ -112,4 +112,38 @@ test('transactions: the latest first, and which way the money goes', () => {
   assert.deepStrictEqual(movement(gold, 'buy', 160), { amount: 160, direction: 1 });
   assert.deepStrictEqual(movement(shares, 'sell', -995), { amount: -995, direction: -1 });
   assert.deepStrictEqual(movement(broker, 'sell', -995), { amount: 995, direction: 0 }, 'a share trade stays inside the account');
+});
+
+// ----- An account worth its stocks and funds: the total paid says what the fee was -----
+
+const KNOWN_SYMBOLS = new Set(['AAPL', 'NESN.SW']);
+const trade = (details, options = {}) => build(shares, { type: 'buy', symbol: 'aapl', quantity: 10, unitPrice: 100, total: null, ...details }, options.symbols === null ? {} : { knownSymbols: KNOWN_SYMBOLS, ...options });
+
+test('transactions: the fee of a stock or fund comes from the total paid', () => {
+  const { transaction } = trade({ total: 1005.5, date: '2019-05-02' });
+  assert.deepStrictEqual(transaction, { accountId: 5, type: 'buy', date: '2019-05-02', amount: 1005.5, symbol: 'AAPL', quantity: 10, unitPrice: 100, fee: 5.5, notes: '' });
+  const sold = trade({ type: 'sell', total: 990 }, { transactions: [{ id: 1, accountId: 5, type: 'buy', date: '2026-01-02', symbol: 'AAPL', quantity: 10, amount: 900 }] });
+  assert.strictEqual(sold.transaction.amount, -990);
+  assert.strictEqual(sold.transaction.fee, 10);
+});
+
+test('transactions: a rounding of the bank is no fee; a total that cannot be right is refused', () => {
+  const { tradeFee } = MaxTransactions;
+  assert.strictEqual(tradeFee('buy', 3, 33.3333, 100, 'CHF'), 0);
+  assert.strictEqual(tradeFee('buy', 7, 142.86, 1000, 'CHF'), 0, 'the printed price is rounded up');
+  assert.strictEqual(tradeFee('buy', 3, 1234.5, 3703, 'JPY'), 0, 'no cents');
+  assert.strictEqual(tradeFee('buy', 10, 100, 900, 'CHF'), null);
+  assert.strictEqual(tradeFee('sell', 10, 100, 1100, 'CHF'), null);
+  assert.match(trade({ total: 900 }).fieldErrors.total, /Less than the shares cost/);
+  assert.deepStrictEqual(Object.keys(trade({ total: null }).fieldErrors), ['total']);
+  assert.deepStrictEqual(Object.keys(trade({ total: NaN }).fieldErrors), ['total']);
+  assert.deepStrictEqual(Object.keys(trade({ total: 0 }).fieldErrors), ['total']);
+});
+
+test('transactions: a stock or fund is bought from the list only, unless the account had it already', () => {
+  assert.match(trade({ total: 1000, symbol: 'XYZ' }).fieldErrors.symbol, /no market price for XYZ/);
+  assert.match(trade({ total: 1000 }, { symbols: null }).fieldErrors.symbol, /could not be loaded/);
+  assert.match(trade({ total: 1000, symbol: '' }).fieldErrors.symbol, /Pick a stock or fund/);
+  const transactions = [{ id: 1, accountId: 5, type: 'buy', date: '2026-01-02', symbol: 'XYZ', quantity: 1, amount: 9 }];
+  assert.ok(trade({ total: 1000, symbol: 'xyz' }, { transactions }).transaction);
 });

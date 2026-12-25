@@ -15,6 +15,11 @@
  * automatic values (metal, or an investment account that follows its shares) is worth what it
  * holds at the market price instead, so it takes buys and sells only (see js/valuation.js). Real
  * estate and tangible assets are valued from their assets and take none.
+ *
+ * An investment account that follows its shares (holdsShares()) takes the total paid or received
+ * in place of the fee: what it has on top of the shares, or a sale brings less than them, is the
+ * fee (tradeFee()). The API works it out the same way (Rules/ShareTrade.cs). What it buys comes from
+ * Randata's list, so that its price is known.
  */
 
 const MaxTransactions = (() => {
@@ -25,6 +30,7 @@ const MaxTransactions = (() => {
   // Amounts are stored with 4 decimals, grams with 6: less than this is no difference.
   const AMOUNT_FACTOR = 10000;
   const SMALLEST_QUANTITY = 0.000001;
+  const SMALLEST_COINS = { JPY: 1 };
 
   function isTrade(type) {
     return TRADE_TYPES.includes(type);
@@ -37,6 +43,11 @@ const MaxTransactions = (() => {
   // Its value comes from the market: none can be typed in.
   function hasAutomaticValues(account) {
     return MaxValuation.isMarketAccount(account);
+  }
+
+  // An investment account worth its stocks and funds at their market price.
+  function holdsShares(account) {
+    return hasAutomaticValues(account) && !isMetalAccount(account);
   }
 
   function takesTransactions(account) {
@@ -61,6 +72,16 @@ const MaxTransactions = (() => {
     return Math.round(amount * AMOUNT_FACTOR) / AMOUNT_FACTOR || 0;
   }
 
+  // The fee of a trade, from the total paid or received; null when the total is less than the shares
+  // cost, or more than they brought. A bank rounds the total to the smallest coin, and the price it
+  // prints too: up to half a coin a share is a rounding, no fee.
+  function tradeFee(type, quantity, unitPrice, total, currency) {
+    const smallestCoin = SMALLEST_COINS[currency] || 0.01;
+    const difference = Math.round((type === 'buy' ? total - quantity * unitPrice : quantity * unitPrice - total) * AMOUNT_FACTOR) / AMOUNT_FACTOR;
+    if (difference < -smallestCoin * (1 + quantity / 2)) return null;
+    return difference < smallestCoin ? 0 : difference;
+  }
+
   // The account's transactions, the latest first; on the same day, the last one entered first.
   function latestFirst(transactions, accountId) {
     return transactions
@@ -81,11 +102,14 @@ const MaxTransactions = (() => {
 
   // The transaction the form's fields make, as ApiClient sends it, or { fieldErrors } with a
   // message per field.
-  //   input: { type, date, amount, symbol, quantity, unitPrice, fee, notes }; a number is null
-  //     when its field is empty and NaN when it is not a number.
+  //   input: { type, date, amount, symbol, quantity, unitPrice, fee, total, notes }; a number is
+  //     null when its field is empty and NaN when it is not a number. total takes the place of fee
+  //     in an account that holdsShares().
   //   existing: the transaction being changed, or null for a new one.
   //   transactions: the profile's; today: 'YYYY-MM-DD'.
-  function build(account, input, { existing = null, transactions = [], today }) {
+  //   knownSymbols: a Set of the symbols that have a market price, or null when it could not be
+  //     loaded; for an account that holdsShares().
+  function build(account, input, { existing = null, transactions = [], today, knownSymbols = null }) {
     const fieldErrors = {};
     const { type, date } = input;
     const isMetal = isMetalAccount(account);
@@ -101,9 +125,15 @@ const MaxTransactions = (() => {
     const transaction = { accountId: account.id, type, date, amount: 0, symbol: null, quantity: null, unitPrice: null, fee: null, notes: input.notes || '' };
 
     if (isTrade(type)) {
-      const { quantity, unitPrice, fee } = input;
+      const { quantity, unitPrice, total } = input;
+      const isPaidInTotal = holdsShares(account);
+      let { fee } = input;
       const symbol = isMetal ? null : (input.symbol || '').trim().toUpperCase();
-      if (!isMetal && !symbol) fieldErrors.symbol = 'Enter the symbol, for example AAPL or NESN.SW.';
+      if (!isMetal && !symbol) fieldErrors.symbol = isPaidInTotal ? 'Pick a stock or fund from the list.' : 'Enter the symbol, for example AAPL or NESN.SW.';
+      else if (isPaidInTotal && type === 'buy' && !transactions.some((other) => other.accountId === account.id && other.symbol === symbol)) {
+        if (!knownSymbols) fieldErrors.symbol = 'The list of stocks and funds could not be loaded. Try again in a moment.';
+        else if (!knownSymbols.has(symbol)) fieldErrors.symbol = 'Pick a stock or fund from the list: Max has no market price for ' + symbol + '.';
+      }
       if (!(quantity > 0)) fieldErrors.quantity = isMetal ? 'Enter the grams, for example 31.1.' : 'Enter how many shares, for example 12.';
       else if (hasAutomaticValues(account) && type === 'sell' && date) {
         // What such an account holds is all recorded (its opening grams too), so more cannot be sold.
@@ -114,13 +144,23 @@ const MaxTransactions = (() => {
         if (quantity > held + SMALLEST_QUANTITY) fieldErrors.quantity = 'The account held ' + heldText + ' that day.';
       }
       if (!(unitPrice > 0)) fieldErrors.unitprice = 'Enter a price above 0.';
-      if (Number.isNaN(fee)) fieldErrors.fee = 'Enter the fee from 0 up, or leave it empty.';
+      if (isPaidInTotal) {
+        const isBuy = type === 'buy';
+        fee = quantity > 0 && unitPrice > 0 && total != null && !Number.isNaN(total) ? tradeFee(type, quantity, unitPrice, total, account.currency) : 0;
+        if (total == null || Number.isNaN(total) || (isBuy && total === 0)) fieldErrors.total = isBuy ? 'Enter all you paid, with the fees.' : 'Enter what you received, after the fees.';
+        else if (fee == null) {
+          const sharesValue = MaxFormat.money(quantity * unitPrice, account.currency);
+          fieldErrors.total = isBuy ? 'Less than the shares cost (' + sharesValue + '). Check the shares, the price and the total.' : 'More than the shares brought (' + sharesValue + '). Check the shares, the price and the total.';
+        }
+      } else if (Number.isNaN(fee)) fieldErrors.fee = 'Enter the fee from 0 up, or leave it empty.';
       else if (type === 'sell' && quantity > 0 && unitPrice > 0 && (fee || 0) > quantity * unitPrice) fieldErrors.fee = 'The fee is more than the sale brings.';
 
       // The stored amount stays when nothing it comes from changed: a bank's own rounding is kept.
       const sameTrade =
         existing && existing.type === type && existing.quantity === quantity && existing.unitPrice === unitPrice && (existing.fee || 0) === (fee || 0);
-      Object.assign(transaction, { symbol, quantity, unitPrice, fee, amount: sameTrade ? existing.amount : tradeAmount(type, quantity, unitPrice, fee) });
+      let amount = sameTrade ? existing.amount : tradeAmount(type, quantity, unitPrice, fee);
+      if (isPaidInTotal) amount = type === 'buy' ? total : -total || 0;
+      Object.assign(transaction, { symbol, quantity, unitPrice, fee, amount });
     } else if (type === 'valuation') {
       if (input.amount == null || Number.isNaN(input.amount)) fieldErrors.amount = 'Enter what the account is worth, for example 1250.50.';
       transaction.amount = input.amount;
@@ -132,5 +172,5 @@ const MaxTransactions = (() => {
     return Object.keys(fieldErrors).length ? { fieldErrors } : { transaction };
   }
 
-  return { TYPE_NAMES, isTrade, isMetalAccount, hasAutomaticValues, takesTransactions, typesFor, tradeAmount, latestFirst, movement, build };
+  return { TYPE_NAMES, isTrade, isMetalAccount, hasAutomaticValues, holdsShares, takesTransactions, typesFor, tradeAmount, tradeFee, latestFirst, movement, build };
 })();

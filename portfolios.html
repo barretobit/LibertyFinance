@@ -27,7 +27,7 @@
     <script src="js/appearance-options.js?v=2"></script>
     <script src="js/appearance.js?v=2"></script>
     <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=61" />
+    <link rel="stylesheet" href="css/app.css?v=62" />
     <link rel="stylesheet" href="css/navigation.css?v=1" />
     <script src="js/navigation.js?v=1"></script>
   </head>
@@ -148,9 +148,14 @@
                     <option value="Palladium">Palladium</option>
                   </select>
                 </div>
-                <!-- Investment Account only: worth its shares at the market price. -->
+                <!-- Investment Account only, one of two kinds: its value is typed in, or it is worth its
+                     stocks and funds at the market price. -->
                 <div class="auth-field" id="account-automatic-field" hidden>
-                  <label class="form-toggle"><input type="checkbox" name="automaticvalues" aria-describedby="account-automatic-hint" /> <span>Automatic value</span></label>
+                  <label class="auth-label" for="account-valued-by">Its value</label>
+                  <select class="auth-input auth-select" id="account-valued-by" name="valuedby" aria-describedby="account-automatic-hint">
+                    <option value="user">I update it myself</option>
+                    <option value="market">From its stocks and funds</option>
+                  </select>
                   <small class="auth-hint" id="account-automatic-hint"></small>
                 </div>
                 <div class="auth-field">
@@ -168,7 +173,7 @@
                   <input class="auth-input" id="account-custodian-name" name="custodianname" type="text" autocomplete="off" autocapitalize="words" maxlength="100" placeholder="e.g. UBS, Interactive Brokers" aria-describedby="account-custodian-name-error" />
                   <small class="auth-field-error" id="account-custodian-name-error" data-error-for="custodianname" hidden></small>
                 </div>
-                <div class="auth-field">
+                <div class="auth-field" id="account-opening-date-field">
                   <label class="auth-label" for="account-opening-date">Tracked from</label>
                   <input class="auth-input" id="account-opening-date" name="openingdate" type="date" required aria-describedby="account-opening-date-hint account-opening-date-error" />
                   <small class="auth-hint" id="account-opening-date-hint">The day Max starts following the account.</small>
@@ -253,9 +258,9 @@
                   <div class="form-group" id="transaction-trade-fields" hidden>
                     <!-- Shares only. -->
                     <div class="auth-field" id="transaction-symbol-field">
-                      <label class="auth-label" for="transaction-symbol">Symbol</label>
-                      <input class="auth-input" id="transaction-symbol" name="symbol" type="text" list="transaction-symbols" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" placeholder="e.g. AAPL" aria-describedby="transaction-symbol-hint transaction-symbol-error" />
-                      <datalist id="transaction-symbols"></datalist>
+                      <label class="auth-label" for="transaction-symbol" id="transaction-symbol-label">Symbol</label>
+                      <input class="auth-input asset-picker-input" id="transaction-symbol" name="symbol" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" placeholder="Search a name or symbol" aria-describedby="transaction-symbol-hint transaction-symbol-error" />
+                      <div id="transaction-symbols" aria-label="Stocks and funds"></div>
                       <small class="auth-hint" id="transaction-symbol-hint"></small>
                       <small class="auth-field-error" id="transaction-symbol-error" data-error-for="symbol" hidden></small>
                     </div>
@@ -266,10 +271,19 @@
                     </div>
                     <div class="auth-field">
                       <label class="auth-label" for="transaction-price" id="transaction-price-label">Price per share</label>
-                      <input class="auth-input" id="transaction-price" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="transaction-price-error" />
+                      <input class="auth-input" id="transaction-price" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="transaction-price-hint transaction-price-error" />
+                      <small class="auth-hint" id="transaction-price-hint" aria-live="polite" hidden></small>
                       <small class="auth-field-error" id="transaction-price-error" data-error-for="unitprice" hidden></small>
                     </div>
-                    <div class="auth-field">
+                    <!-- An account worth its stocks and funds: the fee comes from the total. -->
+                    <div class="auth-field" id="transaction-total-field" hidden>
+                      <label class="auth-label" for="transaction-paid" id="transaction-paid-label">Total paid</label>
+                      <input class="auth-input" id="transaction-paid" name="total" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-describedby="transaction-paid-hint transaction-paid-error" />
+                      <small class="auth-hint" id="transaction-paid-hint"></small>
+                      <small class="auth-field-error" id="transaction-paid-error" data-error-for="total" hidden></small>
+                    </div>
+                    <!-- The others. -->
+                    <div class="auth-field" id="transaction-fee-field">
                       <label class="auth-label" for="transaction-fee" id="transaction-fee-label">Fee</label>
                       <input class="auth-input" id="transaction-fee" name="fee" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Optional" aria-describedby="transaction-fee-error" />
                       <small class="auth-field-error" id="transaction-fee-error" data-error-for="fee" hidden></small>
@@ -479,13 +493,14 @@
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=16"></script>
+    <script src="js/valuation.js?v=17"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/transactions.js?v=3"></script>
+    <script src="js/transactions.js?v=4"></script>
     <script src="js/wall-street-store.js?v=4"></script>
     <script src="js/assets.js?v=2"></script>
     <script src="js/asset-panel.js?v=4"></script>
-    <script src="js/portfolios.js?v=15"></script>
+    <script src="js/asset-picker.js?v=1"></script>
+    <script src="js/portfolios.js?v=16"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=2"></script>
   </body>

@@ -71,6 +71,15 @@ test('automatic values: what is bought is money in, what is sold money out', () 
   assertNear(holding.gain, 480 - 420, 'against what they cost');
 });
 
+test('automatic values: an account of stocks and funds shows the fees it paid', () => {
+  const [withFees, byHand] = [account(), account({ automaticValues: false })];
+  const paid = (accountId, type, fee, date = '2026-02-01') => ({ ...transaction(accountId, type, date, type === 'buy' ? 700 + fee : fee - 70), symbol: 'NESN.SW', quantity: type === 'buy' ? 10 : 1, unitPrice: 70, fee });
+  const transactions = [paid(withFees.id, 'buy', 5), paid(withFees.id, 'sell', 2.5), paid(withFees.id, 'buy', 100, '2027-01-01'), paid(byHand.id, 'buy', 9)];
+  const { accounts } = MaxValuation.buildPortfolios(dataOf([withFees, byHand], transactions), rates, TODAY).portfolios[0];
+  assertNear(accounts.find((item) => item.id === withFees.id).fees, 7.5, 'up to today');
+  assertNear(accounts.find((item) => item.id === byHand.id).fees, 0, 'an account updated by hand shows none');
+});
+
 test('automatic values: the values typed before the switch stay as its history', () => {
   const shares = account({ openingValue: 500 });
   const transactions = [transaction(shares.id, 'deposit', '2026-02-01', 200), transaction(shares.id, 'valuation', '2026-06-30', 760), buy(shares.id, '2026-02-02', 'NESN.SW', 10, 70), buy(shares.id, '2026-09-01', 'NESN.SW', 1, 78)];
