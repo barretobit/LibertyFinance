@@ -132,7 +132,7 @@ const MaxTransactions = (() => {
       if (!isMetal && !symbol) fieldErrors.symbol = isPaidInTotal ? 'Pick a stock or fund from the list.' : 'Enter the symbol, for example AAPL or NESN.SW.';
       else if (isPaidInTotal && type === 'buy' && !transactions.some((other) => other.accountId === account.id && other.symbol === symbol)) {
         if (!knownSymbols) fieldErrors.symbol = 'The list of stocks and funds could not be loaded. Try again in a moment.';
-        else if (!knownSymbols.has(symbol)) fieldErrors.symbol = 'Pick a stock or fund from the list: Max has no market price for ' + symbol + '.';
+        else if (!knownSymbols.has(symbol)) fieldErrors.symbol = 'Pick a stock or fund from the list: Liberty Finance has no market price for ' + symbol + '.';
       }
       if (!(quantity > 0)) fieldErrors.quantity = isMetal ? 'Enter the grams, for example 31.1.' : 'Enter how many shares, for example 12.';
       else if (hasAutomaticValues(account) && type === 'sell' && date) {

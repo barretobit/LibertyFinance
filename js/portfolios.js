@@ -1069,7 +1069,7 @@
   function automaticHint() {
     const isAutomatic = isAutomaticInForm();
     const what = isAutomatic
-      ? 'You enter what you buy and sell, also what you bought years ago. Max works out its value every day from the market prices, so it cannot be typed in. Cash in the account does not count.'
+      ? 'You enter what you buy and sell, also what you bought years ago. Liberty Finance works out its value every day from the market prices, so it cannot be typed in. Cash in the account does not count.'
       : 'You enter the money you put in and take out, and from time to time what it is worth. The rest is its gain or loss.';
     if (!editingAccount || editingAccount.type !== 'Investment Account' || isAutomatic === Boolean(editingAccount.automaticValues)) return what;
     const { id, currency } = editingAccount;
@@ -1195,7 +1195,7 @@
 
     if (!name) fieldErrors.name = 'Enter a name for the account.';
     if (custodianChoice === NEW_CUSTODIAN && !custodianName) fieldErrors.custodianname = 'Enter the custodian’s name, or pick None.';
-    if (!openingDate) fieldErrors.openingdate = 'Pick the day Max starts following the account.';
+    if (!openingDate) fieldErrors.openingdate = 'Pick the day Liberty Finance starts following the account.';
     if (Number.isNaN(openingValue)) fieldErrors.openingvalue = 'Enter an amount from 0 up, for example 1250.50, or leave it empty.';
     if (Number.isNaN(openingQuantity)) fieldErrors.openingquantity = 'Enter the grams from 0 up, for example 31.1, or leave it empty.';
     if (Number.isNaN(openingCostBasis)) fieldErrors.openingcostbasis = 'Enter an amount from 0 up, or leave it empty.';
@@ -1272,7 +1272,7 @@
     if (changing || !account) return;
     const { value } = MaxValuation.buildPortfolios(data, rates, localToday()).portfolios.flatMap((portfolio) => portfolio.accounts).find((item) => item.id === account.id);
     const stillWorth = Math.abs(value) < smallestShown(true) ? '' : '\n\nIt is still worth ' + money(value, account.currency) + ', which leaves your totals. If you moved that money, enter it first.';
-    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves Max’s figures from today on and keeps its history. You can reopen it under Closed accounts.' + stillWorth)) return;
+    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves your figures from today on and keeps its history. You can reopen it under Closed accounts.' + stillWorth)) return;
     await changeAccountWith(accountForm.querySelector('[data-close]'), 'Closing…', async () => {
       const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: localToday() });
       data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };

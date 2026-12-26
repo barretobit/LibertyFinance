@@ -1,10 +1,10 @@
 # 💰 LUC: LIBERTY FINANCE V1
 
-> Luc is the first Liberty Finance: local files, no account. It gets no new features. Liberty Finance today is Max: see the [README of the site](../README.md). Nothing on the site links here; the address is <https://barretobit.github.io/LibertyFinance/luc/>.
+> Luc is the first Liberty Finance: local files, no account. It gets no new features. Liberty Finance today is Max: see the [README of the site](../README.md). Nothing on the site links here; the address is <https://libertyfinance.ch/luc/>.
 
 **Wealth Management System**: Track, manage and forecast your entire financial life from one place, with a slick retro inspired dark UI. 🎮
 
-[![Open WebApp](https://img.shields.io/badge/Open_WebApp-Liberty_Finance-brightgreen.svg)](https://barretobit.github.io/LibertyFinance/luc/)
+[![Open WebApp](https://img.shields.io/badge/Open_WebApp-Liberty_Finance-brightgreen.svg)](https://libertyfinance.ch/luc/)
 
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![HTML5](https://img.shields.io/badge/HTML-5-orange.svg)](https://developer.mozilla.org/en-US/docs/Web/HTML)
@@ -225,7 +225,7 @@ Delete your data folder (or clear browser storage) and nobody can ever recover i
 The app is hosted on GitHub Pages, no installation:
 
 ```
-https://barretobit.github.io/LibertyFinance/luc/
+https://libertyfinance.ch/luc/
 ```
 
 Open the link, choose a data folder or file, and you're in. Bookmark it.

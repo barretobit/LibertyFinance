@@ -379,7 +379,7 @@
     const items = Figures.buildItems(overview, preferences.period, currency());
     itemsBySymbol = new Map(items.map((item) => [item.symbol, item]));
 
-    setText('profile-name', profile ? profile.name : 'Max');
+    setText('profile-name', profile ? profile.name : 'Liberty Finance');
     if (profile) MaxNavigation.showProfile({ profile });
     document.title = 'Wall Street · ' + (profile ? profile.name + ' · ' : '') + 'Liberty Finance';
     renderControls();

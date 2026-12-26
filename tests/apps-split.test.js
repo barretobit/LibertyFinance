@@ -47,6 +47,19 @@ test('Max has its sign in page, its home page, its dashboard, its incomes, expen
   assert.ok(maxPages.includes('wall-street.html'), 'no wall-street.html');
 });
 
+// Users know one app, Liberty Finance: Max and Luc are names for us. "Max" alone is a period.
+test('no page and no message calls the app Max or Luc', () => {
+  const withoutPeriods = (text) => text.replace(/>Max<|'Max'/g, '');
+  for (const page of maxPages) {
+    const shown = withoutPeriods(read(page).replace(/<!--[\s\S]*?-->/g, ''));
+    assert.doesNotMatch(shown, /\b(Max|Luc)\b/, page);
+  }
+  for (const script of filesIn('js', '.js')) {
+    const code = withoutPeriods(read(script).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, ''));
+    assert.doesNotMatch(code, /\b(Max|Luc)\b/, script);
+  }
+});
+
 test('only the Max sign in page offers installing', () => {
   for (const page of maxPages) {
     const offersInstalling = read(page).includes('id="install-button"');

@@ -2,7 +2,7 @@
 
 **Wealth Management System**: track, manage and forecast your entire financial life from one place, on your phone, tablet and computer.
 
-[![Open WebApp](https://img.shields.io/badge/Open_WebApp-Liberty_Finance-brightgreen.svg)](https://barretobit.github.io/LibertyFinance/)
+[![Open WebApp](https://img.shields.io/badge/Open_WebApp-Liberty_Finance-brightgreen.svg)](https://libertyfinance.ch/)
 
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![HTML5](https://img.shields.io/badge/HTML-5-orange.svg)](https://developer.mozilla.org/en-US/docs/Web/HTML)
@@ -31,7 +31,7 @@ What changed in each version is in [version.txt](version.txt).
 
 ## 🗄️ Luc, the first version
 
-Luc (v1) keeps its data in JSON files on your own computer, without an account. It is in [luc/](luc/README.md), shares no file and no data with Max, and gets no new features. No page links to it; it opens at <https://barretobit.github.io/LibertyFinance/luc/>.
+Luc (v1) keeps its data in JSON files on your own computer, without an account. It is in [luc/](luc/README.md), shares no file and no data with Max, and gets no new features. No page links to it; it opens at <https://libertyfinance.ch/luc/>.
 
 ## 🚀 Working on it
 
@@ -106,7 +106,7 @@ LibertyFinance/
 ├── js/game*.js         # the game: calls, state, chart, a script per view, and game-settings.js, the window with its settings
 ├── js/appearance-options.js # for Max and the game: looks, colors, fonts and layouts to pick from (add one here)
 ├── js/appearance.js    # turns what was picked into CSS variables, readable in every combination (colors.js and wallpapers.js help; tested)
-├── js/version.js       # footer version label from version.txt
+├── js/version.js       # version in the corner of every page, from version.txt
 ├── js/install.js       # install button / iPhone tip (phones and tablets, sign in page only), service worker registration
 ├── sw.js               # offline copy of Max's files (raise CACHE when its file list changes)
 ├── manifest.json       # app name, icons and colors for installing

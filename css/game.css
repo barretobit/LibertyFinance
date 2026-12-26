@@ -280,14 +280,9 @@
 }
 
 /* Text on the wallpaper itself. */
-.game-footer .max-version,
 .game-start-hello {
   background: var(--look-veil);
   border-radius: var(--auth-radius);
-}
-
-.game-footer .max-version {
-  padding: 3px 10px;
 }
 
 /* ----- Panels, text and buttons ----- */
@@ -1974,7 +1969,7 @@
   }
 
   .game-page[data-view="trade"] .game-footer {
-    display: none;
+    margin: 0;
   }
 
   .game-page[data-view="trade"] .game-main {
@@ -2127,6 +2122,11 @@
 
   .game-page[data-view="start"] {
     padding-bottom: 0;
+  }
+
+  /* Above the tabs. */
+  .game-page:not([data-view="start"]) .max-version {
+    bottom: calc(60px + env(safe-area-inset-bottom));
   }
 
   .game-wide-only,

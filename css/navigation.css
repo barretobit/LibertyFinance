@@ -306,6 +306,9 @@
     min-height: calc(100dvh - var(--tabs-height));
     padding-bottom: 16px;
   }
+  body:has(max-navigation) .max-version {
+    bottom: var(--tabs-height);
+  }
 }
 
 .nav-tabs {

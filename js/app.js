@@ -49,7 +49,7 @@
   // next page, which would bring the visitor straight back here without a word.
   async function signedIn(form) {
     if (!ApiClient.hasSavedSession()) {
-      showErrors(form, { message: 'This browser blocks site storage, so Max cannot keep you signed in. Allow cookies and site data for this site, then sign in again.' });
+      showErrors(form, { message: 'This browser blocks site storage, so Liberty Finance cannot keep you signed in. Allow cookies and site data for this site, then sign in again.' });
       return;
     }
     // The look of this login for the next page, and whether it opens the last profile.

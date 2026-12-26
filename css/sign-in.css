@@ -115,10 +115,6 @@ body::before {
   }
 }
 
-.max-version {
-  letter-spacing: 2px;
-}
-
 /* ===== Small and short screens, as in css/app.css ===== */
 
 @media (max-height: 560px) and (orientation: landscape) {

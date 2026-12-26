@@ -834,16 +834,11 @@
     letter-spacing: var(--spacing-text);
     color: var(--auth-text-secondary);
   }
+  /* Holds only the version, which is in the corner of the screen. */
   .wall-street-shell .max-footer.home-footer {
     position: absolute;
-    right: max(16px, env(safe-area-inset-right));
-    bottom: max(6px, env(safe-area-inset-bottom));
     margin: 0;
     padding: 0;
-  }
-  .wall-street-shell .max-version {
-    font-size: calc(11px * var(--look-text));
-    line-height: 16px;
   }
 
   /* The panes scroll on their own, with a thin bar. */
