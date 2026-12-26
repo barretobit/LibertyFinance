@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Max statistics: who uses Liberty Finance and from where, on a map of the world. Needs a session;
+         the API (GET /stats) sends counts only, never who somebody is. Reads only, changes nothing.
+         Scripts: js/world-map.js (the land), js/stats-report.js (the rules), js/stats-map.js (draws
+         the map), js/stats.js.
+         Like every Max page it loads no file of luc/ (see index.html). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <title>Liberty Finance · Max</title>
+
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/favicon-96.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Liberty Finance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="preconnect" href="https://libertyfinance.runasp.net" crossorigin />
+
+    <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
+    <script src="js/colors.js?v=1"></script>
+    <script src="js/wallpapers.js?v=1"></script>
+    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance.js?v=2"></script>
+    <script src="js/preferences.js?v=2"></script>
+    <link rel="stylesheet" href="css/app.css?v=62" />
+    <link rel="stylesheet" href="css/navigation.css?v=1" />
+    <script src="js/navigation.js?v=1"></script>
+    <link rel="stylesheet" href="css/stats.css?v=1" />
+  </head>
+  <body data-page="stats">
+    <max-navigation></max-navigation>
+    <div class="home-shell">
+      <header class="home-header money-header">
+        <div class="dashboard-heading">
+          <span class="home-brand-badge money-profile">Liberty Finance</span>
+          <h1 class="dashboard-profile money-title">Stats</h1>
+        </div>
+        <max-header-tools></max-header-tools>
+      </header>
+
+      <main class="home-main stats-main">
+        <p class="auth-status home-loading" id="stats-loading" role="status">Loading&hellip;</p>
+        <div class="home-panel" id="stats-error" hidden>
+          <p class="auth-error" id="stats-error-message" role="alert"></p>
+          <button type="button" class="form-button" id="retry-button">Try again</button>
+        </div>
+
+        <div class="stats-content" id="stats-content" hidden>
+          <!-- ===== The world: the figures on top of the map ===== -->
+          <section class="home-panel stats-stage" aria-labelledby="visits-heading">
+            <div class="stats-top">
+              <div class="stats-hero">
+                <h2 class="stats-hero-name" id="visits-heading">Total visits</h2>
+                <p class="stats-hero-value" id="total-visits">0</p>
+                <p class="stats-online" id="online-now"></p>
+              </div>
+              <div class="period-picker" role="group" aria-label="Period">
+                <button type="button" class="period-pick" data-days="7" aria-pressed="false" aria-label="Last 7 days">7D</button>
+                <button type="button" class="period-pick" data-days="30" aria-pressed="true" aria-label="Last 30 days">30D</button>
+                <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 days, all that is kept">90D</button>
+              </div>
+            </div>
+            <dl class="stats-figures" id="figures"></dl>
+
+            <div class="stats-map-frame">
+              <div class="stats-map-scroll" id="map-scroll">
+                <div class="stats-map">
+                  <canvas id="map" role="img" aria-label="World map of the visits. The list of places below has the same figures."></canvas>
+                  <div class="stats-tip" id="map-tip" hidden></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stats-legend">
+              <span><i class="stats-sign stats-sign-visits"></i>Visits</span>
+              <span><i class="stats-sign stats-sign-others"></i>Only programs and bots</span>
+              <span><i class="stats-sign stats-sign-server"></i>Server</span>
+              <span class="stats-legend-night">Darker: night now</span>
+              <time class="stats-clock" id="clock"></time>
+            </div>
+          </section>
+
+          <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
+
+          <div class="stats-panels">
+            <!-- ===== Day by day: two charts, one above the other, for the same days ===== -->
+            <section class="home-panel stats-wide" aria-labelledby="days-heading">
+              <div class="home-panel-header">
+                <h2 class="home-panel-title" id="days-heading">Day by day</h2>
+                <p class="stats-readout" id="days-readout" aria-live="polite"></p>
+              </div>
+              <div class="stats-days" id="days" tabindex="0" role="group" aria-label="Day by day. The arrow keys go from day to day.">
+                <h3 class="stats-chart-name">Visits <span id="visits-most"></span></h3>
+                <div class="stats-bars" id="visits-bars" aria-hidden="true"></div>
+                <h3 class="stats-chart-name">Requests of programs and bots <span id="others-most"></span></h3>
+                <div class="stats-bars stats-bars-others" id="others-bars" aria-hidden="true"></div>
+                <div class="stats-days-ends" aria-hidden="true"><span id="first-day"></span><span>Today</span></div>
+              </div>
+            </section>
+
+            <section class="home-panel" aria-labelledby="places-heading">
+              <div class="home-panel-header">
+                <h2 class="home-panel-title" id="places-heading">Places</h2>
+                <button type="button" class="home-panel-action" id="places-button" aria-expanded="false" hidden>All</button>
+              </div>
+              <ol class="stats-places" id="places"></ol>
+            </section>
+
+            <section class="home-panel" aria-labelledby="hours-heading">
+              <h2 class="home-panel-title" id="hours-heading">Around the clock</h2>
+              <div class="stats-hours" id="hours"></div>
+              <p class="stats-note" id="hours-note"></p>
+            </section>
+
+            <section class="home-panel" aria-labelledby="areas-heading">
+              <h2 class="home-panel-title" id="areas-heading">What is used</h2>
+              <ul class="stats-shares" id="areas"></ul>
+            </section>
+
+            <section class="home-panel" aria-labelledby="devices-heading">
+              <h2 class="home-panel-title" id="devices-heading">Devices and browsers</h2>
+              <ul class="stats-shares" id="systems"></ul>
+              <ul class="stats-shares stats-shares-second" id="browsers"></ul>
+            </section>
+
+            <section class="home-panel" aria-labelledby="server-heading">
+              <h2 class="home-panel-title" id="server-heading">Server</h2>
+              <dl class="stats-facts" id="server-facts"></dl>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <footer class="max-footer home-footer">
+        <span class="max-version" id="max-version">Max</span>
+      </footer>
+    </div>
+
+    <script src="js/api-client.js?v=15"></script>
+    <script src="js/preferences-sync.js?v=1"></script>
+    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/format.js?v=4"></script>
+    <script src="js/world-map.js?v=1"></script>
+    <script src="js/stats-report.js?v=1"></script>
+    <script src="js/stats-map.js?v=1"></script>
+    <script src="js/stats.js?v=1"></script>
+    <script src="js/version.js?v=2"></script>
+  </body>
+</html>

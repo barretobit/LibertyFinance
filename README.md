@@ -57,6 +57,7 @@ LibertyFinance/
 ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
 ├── settings.html       # settings: the look, reading, numbers and dashboard on every device, this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
 ├── status.html         # status of Randata at a glance: nightly runs, prices, server, messages; read only, opens with Randata's admin key
+├── stats.html          # who uses Liberty Finance and from where: total visits and more on a live map of the world; counts only
 ├── game.html           # VAULTY, the game with play money at real prices; its rules are on the LibertyFinance API, apart from the profiles
 ├── css/app.css         # Max styles (self-contained, mobile first), without a fixed color: they come from the look picked
 ├── css/sign-in.css    # the sign in page: always the classic look, like Luc
@@ -91,6 +92,10 @@ LibertyFinance/
 ├── js/settings.js      # settings page: profile, custodians, login details, password, devices, export and delete everything
 ├── js/status-report.js # the status page's key, its questions to Randata and the rules for good, needs a look and problem (no page access, tested)
 ├── js/status.js        # status page: draws the report, refresh, lock
+├── js/stats.js         # statistics page: asks the API (/stats) every minute, draws the figures and charts
+├── js/stats-map.js     # the moving map of the statistics page, on a canvas
+├── js/stats-report.js  # what the statistics page makes of the API's answer (no page access, tested)
+├── js/world-map.js     # the land as a grid of dots with its countries (node tools/make-world-map.mjs)
 ├── js/export.js        # everything a user has as CSV files in one zip
 ├── js/year-chart.js    # a year in twelve bars, on the incomes and expenses pages
 ├── js/money.js         # incomes and expenses pages (one script for both): the year's totals, the list, add / change / delete, copy expenses to the next year
@@ -109,6 +114,7 @@ LibertyFinance/
 ├── icons/              # app icons and the browser tab's: neon dollar sign (node tools/make-icons.mjs)
 ├── version.txt         # Max's changelog; its first line is the version
 ├── tools/make-icons.mjs # draws the icons
+├── tools/make-world-map.mjs # makes js/world-map.js from a public domain map
 ├── 404.html            # an address without a file: leads old addresses (max/, luc.html) to the new ones
 ├── tests/              # checks for the money math, the pages and offline use
 ├── luc/                # Luc (v1), complete with its game, tests and README

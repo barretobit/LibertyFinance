@@ -1,0 +1,477 @@
+/* ===== Statistics (stats.html) =====
+ *
+ * Loaded after css/app.css, whose panels and header it uses. Without a fixed colour: they come from
+ * the look picked. Visits are the accent and round, programs and bots the second colour and angular,
+ * so colour alone never tells them apart.
+ */
+
+[data-page="stats"] :is(.home-header, .home-main) {
+  max-width: max(var(--page-width), 1440px);
+}
+
+.stats-content,
+.stats-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--page-gap);
+}
+
+/* ----- The world ----- */
+
+.stats-stage {
+  --corner: color-mix(in srgb, var(--auth-accent) 70%, transparent);
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 90% at 50% 62%, color-mix(in srgb, var(--auth-accent) 9%, transparent), transparent 70%),
+    var(--look-panel);
+}
+
+.stats-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.stats-hero-name {
+  margin: 0;
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  font-weight: 400;
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-secondary);
+}
+
+.stats-hero-value {
+  margin: 2px 0 6px;
+  font-family: var(--auth-font-title);
+  font-size: calc(clamp(56px, 9vw, 104px) * var(--look-text));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: var(--spacing-figure);
+  color: var(--auth-accent);
+  text-shadow: 0 0 36px var(--auth-accent-glow);
+}
+
+.stats-online {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--type-label);
+  color: var(--auth-text-secondary);
+}
+
+.stats-online::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--auth-text-secondary);
+}
+
+.stats-online.is-live {
+  color: var(--auth-text);
+}
+
+.stats-online.is-live::before {
+  background: var(--look-good);
+  animation: stats-live 1.8s ease-out infinite;
+}
+
+@keyframes stats-live {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--look-good) 60%, transparent); }
+  to { box-shadow: 0 0 0 10px transparent; }
+}
+
+.stats-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 20px 0 0;
+}
+
+.stats-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 8px 12px;
+  border-left: 1px solid color-mix(in srgb, var(--auth-accent) 45%, transparent);
+}
+
+.stats-figures dt {
+  font-size: var(--type-small);
+  letter-spacing: var(--spacing-label);
+  color: var(--auth-text-secondary);
+}
+
+.stats-figures dd {
+  margin: 0;
+  font-family: var(--auth-font-title);
+  font-size: calc(26px * var(--look-text));
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: var(--spacing-figure);
+}
+
+/* The corners of a screen around the map. */
+.stats-map-frame {
+  position: relative;
+  margin-top: 18px;
+  padding: 10px;
+  background:
+    linear-gradient(var(--corner), var(--corner)) 0 0 / 22px 2px,
+    linear-gradient(var(--corner), var(--corner)) 0 0 / 2px 22px,
+    linear-gradient(var(--corner), var(--corner)) 100% 0 / 22px 2px,
+    linear-gradient(var(--corner), var(--corner)) 100% 0 / 2px 22px,
+    linear-gradient(var(--corner), var(--corner)) 0 100% / 22px 2px,
+    linear-gradient(var(--corner), var(--corner)) 0 100% / 2px 22px,
+    linear-gradient(var(--corner), var(--corner)) 100% 100% / 22px 2px,
+    linear-gradient(var(--corner), var(--corner)) 100% 100% / 2px 22px;
+  background-repeat: no-repeat;
+}
+
+/* On a phone the map stays large enough to read, and slides sideways. */
+.stats-map-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.stats-map {
+  position: relative;
+  min-width: 720px;
+}
+
+/* As the grid of js/world-map.js. */
+.stats-map canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 240 / 118;
+}
+
+.stats-tip {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 260px;
+  padding: 10px 12px;
+  background: var(--look-panel-solid);
+  border: 1px solid color-mix(in srgb, var(--auth-accent) 50%, transparent);
+  border-radius: var(--auth-radius);
+  box-shadow: var(--float-shadow);
+  font-size: var(--type-small);
+  line-height: 1.4;
+  color: var(--auth-text-secondary);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.stats-tip[hidden] {
+  display: none;
+}
+
+.stats-tip strong {
+  font-size: var(--type-label);
+  color: var(--auth-text);
+}
+
+.stats-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 14px;
+  font-size: var(--type-small);
+  color: var(--auth-text-secondary);
+}
+
+.stats-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stats-sign {
+  width: 9px;
+  height: 9px;
+}
+
+.stats-sign-visits {
+  background: var(--auth-accent);
+  border-radius: 50%;
+}
+
+.stats-sign-others {
+  background: var(--look-order);
+  transform: rotate(45deg) scale(0.85);
+}
+
+.stats-sign-server {
+  border: 1.5px solid var(--auth-text);
+}
+
+.stats-clock {
+  margin-left: auto;
+  color: var(--auth-text);
+}
+
+/* ----- The panels under it ----- */
+
+.stats-note {
+  margin: 0;
+  font-size: var(--type-small);
+  line-height: 1.45;
+  color: var(--auth-text-secondary);
+}
+
+.stats-readout {
+  margin: 0;
+  min-height: 1.45em;
+  font-size: var(--type-small);
+  line-height: 1.45;
+  text-align: right;
+  color: var(--auth-text);
+}
+
+.stats-days {
+  border-radius: var(--auth-radius);
+  touch-action: pan-y;
+}
+
+.stats-days:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 6px;
+}
+
+.stats-chart-name {
+  margin: 0 0 8px;
+  font-family: var(--auth-font-body);
+  font-size: var(--type-small);
+  font-weight: 400;
+  color: var(--auth-text);
+}
+
+.stats-chart-name span {
+  margin-left: 6px;
+  color: var(--auth-text-secondary);
+}
+
+.stats-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 120px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.stats-bars-others {
+  --bar-color: var(--look-order);
+  height: 56px;
+  margin-bottom: 6px;
+}
+
+.stats-bar {
+  flex: 1;
+  min-width: 0;
+  height: max(3px, calc(var(--share) * 100%));
+  background: var(--bar-color, var(--auth-accent));
+  border-radius: 3px 3px 0 0;
+}
+
+.stats-bar.is-empty {
+  height: 1px;
+  opacity: 0.3;
+}
+
+.stats-days:has(.is-picked) .stats-bar:not(.is-picked) {
+  opacity: 0.4;
+}
+
+.stats-days-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--type-tiny);
+  color: var(--auth-text-secondary);
+}
+
+.stats-places,
+.stats-shares {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A line under each row, as long as its share. */
+.stats-place,
+.stats-shares li:not(.stats-note) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 0 10px;
+  background:
+    linear-gradient(var(--auth-accent), var(--auth-accent)) 0 100% / calc(var(--share) * 100%) 3px no-repeat,
+    linear-gradient(var(--hairline), var(--hairline)) 0 100% / 100% 3px no-repeat;
+  border: 0;
+  color: var(--auth-text);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-label);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.stats-place {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stats-place.is-marked .stats-place-name {
+  color: var(--auth-accent);
+}
+
+.stats-place:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 2px;
+}
+
+.stats-place-name,
+.stats-share-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stats-place-name small {
+  margin-left: 8px;
+  font-size: var(--type-small);
+  color: var(--auth-text-secondary);
+}
+
+.stats-place-count,
+.stats-share-count {
+  flex: none;
+  font-size: var(--type-small);
+  color: var(--auth-text-secondary);
+}
+
+.stats-shares-second {
+  margin-top: 22px;
+}
+
+.stats-hours svg {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto 12px;
+}
+
+.stats-hour-ring {
+  fill: none;
+  stroke: var(--hairline);
+}
+
+.stats-hour-slice {
+  fill: transparent;
+}
+
+.stats-hour-bar {
+  fill: var(--auth-accent);
+  opacity: 0.6;
+}
+
+.stats-hour:hover .stats-hour-bar,
+.stats-hour.is-busiest .stats-hour-bar {
+  opacity: 1;
+}
+
+.stats-hours text {
+  fill: var(--auth-text-secondary);
+  font-family: var(--auth-font-body);
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.stats-hours .stats-hour-name {
+  fill: var(--auth-text);
+  font-family: var(--auth-font-title);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.stats-hours .stats-hour-mark {
+  font-size: 9px;
+}
+
+.stats-facts {
+  display: grid;
+  margin: 0;
+}
+
+.stats-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--type-label);
+  line-height: 1.45;
+}
+
+.stats-facts > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.stats-facts dt {
+  color: var(--auth-text-secondary);
+}
+
+.stats-facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+:root[data-letters="capitals"] :is(.stats-hero-name, .stats-figures dt, .stats-facts dt, .stats-chart-name, .stats-online, .stats-legend) {
+  text-transform: uppercase;
+}
+
+/* ----- Wider screens ----- */
+
+@media (min-width: 600px) {
+  .stats-figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .stats-figures {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .stats-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .stats-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1280px) {
+  .stats-panels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-online.is-live::before {
+    animation: none;
+  }
+}
