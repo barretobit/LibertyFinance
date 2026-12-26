@@ -1,3 +1,6 @@
+v2.39 — 26 Dec 2026
+- Ready for the new address, libertyfinance.ch: once it is on, the old address leads there
+
 v2.38 — 26 Dec 2026
 - New page, stats.html: who uses Liberty Finance and from where, live on a map of the world. Total visits, visitors, countries and cities of the last 7, 30 or 90 days, and how many are online now
 - On the map each place sends its light to the server, countries with visits glow, and it is dark where it is night. Point at a place, on the map or in the list, for its figures. Programs and bots are told apart from people

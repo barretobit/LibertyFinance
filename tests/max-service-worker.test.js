@@ -3,6 +3,8 @@ const { loadScripts, test, assert } = require('./helpers');
 
 const SITE = 'https://site.test';
 const MAX = SITE + '/LibertyFinance/';
+// network.answer when the server sends every address on to another website.
+const MOVED = Symbol('moved');
 
 // A browser's cache storage: the first file kept that matches, as browsers do.
 function fakeCaches() {
@@ -33,8 +35,9 @@ function startWorker() {
     location: { origin: SITE, href: MAX + 'sw.js' },
     caches,
     Response: { error: () => 'NO ANSWER' },
-    fetch: async () => {
+    fetch: async (address, { redirect }) => {
       if (network.answer == null) throw new TypeError('offline');
+      if (network.answer === MOVED) return redirect === 'manual' ? { ok: false, type: 'opaqueredirect' } : { ok: true, redirected: true, clone: () => ({}) };
       const text = network.answer;
       return { ok: true, text, clone: () => ({ text }) };
     },
@@ -74,6 +77,13 @@ test('offline, a page opens for any profile; an unknown page opens the first one
   assert.strictEqual(await ask('dashboard.html?profile=4', 'navigate'), 'dashboard page');
   assert.strictEqual(await ask('nothing-here.html', 'navigate'), 'first page');
   assert.strictEqual(await ask('js/nothing.js'), 'NO ANSWER');
+});
+
+test('a page that moved to another website: the browser follows it itself, and nothing is kept', async () => {
+  const { caches, network, ask } = startWorker();
+  network.answer = MOVED;
+  assert.strictEqual((await ask('dashboard.html?profile=9', 'navigate')).type, 'opaqueredirect');
+  assert.strictEqual(caches.stores.size, 0);
 });
 
 test("Luc's files are none of its business: not answered, not kept", async () => {

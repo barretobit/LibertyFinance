@@ -17,6 +17,10 @@
  * Only Max's own files are cached. Calls to the LibertyFinance API and Randata (other origins)
  * pass straight through: account data is never stored by the service worker.
  *
+ * When the server sends a page to another address (barretobit.github.io to libertyfinance.ch), the
+ * browser gets that answer as it is and goes there itself. A page fetched from the other address
+ * and given under this one is refused by browsers.
+ *
  * Raise the number in CACHE with every release: the device then fetches all FILES again, so
  * offline also the pages not opened since the release match the new styles. Other apps on the same site (Evens, for
  * example) share the browser's cache storage, so on activate only older Max caches
@@ -24,7 +28,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v31';
+const CACHE = CACHE_PREFIX + 'v32';
 const FILES = [
   './',
   'index.html',
@@ -181,7 +185,7 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(
     // The URL, not the request: a navigation request cannot take the cache option.
-    fetch(event.request.url, { cache: 'no-cache' })
+    fetch(event.request.url, { cache: 'no-cache', redirect: event.request.mode === 'navigate' ? 'manual' : 'follow' })
       .then((response) => {
         if (response.ok) {
           const copy = response.clone();

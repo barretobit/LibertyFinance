@@ -13,7 +13,8 @@
  *   - anywhere else          -> the live API, also a local preview on localhost
  *
  * The live API accepts calls only from the origins in its Cors:AllowedOrigins
- * setting: GitHub Pages and http://localhost:8765 (`node server.js`).
+ * setting: https://libertyfinance.ch, https://barretobit.github.io and
+ * http://localhost:8765 (`node server.js`).
  */
 
 const ApiClient = (() => {
