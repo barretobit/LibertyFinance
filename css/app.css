@@ -4379,7 +4379,7 @@ button.max-version::before {
 
 /* ===== Labels in capitals: the classic look (data-letters, js/preferences.js) =====
  *
- * Every label is written as in a sentence and is put in capitals here, so that no other rule has
+ * Every label is written in Title Case and is put in capitals here, so that no other rule has
  * to know about it. What somebody typed stays as it is, but for the names that are titles. */
 
 :root[data-letters="capitals"] :is(

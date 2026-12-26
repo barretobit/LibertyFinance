@@ -360,7 +360,7 @@
     formOpen = true;
     editing = custodian || null;
     clearErrors(form);
-    form.querySelector('.profile-form-title').textContent = custodian ? 'Edit custodian' : 'New custodian';
+    form.querySelector('.profile-form-title').textContent = custodian ? 'Edit Custodian' : 'New Custodian';
     form.querySelector('[type="submit"]').textContent = custodian ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !custodian;
     form.elements.namedItem('name').value = custodian ? custodian.name : '';
@@ -557,7 +557,7 @@
     });
   });
 
-  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'Signing out…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
+  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'Signing Out…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
   exportButton.addEventListener('click', () => runWith(exportButton, 'Exporting…', dataStatus, exportEverything));
 
   newButton.addEventListener('click', () => {
@@ -588,7 +588,7 @@
   // Signs out even when the server cannot be reached (see ApiClient.logout).
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
-    logoutButton.textContent = 'Signing out…';
+    logoutButton.textContent = 'Signing Out…';
     await MaxPreferencesSync.save();
     await ApiClient.logout();
     goToSignIn();

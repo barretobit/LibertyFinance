@@ -61,7 +61,7 @@ const GamePortfolio = (() => {
     for (const position of game.positions.filter((entry) => !entry.short)) add(TYPE_NAMES[position.type], position.inAccount);
     for (const option of game.options.filter((entry) => !entry.written)) add('Options', option.inAccount);
     add('Cash', game.cash);
-    for (const home of game.homes) add('Homes, less mortgage', (home.value - home.mortgage) * game.cityUnitInAccount);
+    for (const home of game.homes) add('Homes, Less Mortgage', (home.value - home.mortgage) * game.cityUnitInAccount);
     for (const car of game.cars) add('Cars', car.sellPrice * game.cityUnitInAccount);
     for (const watch of game.watches) add('Watches', watch.sellPrice * game.cityUnitInAccount);
     return [...parts];
@@ -103,7 +103,7 @@ const GamePortfolio = (() => {
       if (preview.problem) return GameActions.say(preview.problem, 'problem');
       const agreed = await GameActions.ask({
         title: 'Exchange', action: 'Exchange',
-        rows: [['You give', GameFormat.money(units, from.value)], ['Rate', GameFormat.price(preview.price)], ['Fee', GameFormat.money(preview.commission, to.value)], ['You receive about', make('strong', { text: GameFormat.money(preview.total, to.value) })], ['When', preview.when]],
+        rows: [['You Give', GameFormat.money(units, from.value)], ['Rate', GameFormat.price(preview.price)], ['Fee', GameFormat.money(preview.commission, to.value)], ['You Receive About', make('strong', { text: GameFormat.money(preview.total, to.value) })], ['When', preview.when]],
       });
       if (agreed && (await GameActions.perform(button, () => GameApi.placeOrder(state.gameId, order), 'Exchange ordered.'))) amount.value = '';
     } }, amount, from, make('span', { text: 'To' }), to, make('button', { class: 'game-button', type: 'submit', text: 'Exchange' }));
@@ -116,7 +116,7 @@ const GamePortfolio = (() => {
     if (boxes.cash.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return;
     swap(boxes.cash, make('h2', { class: 'game-panel-title', text: 'Cash' }),
       table([{ label: 'Currency' }, { label: 'Balance', class: 'game-cell-number' }, { label: 'In ' + game.currency, class: 'game-cell-number' }, { label: 'Interest', class: 'game-cell-number' }],
-        game.wallets.map((wallet) => [wallet.currency, toned(GameFormat.amountOf(wallet.balance, wallet.currency), Math.min(0, wallet.balance)), GameFormat.number(wallet.inAccount, 0), GameFormat.share(wallet.interestRate)]), { caption: 'Cash per currency' }),
+        game.wallets.map((wallet) => [wallet.currency, toned(GameFormat.amountOf(wallet.balance, wallet.currency), Math.min(0, wallet.balance)), GameFormat.number(wallet.inAccount, 0), GameFormat.share(wallet.interestRate)]), { caption: 'Cash per Currency' }),
       note('What you buy in another currency is exchanged for you, for the same fee.'), exchangeForm());
   }
 
@@ -137,17 +137,17 @@ const GamePortfolio = (() => {
     const { broker } = state.rules;
     const share = (value) => GameFormat.share(value, 0);
     const room = game.brokerValue - game.maintenance;
-    swap(boxes.account, make('h2', { class: 'game-panel-title', text: 'Broker account' }),
+    swap(boxes.account, make('h2', { class: 'game-panel-title', text: 'Broker Account' }),
       figures([
-        ['Value of the account', GameFormat.money(game.brokerValue, game.currency)],
+        ['Value of the Account', GameFormat.money(game.brokerValue, game.currency)],
         ['Invested', GameFormat.money(game.invested, game.currency)],
-        ['Available to trade', GameFormat.money(game.availableFunds, game.currency)],
-        game.maintenance > 0 && ['Needed to keep positions', GameFormat.money(game.maintenance, game.currency)],
-        game.maintenance > 0 && ['Room before a margin call', toned(GameFormat.money(room, game.currency), room)],
+        ['Available to Trade', GameFormat.money(game.availableFunds, game.currency)],
+        game.maintenance > 0 && ['Needed to Keep Positions', GameFormat.money(game.maintenance, game.currency)],
+        game.maintenance > 0 && ['Room Before a Margin Call', toned(GameFormat.money(room, game.currency), room)],
       ]),
-      settingSwitch('margin', 'Margin account', 'Trade with borrowed money and sell short. The broker asks for ' + share(broker.shareInitialMargin) + ' of a share\'s price and ' + share(broker.etfInitialMargin)
+      settingSwitch('margin', 'Margin Account', 'Trade with borrowed money and sell short. The broker asks for ' + share(broker.shareInitialMargin) + ' of a share\'s price and ' + share(broker.etfInitialMargin)
         + ' of a fund\'s, and sells your positions when the account falls below what it needs. From USD ' + GameFormat.number(broker.marginMinimum, 0) + ' on.'),
-      settingSwitch('reinvestDividends', 'Reinvest dividends', 'Every dividend buys more of the same share at the close of the day.'));
+      settingSwitch('reinvestDividends', 'Reinvest Dividends', 'Every dividend buys more of the same share at the close of the day.'));
   }
 
   function drawTaxes() {
@@ -155,11 +155,11 @@ const GamePortfolio = (() => {
     const { taxes } = game;
     const city = GameStore.cityOf(game.city);
     const money = (amount) => GameFormat.money(amount, game.cityCurrency);
-    swap(boxes.taxes, make('h2', { class: 'game-panel-title', text: 'Taxes this year' }),
+    swap(boxes.taxes, make('h2', { class: 'game-panel-title', text: 'Taxes This Year' }),
       figures([
-        ['On gains', money(taxes.gains)], ['On dividends, interest and rent', money(taxes.income)], ['On wealth', money(taxes.wealth)],
-        ['Due at the end of the year', make('strong', { text: money(taxes.total) }), 'game-figure-total'],
-        taxes.lossesLeft > 0 && ['Losses kept for later gains', money(taxes.lossesLeft)],
+        ['On Gains', money(taxes.gains)], ['On Dividends, Interest and Rent', money(taxes.income)], ['On Wealth', money(taxes.wealth)],
+        ['Due at the End of the Year', make('strong', { text: money(taxes.total) }), 'game-figure-total'],
+        taxes.lossesLeft > 0 && ['Losses Kept for Later Gains', money(taxes.lossesLeft)],
       ]),
       taxes.isTrader ? make('p', { class: 'game-problem', text: 'You trade so much that ' + city.name + ' taxes your gains as income: ' + GameFormat.share(city.traderRate, 0) + '.' }) : null,
       make('ul', { class: 'game-notes' }, city.notes.map((text) => make('li', { text }))));
@@ -174,17 +174,17 @@ const GamePortfolio = (() => {
     for (const name of ['parts', 'currencies', 'account', 'taxes']) boxes[name] = make('div', {});
     for (const name of ['positions', 'orders', 'plans', 'cash']) boxes[name] = make('div', { class: 'game-table-box' });
     view.append(boxes.summary, make('div', { class: 'game-board' },
-      make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Since the start' }, picker('What the line shows', [{ value: 'netWorth', label: 'Net worth' }, { value: 'returnShare', label: 'Return' }, { value: 'freedom', label: 'Freedom' }], measure, (value) => {
+      make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Since the Start' }, picker('What the Line Shows', [{ value: 'netWorth', label: 'Net Worth' }, { value: 'returnShare', label: 'Return' }, { value: 'freedom', label: 'Freedom' }], measure, (value) => {
         measure = value;
         drawChart();
       }), chartBox),
       panel('Positions', {}, boxes.positions),
-      panel('Open orders', {}, boxes.orders, make('h3', { class: 'game-subtitle', text: 'Savings plans' }), boxes.plans),
+      panel('Open Orders', {}, boxes.orders, make('h3', { class: 'game-subtitle', text: 'Savings Plans' }), boxes.plans),
       panel(null, { 'aria-label': 'Taxes' }, boxes.taxes)),
-      make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Broker account' }, boxes.account),
-        panel('What you own', {}, boxes.parts, make('h3', { class: 'game-subtitle', text: 'At the broker, by currency' }), boxes.currencies),
+      make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Broker Account' }, boxes.account),
+        panel('What You Own', {}, boxes.parts, make('h3', { class: 'game-subtitle', text: 'At the Broker, by Currency' }), boxes.currencies),
         panel(null, { 'aria-label': 'Cash' }, boxes.cash))));
-    chart = GameChart.create(chartBox, 'Your game since the start');
+    chart = GameChart.create(chartBox, 'Your Game Since the Start');
   }
 
   function tile(label, value, detail) {
@@ -196,9 +196,9 @@ const GamePortfolio = (() => {
     if (!game || part === 'quotes') return;
     const invested = game.positions.reduce((sum, position) => sum + position.gain, 0) + game.options.reduce((sum, option) => sum + option.gain, 0);
     swap(boxes.summary,
-      tile('Net worth', GameFormat.money(game.netWorth, game.currency), toned(GameFormat.money(game.todayChange, game.currency, { sign: true }) + ' today', game.todayChange)),
+      tile('Net Worth', GameFormat.money(game.netWorth, game.currency), toned(GameFormat.money(game.todayChange, game.currency, { sign: true }) + ' today', game.todayChange)),
       tile('Return', toned(GameFormat.signedShare(game.returnShare), game.returnShare), 'of your investments, after costs'),
-      tile('Open gains', toned(GameFormat.money(invested, game.currency, { sign: true }), invested), 'before taxes'),
+      tile('Open Gains', toned(GameFormat.money(invested, game.currency, { sign: true }), invested), 'before taxes'),
       tile('Freedom', GameFormat.years(game.freedom), 'you could live without a salary'));
     swap(boxes.positions, GameTrade.positionsTable());
     swap(boxes.orders, GameTrade.ordersTable());

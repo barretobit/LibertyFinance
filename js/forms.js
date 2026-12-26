@@ -89,7 +89,7 @@ const MaxForms = (() => {
     input.type = visible ? 'text' : 'password';
     button.textContent = visible ? 'Hide' : 'Show';
     button.setAttribute('aria-pressed', String(visible));
-    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    button.setAttribute('aria-label', visible ? 'Hide Password' : 'Show Password');
   }
 
   function connectPasswordReveals(form) {

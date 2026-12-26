@@ -6,7 +6,7 @@
  */
 
 const MaxStatsReport = (() => {
-  const UNKNOWN_PLACE = 'Unknown place';
+  const UNKNOWN_PLACE = 'Unknown Place';
   const MAXIMUM_AREAS = 8;
 
   // Other names of countries, as the locations may have them, and their name on the map.
@@ -25,11 +25,11 @@ const MaxStatsReport = (() => {
 
   // The API's areas (StatsStore.AreaOf) as Max calls them.
   const AREA_NAMES = {
-    'asset-history': 'Asset history',
-    auth: 'Sign in',
+    'asset-history': 'Asset History',
+    auth: 'Sign In',
     game: 'VAULTY',
     style: 'Settings',
-    preferences: 'Old settings',
+    preferences: 'Old Settings',
   };
 
   function countryIndex(name) {

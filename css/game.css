@@ -25,7 +25,7 @@
   --text-large: calc(17px * var(--look-text));
   --text-title: calc(20px * var(--look-text));
   --text-figure: calc(22px * var(--look-text));
-  /* Between letters: labels in capitals need air, those written as in a sentence none. */
+  /* Between letters: labels in capitals need air, those in Title Case none. */
   --look-air: 0px;
 }
 
@@ -2393,7 +2393,7 @@
 
 /* ----- Labels in capitals (data-letters, as in css/app.css) -----
  *
- * Every label is written as in a sentence; .game-label is one inside other text. */
+ * Every label is written in Title Case; .game-label is one inside other text. */
 
 :root[data-letters="capitals"] :is(
   .game-label, .game-panel-title, .game-subtitle, .game-field-label, .game-button, .game-link, .game-pick, .game-side,

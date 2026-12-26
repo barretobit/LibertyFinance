@@ -18,7 +18,7 @@ const MaxAssets = (() => {
   const REAL_ESTATE = 'Real Estate';
   // What a year does to the value: the choices of the form.
   const YEARLY_CHANGES = [
-    ['same', 'Stays the same'],
+    ['same', 'Stays the Same'],
     ['loses', 'Loses'],
     ['gains', 'Gains'],
   ];

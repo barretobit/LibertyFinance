@@ -71,7 +71,7 @@
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearErrors(loginForm);
-    setBusy(loginForm, true, 'Signing in…');
+    setBusy(loginForm, true, 'Signing In…');
     try {
       await ApiClient.login(fieldValue(loginForm, 'login').trim(), fieldValue(loginForm, 'password'));
       loginForm.reset();

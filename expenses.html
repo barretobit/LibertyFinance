@@ -24,12 +24,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
   </head>
   <body data-money="expenses">
     <max-navigation></max-navigation>
@@ -48,7 +48,7 @@
         <p class="auth-status home-loading" id="money-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="money-error" hidden>
           <p class="auth-error" id="money-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="money-retry">Try again</button>
+          <button type="button" class="form-button primary" id="money-retry">Try Again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -58,11 +58,11 @@
           <!-- ===== The year: pick it, and its totals (js/money.js) ===== -->
           <section class="home-panel money-year" aria-labelledby="year-label">
             <div class="year-stepper">
-              <button type="button" class="year-step" id="year-previous" aria-label="Previous year">
+              <button type="button" class="year-step" id="year-previous" aria-label="Previous Year">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
               </button>
               <h2 class="year-label" id="year-label" aria-live="polite"></h2>
-              <button type="button" class="year-step" id="year-next" aria-label="Next year">
+              <button type="button" class="year-step" id="year-next" aria-label="Next Year">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
@@ -88,7 +88,7 @@
 
             <!-- New planned expense, or the one being changed (js/money.js sets the mode). -->
             <form id="expense-form" class="auth-form money-form" aria-labelledby="expense-form-title" novalidate hidden>
-              <h3 class="profile-form-title" id="expense-form-title">New expense</h3>
+              <h3 class="profile-form-title" id="expense-form-title">New Expense</h3>
               <div class="auth-field">
                 <label class="auth-label" for="expense-description">Description</label>
                 <input class="auth-input" id="expense-description" name="description" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" maxlength="200" placeholder="e.g. Rent" required aria-describedby="expense-description-error" />
@@ -106,7 +106,7 @@
                 <small class="auth-field-error" id="expense-amount-error" data-error-for="amount" hidden></small>
               </div>
               <div class="auth-field">
-                <span class="auth-label" id="expense-frequency-label">How often</span>
+                <span class="auth-label" id="expense-frequency-label">How Often</span>
                 <div class="auth-switch money-frequency" role="group" aria-labelledby="expense-frequency-label">
                   <button type="button" class="auth-switch-button" data-frequency="monthly" aria-pressed="true">Monthly</button>
                   <button type="button" class="auth-switch-button" data-frequency="yearly" aria-pressed="false">Yearly</button>
@@ -116,7 +116,7 @@
               <!-- Yearly and one-off expenses: the month it is paid in (js/money.js fills the months;
                    SPREAD OVER THE YEAR is for yearly ones only). -->
               <div class="auth-field" id="expense-payment-month-field" hidden>
-                <label class="auth-label" for="expense-payment-month">Paid in</label>
+                <label class="auth-label" for="expense-payment-month">Paid In</label>
                 <select class="auth-input auth-select" id="expense-payment-month" name="paymentmonth" aria-describedby="expense-payment-month-hint expense-payment-month-error"></select>
                 <small class="auth-hint" id="expense-payment-month-hint"></small>
                 <small class="auth-field-error" id="expense-payment-month-error" data-error-for="paymentmonth" hidden></small>
@@ -135,11 +135,11 @@
               <div class="profile-form-actions">
                 <button type="submit" class="form-button primary">Add</button>
                 <button type="button" class="form-button" data-cancel>Cancel</button>
-                <button type="button" class="profile-delete" data-delete hidden>Delete expense</button>
+                <button type="button" class="profile-delete" data-delete hidden>Delete Expense</button>
               </div>
             </form>
 
-            <ul class="money-list" id="money-list" aria-label="Expenses planned for the year, the costliest first"></ul>
+            <ul class="money-list" id="money-list" aria-label="Expenses Planned for the Year, the Costliest First"></ul>
             <p class="max-note dashboard-empty-note" id="list-empty" hidden></p>
             <!-- The year's plan, copied to the next year. -->
             <button type="button" class="footer-action money-copy" id="copy-expenses" hidden></button>
@@ -154,14 +154,14 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
     <script src="js/valuation.js?v=17"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/year-chart.js?v=1"></script>
-    <script src="js/money.js?v=8"></script>
+    <script src="js/money.js?v=9"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

@@ -11,7 +11,7 @@
 (() => {
   const SIGN_IN_PAGE = './';
   const SETTINGS_PAGE = 'settings.html';
-  const TITLES = { good: 'All good', attention: 'Needs a look', problem: 'Problem' };
+  const TITLES = { good: 'All Good', attention: 'Needs a Look', problem: 'Problem' };
   // Never color alone: a sign per state, named under the nights when it shows.
   const NIGHT_STATES = {
     finished: { sign: '✓', name: 'finished' },
@@ -104,15 +104,15 @@
     if (!report.nights) return;
     drawNights(report.nights);
     const facts = [];
-    if (report.runningSince) facts.push(['Running now', 'since ' + clockOf(report.runningSince)]);
+    if (report.runningSince) facts.push(['Running Now', 'since ' + clockOf(report.runningSince)]);
     const { lastRun } = report;
     if (lastRun) {
-      facts.push(['Last finished', momentOf(lastRun.finishedAt)]);
+      facts.push(['Last Finished', momentOf(lastRun.finishedAt)]);
       facts.push(['Took', numberText(lastRun.minutes) + ' minutes']);
       if (lastRun.assets !== null) facts.push(['Assets', numberText(lastRun.assets) + ', ' + (lastRun.failedCount || 'none') + ' failed']);
-      facts.push(['Prices written', numberText(lastRun.rows)]);
+      facts.push(['Prices Written', numberText(lastRun.rows)]);
     } else {
-      facts.push(['Last finished', 'not in the last 7 days']);
+      facts.push(['Last Finished', 'not in the last 7 days']);
     }
     drawFacts('run-facts', facts);
   }
@@ -121,13 +121,13 @@
     const facts = [];
     if (server) {
       facts.push(['Version', server.version + ' (' + server.commit + ')']);
-      facts.push(['Answered in', numberText(server.seconds) + ' seconds']);
+      facts.push(['Answered In', numberText(server.seconds) + ' seconds']);
     } else {
       facts.push(['Server', 'no answer']);
     }
     if (prices) {
-      facts.push(['Newest price', MaxFormat.dayLabel(prices.newestDate, MaxFormat.localToday())]);
-      facts.push(['Prices loaded', momentOf(prices.loadedAt)]);
+      facts.push(['Newest Price', MaxFormat.dayLabel(prices.newestDate, MaxFormat.localToday())]);
+      facts.push(['Prices Loaded', momentOf(prices.loadedAt)]);
       facts.push(['Assets', numberText(prices.assets)]);
       const outdated = prices.outdatedAssets.map((asset) => asset.symbol + ' (' + (asset.last_date ? MaxFormat.dayLabel(asset.last_date, MaxFormat.localToday()) : 'no price') + ')');
       facts.push(['Outdated', outdated.join(', ') || 'none']);

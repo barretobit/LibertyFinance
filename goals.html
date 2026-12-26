@@ -24,12 +24,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
   </head>
   <body data-page="goals">
     <max-navigation></max-navigation>
@@ -48,7 +48,7 @@
         <p class="auth-status home-loading" id="money-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="money-error" hidden>
           <p class="auth-error" id="money-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="money-retry">Try again</button>
+          <button type="button" class="form-button primary" id="money-retry">Try Again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -80,10 +80,10 @@
             <p class="auth-error money-list-error" id="list-error" role="alert" hidden></p>
 
             <form id="goal-form" class="auth-form money-form" aria-labelledby="goal-form-title" novalidate hidden>
-              <h3 class="profile-form-title" id="goal-form-title">New goal</h3>
+              <h3 class="profile-form-title" id="goal-form-title">New Goal</h3>
               <div class="auth-field">
                 <label class="auth-label" for="goal-name">Name</label>
-                <input class="auth-input" id="goal-name" name="name" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" maxlength="100" placeholder="e.g. Emergency fund" required aria-describedby="goal-name-error" />
+                <input class="auth-input" id="goal-name" name="name" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" maxlength="100" placeholder="e.g. Emergency Fund" required aria-describedby="goal-name-error" />
                 <small class="auth-field-error" id="goal-name-error" data-error-for="name" hidden></small>
               </div>
               <div class="money-amount">
@@ -104,7 +104,7 @@
                 <legend class="auth-label">Accounts</legend>
                 <ul class="goal-allocation-list" id="allocation-list"></ul>
                 <p class="max-note goal-allocation-empty" id="allocation-empty">No account yet: the goal shows its target only.</p>
-                <button type="button" class="footer-action goal-add-account" id="add-account">+ Add account</button>
+                <button type="button" class="footer-action goal-add-account" id="add-account">+ Add Account</button>
                 <small class="auth-field-error" id="goal-allocations-error" data-error-for="allocations" hidden></small>
               </fieldset>
 
@@ -112,11 +112,11 @@
               <div class="profile-form-actions">
                 <button type="submit" class="form-button primary">Add</button>
                 <button type="button" class="form-button" data-cancel>Cancel</button>
-                <button type="button" class="profile-delete" data-delete hidden>Delete goal</button>
+                <button type="button" class="profile-delete" data-delete hidden>Delete Goal</button>
               </div>
             </form>
 
-            <ul class="money-list goal-list" id="goal-list" aria-label="Goals, priority 1 first"></ul>
+            <ul class="money-list goal-list" id="goal-list" aria-label="Goals, Priority 1 First"></ul>
             <p class="max-note dashboard-empty-note" id="list-empty" hidden>No goals yet. + New sets a target and the accounts that fund it.</p>
           </section>
         </div>
@@ -129,13 +129,13 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
     <script src="js/valuation.js?v=17"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/goals.js?v=5"></script>
+    <script src="js/goals.js?v=6"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

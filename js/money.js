@@ -222,8 +222,8 @@
       compared = 'vs ' + (result.comparedMonths === 1 ? lastMonth : 'Jan–' + lastMonth) + ' ' + previousYear;
     }
     const figures = isIncomes
-      ? [['Total', money(result.total, mainCurrency, withoutCents)], ['A month', money(result.perMonth, mainCurrency, withoutCents), 'On average, over the months with an income']]
-      : [['A year', money(result.total, mainCurrency, withoutCents)], ['A month', money(result.perMonth, mainCurrency, withoutCents), 'On average: the year ÷ 12']];
+      ? [['Total', money(result.total, mainCurrency, withoutCents)], ['A Month', money(result.perMonth, mainCurrency, withoutCents), 'On average, over the months with an income']]
+      : [['A Year', money(result.total, mainCurrency, withoutCents)], ['A Month', money(result.perMonth, mainCurrency, withoutCents), 'On average: the year ÷ 12']];
     figures.push([compared, changeText(result.change, mainCurrency)]);
 
     yearFigures.replaceChildren(
@@ -339,7 +339,7 @@
         const amount = element('span', 'money-row-amount', money(expense.amount, expense.currency));
         const partOfYear = result.total > 0 ? expense.yearlyCost / result.total : 0;
         const share = element('span', 'money-row-share', percent(partOfYear * 100));
-        share.title = 'Of the year';
+        share.title = 'Of the Year';
         if (partOfYear > 0) amount.append(share);
         const row = itemRow(expense, 'money-row money-row-shared', text, amount);
         row.firstChild.style.setProperty('--share', String(partOfYear));
@@ -374,7 +374,7 @@
     paymentMonthField.hidden = value === 'monthly';
     const months = [];
     for (let monthNumber = 1; monthNumber <= 12; monthNumber++) months.push([String(monthNumber), monthName(monthNumber)]);
-    fillSelect(paymentMonthSelect, value === 'yearly' ? [['', 'Spread over the year'], ...months] : months);
+    fillSelect(paymentMonthSelect, value === 'yearly' ? [['', 'Spread Over the Year'], ...months] : months);
     paymentMonthSelect.value = picked || (value === 'once' ? String(currentMonthNumber()) : '');
     paymentMonthHint.textContent = PAYMENT_MONTH_HINTS[value] || '';
   }
@@ -402,7 +402,7 @@
     editing = item || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = (item ? 'Edit ' : 'New ') + (isIncomes ? 'income' : 'expense');
+    form.querySelector('.profile-form-title').textContent = (item ? 'Edit ' : 'New ') + (isIncomes ? 'Income' : 'Expense');
     form.querySelector('[type="submit"]').textContent = item ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !item;
     const fields = form.elements;

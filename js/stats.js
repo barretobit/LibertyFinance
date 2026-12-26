@@ -94,11 +94,11 @@
     online.classList.toggle('is-live', totals.onlineNow > 0);
     drawFacts('figures', [
       ['Visitors', numberText(totals.visitors)],
-      ['Signed in', numberText(totals.signedInUsers)],
+      ['Signed In', numberText(totals.signedInUsers)],
       ['Countries', numberText(totals.countries)],
       ['Cities', numberText(totals.cities)],
       ['Requests', numberText(totals.requests)],
-      ['Programs and bots', numberText(totals.otherRequests)],
+      ['Programs and Bots', numberText(totals.otherRequests)],
     ]);
   }
 
@@ -264,10 +264,10 @@
   function drawServer({ totals }) {
     const hasRequests = totals.requests > 0;
     drawFacts('server-facts', [
-      ['Answers in', hasRequests ? timeText(totals.medianMs) : 'no requests'],
-      ['95 of 100 within', hasRequests ? timeText(totals.slowMs) : 'no requests'],
+      ['Answers In', hasRequests ? timeText(totals.medianMs) : 'no requests'],
+      ['95 Of 100 Within', hasRequests ? timeText(totals.slowMs) : 'no requests'],
       ['Errors', totals.errors ? numberText(totals.errors) : 'none'],
-      ['Stopped for too many requests', totals.refused ? numberText(totals.refused) : 'none'],
+      ['Stopped for Too Many Requests', totals.refused ? numberText(totals.refused) : 'none'],
     ]);
   }
 

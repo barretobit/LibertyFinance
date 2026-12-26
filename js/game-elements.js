@@ -1,7 +1,7 @@
 /* ===== Small helpers to build the game's pages (js/game-elements.js) =====
  *
  * make('button', { class: 'game-button', text: 'Buy', onclick: buy }, ...children)
- * Text is always written as text, never as HTML, and as in a sentence: a look with labels in
+ * Text is always written as text, never as HTML, and labels in Title Case: a look with labels in
  * capitals gets them from css/game.css.
  */
 

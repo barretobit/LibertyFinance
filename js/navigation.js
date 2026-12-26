@@ -48,13 +48,13 @@ const MaxNavigation = (() => {
   // What the search finds besides the places: parts of the settings page, by their id there.
   const SETTINGS = [
     { name: 'Look', address: 'settings.html#look', words: 'theme dark light appearance accent colors background wallpaper' },
-    { name: 'Reading and layout', address: 'settings.html#reading', words: 'font text size large small spacing labels capitals movement menu top side page width' },
+    { name: 'Reading and Layout', address: 'settings.html#reading', words: 'font text size large small spacing labels capitals movement menu top side page width' },
     { name: 'Numbers', address: 'settings.html#numbers', words: 'amounts cents decimal format' },
-    { name: 'Dashboard cards', address: 'settings.html#cards', words: 'order hide start period' },
-    { name: 'This profile', address: 'settings.html#profile', words: 'name main currency closed accounts' },
+    { name: 'Dashboard Cards', address: 'settings.html#cards', words: 'order hide start period' },
+    { name: 'This Profile', address: 'settings.html#profile', words: 'name main currency closed accounts' },
     { name: 'Custodians', address: 'settings.html#custodians', words: 'banks brokers' },
-    { name: 'Your login', address: 'settings.html#login', words: 'password email username sign out devices' },
-    { name: 'Export your data', address: 'settings.html#data', words: 'csv download delete' },
+    { name: 'Your Login', address: 'settings.html#login', words: 'password email username sign out devices' },
+    { name: 'Export Your Data', address: 'settings.html#data', words: 'csv download delete' },
   ];
 
   const currentPlace = location.pathname.split('/').pop().replace(/\.html$/, '');
@@ -117,7 +117,7 @@ const MaxNavigation = (() => {
   function profileLink(className) {
     const link = element('a', className);
     link.href = PROFILES_PAGE;
-    link.setAttribute('aria-label', 'Change profile');
+    link.setAttribute('aria-label', 'Change Profile');
     link.append(element('span', 'nav-profile-initial'), element('span', 'nav-profile-name'));
     return link;
   }
@@ -136,7 +136,7 @@ const MaxNavigation = (() => {
   let sheet = null;
   function openSheet() {
     if (!sheet) {
-      sheet = createWindow('nav-sheet', 'All places');
+      sheet = createWindow('nav-sheet', 'All Places');
       const places = element('div', 'nav-sheet-places');
       places.append(...PLACES.map((place) => placeLink('nav-sheet-place', place)));
       const foot = element('div', 'nav-sheet-foot');
@@ -144,7 +144,7 @@ const MaxNavigation = (() => {
         sheet.close();
         openSearch();
       };
-      foot.append(profileLink('nav-profile'), button('header-tool', 'search', 'Search', searchFromHere), button('header-tool', 'theme', 'Dark or light', toggleTheme));
+      foot.append(profileLink('nav-profile'), button('header-tool', 'search', 'Search', searchFromHere), button('header-tool', 'theme', 'Dark or Light', toggleTheme));
       sheet.append(places, foot);
       fillProfileLinks();
     }
@@ -164,8 +164,8 @@ const MaxNavigation = (() => {
     return [
       ...PLACES.map((place) => ({ ...place, icon: place.id })),
       ...portfolios.map(({ id, name }) => ({ name, kind: 'Portfolio', icon: 'portfolios', address: 'portfolios.html?portfolio=' + id })),
-      { name: MaxPreferences.scheme() === 'dark' ? 'Light theme' : 'Dark theme', kind: 'Action', icon: 'theme', words: 'look color night day', run: toggleTheme },
-      { name: 'Change profile', kind: 'Action', icon: 'profiles', address: PROFILES_PAGE },
+      { name: MaxPreferences.scheme() === 'dark' ? 'Light Theme' : 'Dark Theme', kind: 'Action', icon: 'theme', words: 'look color night day', run: toggleTheme },
+      { name: 'Change Profile', kind: 'Action', icon: 'profiles', address: PROFILES_PAGE },
       ...SETTINGS.map((setting) => ({ ...setting, kind: 'Setting', icon: 'settings' })),
     ];
   }
@@ -174,12 +174,12 @@ const MaxNavigation = (() => {
   function createSearch() {
     const dialog = createWindow('nav-search', 'Search');
     const input = element('input', 'nav-search-input');
-    Object.assign(input, { type: 'text', placeholder: 'Go to…', autocomplete: 'off', spellcheck: false });
+    Object.assign(input, { type: 'text', placeholder: 'Go To…', autocomplete: 'off', spellcheck: false });
     const list = element('div', 'nav-search-list');
     list.id = 'nav-search-list';
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', 'Found');
-    Object.entries({ role: 'combobox', 'aria-label': 'Go to', 'aria-expanded': 'true', 'aria-controls': list.id, enterkeyhint: 'go' }).forEach(([name, value]) => input.setAttribute(name, value));
+    Object.entries({ role: 'combobox', 'aria-label': 'Go To', 'aria-expanded': 'true', 'aria-controls': list.id, enterkeyhint: 'go' }).forEach(([name, value]) => input.setAttribute(name, value));
     const field = element('div', 'nav-search-field');
     field.append(icon('search'), input);
     dialog.append(field, list);
@@ -277,7 +277,7 @@ const MaxNavigation = (() => {
 
       const tabs = element('nav', 'nav-tabs');
       tabs.setAttribute('aria-label', 'Places');
-      const more = button('nav-tab', 'more', 'All places', openSheet);
+      const more = button('nav-tab', 'more', 'All Places', openSheet);
       more.append(element('span', 'place-name', 'More'));
       // The page shown is one of those under More.
       if (PLACES.some((place) => place.id === currentPlace && !place.isTab)) more.classList.add('is-current');

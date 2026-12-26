@@ -23,19 +23,19 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
     <link rel="stylesheet" href="css/status.css?v=2" />
   </head>
   <body data-page="status">
     <max-navigation></max-navigation>
     <div class="home-shell">
       <header class="home-header money-header">
-        <a class="money-back is-shown" href="settings.html" aria-label="Back to the settings">
+        <a class="money-back is-shown" href="settings.html" aria-label="Back to the Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
@@ -62,8 +62,8 @@
 
             <!-- ===== The nightly run: the last 7 nights, then the last run ===== -->
             <section class="home-panel" id="run-panel" aria-labelledby="run-heading">
-              <h2 class="home-panel-title" id="run-heading">Nightly run</h2>
-              <ol class="status-nights" id="nights" aria-label="The last 7 nights"></ol>
+              <h2 class="home-panel-title" id="run-heading">Nightly Run</h2>
+              <ol class="status-nights" id="nights" aria-label="The Last 7 Nights"></ol>
               <p class="status-legend" id="nights-legend"></p>
               <dl class="status-facts" id="run-facts"></dl>
             </section>
@@ -71,13 +71,13 @@
 
           <div class="settings-column">
             <section class="home-panel" aria-labelledby="server-heading">
-              <h2 class="home-panel-title" id="server-heading">Server and prices</h2>
+              <h2 class="home-panel-title" id="server-heading">Server and Prices</h2>
               <dl class="status-facts" id="server-facts"></dl>
             </section>
 
             <!-- ===== What the runs wrote down in 7 days: errors in full, warnings counted ===== -->
             <section class="home-panel" id="messages-panel" aria-labelledby="messages-heading">
-              <h2 class="home-panel-title" id="messages-heading">Messages, 7 days</h2>
+              <h2 class="home-panel-title" id="messages-heading">Messages, 7 Days</h2>
               <ul class="status-messages" id="messages"></ul>
               <p class="setting-value" id="messages-empty">None.</p>
             </section>
@@ -100,7 +100,7 @@
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/format.js?v=4"></script>
     <script src="js/status-report.js?v=1"></script>
-    <script src="js/status.js?v=2"></script>
+    <script src="js/status.js?v=3"></script>
     <script src="js/version.js?v=3"></script>
   </body>
 </html>

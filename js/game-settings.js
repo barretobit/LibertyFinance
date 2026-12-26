@@ -15,7 +15,7 @@ const GameSettings = (() => {
   function open() {
     const content = make('div', { class: 'game-settings-body' },
       section('Look', 'look'),
-      section('Reading and layout', 'reading'),
+      section('Reading and Layout', 'reading'),
       section('Numbers', 'numbers'),
       make('div', { 'data-choices': 'reset' }),
       note('Saved in your login: the same on all your devices. Your profiles have the same choices, and keep their own.'));

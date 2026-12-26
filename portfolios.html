@@ -24,12 +24,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
   </head>
   <body>
     <max-navigation></max-navigation>
@@ -37,7 +37,7 @@
       <!-- The page's name, the profile's name above it. A phone showing one portfolio has its name and
            value there instead, and on the left the way back to the list (js/portfolios.js). -->
       <header class="home-header money-header">
-        <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to all portfolios">
+        <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to All Portfolios">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
@@ -53,7 +53,7 @@
         <p class="auth-status home-loading" id="portfolios-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="portfolios-error" hidden>
           <p class="auth-error" id="portfolios-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="portfolios-retry">Try again</button>
+          <button type="button" class="form-button primary" id="portfolios-retry">Try Again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -63,7 +63,7 @@
         <div class="home-content portfolios-content" id="portfolios-content" data-view="list" hidden>
           <!-- ===== All portfolios: what they are worth together, and one row each ===== -->
           <div class="portfolios-side">
-            <section class="home-panel portfolios-total" aria-label="All portfolios">
+            <section class="home-panel portfolios-total" aria-label="All Portfolios">
               <div class="dashboard-wealth-item">
                 <h2 class="dashboard-label">Total</h2>
                 <p class="dashboard-total" id="portfolios-total"></p>
@@ -86,17 +86,17 @@
               <div id="portfolio-form-new-slot"></div>
               <ul class="portfolios-list" id="portfolios-list"></ul>
               <div class="profile-empty" id="portfolios-empty" hidden>
-                <p class="profile-empty-title">No portfolios yet</p>
+                <p class="profile-empty-title">No Portfolios Yet</p>
                 <p>A portfolio groups accounts, such as Savings or Retirement. + New adds the first one.</p>
               </div>
               <!-- Accounts closed from their pencil, each with REOPEN; hidden while there are none. -->
               <div class="closed-accounts" id="closed-accounts" hidden>
                 <button type="button" class="account-transactions-toggle" id="closed-toggle" aria-controls="closed-list" aria-expanded="false">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
-                  <span>Closed accounts</span>
+                  <span>Closed Accounts</span>
                   <span class="account-transactions-count" id="closed-count"></span>
                 </button>
-                <ul class="closed-list" id="closed-list" aria-label="Closed accounts" hidden></ul>
+                <ul class="closed-list" id="closed-list" aria-label="Closed Accounts" hidden></ul>
               </div>
             </section>
           </div>
@@ -115,10 +115,10 @@
               <!-- New account in this portfolio, or the one being changed (js/portfolios.js sets the
                    mode and shows the fields that fit the account's type). -->
               <form id="account-form" class="auth-form money-form" aria-labelledby="account-form-title" novalidate hidden>
-                <h3 class="profile-form-title" id="account-form-title">New account</h3>
+                <h3 class="profile-form-title" id="account-form-title">New Account</h3>
                 <div class="auth-field">
                   <label class="auth-label" for="account-name">Name</label>
-                  <input class="auth-input" id="account-name" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="100" placeholder="e.g. Savings account" required aria-describedby="account-name-error" />
+                  <input class="auth-input" id="account-name" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="100" placeholder="e.g. Savings Account" required aria-describedby="account-name-error" />
                   <small class="auth-field-error" id="account-name-error" data-error-for="name" hidden></small>
                 </div>
                 <div class="form-pair">
@@ -128,9 +128,9 @@
                       <option value="Cash Account">Cash</option>
                       <option value="Investment Account">Investment</option>
                       <option value="Retirement Fund">Retirement</option>
-                      <option value="Precious Metal">Precious metal</option>
-                      <option value="Real Estate">Real estate</option>
-                      <option value="Tangible Asset">Tangible asset</option>
+                      <option value="Precious Metal">Precious Metal</option>
+                      <option value="Real Estate">Real Estate</option>
+                      <option value="Tangible Asset">Tangible Asset</option>
                     </select>
                   </div>
                   <div class="auth-field">
@@ -151,10 +151,10 @@
                 <!-- Investment Account only, one of two kinds: its value is typed in, or it is worth its
                      stocks and funds at the market price. -->
                 <div class="auth-field" id="account-automatic-field" hidden>
-                  <label class="auth-label" for="account-valued-by">Its value</label>
+                  <label class="auth-label" for="account-valued-by">Its Value</label>
                   <select class="auth-input auth-select" id="account-valued-by" name="valuedby" aria-describedby="account-automatic-hint">
-                    <option value="user">I update it myself</option>
-                    <option value="market">From its stocks and funds</option>
+                    <option value="user">I Update It Myself</option>
+                    <option value="market">From Its Stocks and Funds</option>
                   </select>
                   <small class="auth-hint" id="account-automatic-hint"></small>
                 </div>
@@ -169,12 +169,12 @@
                 </div>
                 <!-- + NEW CUSTODIAN picked: its name, saved with the account. -->
                 <div class="auth-field" id="account-custodian-name-field" hidden>
-                  <label class="auth-label" for="account-custodian-name">New custodian</label>
+                  <label class="auth-label" for="account-custodian-name">New Custodian</label>
                   <input class="auth-input" id="account-custodian-name" name="custodianname" type="text" autocomplete="off" autocapitalize="words" maxlength="100" placeholder="e.g. UBS, Interactive Brokers" aria-describedby="account-custodian-name-error" />
                   <small class="auth-field-error" id="account-custodian-name-error" data-error-for="custodianname" hidden></small>
                 </div>
                 <div class="auth-field" id="account-opening-date-field">
-                  <label class="auth-label" for="account-opening-date">Tracked from</label>
+                  <label class="auth-label" for="account-opening-date">Tracked From</label>
                   <input class="auth-input" id="account-opening-date" name="openingdate" type="date" required aria-describedby="account-opening-date-hint account-opening-date-error" />
                   <small class="auth-hint" id="account-opening-date-hint">The day Liberty Finance starts following the account.</small>
                   <small class="auth-field-error" id="account-opening-date-error" data-error-for="openingdate" hidden></small>
@@ -183,20 +183,20 @@
                      valued from their assets. -->
                 <div class="form-group" id="account-opening-fields">
                   <div class="auth-field">
-                    <label class="auth-label" for="account-opening-value" id="account-opening-value-label">Value then</label>
+                    <label class="auth-label" for="account-opening-value" id="account-opening-value-label">Value Then</label>
                     <input class="auth-input" id="account-opening-value" name="openingvalue" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="account-opening-value-hint account-opening-value-error" />
                     <small class="auth-hint" id="account-opening-value-hint">What the account held that day. Never counted as money put in, nor as a gain.</small>
                     <small class="auth-field-error" id="account-opening-value-error" data-error-for="openingvalue" hidden></small>
                   </div>
                   <!-- Precious Metal only. -->
                   <div class="auth-field" id="account-opening-quantity-field" hidden>
-                    <label class="auth-label" for="account-opening-quantity">Grams then</label>
+                    <label class="auth-label" for="account-opening-quantity">Grams Then</label>
                     <input class="auth-input" id="account-opening-quantity" name="openingquantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="account-opening-quantity-error" />
                     <small class="auth-field-error" id="account-opening-quantity-error" data-error-for="openingquantity" hidden></small>
                   </div>
                   <!-- Investment Account and Retirement Fund only. -->
                   <div class="auth-field" id="account-cost-basis-field" hidden>
-                    <label class="auth-label" for="account-cost-basis">Own money in it</label>
+                    <label class="auth-label" for="account-cost-basis">Own Money in It</label>
                     <input class="auth-input" id="account-cost-basis" name="openingcostbasis" type="text" inputmode="decimal" autocomplete="off" aria-describedby="account-cost-basis-hint account-cost-basis-error" />
                     <small class="auth-hint" id="account-cost-basis-hint">The part of that value you paid in yourself. Empty: all of it.</small>
                     <small class="auth-field-error" id="account-cost-basis-error" data-error-for="openingcostbasis" hidden></small>
@@ -204,11 +204,11 @@
                 </div>
                 <p class="auth-hint account-assets-hint" id="account-assets-hint" hidden>Its value comes from its assets (a home, a car), net of any mortgage. + Add on the account adds them.</p>
                 <fieldset class="form-toggles">
-                  <legend class="auth-label">Counts in</legend>
-                  <label class="form-toggle"><input type="checkbox" name="innetworth" /> <span>Net worth</span></label>
-                  <label class="form-toggle"><input type="checkbox" name="inliquidnetworth" /> <span>Liquid net worth</span></label>
-                  <label class="form-toggle" id="account-track-toggle"><input type="checkbox" name="trackperformance" /> <span>Investments performance</span></label>
-                  <label class="form-toggle" id="account-value-only-toggle"><input type="checkbox" name="valueonly" aria-describedby="account-value-only-hint" /> <span>Value only</span></label>
+                  <legend class="auth-label">Counts In</legend>
+                  <label class="form-toggle"><input type="checkbox" name="innetworth" /> <span>Net Worth</span></label>
+                  <label class="form-toggle"><input type="checkbox" name="inliquidnetworth" /> <span>Liquid Net Worth</span></label>
+                  <label class="form-toggle" id="account-track-toggle"><input type="checkbox" name="trackperformance" /> <span>Investments Performance</span></label>
+                  <label class="form-toggle" id="account-value-only-toggle"><input type="checkbox" name="valueonly" aria-describedby="account-value-only-hint" /> <span>Value Only</span></label>
                   <small class="auth-hint" id="account-value-only-hint">For money others pay in, such as a pension fund: its value counts, its changes are neither money you added nor a gain.</small>
                 </fieldset>
                 <div class="auth-field">
@@ -220,8 +220,8 @@
                   <button type="submit" class="form-button primary">Add</button>
                   <button type="button" class="form-button" data-cancel>Cancel</button>
                   <div class="form-quiet-actions" data-change-only hidden>
-                    <button type="button" class="profile-delete account-close" data-close>Close account</button>
-                    <button type="button" class="profile-delete" data-delete>Delete account</button>
+                    <button type="button" class="profile-delete account-close" data-close>Close Account</button>
+                    <button type="button" class="profile-delete" data-delete>Delete Account</button>
                   </div>
                 </div>
               </form>
@@ -235,7 +235,7 @@
 
                 <!-- New transaction, or the one being changed: the fields that fit its type. -->
                 <form id="transaction-form" class="auth-form money-form" aria-labelledby="transaction-form-title" novalidate hidden>
-                  <h4 class="profile-form-title" id="transaction-form-title">New transaction</h4>
+                  <h4 class="profile-form-title" id="transaction-form-title">New Transaction</h4>
                   <div class="transaction-pair">
                     <div class="auth-field">
                       <label class="auth-label" for="transaction-type">Type</label>
@@ -259,8 +259,8 @@
                     <!-- Shares only. -->
                     <div class="auth-field" id="transaction-symbol-field">
                       <label class="auth-label" for="transaction-symbol" id="transaction-symbol-label">Symbol</label>
-                      <input class="auth-input asset-picker-input" id="transaction-symbol" name="symbol" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" placeholder="Search a name or symbol" aria-describedby="transaction-symbol-hint transaction-symbol-error" />
-                      <div id="transaction-symbols" aria-label="Stocks and funds"></div>
+                      <input class="auth-input asset-picker-input" id="transaction-symbol" name="symbol" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="32" placeholder="Search a Name or Symbol" aria-describedby="transaction-symbol-hint transaction-symbol-error" />
+                      <div id="transaction-symbols" aria-label="Stocks and Funds"></div>
                       <small class="auth-hint" id="transaction-symbol-hint"></small>
                       <small class="auth-field-error" id="transaction-symbol-error" data-error-for="symbol" hidden></small>
                     </div>
@@ -270,14 +270,14 @@
                       <small class="auth-field-error" id="transaction-quantity-error" data-error-for="quantity" hidden></small>
                     </div>
                     <div class="auth-field">
-                      <label class="auth-label" for="transaction-price" id="transaction-price-label">Price per share</label>
+                      <label class="auth-label" for="transaction-price" id="transaction-price-label">Price per Share</label>
                       <input class="auth-input" id="transaction-price" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="transaction-price-hint transaction-price-error" />
                       <small class="auth-hint" id="transaction-price-hint" aria-live="polite" hidden></small>
                       <small class="auth-field-error" id="transaction-price-error" data-error-for="unitprice" hidden></small>
                     </div>
                     <!-- An account worth its stocks and funds: the fee comes from the total. -->
                     <div class="auth-field" id="transaction-total-field" hidden>
-                      <label class="auth-label" for="transaction-paid" id="transaction-paid-label">Total paid</label>
+                      <label class="auth-label" for="transaction-paid" id="transaction-paid-label">Total Paid</label>
                       <input class="auth-input" id="transaction-paid" name="total" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-describedby="transaction-paid-hint transaction-paid-error" />
                       <small class="auth-hint" id="transaction-paid-hint"></small>
                       <small class="auth-field-error" id="transaction-paid-error" data-error-for="total" hidden></small>
@@ -298,7 +298,7 @@
                   <div class="profile-form-actions">
                     <button type="submit" class="form-button primary">Add</button>
                     <button type="button" class="form-button" data-cancel>Cancel</button>
-                    <button type="button" class="profile-delete" data-delete hidden>Delete transaction</button>
+                    <button type="button" class="profile-delete" data-delete hidden>Delete Transaction</button>
                   </div>
                 </form>
 
@@ -314,7 +314,7 @@
 
                 <!-- New asset, or the one being changed. -->
                 <form id="asset-form" class="auth-form money-form" aria-labelledby="asset-form-title" novalidate hidden>
-                  <h4 class="profile-form-title" id="asset-form-title">New asset</h4>
+                  <h4 class="profile-form-title" id="asset-form-title">New Asset</h4>
                   <div class="auth-field">
                     <label class="auth-label" for="asset-name">Name</label>
                     <input class="auth-input" id="asset-name" name="name" type="text" autocomplete="off" enterkeyhint="next" maxlength="100" required aria-describedby="asset-name-error" />
@@ -332,30 +332,30 @@
                     <small class="auth-field-error" id="asset-purchase-value-error" data-error-for="purchasevalue" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="asset-purchase-date">Bought on</label>
+                    <label class="auth-label" for="asset-purchase-date">Bought On</label>
                     <input class="auth-input" id="asset-purchase-date" name="purchasedate" type="date" required aria-describedby="asset-purchase-date-error" />
                     <small class="auth-field-error" id="asset-purchase-date-error" data-error-for="purchasedate" hidden></small>
                   </div>
                   <!-- Real estate only. -->
                   <div class="auth-field" id="asset-mortgage-field" hidden>
-                    <label class="auth-label" for="asset-mortgage">Mortgage then (100%)</label>
+                    <label class="auth-label" for="asset-mortgage">Mortgage Then (100%)</label>
                     <input class="auth-input" id="asset-mortgage" name="mortgage" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="None" aria-describedby="asset-mortgage-hint asset-mortgage-error" />
                     <small class="auth-hint" id="asset-mortgage-hint">The whole mortgage when it was bought. Record what is still owed later with +&nbsp;Mortgage.</small>
                     <small class="auth-field-error" id="asset-mortgage-error" data-error-for="mortgage" hidden></small>
                   </div>
                   <div class="transaction-pair">
                     <div class="auth-field">
-                      <label class="auth-label" for="asset-yearly-change">Each year its value</label>
+                      <label class="auth-label" for="asset-yearly-change">Each Year Its Value</label>
                       <select class="auth-input auth-select" id="asset-yearly-change" name="yearlychange"></select>
                     </div>
                     <div class="auth-field" id="asset-yearly-percent-field" hidden>
-                      <label class="auth-label" for="asset-yearly-percent">Percent a year</label>
+                      <label class="auth-label" for="asset-yearly-percent">Percent a Year</label>
                       <input class="auth-input" id="asset-yearly-percent" name="yearlypercent" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="e.g. 20" aria-describedby="asset-yearly-percent-error" />
                     </div>
                     <small class="auth-field-error" id="asset-yearly-percent-error" data-error-for="yearlypercent" hidden></small>
                   </div>
                   <div class="auth-field">
-                    <label class="auth-label" for="asset-ownership">Your share (%)</label>
+                    <label class="auth-label" for="asset-ownership">Your Share (%)</label>
                     <input class="auth-input" id="asset-ownership" name="ownership" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="asset-ownership-hint asset-ownership-error" />
                     <small class="auth-hint" id="asset-ownership-hint">Your part of the value, net of any mortgage, counts in the account.</small>
                     <small class="auth-field-error" id="asset-ownership-error" data-error-for="ownership" hidden></small>
@@ -365,13 +365,13 @@
                   <div class="profile-form-actions">
                     <button type="submit" class="form-button primary">Add</button>
                     <button type="button" class="form-button" data-cancel>Cancel</button>
-                    <button type="button" class="profile-delete" data-delete hidden>Delete asset</button>
+                    <button type="button" class="profile-delete" data-delete hidden>Delete Asset</button>
                   </div>
                 </form>
 
                 <!-- A dated value or mortgage of an asset, or its sale. -->
                 <form id="asset-entry-form" class="auth-form money-form" aria-labelledby="asset-entry-form-title" novalidate hidden>
-                  <h4 class="profile-form-title" id="asset-entry-form-title">New value</h4>
+                  <h4 class="profile-form-title" id="asset-entry-form-title">New Value</h4>
                   <div class="auth-field">
                     <label class="auth-label" for="asset-entry-amount" id="asset-entry-amount-label">Value</label>
                     <input class="auth-input" id="asset-entry-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" required aria-describedby="asset-entry-hint asset-entry-amount-error" />
@@ -400,7 +400,7 @@
             <!-- Its value, a chart of it over the period picked here, and the period's figures. -->
             <section class="home-panel portfolio-overview" aria-labelledby="detail-name">
               <!-- Rename or delete the portfolio: the portfolio form shows here. -->
-              <button type="button" class="profile-edit portfolio-edit" id="edit-portfolio-button" aria-controls="portfolio-form" aria-expanded="false" aria-label="Edit the portfolio">
+              <button type="button" class="profile-edit portfolio-edit" id="edit-portfolio-button" aria-controls="portfolio-form" aria-expanded="false" aria-label="Edit the Portfolio">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" /></svg>
               </button>
               <div class="portfolio-form-slot" id="portfolio-form-edit-slot"></div>
@@ -408,14 +408,14 @@
               <p class="portfolio-detail-description" id="detail-description" hidden></p>
               <p class="portfolio-detail-value" id="detail-value"></p>
               <p class="portfolio-detail-readout" id="detail-readout"></p>
-              <div class="period-picker period-picker-centered" role="group" aria-label="Chart period">
-                <button type="button" class="period-pick" data-detail-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
-                <button type="button" class="period-pick" data-detail-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
-                <button type="button" class="period-pick" data-detail-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
-                <button type="button" class="period-pick" data-detail-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
-                <button type="button" class="period-pick" data-detail-period="3y" aria-pressed="false" aria-label="Last 3 years">3Y</button>
-                <button type="button" class="period-pick" data-detail-period="5y" aria-pressed="false" aria-label="Last 5 years">5Y</button>
-                <button type="button" class="period-pick" data-detail-period="max" aria-pressed="false" aria-label="Since the first account">Max</button>
+              <div class="period-picker period-picker-centered" role="group" aria-label="Chart Period">
+                <button type="button" class="period-pick" data-detail-period="ytd" aria-pressed="true" aria-label="Year to Date">YTD</button>
+                <button type="button" class="period-pick" data-detail-period="3m" aria-pressed="false" aria-label="Last 3 Months">3M</button>
+                <button type="button" class="period-pick" data-detail-period="6m" aria-pressed="false" aria-label="Last 6 Months">6M</button>
+                <button type="button" class="period-pick" data-detail-period="1y" aria-pressed="false" aria-label="Last 12 Months">1Y</button>
+                <button type="button" class="period-pick" data-detail-period="3y" aria-pressed="false" aria-label="Last 3 Years">3Y</button>
+                <button type="button" class="period-pick" data-detail-period="5y" aria-pressed="false" aria-label="Last 5 Years">5Y</button>
+                <button type="button" class="period-pick" data-detail-period="max" aria-pressed="false" aria-label="Since the First Account">Max</button>
               </div>
               <div class="portfolio-detail-chart awaits-rates" id="detail-chart"></div>
               <p class="investments-dates portfolio-detail-dates" id="detail-dates"></p>
@@ -429,7 +429,7 @@
                   <dd class="awaits-rates" id="detail-return"></dd>
                 </div>
                 <div class="dashboard-figure">
-                  <dt>Share of total</dt>
+                  <dt>Share of Total</dt>
                   <dd id="detail-share"></dd>
                 </div>
                 <div class="dashboard-figure">
@@ -445,12 +445,12 @@
             <section class="home-panel portfolio-allocation" id="portfolio-allocation" aria-labelledby="allocation-heading">
               <h2 class="home-panel-title" id="allocation-heading">Allocation</h2>
               <div class="allocation-split" id="allocation-types-split">
-                <h3 class="dashboard-label allocation-title">By account type</h3>
-                <ul class="allocation-list" id="allocation-types" aria-label="By account type"></ul>
+                <h3 class="dashboard-label allocation-title">By Account Type</h3>
+                <ul class="allocation-list" id="allocation-types" aria-label="By Account Type"></ul>
               </div>
               <div class="allocation-split" id="allocation-currencies-split">
-                <h3 class="dashboard-label allocation-title">By currency</h3>
-                <ul class="allocation-list" id="allocation-currencies" aria-label="By currency"></ul>
+                <h3 class="dashboard-label allocation-title">By Currency</h3>
+                <ul class="allocation-list" id="allocation-currencies" aria-label="By Currency"></ul>
               </div>
             </section>
           </div>
@@ -459,7 +459,7 @@
         <!-- New portfolio, or the one shown being changed: js/portfolios.js moves it into the
              PORTFOLIOS card (new) or the portfolio's card (change) when it opens. -->
         <form id="portfolio-form" class="auth-form money-form" aria-labelledby="portfolio-form-title" novalidate hidden>
-          <h3 class="profile-form-title" id="portfolio-form-title">New portfolio</h3>
+          <h3 class="profile-form-title" id="portfolio-form-title">New Portfolio</h3>
           <div class="auth-field">
             <label class="auth-label" for="portfolio-name">Name</label>
             <input class="auth-input" id="portfolio-name" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="100" placeholder="e.g. Retirement" required aria-describedby="portfolio-name-error" />
@@ -474,7 +474,7 @@
           <div class="profile-form-actions">
             <button type="submit" class="form-button primary">Add</button>
             <button type="button" class="form-button" data-cancel>Cancel</button>
-            <button type="button" class="profile-delete" data-delete hidden>Delete portfolio</button>
+            <button type="button" class="profile-delete" data-delete hidden>Delete Portfolio</button>
           </div>
         </form>
 
@@ -489,7 +489,7 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
@@ -497,10 +497,10 @@
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/transactions.js?v=5"></script>
     <script src="js/wall-street-store.js?v=4"></script>
-    <script src="js/assets.js?v=2"></script>
-    <script src="js/asset-panel.js?v=4"></script>
+    <script src="js/assets.js?v=3"></script>
+    <script src="js/asset-panel.js?v=5"></script>
     <script src="js/asset-picker.js?v=1"></script>
-    <script src="js/portfolios.js?v=17"></script>
+    <script src="js/portfolios.js?v=18"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

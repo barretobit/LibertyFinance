@@ -184,10 +184,10 @@
   }
 
   function statusOf(goal, mainCurrency) {
-    if (goal.target <= 0) return { text: 'No target', className: '' };
+    if (goal.target <= 0) return { text: 'No Target', className: '' };
     if (goal.difference < 0) return { text: 'Short by ' + money(-goal.difference, mainCurrency, { cents: false }), className: '' };
     if (goal.difference > 0) return { text: 'Exceeds by ' + money(goal.difference, mainCurrency, { cents: false }), className: 'amount-in' };
-    return { text: 'Target reached', className: 'amount-in' };
+    return { text: 'Target Reached', className: 'amount-in' };
   }
 
   // A goal: a button that opens it in the form. Only phrasing content inside (spans).
@@ -322,7 +322,7 @@
 
     const remove = element('button', 'goal-allocation-remove');
     remove.type = 'button';
-    remove.setAttribute('aria-label', 'Remove this account from the goal');
+    remove.setAttribute('aria-label', 'Remove This Account from the Goal');
     remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>';
     remove.addEventListener('click', () => {
       row.remove();
@@ -350,7 +350,7 @@
     editing = goal || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = goal ? 'Edit goal' : 'New goal';
+    form.querySelector('.profile-form-title').textContent = goal ? 'Edit Goal' : 'New Goal';
     form.querySelector('[type="submit"]').textContent = goal ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !goal;
     const fields = form.elements;

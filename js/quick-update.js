@@ -156,7 +156,7 @@ const MaxQuickUpdate = (() => {
       // Nothing is moved while the same lines show: what has the focus keeps it.
       if (shownItems.length !== list.children.length || shownItems.some((item, index) => list.children[index] !== item)) list.replaceChildren(...shownItems);
       showAllButton.hidden = lines.length <= SHOWN_AT_FIRST;
-      showAllButton.textContent = showsAll ? 'Show less' : 'Show all (' + lines.length + ')';
+      showAllButton.textContent = showsAll ? 'Show Less' : 'Show All (' + lines.length + ')';
       showAllButton.setAttribute('aria-expanded', String(showsAll));
       undoButton.hidden = !savedTransaction;
     }
@@ -197,7 +197,7 @@ const MaxQuickUpdate = (() => {
       if (lines.findIndex((line) => line.account.id === accountId) >= SHOWN_AT_FIRST) showsAll = true;
       form.reset();
       MaxForms.clearErrors(form);
-      form.setAttribute('aria-label', 'New transaction of ' + account.name);
+      form.setAttribute('aria-label', 'New Transaction of ' + account.name);
       fields.namedItem('date').max = localToday();
       fields.namedItem('date').value = lastDate || localToday();
       const symbols = [...new Set(MaxTransactions.latestFirst(data.transactions, accountId).map((transaction) => transaction.symbol).filter(Boolean))];
@@ -219,7 +219,7 @@ const MaxQuickUpdate = (() => {
       types.style.setProperty('--type-count', String(types.children.length));
       const hasNext = nextAccountId(lines, accountId) != null;
       saveButton.hidden = !hasNext;
-      submitButton.textContent = hasNext ? 'Save & next' : 'Save';
+      submitButton.textContent = hasNext ? 'Save & Next' : 'Save';
       showType(firstTypeFor(account, data.transactions));
       draw(localToday());
       items.get(accountId).append(form);
@@ -289,8 +289,8 @@ const MaxQuickUpdate = (() => {
       if (MaxTransactions.isTrade(transaction.type)) return (transaction.type === 'buy' ? 'Costs ' : 'Brings ') + money(Math.abs(transaction.amount), account.currency);
       const change = after - before;
       const changePercent = transaction.type === 'valuation' && before > 0 ? ' (' + signedPercent((change / before) * 100) + ')' : '';
-      const changeText = Math.abs(change) < smallestShown(true) ? 'No change' : signedMoney(change, account.currency) + changePercent;
-      return 'New value ' + money(after, account.currency) + ' · ' + changeText;
+      const changeText = Math.abs(change) < smallestShown(true) ? 'No Change' : signedMoney(change, account.currency) + changePercent;
+      return 'New Value ' + money(after, account.currency) + ' · ' + changeText;
     }
 
     function setBusy(isBusy) {

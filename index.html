@@ -26,10 +26,10 @@
     <!-- Always the classic look here (data-look above, js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/sign-in.css?v=2" />
   </head>
   <body>
@@ -45,27 +45,27 @@
         <!-- ===== SIGNED OUT: sign in / create account ===== -->
         <div id="auth-forms" hidden>
           <div class="auth-switch">
-            <button type="button" class="auth-switch-button" id="show-login" aria-controls="form-login" aria-pressed="true">Sign in</button>
-            <button type="button" class="auth-switch-button" id="show-register" aria-controls="form-register" aria-pressed="false">Create account</button>
+            <button type="button" class="auth-switch-button" id="show-login" aria-controls="form-login" aria-pressed="true">Sign In</button>
+            <button type="button" class="auth-switch-button" id="show-register" aria-controls="form-register" aria-pressed="false">Create Account</button>
           </div>
 
-          <form id="form-login" class="auth-form" aria-label="Sign in">
+          <form id="form-login" class="auth-form" aria-label="Sign In">
             <div class="auth-field">
-              <label class="auth-label" for="login-login">Email or username</label>
+              <label class="auth-label" for="login-login">Email or Username</label>
               <input class="auth-input" id="login-login" name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="254" required />
             </div>
             <div class="auth-field">
               <label class="auth-label" for="login-password">Password</label>
               <div class="auth-password">
                 <input class="auth-input" id="login-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="128" required />
-                <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
+                <button type="button" class="auth-reveal" aria-label="Show Password" aria-pressed="false">Show</button>
               </div>
             </div>
             <p class="auth-error" role="alert" hidden></p>
-            <button type="submit" class="auth-button primary">Sign in</button>
+            <button type="submit" class="auth-button primary">Sign In</button>
           </form>
 
-          <form id="form-register" class="auth-form" aria-label="Create account" hidden>
+          <form id="form-register" class="auth-form" aria-label="Create Account" hidden>
             <div class="auth-field">
               <label class="auth-label" for="register-name">Name</label>
               <input class="auth-input" id="register-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="100" required aria-describedby="register-name-error" />
@@ -87,23 +87,23 @@
               <div class="auth-password">
                 <!-- passwordrules: Safari's strong password suggestion follows the API's length rule. -->
                 <input class="auth-input" id="register-password" name="password" type="password" autocomplete="new-password" passwordrules="minlength: 12; maxlength: 128;" enterkeyhint="go" minlength="12" maxlength="128" required aria-describedby="register-password-hint register-password-error" />
-                <button type="button" class="auth-reveal" aria-label="Show password" aria-pressed="false">Show</button>
+                <button type="button" class="auth-reveal" aria-label="Show Password" aria-pressed="false">Show</button>
               </div>
               <small class="auth-hint" id="register-password-hint">At least 12 characters. A short sentence works well.</small>
               <small class="auth-field-error" id="register-password-error" data-error-for="password" hidden></small>
             </div>
             <p class="auth-error" role="alert" hidden></p>
-            <button type="submit" class="auth-button primary">Create account</button>
+            <button type="submit" class="auth-button primary">Create Account</button>
           </form>
         </div>
       </section>
 
       <!-- ===== INSTALL: phones and tablets only (js/install.js shows the part that fits this browser) ===== -->
-      <section class="max-install" aria-label="Install the app">
-        <button type="button" class="auth-button" id="install-button" hidden>Install app</button>
+      <section class="max-install" aria-label="Install the App">
+        <button type="button" class="auth-button" id="install-button" hidden>Install App</button>
         <div class="max-install-hint" id="ios-install-hint" hidden>
           <p>Install Liberty Finance: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
-          <button type="button" class="max-install-dismiss" id="ios-install-dismiss" aria-label="Hide this tip">OK</button>
+          <button type="button" class="max-install-dismiss" id="ios-install-dismiss" aria-label="Hide This Tip">OK</button>
         </div>
       </section>
 
@@ -114,9 +114,9 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/current-profile.js?v=1"></script>
-    <script src="js/app.js?v=7"></script>
+    <script src="js/app.js?v=8"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

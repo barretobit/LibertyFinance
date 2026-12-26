@@ -147,8 +147,8 @@
       side.style.flexGrow = String(amount / (owe + owed || 1));
     });
     const items = [
-      ['I owe', money(owe, mainCurrency, withoutCents), owe > 0 ? 'amount-out' : ''],
-      ['Owed to me', money(owed, mainCurrency, withoutCents), owed > 0 ? 'amount-in' : ''],
+      ['I Owe', money(owe, mainCurrency, withoutCents), owe > 0 ? 'amount-out' : ''],
+      ['Owed to Me', money(owed, mainCurrency, withoutCents), owed > 0 ? 'amount-in' : ''],
       ['Balance', signedMoney(balance, mainCurrency, withoutCents), balance > 0 ? 'amount-in' : balance < 0 ? 'amount-out' : ''],
     ];
     figures.replaceChildren(
@@ -208,8 +208,8 @@
     const owe = data.debts.filter((debt) => !isOwedToMe(debt)).sort(latestFirst);
     const owed = data.debts.filter(isOwedToMe).sort(latestFirst);
     const groups = [];
-    if (owe.length) groups.push(group('I owe', owe));
-    if (owed.length) groups.push(group('Owed to me', owed));
+    if (owe.length) groups.push(group('I Owe', owe));
+    if (owed.length) groups.push(group('Owed to Me', owed));
     list.replaceChildren(...groups);
     listEmpty.hidden = data.debts.length > 0;
   }
@@ -230,7 +230,7 @@
     editing = debt || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = debt ? 'Edit debt' : 'New debt';
+    form.querySelector('.profile-form-title').textContent = debt ? 'Edit Debt' : 'New Debt';
     form.querySelector('[type="submit"]').textContent = debt ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !debt;
     const fields = form.elements;

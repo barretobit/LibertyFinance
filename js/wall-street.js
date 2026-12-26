@@ -500,7 +500,7 @@
     const byRegion = !isSearching() && (preferences.assetClass === 'stock' || preferences.assetClass === 'etf');
     const regions = byRegion ? Figures.regionsOf(ofClass) : [];
     regionSelect.hidden = regions.length < 2;
-    regionSelect.replaceChildren(new Option('All regions', ''), ...regions.map((region) => new Option(regionName(region), region)));
+    regionSelect.replaceChildren(new Option('All Regions', ''), ...regions.map((region) => new Option(regionName(region), region)));
     const region = regions.includes(preferences.region) ? preferences.region : '';
     regionSelect.value = region;
 
@@ -541,14 +541,14 @@
     };
     const isMoneyClass = !isSearching() && ['stock', 'etf', 'metal', 'crypto'].includes(preferences.assetClass);
     columns.replaceChildren(
-      column('name', 'Name', 'By name', preferences.sort === 'name', () => {
+      column('name', 'Name', 'By Name', preferences.sort === 'name', () => {
         preferences.sort = 'name';
       }),
       element('span', 'market-column-price', isMoneyClass ? 'Price ' + currency() : 'Price'),
       ...periods.map((key) => {
         const period = Figures.PERIODS.find((item) => item.key === key);
         const isSorted = preferences.sort !== 'name' && preferences.period === key;
-        return column(key, period.label, 'By change ' + period.name, isSorted, () => {
+        return column(key, period.label, 'By Change ' + period.name, isSorted, () => {
           preferences.sort = isSorted && preferences.sort === 'rise' ? 'fall' : 'rise';
           preferences.period = key;
         });

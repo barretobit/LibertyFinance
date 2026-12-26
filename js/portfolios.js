@@ -678,12 +678,12 @@
       notes.append(gainText);
     }
     const flags = [];
-    if (!account.inNetWorth) flags.push('Not in net worth');
-    else if (!account.inLiquidNetWorth) flags.push('Not liquid');
-    if (account.valueOnly) flags.push('Value only');
-    if (account.automaticValues) flags.push('Automatic value');
+    if (!account.inNetWorth) flags.push('Not in Net Worth');
+    else if (!account.inLiquidNetWorth) flags.push('Not Liquid');
+    if (account.valueOnly) flags.push('Value Only');
+    if (account.automaticValues) flags.push('Automatic Value');
     flags.forEach((flag) => notes.append(element('span', 'account-flag', flag)));
-    if (account.fees > 0) notes.append(element('span', 'account-fees', 'Fees paid ' + money(account.fees, account.currency)));
+    if (account.fees > 0) notes.append(element('span', 'account-fees', 'Fees Paid ' + money(account.fees, account.currency)));
 
     item.append(head, details);
     if (notes.children.length) item.append(notes);
@@ -737,7 +737,7 @@
     const isOpen = account.id === openAccountId && (hasAssets ? assetPanel.isAdding() : transactionFormOpen && !editingTransaction);
     const button = element('button', 'account-transactions-toggle account-add-transaction', '+ Add');
     button.type = 'button';
-    button.setAttribute('aria-label', (hasAssets ? 'Add an asset to ' : 'Add a transaction to ') + account.name);
+    button.setAttribute('aria-label', (hasAssets ? 'Add an Asset to ' : 'Add a Transaction to ') + account.name);
     button.setAttribute('aria-controls', hasAssets ? 'asset-form' : transactionForm.id);
     button.setAttribute('aria-expanded', String(isOpen));
     button.addEventListener('click', () => {
@@ -757,7 +757,7 @@
   // account with automatic values, what they are worth and gained since they were bought.
   function holdingsList(account) {
     const list = element('ul', 'holding-list');
-    list.setAttribute('aria-label', 'Shares held in ' + account.name);
+    list.setAttribute('aria-label', 'Shares Held in ' + account.name);
     account.holdings.forEach((holding) => {
       const row = element('li', 'holding-row');
       const text = element('span', 'holding-text');
@@ -968,7 +968,7 @@
     portfolioFormMode = mode;
     document.getElementById(mode === 'new' ? 'portfolio-form-new-slot' : 'portfolio-form-edit-slot').append(portfolioForm);
     clearErrors(portfolioForm);
-    portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'New portfolio' : 'Edit portfolio';
+    portfolioForm.querySelector('.profile-form-title').textContent = mode === 'new' ? 'New Portfolio' : 'Edit Portfolio';
     portfolioForm.querySelector('[type="submit"]').textContent = mode === 'new' ? 'Add' : 'Save';
     const hasAccounts = Boolean(portfolio) && data.accounts.some((account) => account.portfolioId === portfolio.id);
     portfolioForm.querySelector('[data-delete]').hidden = mode === 'new' || hasAccounts;
@@ -1034,7 +1034,7 @@
     } finally {
       changing = false;
       deleteButton.disabled = false;
-      deleteButton.textContent = 'Delete portfolio';
+      deleteButton.textContent = 'Delete Portfolio';
     }
   }
 
@@ -1096,7 +1096,7 @@
     document.getElementById('account-assets-hint').hidden = !isAsset;
     document.getElementById('account-opening-quantity-field').hidden = !isMetal;
     document.getElementById('account-cost-basis-field').hidden = !COST_BASIS_TYPES.includes(type);
-    document.getElementById('account-opening-value-label').textContent = isMetal ? 'Value then (what it cost)' : 'Value then';
+    document.getElementById('account-opening-value-label').textContent = isMetal ? 'Value Then (What It Cost)' : 'Value Then';
     document.getElementById('account-track-toggle').hidden = isAsset;
     document.getElementById('account-value-only-toggle').hidden = isAsset;
     document.getElementById('account-value-only-hint').hidden = isAsset;
@@ -1132,7 +1132,7 @@
     editingAccount = account || null;
     clearErrors(accountForm);
     const fields = accountForm.elements;
-    accountForm.querySelector('.profile-form-title').textContent = account ? 'Edit account' : 'New account';
+    accountForm.querySelector('.profile-form-title').textContent = account ? 'Edit Account' : 'New Account';
     accountForm.querySelector('[type="submit"]').textContent = account ? 'Save' : 'Add';
     accountForm.querySelector('[data-change-only]').hidden = !account;
     accountForm.querySelector('[data-delete]').hidden = !account || hasHistory(account);
@@ -1272,7 +1272,7 @@
     if (changing || !account) return;
     const { value } = MaxValuation.buildPortfolios(data, rates, localToday()).portfolios.flatMap((portfolio) => portfolio.accounts).find((item) => item.id === account.id);
     const stillWorth = Math.abs(value) < smallestShown(true) ? '' : '\n\nIt is still worth ' + money(value, account.currency) + ', which leaves your totals. If you moved that money, enter it first.';
-    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves your figures from today on and keeps its history. You can reopen it under Closed accounts.' + stillWorth)) return;
+    if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves your figures from today on and keeps its history. You can reopen it under Closed Accounts.' + stillWorth)) return;
     await changeAccountWith(accountForm.querySelector('[data-close]'), 'Closing…', async () => {
       const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: localToday() });
       data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
@@ -1343,7 +1343,7 @@
     transactionList.replaceChildren(...transactions.slice(0, transactionsShown).map((transaction) => transactionRow(account, transaction, today)));
     const hiddenCount = Math.max(0, transactions.length - transactionsShown);
     moreTransactionsButton.hidden = hiddenCount === 0;
-    moreTransactionsButton.textContent = 'Show more (' + MaxFormat.number(hiddenCount) + ')';
+    moreTransactionsButton.textContent = 'Show More (' + MaxFormat.number(hiddenCount) + ')';
     transactionsEmpty.hidden = transactions.length > 0 || transactionFormOpen;
   }
 
@@ -1389,7 +1389,7 @@
     editingTransaction = transaction || null;
     clearErrors(transactionForm);
     const fields = transactionForm.elements;
-    transactionForm.querySelector('.profile-form-title').textContent = transaction ? 'Edit transaction' : 'New transaction';
+    transactionForm.querySelector('.profile-form-title').textContent = transaction ? 'Edit Transaction' : 'New Transaction';
     transactionForm.querySelector('[type="submit"]').textContent = transaction ? 'Save' : 'Add';
     transactionForm.querySelector('[data-delete]').hidden = !transaction;
 
@@ -1434,12 +1434,12 @@
     document.getElementById('transaction-symbol-field').hidden = isMetal;
     document.getElementById('transaction-fee-field').hidden = isPaidInTotal;
     document.getElementById('transaction-total-field').hidden = !isPaidInTotal;
-    document.getElementById('transaction-symbol-label').textContent = isPaidInTotal ? 'Stock or fund' : 'Symbol';
-    document.getElementById('transaction-paid-label').textContent = (type === 'sell' ? 'Total received' : 'Total paid') + ' (' + account.currency + ')';
+    document.getElementById('transaction-symbol-label').textContent = isPaidInTotal ? 'Stock or Fund' : 'Symbol';
+    document.getElementById('transaction-paid-label').textContent = (type === 'sell' ? 'Total Received' : 'Total Paid') + ' (' + account.currency + ')';
     document.getElementById('transaction-paid-hint').textContent = type === 'sell' ? 'What reached you, after the fees and taxes.' : 'All it cost you, with the fees and taxes.';
-    document.getElementById('transaction-amount-label').textContent = (type === 'valuation' ? 'Account value' : 'Amount') + ' (' + account.currency + ')';
+    document.getElementById('transaction-amount-label').textContent = (type === 'valuation' ? 'Account Value' : 'Amount') + ' (' + account.currency + ')';
     document.getElementById('transaction-quantity-label').textContent = isMetal ? 'Grams' : 'Shares';
-    document.getElementById('transaction-price-label').textContent = 'Price per ' + (isMetal ? 'gram' : 'share') + ' (' + account.currency + ')';
+    document.getElementById('transaction-price-label').textContent = 'Price per ' + (isMetal ? 'Gram' : 'Share') + ' (' + account.currency + ')';
     document.getElementById('transaction-fee-label').textContent = 'Fee (' + account.currency + ')';
     const hint = document.getElementById('transaction-hint');
     if (type === 'valuation') hint.textContent = 'What the whole account is worth that day. The change counts as a gain or a loss, not as money put in.';

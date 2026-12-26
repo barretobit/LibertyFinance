@@ -48,7 +48,7 @@ test('a place is on its coordinates, else in the middle of its country, else now
     }),
     0,
   );
-  assert.deepStrictEqual(places.map(({ name, detail }) => [name, detail]), [['Zurich', 'Switzerland'], ['The Netherlands', ''], ['Atlantis', ''], ['Unknown place', '']]);
+  assert.deepStrictEqual(places.map(({ name, detail }) => [name, detail]), [['Zurich', 'Switzerland'], ['The Netherlands', ''], ['Atlantis', ''], ['Unknown Place', '']]);
   assert.deepStrictEqual(places[0].position, { latitude: 47.37, longitude: 8.55 });
   assert.ok(Math.abs(places[1].position.latitude - 52.3) < 1);
   assert.strictEqual(places[2].position, null);

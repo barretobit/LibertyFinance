@@ -25,12 +25,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
     <link rel="stylesheet" href="css/stats.css?v=1" />
   </head>
   <body data-page="stats">
@@ -48,7 +48,7 @@
         <p class="auth-status home-loading" id="stats-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="stats-error" hidden>
           <p class="auth-error" id="stats-error-message" role="alert"></p>
-          <button type="button" class="form-button" id="retry-button">Try again</button>
+          <button type="button" class="form-button" id="retry-button">Try Again</button>
         </div>
 
         <div class="stats-content" id="stats-content" hidden>
@@ -56,14 +56,14 @@
           <section class="home-panel stats-stage" aria-labelledby="visits-heading">
             <div class="stats-top">
               <div class="stats-hero">
-                <h2 class="stats-hero-name" id="visits-heading">Total visits</h2>
+                <h2 class="stats-hero-name" id="visits-heading">Total Visits</h2>
                 <p class="stats-hero-value" id="total-visits">0</p>
                 <p class="stats-online" id="online-now"></p>
               </div>
               <div class="period-picker" role="group" aria-label="Period">
-                <button type="button" class="period-pick" data-days="7" aria-pressed="false" aria-label="Last 7 days">7D</button>
-                <button type="button" class="period-pick" data-days="30" aria-pressed="true" aria-label="Last 30 days">30D</button>
-                <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 days, all that is kept">90D</button>
+                <button type="button" class="period-pick" data-days="7" aria-pressed="false" aria-label="Last 7 Days">7D</button>
+                <button type="button" class="period-pick" data-days="30" aria-pressed="true" aria-label="Last 30 Days">30D</button>
+                <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 Days, All That Is Kept">90D</button>
               </div>
             </div>
             <dl class="stats-figures" id="figures"></dl>
@@ -79,9 +79,9 @@
 
             <div class="stats-legend">
               <span><i class="stats-sign stats-sign-visits"></i>Visits</span>
-              <span><i class="stats-sign stats-sign-others"></i>Only programs and bots</span>
+              <span><i class="stats-sign stats-sign-others"></i>Only Programs and Bots</span>
               <span><i class="stats-sign stats-sign-server"></i>Server</span>
-              <span class="stats-legend-night">Darker: night now</span>
+              <span class="stats-legend-night">Darker: Night Now</span>
               <time class="stats-clock" id="clock"></time>
             </div>
           </section>
@@ -92,13 +92,13 @@
             <!-- ===== Day by day: two charts, one above the other, for the same days ===== -->
             <section class="home-panel stats-wide" aria-labelledby="days-heading">
               <div class="home-panel-header">
-                <h2 class="home-panel-title" id="days-heading">Day by day</h2>
+                <h2 class="home-panel-title" id="days-heading">Day by Day</h2>
                 <p class="stats-readout" id="days-readout" aria-live="polite"></p>
               </div>
               <div class="stats-days" id="days" tabindex="0" role="group" aria-label="Day by day. The arrow keys go from day to day.">
                 <h3 class="stats-chart-name">Visits <span id="visits-most"></span></h3>
                 <div class="stats-bars" id="visits-bars" aria-hidden="true"></div>
-                <h3 class="stats-chart-name">Requests of programs and bots <span id="others-most"></span></h3>
+                <h3 class="stats-chart-name">Requests of Programs and Bots <span id="others-most"></span></h3>
                 <div class="stats-bars stats-bars-others" id="others-bars" aria-hidden="true"></div>
                 <div class="stats-days-ends" aria-hidden="true"><span id="first-day"></span><span>Today</span></div>
               </div>
@@ -113,18 +113,18 @@
             </section>
 
             <section class="home-panel" aria-labelledby="hours-heading">
-              <h2 class="home-panel-title" id="hours-heading">Around the clock</h2>
+              <h2 class="home-panel-title" id="hours-heading">Around the Clock</h2>
               <div class="stats-hours" id="hours"></div>
               <p class="stats-note" id="hours-note"></p>
             </section>
 
             <section class="home-panel" aria-labelledby="areas-heading">
-              <h2 class="home-panel-title" id="areas-heading">What is used</h2>
+              <h2 class="home-panel-title" id="areas-heading">What Is Used</h2>
               <ul class="stats-shares" id="areas"></ul>
             </section>
 
             <section class="home-panel" aria-labelledby="devices-heading">
-              <h2 class="home-panel-title" id="devices-heading">Devices and browsers</h2>
+              <h2 class="home-panel-title" id="devices-heading">Devices and Browsers</h2>
               <ul class="stats-shares" id="systems"></ul>
               <ul class="stats-shares stats-shares-second" id="browsers"></ul>
             </section>
@@ -147,9 +147,9 @@
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/format.js?v=4"></script>
     <script src="js/world-map.js?v=1"></script>
-    <script src="js/stats-report.js?v=1"></script>
+    <script src="js/stats-report.js?v=2"></script>
     <script src="js/stats-map.js?v=1"></script>
-    <script src="js/stats.js?v=1"></script>
+    <script src="js/stats.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>
 </html>

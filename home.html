@@ -23,10 +23,10 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/home-buttons.css?v=2" />
   </head>
   <body>
@@ -43,7 +43,7 @@
         <p class="auth-status home-loading" id="home-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="home-error" hidden>
           <p class="auth-error" id="home-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="home-retry">Try again</button>
+          <button type="button" class="form-button primary" id="home-retry">Try Again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -55,32 +55,32 @@
 
           <!-- ===== Profiles ===== -->
           <section class="home-profiles" aria-labelledby="profiles-heading">
-            <h2 class="home-profiles-title" id="profiles-heading">Your profiles</h2>
+            <h2 class="home-profiles-title" id="profiles-heading">Your Profiles</h2>
 
             <p class="home-announcement" id="profiles-status" role="status"></p>
-            <ul class="profile-list" id="profile-list" aria-label="Your profiles"></ul>
+            <ul class="profile-list" id="profile-list" aria-label="Your Profiles"></ul>
 
             <div class="profile-empty" id="profiles-empty" hidden>
-              <p class="profile-empty-title">No profile yet</p>
+              <p class="profile-empty-title">No Profile Yet</p>
               <p>A profile is a separate set of finances with its own main currency: for example Personal, Business or Family.</p>
             </div>
 
             <!-- The last row of the list; the form takes its place while it is open. -->
             <button type="button" class="profile-new" id="new-profile-button">
               <span class="profile-new-sign" aria-hidden="true">+</span>
-              New profile
+              New Profile
             </button>
 
             <!-- New profile, or the profile being edited (js/home.js sets the mode). -->
             <form id="profile-form" class="auth-form home-panel profile-form" aria-labelledby="profile-form-title" hidden>
-              <h3 class="profile-form-title" id="profile-form-title">New profile</h3>
+              <h3 class="profile-form-title" id="profile-form-title">New Profile</h3>
               <div class="auth-field">
                 <label class="auth-label" for="profile-name">Name</label>
                 <input class="auth-input" id="profile-name" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="100" required aria-describedby="profile-name-error" />
                 <small class="auth-field-error" id="profile-name-error" data-error-for="name" hidden></small>
               </div>
               <div class="auth-field">
-                <label class="auth-label" for="profile-currency">Main currency</label>
+                <label class="auth-label" for="profile-currency">Main Currency</label>
                 <select class="auth-input auth-select" id="profile-currency" name="mainCurrency" required aria-describedby="profile-currency-hint">
                   <option value="CHF">CHF &middot; Swiss Franc</option>
                   <option value="EUR">EUR &middot; Euro</option>
@@ -94,7 +94,7 @@
               <div class="profile-form-actions">
                 <button type="submit" class="form-button primary" id="profile-submit">Create</button>
                 <button type="button" class="form-button" id="profile-cancel">Cancel</button>
-                <button type="button" class="profile-delete" id="profile-delete" hidden>Delete profile</button>
+                <button type="button" class="profile-delete" id="profile-delete" hidden>Delete Profile</button>
               </div>
             </form>
           </section>
@@ -111,7 +111,7 @@
               </span>
               <span class="game-button-words">
                 <span class="game-button-name">VAULTY</span>
-                <span class="game-button-line">Real markets &middot; play money</span>
+                <span class="game-button-line">Real Markets &middot; Play Money</span>
               </span>
             </a>
           </section>
@@ -119,7 +119,7 @@
           <!-- ===== Who is signed in, and sign out ===== -->
           <section class="home-account" aria-label="Account">
             <p class="home-account-user">Signed in as <span class="home-account-name" id="user-username"></span></p>
-            <button type="button" class="home-sign-out" id="logout-button">Sign out</button>
+            <button type="button" class="home-sign-out" id="logout-button">Sign Out</button>
           </section>
         </div>
       </main>
@@ -131,11 +131,11 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/home-buttons.js?v=1"></script>
-    <script src="js/home.js?v=8"></script>
+    <script src="js/home.js?v=9"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

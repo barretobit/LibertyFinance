@@ -96,7 +96,7 @@ test('preferences: a look has a name of its own once something of it changes', (
   const miami = MaxPreferences.normalize(LOOKS.find((look) => look.id === 'miami').choices);
   assert.strictEqual(MaxPreferences.nameOf({ ...miami, textSize: 'large', menu: 'top', market: 'clear' }), 'Miami');
   assert.strictEqual(MaxPreferences.nameOf({ ...miami, corners: 'sharp' }), 'Fuchsia on synthwave');
-  assert.strictEqual(MaxPreferences.nameOf({ ...miami, accent: '#a1b2c3' }), 'Your own color on synthwave');
+  assert.strictEqual(MaxPreferences.nameOf({ ...miami, accent: '#a1b2c3' }), 'Your Own Color on synthwave');
 });
 
 test('preferences: a surprise always changes the colors, and leaves how somebody works alone', () => {
@@ -267,6 +267,6 @@ test('navigation: the search finds by any words, names that start with them firs
   assert.strictEqual(namesOf('').length, PLACES.length + SETTINGS.length);
   assert.strictEqual(namesOf('Go')[0], 'Goals');
   assert.strictEqual(namesOf('salary')[0], 'Incomes');
-  assert.deepStrictEqual(namesOf('text size'), ['Reading and layout']);
+  assert.deepStrictEqual(namesOf('text size'), ['Reading and Layout']);
   assert.deepStrictEqual(namesOf('nothing like it'), []);
 });

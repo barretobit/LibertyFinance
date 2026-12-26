@@ -65,7 +65,7 @@ const Game = (() => {
     byId('game-place').textContent = GameStore.levelOf(game.level).name + ' · ' + GameStore.cityOf(game.city).name;
     const cell = (label, value, className) => make('div', { class: className }, make('dt', { text: label }), make('dd', {}, value));
     swap(byId('game-strip'),
-      cell('Net worth', GameFormat.money(game.netWorth, game.currency)),
+      cell('Net Worth', GameFormat.money(game.netWorth, game.currency)),
       cell('Today', toned(GameFormat.money(game.todayChange, game.currency, { sign: true }), game.todayChange)),
       cell('Return', toned(GameFormat.signedShare(game.returnShare), game.returnShare)),
       cell('Available', GameFormat.money(game.availableFunds, game.currency), 'game-wide-only'),
@@ -121,10 +121,10 @@ const Game = (() => {
       return;
     }
     if (document.querySelector('dialog[open]')) return;
-    GameActions.openDialog('While you were away', make('div', { class: 'game-dialog-body' },
+    GameActions.openDialog('While You Were Away', make('div', { class: 'game-dialog-body' },
       make('div', { class: 'game-table-box' }, table([{ label: 'Day', class: 'game-cell-day' }, { label: 'What' }, { label: 'Money', class: 'game-cell-number' }], news.slice(0, 20).map((entry) => [
         GameFormat.day(entry.day, false), GameFormat.serverText(entry.text), entry.amount === null ? '' : toned(GameFormat.money(entry.amount, entry.currency, { sign: true }), entry.amount),
-      ]), { caption: 'What happened' })),
+      ]), { caption: 'What Happened' })),
       news.length > 20 ? note('And ' + (news.length - 20) + ' more in History.') : null));
   }
 
@@ -174,9 +174,9 @@ const Game = (() => {
         make('div', { class: 'game-saved-figures' }, make('span', { text: GameFormat.money(netWorth, game.currency) }), toned(GameFormat.signedShare(returnShare), returnShare)),
         make('div', { class: 'game-actions' },
           isOpen ? make('span', { class: 'game-saved-open', text: 'Open' }) : make('button', { class: 'game-button', text: 'Open', onclick: () => switchTo(game.id, dialog) }),
-          game.status === 'active' ? make('button', { class: 'game-link game-link-danger', text: 'Give up', onclick: () => giveUp(game, dialog) }) : null));
+          game.status === 'active' ? make('button', { class: 'game-link game-link-danger', text: 'Give Up', onclick: () => giveUp(game, dialog) }) : null));
     })),
-      make('div', { class: 'game-actions' }, make('button', { class: 'game-button game-button-primary', text: 'New game', onclick: () => {
+      make('div', { class: 'game-actions' }, make('button', { class: 'game-button game-button-primary', text: 'New Game', onclick: () => {
         dialog().close();
         show('start');
         scrollTo(0, 0);
@@ -191,7 +191,7 @@ const Game = (() => {
       if (GameActions.isSignedOut(error)) return;
     }
     let dialog = null;
-    dialog = GameActions.openDialog('Your games', gamesList(() => dialog));
+    dialog = GameActions.openDialog('Your Games', gamesList(() => dialog));
   }
 
   async function switchTo(gameId, dialog) {
@@ -208,7 +208,7 @@ const Game = (() => {
   async function giveUp(game, dialog) {
     dialog().close();
     const agreed = await GameActions.ask({
-      title: 'Give this game up?', action: 'Give up', isDanger: true,
+      title: 'Give This Game Up?', action: 'Give Up', isDanger: true,
       text: 'It leaves the ranking and cannot be played on. It still counts as one of your ' + state.rules.gamesPerLevelAndMonth + ' starts of this level in 30 days.',
     });
     if (!agreed) return;
@@ -237,13 +237,13 @@ const Game = (() => {
   function showHelp() {
     const { broker, rankedAfterDays } = state.rules;
     const text = (title, body) => [make('h3', { class: 'game-subtitle', text: title }), note(body)];
-    GameActions.openDialog('How it works', make('div', { class: 'game-dialog-body game-help' },
-      text('Real prices', 'Orders trade at the next real price after you place them, while the exchange is open. When it is closed they wait for the opening. Live prices can come a few minutes late.'),
-      text('No day trading', 'What you buy today can be sold from tomorrow on. A stop loss or a sale placed today waits until then.'),
+    GameActions.openDialog('How It Works', make('div', { class: 'game-dialog-body game-help' },
+      text('Real Prices', 'Orders trade at the next real price after you place them, while the exchange is open. When it is closed they wait for the opening. Live prices can come a few minutes late.'),
+      text('No Day Trading', 'What you buy today can be sold from tomorrow on. A stop loss or a sale placed today waits until then.'),
       text('Costs', 'Every trade pays the broker\'s commission, the gap between buying and selling price and the taxes of its country. Changing currencies costs ' + GameFormat.share(broker.exchangeFee, 1) + '.'),
       text('Life', 'At the end of the month your salary comes in and the bills go out. Taxes on gains are paid at the end of the year, by the rules of your city.'),
-      text('Two ways to win', 'Return is what your investments made. Freedom is how many years you could live from your wealth. Each level has a ranking for both, with a place after ' + rankedAfterDays + ' days.'),
-      text('Try a strategy', 'Play several levels at the same time, start savings plans, use limits, stops and options. The ticket shows the costs and the outcome before you order.'),
+      text('Two Ways to Win', 'Return is what your investments made. Freedom is how many years you could live from your wealth. Each level has a ranking for both, with a place after ' + rankedAfterDays + ' days.'),
+      text('Try a Strategy', 'Play several levels at the same time, start savings plans, use limits, stops and options. The ticket shows the costs and the outcome before you order.'),
       text('Keys', '/ searches, the up and down arrows go through the markets, left and right read the chart.'),
       note('A game with play money. Nothing here is investment advice.')), 'game-dialog-wide');
   }

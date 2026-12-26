@@ -25,12 +25,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
     <link rel="stylesheet" href="css/wall-street.css?v=10" />
   </head>
   <body>
@@ -40,7 +40,7 @@
            period of every change on the page. A laptop has them all on one line. A phone showing one
            asset has the way back to the lists on the left. -->
       <header class="home-header money-header wall-street-header">
-        <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to the markets">
+        <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to the Markets">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
@@ -49,10 +49,10 @@
         </div>
         <label class="wall-street-currency">
           <span class="visually-hidden">Currency</span>
-          <select id="currency-select" aria-label="Currency of prices and changes"></select>
+          <select id="currency-select" aria-label="Currency of Prices and Changes"></select>
         </label>
         <max-header-tools></max-header-tools>
-        <div class="period-picker period-picker-centered wall-street-period" id="period-switch" role="group" aria-label="Period of the changes" hidden></div>
+        <div class="period-picker period-picker-centered wall-street-period" id="period-switch" role="group" aria-label="Period of the Changes" hidden></div>
       </header>
 
       <main class="home-main money-main wall-street-main">
@@ -60,7 +60,7 @@
         <p class="auth-status home-loading" id="wall-street-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="wall-street-error" hidden>
           <p class="auth-error" id="wall-street-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="wall-street-retry">Try again</button>
+          <button type="button" class="form-button primary" id="wall-street-retry">Try Again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -79,7 +79,7 @@
 
             <!-- ===== PULSE: the main markets, the fear gauge, the movers, how many rose ===== -->
             <div class="wall-street-view" id="pulse-view" role="tabpanel" aria-labelledby="tab-pulse">
-              <ul class="pulse-cards" id="pulse-cards" aria-label="Main markets"></ul>
+              <ul class="pulse-cards" id="pulse-cards" aria-label="Main Markets"></ul>
 
               <section class="home-panel fear-gauge" id="fear-gauge" aria-labelledby="fear-heading" hidden>
                 <div class="fear-gauge-head">
@@ -95,18 +95,18 @@
                   <h2 class="home-panel-title" id="movers-heading">Movers</h2>
                   <div class="movers">
                     <div>
-                      <h3 class="dashboard-label movers-title">Rose most</h3>
+                      <h3 class="dashboard-label movers-title">Rose Most</h3>
                       <ul class="market-list" id="movers-rises"></ul>
                     </div>
                     <div>
-                      <h3 class="dashboard-label movers-title">Fell most</h3>
+                      <h3 class="dashboard-label movers-title">Fell Most</h3>
                       <ul class="market-list" id="movers-falls"></ul>
                     </div>
                   </div>
                 </section>
 
                 <section class="home-panel" aria-labelledby="breadth-heading">
-                  <h2 class="home-panel-title" id="breadth-heading">Rose vs fell</h2>
+                  <h2 class="home-panel-title" id="breadth-heading">Rose vs Fell</h2>
                   <ul class="breadth-list" id="breadth-list"></ul>
                 </section>
               </div>
@@ -114,10 +114,10 @@
 
             <!-- ===== MARKETS: one class at a time, searched, filtered and sorted ===== -->
             <section class="home-panel wall-street-view" id="markets-view" role="tabpanel" aria-labelledby="tab-markets" hidden>
-              <div class="market-classes" id="market-classes" role="group" aria-label="Asset class"></div>
+              <div class="market-classes" id="market-classes" role="group" aria-label="Asset Class"></div>
               <div class="market-tools">
-                <input class="auth-input market-search" id="market-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search name or symbol" aria-label="Search name or symbol" />
-                <select class="auth-input auth-select market-select" id="market-region" aria-label="Listing region"></select>
+                <input class="auth-input market-search" id="market-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search Name or Symbol" aria-label="Search Name or Symbol" />
+                <select class="auth-input auth-select market-select" id="market-region" aria-label="Listing Region"></select>
                 <select class="auth-input auth-select market-select" id="market-sort" aria-label="Order">
                   <option value="rise">Rise ↓</option>
                   <option value="fall">Fall ↓</option>
@@ -134,7 +134,7 @@
             <div class="wall-street-view" id="mine-view" role="tabpanel" aria-labelledby="tab-mine" hidden>
               <section class="home-panel" aria-labelledby="holdings-heading">
                 <div class="home-panel-header">
-                  <h2 class="home-panel-title" id="holdings-heading">Your shares</h2>
+                  <h2 class="home-panel-title" id="holdings-heading">Your Shares</h2>
                   <span class="portfolio-period" id="holdings-period"></span>
                 </div>
                 <div class="holdings-total" id="holdings-total" hidden>
@@ -169,7 +169,7 @@
               <p class="asset-own-price" id="asset-own-price" hidden></p>
               <p class="asset-change" id="asset-change"></p>
               <p class="portfolio-detail-readout" id="asset-readout"></p>
-              <div class="period-picker period-picker-centered" id="chart-period-switch" role="group" aria-label="Chart period"></div>
+              <div class="period-picker period-picker-centered" id="chart-period-switch" role="group" aria-label="Chart Period"></div>
               <div class="asset-chart-box" id="asset-chart"></div>
               <p class="investments-dates asset-chart-note" id="asset-chart-note"></p>
               <dl class="dashboard-figures asset-figures">
@@ -198,7 +198,7 @@
             </section>
 
             <section class="home-panel" id="asset-range" aria-labelledby="range-heading">
-              <h2 class="home-panel-title" id="range-heading">52 weeks</h2>
+              <h2 class="home-panel-title" id="range-heading">52 Weeks</h2>
               <div class="range-bar" aria-hidden="true"><span class="range-marker" id="range-marker"></span></div>
               <p class="range-ends"><span id="range-low"></span><span id="range-high"></span></p>
             </section>
@@ -224,7 +224,7 @@
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/wall-street-figures.js?v=4"></script>
     <script src="js/wall-street-store.js?v=4"></script>
-    <script src="js/wall-street.js?v=9"></script>
+    <script src="js/wall-street.js?v=10"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

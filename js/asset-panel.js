@@ -154,13 +154,13 @@ const MaxAssetPanel = (() => {
         figures.append(group);
       };
       if (!isSold) {
-        figure('Full value', money(worth.fullValue, asset.currency, withoutCents));
+        figure('Full Value', money(worth.fullValue, asset.currency, withoutCents));
         if (takesMortgage) figure('Mortgage', money(worth.mortgage, asset.currency, withoutCents));
         figure('Yours (' + percent(asset.ownershipPercent) + ')', money(worth.ownedValue, asset.currency, withoutCents));
       }
       figure('Price ' + day(asset.purchaseDate), money(asset.purchaseValue, asset.currency, withoutCents));
       if (isSold) figure('Sold ' + day(asset.saleDate), money(asset.saleValue, asset.currency, withoutCents));
-      else if (change.choice !== 'same') figure('Each year', (change.choice === 'loses' ? '-' : '+') + percent(change.percent));
+      else if (change.choice !== 'same') figure('Each Year', (change.choice === 'loses' ? '-' : '+') + percent(change.percent));
 
       const actions = element('div', 'asset-actions');
       const add = (text, name, onClick) => {
@@ -169,12 +169,12 @@ const MaxAssetPanel = (() => {
         actions.append(action);
       };
       if (!isSold) {
-        add('+ Value', 'New value', () => openEntryForm(asset, 'value', null));
-        if (takesMortgage) add('+ Mortgage', 'New mortgage', () => openEntryForm(asset, 'mortgage', null));
+        add('+ Value', 'New Value', () => openEntryForm(asset, 'value', null));
+        if (takesMortgage) add('+ Mortgage', 'New Mortgage', () => openEntryForm(asset, 'mortgage', null));
       }
-      if (asset.saleDate) add('Edit sale', 'Edit the sale', () => openEntryForm(asset, 'sale', { date: asset.saleDate, amount: asset.saleValue }));
+      if (asset.saleDate) add('Edit Sale', 'Edit the Sale', () => openEntryForm(asset, 'sale', { date: asset.saleDate, amount: asset.saleValue }));
       else add('Sell', 'Sell', () => openEntryForm(asset, 'sale', null));
-      add('Edit', 'Edit the asset', () => openAssetForm(asset));
+      add('Edit', 'Edit the Asset', () => openAssetForm(asset));
       details.append(figures, actions);
 
       if (entries.length) {
@@ -185,7 +185,7 @@ const MaxAssetPanel = (() => {
         const hiddenCount = entries.length - entriesShown;
         if (hiddenCount > 0) {
           details.append(
-            button('footer-action money-copy', 'Show more (' + MaxFormat.number(hiddenCount) + ')', () => {
+            button('footer-action money-copy', 'Show More (' + MaxFormat.number(hiddenCount) + ')', () => {
               entriesShown += ENTRIES_SHOWN;
               page.render();
             }),
@@ -219,7 +219,7 @@ const MaxAssetPanel = (() => {
       clearErrors(assetForm);
       const fields = assetForm.elements;
       const isRealEstate = account.type === 'Real Estate';
-      assetForm.querySelector('.profile-form-title').textContent = asset ? 'Edit asset' : 'New asset';
+      assetForm.querySelector('.profile-form-title').textContent = asset ? 'Edit Asset' : 'New Asset';
       assetForm.querySelector('[type="submit"]').textContent = asset ? 'Save' : 'Add';
       assetForm.querySelector('[data-delete]').hidden = !asset;
 
@@ -272,7 +272,7 @@ const MaxAssetPanel = (() => {
       if (isWorthSomething) {
         const id = editingAsset ? editingAsset.id : 0;
         const { ownedValue } = MaxAssets.worth({ ...asset, id }, entriesOf(id), localToday());
-        valueToday.textContent = 'Yours today ' + money(ownedValue, asset.currency, withoutCents);
+        valueToday.textContent = 'Yours Today ' + money(ownedValue, asset.currency, withoutCents);
       }
       valueToday.hidden = !isWorthSomething;
     }
@@ -322,11 +322,11 @@ const MaxAssetPanel = (() => {
       entry = { assetId: asset.id, kind, existing };
       clearErrors(entryForm);
       const fields = entryForm.elements;
-      entryForm.querySelector('.profile-form-title').textContent = (existing ? 'Edit ' : 'New ') + MaxAssets.ENTRY_NAMES[kind].toLowerCase() + ' · ' + asset.name;
+      entryForm.querySelector('.profile-form-title').textContent = (existing ? 'Edit ' : 'New ') + MaxAssets.ENTRY_NAMES[kind] + ' · ' + asset.name;
       entryForm.querySelector('[type="submit"]').textContent = existing ? 'Save' : kind === 'sale' ? 'Sell' : 'Add';
       const deleteButton = entryForm.querySelector('[data-delete]');
       deleteButton.hidden = !existing;
-      deleteButton.textContent = kind === 'sale' ? 'Not sold: take the sale back' : 'Delete ' + MaxAssets.ENTRY_NAMES[kind].toLowerCase();
+      deleteButton.textContent = kind === 'sale' ? 'Not Sold: Take the Sale Back' : 'Delete ' + MaxAssets.ENTRY_NAMES[kind];
       document.getElementById('asset-entry-amount-label').textContent = (kind === 'sale' ? 'Price' : MaxAssets.ENTRY_NAMES[kind]) + ' (' + asset.currency + ')';
       document.getElementById('asset-entry-hint').textContent = ENTRY_HINTS[kind];
       fields.namedItem('date').min = asset.purchaseDate;
@@ -420,7 +420,7 @@ const MaxAssetPanel = (() => {
       const idleText = deleteButton.textContent;
       page.setChanging(true);
       deleteButton.disabled = true;
-      deleteButton.textContent = 'One moment…';
+      deleteButton.textContent = 'One Moment…';
       try {
         await work();
       } catch (error) {

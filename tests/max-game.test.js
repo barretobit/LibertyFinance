@@ -51,7 +51,7 @@ test('the texts of the server follow the settings too', () => {
   assert.strictEqual(formatsWith({ numbers: 'point', cents: 'never' }).serverText(texts[0]), 'Bought 1,5 VT at USD 1.103,07, costs USD 4');
 });
 
-test('labels of the game are written as in a sentence: the look decides about capitals', () => {
+test('labels of the game are written in Title Case: the look decides about capitals', () => {
   const folder = path.join(__dirname, '..', 'js');
   for (const file of fs.readdirSync(folder).filter((name) => /^game.*\.js$/.test(name))) {
     const text = fs.readFileSync(path.join(folder, file), 'utf8');

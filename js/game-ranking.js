@@ -22,8 +22,8 @@ const GameRanking = (() => {
     if (board.entries.length === 0) return swap(box, note('Nobody plays this level yet. Be the first.'));
     const numbers = 'game-cell-number';
     swap(box,
-      table([{ label: '#', class: 'game-cell-rank' }, { label: 'Player' }, { label: isReturn ? 'Return' : 'Freedom won', class: numbers }, { label: 'Freedom', class: numbers }, { label: 'Days', class: numbers + ' game-wide-only' },
-        { label: 'Starts', class: numbers + ' game-wide-only', title: 'How often this player started the level' }, { label: 'Shows off with', class: 'game-wide-only' }],
+      table([{ label: '#', class: 'game-cell-rank' }, { label: 'Player' }, { label: isReturn ? 'Return' : 'Freedom Won', class: numbers }, { label: 'Freedom', class: numbers }, { label: 'Days', class: numbers + ' game-wide-only' },
+        { label: 'Starts', class: numbers + ' game-wide-only', title: 'How often this player started the level' }, { label: 'Shows Off With', class: 'game-wide-only' }],
       board.entries.map((entry) => ({
         class: entry.isYou ? 'game-row-you' : null,
         cells: [
@@ -64,7 +64,7 @@ const GameRanking = (() => {
       levelPicker = picker('Level', state.rules.levels.map((level) => ({ value: level.id, label: level.name, title: level.title })), wanted.level, choose('level'));
       view.append(panel('Ranking', {}, make('div', { class: 'game-ranking-choices' }, levelPicker,
         picker('By', [{ value: 'return', label: 'Return' }, { value: 'freedom', label: 'Freedom' }], wanted.by, choose('by')),
-        picker('Period', [{ value: 'month', label: '30 days' }, { value: 'quarter', label: '3 months' }, { value: 'year', label: '1 year' }, { value: 'start', label: 'All' }], wanted.period, choose('period'))), box));
+        picker('Period', [{ value: 'month', label: '30 Days' }, { value: 'quarter', label: '3 Months' }, { value: 'year', label: '1 Year' }, { value: 'start', label: 'All' }], wanted.period, choose('period'))), box));
     }
     load();
   }
@@ -131,8 +131,8 @@ const GameHistory = (() => {
 
   function build(root) {
     list = make('ul', { class: 'game-history' });
-    more = make('button', { class: 'game-button', hidden: true, text: 'Show older', onclick: () => load(true) });
-    root.append(panel('History', {}, picker('Show', [{ value: 'all', label: 'All' }, { value: 'trades', label: 'Trades' }, { value: 'money', label: 'Income and costs' }, { value: 'life', label: 'Life' }], group, (value) => {
+    more = make('button', { class: 'game-button', hidden: true, text: 'Show Older', onclick: () => load(true) });
+    root.append(panel('History', {}, picker('Show', [{ value: 'all', label: 'All' }, { value: 'trades', label: 'Trades' }, { value: 'money', label: 'Income and Costs' }, { value: 'life', label: 'Life' }], group, (value) => {
       group = value;
       draw();
     }), list, more));

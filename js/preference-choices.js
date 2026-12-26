@@ -20,35 +20,35 @@ const MaxPreferenceChoices = (() => {
   // isComputerOnly: a phone has no room for it. Choices in an array of their own stand together.
   const PARTS = {
     look: [
-      { key: 'look', name: 'Ready-made', kind: 'looks', isWide: true },
+      { key: 'look', name: 'Ready-Made', kind: 'looks', isWide: true },
       { key: 'theme', name: 'Theme', kind: 'segments', note: 'Auto is light by day and dark by night, if this device is.' },
-      { key: 'market', name: 'Gains and losses', kind: 'chips' },
+      { key: 'market', name: 'Gains and Losses', kind: 'chips' },
       { key: 'accent', name: 'Accent', kind: 'accents' },
       { key: 'surface', name: 'Background', kind: 'surfaces' },
       { key: 'wallpaper', name: 'Wallpaper', kind: 'wallpapers' },
       [
         { key: 'panels', name: 'Cards', kind: 'segments' },
         { key: 'corners', name: 'Corners', kind: 'segments' },
-        { key: 'scanLines', name: 'Scan lines', kind: 'segments', note: 'Thin lines across the page, as on an old screen.' },
+        { key: 'scanLines', name: 'Scan Lines', kind: 'segments', note: 'Thin lines across the page, as on an old screen.' },
       ],
     ],
     reading: [
-      { key: 'textSize', name: 'Text size', kind: 'segments' },
+      { key: 'textSize', name: 'Text Size', kind: 'segments' },
       { key: 'font', name: 'Font', kind: 'chips' },
       { key: 'density', name: 'Spacing', kind: 'segments' },
       { key: 'letters', name: 'Labels', kind: 'segments' },
       { key: 'motion', name: 'Movement', kind: 'segments', note: 'Still stops everything that moves.' },
       { key: 'menu', name: 'Menu', kind: 'segments', isComputerOnly: true },
-      { key: 'width', name: 'Page width', kind: 'segments', isComputerOnly: true },
-      { key: 'ticket', name: 'Order ticket', kind: 'segments', isComputerOnly: true },
+      { key: 'width', name: 'Page Width', kind: 'segments', isComputerOnly: true },
+      { key: 'ticket', name: 'Order Ticket', kind: 'segments', isComputerOnly: true },
     ],
     numbers: [
       { key: 'numbers', name: 'Style', kind: 'chips', note: 'How numbers show. When you type one, a single dot or comma starts the decimals.' },
       { key: 'cents', name: 'Cents', kind: 'segments' },
     ],
     dashboard: [
-      { key: 'period', name: 'Opens on', kind: 'segments', note: 'The period its cards show first.' },
-      { key: 'startPage', name: 'After signing in', kind: 'segments' },
+      { key: 'period', name: 'Opens On', kind: 'segments', note: 'The period its cards show first.' },
+      { key: 'startPage', name: 'After Signing In', kind: 'segments' },
     ],
   };
 
@@ -154,7 +154,7 @@ const MaxPreferenceChoices = (() => {
     const line = element('div', 'choice-line');
     const name = element('p', 'choice-note');
     name.setAttribute('role', 'status');
-    line.append(name, button('home-panel-action', () => MaxPreferences.surprise(), 'Surprise me'));
+    line.append(name, button('home-panel-action', () => MaxPreferences.surprise(), 'Surprise Me'));
     return { node: line, show: (preferences) => { name.textContent = 'Now: ' + MaxPreferences.nameOf(preferences); } };
   }
 
@@ -163,7 +163,7 @@ const MaxPreferenceChoices = (() => {
     const input = element('input');
     input.type = 'color';
     input.addEventListener('input', () => MaxPreferences.change({ accent: input.value }));
-    label.append(input, element('span', null, 'A color of your own'));
+    label.append(input, element('span', null, 'A Color of Your Own'));
     return {
       node: label,
       show: ({ accent }) => {
@@ -222,7 +222,7 @@ const MaxPreferenceChoices = (() => {
     const text = element('div', 'setting-text');
     const status = element('p', 'setting-value', 'Look, reading' + (MaxPreferences.ORIGINAL.cards ? ', numbers and dashboard' : ' and numbers') + ', back to how they came.');
     status.setAttribute('role', 'status');
-    text.append(element('h3', 'setting-name', 'All preferences'), status);
+    text.append(element('h3', 'setting-name', 'All Preferences'), status);
     let beforeReset = null;
 
     const reset = button('home-panel-action', () => {

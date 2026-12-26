@@ -24,12 +24,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
   </head>
   <body data-page="debts">
     <max-navigation></max-navigation>
@@ -48,7 +48,7 @@
         <p class="auth-status home-loading" id="money-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="money-error" hidden>
           <p class="auth-error" id="money-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="money-retry">Try again</button>
+          <button type="button" class="form-button primary" id="money-retry">Try Again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -79,17 +79,17 @@
             <p class="auth-error money-list-error" id="list-error" role="alert" hidden></p>
 
             <form id="debt-form" class="auth-form money-form" aria-labelledby="debt-form-title" novalidate hidden>
-              <h3 class="profile-form-title" id="debt-form-title">New debt</h3>
+              <h3 class="profile-form-title" id="debt-form-title">New Debt</h3>
               <div class="auth-field">
                 <label class="auth-label" for="debt-direction">Direction</label>
                 <select class="auth-input auth-select" id="debt-direction" name="direction">
-                  <option value="owe">I owe</option>
-                  <option value="owed">Owed to me</option>
+                  <option value="owe">I Owe</option>
+                  <option value="owed">Owed to Me</option>
                 </select>
               </div>
               <div class="auth-field">
                 <label class="auth-label" for="debt-description">Description</label>
-                <input class="auth-input" id="debt-description" name="description" type="text" autocomplete="off" enterkeyhint="next" maxlength="200" placeholder="e.g. Car loan" required aria-describedby="debt-description-error" />
+                <input class="auth-input" id="debt-description" name="description" type="text" autocomplete="off" enterkeyhint="next" maxlength="200" placeholder="e.g. Car Loan" required aria-describedby="debt-description-error" />
                 <small class="auth-field-error" id="debt-description-error" data-error-for="description" hidden></small>
               </div>
               <div class="auth-field">
@@ -122,7 +122,7 @@
               <div class="profile-form-actions">
                 <button type="submit" class="form-button primary">Add</button>
                 <button type="button" class="form-button" data-cancel>Cancel</button>
-                <button type="button" class="profile-delete" data-delete hidden>Delete debt</button>
+                <button type="button" class="profile-delete" data-delete hidden>Delete Debt</button>
               </div>
             </form>
 
@@ -139,13 +139,13 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
     <script src="js/valuation.js?v=17"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/debts.js?v=4"></script>
+    <script src="js/debts.js?v=5"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

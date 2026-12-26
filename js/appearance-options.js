@@ -26,22 +26,22 @@ const MaxAppearanceOptions = (() => {
     surface('vault', 'Vault', 'dark', ['#050505', '#0a0a0a', '#121110', '#26231c', '#191713', '#d0d0d0', '#999999', '#888888']),
     surface('midnight', 'Midnight', 'dark', ['#050507', '#101012', '#18181b', '#29292e', '#1b1b1f', '#edeef2', '#a0a5b1', '#868b98']),
     surface('charcoal', 'Charcoal', 'dark', ['#131418', '#1a1c20', '#23252b', '#353841', '#25272d', '#e8eaf0', '#b0b5c1', '#9ba0ad']),
-    surface('ocean', 'Deep ocean', 'dark', ['#07131f', '#0d1d2e', '#14283d', '#234058', '#152b41', '#e2eefa', '#9db5cc', '#87a1ba']),
+    surface('ocean', 'Deep Ocean', 'dark', ['#07131f', '#0d1d2e', '#14283d', '#234058', '#152b41', '#e2eefa', '#9db5cc', '#87a1ba']),
     surface('nord', 'Nordic', 'dark', ['#1f242e', '#272d38', '#303745', '#465064', '#343b49', '#eceff4', '#bcc6d6', '#a5b0c3']),
     surface('vampire', 'Vampire', 'dark', ['#181922', '#1f202b', '#292b39', '#404358', '#2b2d3a', '#f8f8f2', '#b6b9d0', '#9da1bd']),
-    surface('forest', 'Night forest', 'dark', ['#0b1410', '#121e18', '#1a2a22', '#2b4337', '#1a2b23', '#e4f0e8', '#a3bcae', '#8ba697']),
+    surface('forest', 'Night Forest', 'dark', ['#0b1410', '#121e18', '#1a2a22', '#2b4337', '#1a2b23', '#e4f0e8', '#a3bcae', '#8ba697']),
     surface('espresso', 'Espresso', 'dark', ['#17110d', '#211913', '#2c221a', '#43352a', '#2d2219', '#f3e9de', '#c4b19e', '#ab9886']),
     surface('burgundy', 'Burgundy', 'dark', ['#16080c', '#211016', '#2e171f', '#482531', '#2f1820', '#f7e6ea', '#cba7b1', '#b38c97']),
     surface('synthwave', 'Synthwave', 'dark', ['#160b2e', '#20113f', '#2b1953', '#47307c', '#2d1a55', '#f7eaff', '#c4aee4', '#ac96cf']),
     surface('terminal', 'Terminal', 'dark', ['#000800', '#041004', '#0a1c0a', '#174017', '#0b200b', '#c8ffc8', '#7dcf7d', '#62ad62']),
-    surface('contrast', 'High contrast', 'dark', ['#000000', '#000000', '#1c1c1c', '#8a8a8a', '#5c5c5c', '#ffffff', '#e0e0e0', '#cccccc']),
+    surface('contrast', 'High Contrast', 'dark', ['#000000', '#000000', '#1c1c1c', '#8a8a8a', '#5c5c5c', '#ffffff', '#e0e0e0', '#cccccc']),
     surface('porcelain', 'Porcelain', 'light', ['#eff4f1', '#ffffff', '#e7eeea', '#c9d6d0', '#dfe8e3', '#101a16', '#46564f', '#55655e']),
     surface('paper', 'Paper', 'light', ['#f3f3f5', '#ffffff', '#ebecef', '#d0d3da', '#e6e7eb', '#1b1d22', '#50555f', '#5f646f']),
     surface('cream', 'Cream', 'light', ['#f5eedf', '#fdf9f0', '#eee5d3', '#d6c8ac', '#e9dfcb', '#3a2f22', '#625544', '#6d5f4c']),
-    surface('salmon', 'Salmon press', 'light', ['#fbe4d2', '#fff1e5', '#f5d9c4', '#dfbda5', '#f0d6c3', '#33302e', '#5c524b', '#665b53']),
+    surface('salmon', 'Salmon Press', 'light', ['#fbe4d2', '#fff1e5', '#f5d9c4', '#dfbda5', '#f0d6c3', '#33302e', '#5c524b', '#665b53']),
     surface('blossom', 'Blossom', 'light', ['#fbebef', '#fffafb', '#f7e0e6', '#e4bcc7', '#f3dbe2', '#40222c', '#6f4b57', '#7c5663']),
-    surface('mint', 'Fresh mint', 'light', ['#e6f3ec', '#fbfefc', '#dcece3', '#b5d3c2', '#d8e9df', '#17322a', '#436155', '#4f6d61']),
-    surface('sky', 'Clear sky', 'light', ['#e6f0fa', '#fbfdff', '#dbe8f5', '#b3cbe4', '#d7e4f2', '#152a3f', '#415a75', '#4e6781']),
+    surface('mint', 'Fresh Mint', 'light', ['#e6f3ec', '#fbfefc', '#dcece3', '#b5d3c2', '#d8e9df', '#17322a', '#436155', '#4f6d61']),
+    surface('sky', 'Clear Sky', 'light', ['#e6f0fa', '#fbfdff', '#dbe8f5', '#b3cbe4', '#d7e4f2', '#152a3f', '#415a75', '#4e6781']),
   ];
 
   // In the order of the rainbow.
@@ -82,9 +82,9 @@ const MaxAppearanceOptions = (() => {
 
   // The colours of gains and losses, on dark and on light panels.
   const MARKETS = [
-    { id: 'classic', name: 'Green and red', dark: { up: '#2fbf71', down: '#ff5c5c' }, light: { up: '#14784a', down: '#c42b2b' } },
-    { id: 'clear', name: 'Blue and orange', title: 'Easy to tell apart for color-blind eyes', dark: { up: '#4aa8ff', down: '#ff9142' }, light: { up: '#1f66b8', down: '#a84c08' } },
-    { id: 'asia', name: 'Red and green', title: 'Red rises, as in Tokyo and Shanghai', dark: { up: '#ff5c5c', down: '#2fbf71' }, light: { up: '#c42b2b', down: '#14784a' } },
+    { id: 'classic', name: 'Green and Red', dark: { up: '#2fbf71', down: '#ff5c5c' }, light: { up: '#14784a', down: '#c42b2b' } },
+    { id: 'clear', name: 'Blue and Orange', title: 'Easy to tell apart for color-blind eyes', dark: { up: '#4aa8ff', down: '#ff9142' }, light: { up: '#1f66b8', down: '#a84c08' } },
+    { id: 'asia', name: 'Red and Green', title: 'Red rises, as in Tokyo and Shanghai', dark: { up: '#ff5c5c', down: '#2fbf71' }, light: { up: '#c42b2b', down: '#14784a' } },
   ];
 
   // size: some fonts run wider than others at the same size. strong: Terminal has one weight only.
@@ -106,7 +106,7 @@ const MaxAppearanceOptions = (() => {
     { id: 'small', name: 'S', title: 'Small', scale: 0.92 },
     { id: 'medium', name: 'M', title: 'Medium', scale: 1 },
     { id: 'large', name: 'L', title: 'Large', scale: 1.1 },
-    { id: 'extra-large', name: 'XL', title: 'Extra large', scale: 1.2 },
+    { id: 'extra-large', name: 'XL', title: 'Extra Large', scale: 1.2 },
   ];
 
   // Drawn by js/wallpapers.js. glass: how opaque a glass panel is over it. Shapes and lines behind
@@ -139,7 +139,7 @@ const MaxAppearanceOptions = (() => {
   ];
 
   const SCAN_LINES = [{ id: 'on', name: 'On' }, { id: 'off', name: 'Off' }];
-  const MENUS = [{ id: 'top', name: 'On top' }, { id: 'side', name: 'At the side' }];
+  const MENUS = [{ id: 'top', name: 'On Top' }, { id: 'side', name: 'At the Side' }];
   // Where the game has its order ticket.
   const TICKETS = [{ id: 'right', name: 'Right' }, { id: 'left', name: 'Left' }];
   // In pixels at the medium text size.
@@ -163,20 +163,20 @@ const MaxAppearanceOptions = (() => {
     // As Max looked until version 2.33.
     house('classic', 'Classic', { darkSurface: 'vault', lightSurface: 'mint', accent: 'liberty', font: 'terminal', wallpaper: 'spotlight', panels: 'solid', corners: 'round', scanLines: 'on', letters: 'capitals' }),
     look('mainframe', 'Mainframe', 'terminal', 'liberty', 'terminal', 'grid', 'solid', 'sharp', 'on'),
-    look('trading-floor', 'Trading floor', 'midnight', 'tangerine', 'headline', 'candles', 'glass', 'sharp'),
-    look('night-city', 'Night city', 'vampire', 'gold', 'headline', 'skyline', 'glass', 'soft'),
-    look('private-bank', 'Private bank', 'forest', 'bronze', 'serif', 'spotlight', 'solid', 'soft'),
-    look('cigar-lounge', 'Cigar lounge', 'burgundy', 'gold', 'serif', 'glow', 'glass', 'soft'),
+    look('trading-floor', 'Trading Floor', 'midnight', 'tangerine', 'headline', 'candles', 'glass', 'sharp'),
+    look('night-city', 'Night City', 'vampire', 'gold', 'headline', 'skyline', 'glass', 'soft'),
+    look('private-bank', 'Private Bank', 'forest', 'bronze', 'serif', 'spotlight', 'solid', 'soft'),
+    look('cigar-lounge', 'Cigar Lounge', 'burgundy', 'gold', 'serif', 'glow', 'glass', 'soft'),
     look('miami', 'Miami', 'synthwave', 'fuchsia', 'geometric', 'sunset', 'glass', 'round', 'on'),
     look('fjord', 'Fjord', 'nord', 'cyan', 'humanist', 'waves', 'glass', 'soft'),
-    look('northern-lights', 'Northern lights', 'ocean', 'emerald', 'system', 'aurora', 'glass', 'round'),
-    look('moon-base', 'Moon base', 'midnight', 'sky', 'mono', 'stars', 'glass', 'soft'),
-    look('coffee-house', 'Coffee house', 'espresso', 'copper', 'rounded', 'glow', 'solid', 'round'),
-    look('clear-view', 'Clear view', 'contrast', 'gold', 'system', 'plain', 'solid', 'soft'),
-    look('head-office', 'Head office', 'paper', 'cobalt', 'system', 'plain', 'solid', 'soft'),
-    look('morning-paper', 'Morning paper', 'salmon', 'wine', 'serif', 'plain', 'solid', 'sharp'),
+    look('northern-lights', 'Northern Lights', 'ocean', 'emerald', 'system', 'aurora', 'glass', 'round'),
+    look('moon-base', 'Moon Base', 'midnight', 'sky', 'mono', 'stars', 'glass', 'soft'),
+    look('coffee-house', 'Coffee House', 'espresso', 'copper', 'rounded', 'glow', 'solid', 'round'),
+    look('clear-view', 'Clear View', 'contrast', 'gold', 'system', 'plain', 'solid', 'soft'),
+    look('head-office', 'Head Office', 'paper', 'cobalt', 'system', 'plain', 'solid', 'soft'),
+    look('morning-paper', 'Morning Paper', 'salmon', 'wine', 'serif', 'plain', 'solid', 'sharp'),
     look('notebook', 'Notebook', 'cream', 'terracotta', 'handwritten', 'ruled', 'solid', 'soft'),
-    look('cherry-blossom', 'Cherry blossom', 'blossom', 'rose', 'rounded', 'glow', 'glass', 'round'),
+    look('cherry-blossom', 'Cherry Blossom', 'blossom', 'rose', 'rounded', 'glow', 'glass', 'round'),
     look('riviera', 'Riviera', 'sky', 'cerulean', 'geometric', 'waves', 'glass', 'round'),
     look('greenhouse', 'Greenhouse', 'mint', 'forest', 'slab', 'dots', 'solid', 'soft'),
   ];

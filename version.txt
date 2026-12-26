@@ -1,3 +1,6 @@
+v2.41 — 26 Dec 2026
+- Titles, labels and buttons are written the same way everywhere, in the app and in the game: "Net Worth", "Precious Metal", "Savings Rate"
+
 v2.40 — 26 Dec 2026
 - The app has one name everywhere: Liberty Finance
 - The version is smaller, and always in the bottom right corner of the screen

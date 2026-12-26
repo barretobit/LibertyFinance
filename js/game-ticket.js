@@ -13,8 +13,8 @@ const GameTicket = (() => {
     ['Market', 'Market', 'Trades at the next price.'],
     ['Limit', 'Limit', 'Trades only at your price or a better one.'],
     ['Stop', 'Stop', 'Becomes a market order once the price reaches your stop.'],
-    ['StopLimit', 'Stop limit', 'Becomes a limit order once the price reaches your stop.'],
-    ['TrailingStop', 'Trailing stop', 'The stop follows the best price at a fixed distance and never moves back.'],
+    ['StopLimit', 'Stop Limit', 'Becomes a limit order once the price reaches your stop.'],
+    ['TrailingStop', 'Trailing Stop', 'The stop follows the best price at a fixed distance and never moves back.'],
   ];
 
   function numberInput(name, onInput, label) {
@@ -40,7 +40,7 @@ const GameTicket = (() => {
     // ----- The fields, built once so that a refresh never takes away what is typed -----
 
     const title = make('div', { class: 'game-ticket-title' });
-    const sides = make('div', { class: 'game-sides', role: 'group', 'aria-label': 'Buy or sell' });
+    const sides = make('div', { class: 'game-sides', role: 'group', 'aria-label': 'Buy or Sell' });
     const typeSelect = make('select', { class: 'game-input', name: 'type', onchange: () => {
       ticket.type = typeSelect.value;
       suggestPrices();
@@ -48,8 +48,8 @@ const GameTicket = (() => {
       changed();
     } }, ORDER_TYPES.map(([value, label]) => make('option', { value, text: label })));
     const typeHint = make('small', { class: 'game-hint' });
-    const quantity = numberInput('quantity', changed, 'How much');
-    const byPicker = picker('Count in', [{ value: 'amount', label: 'Money' }, { value: 'units', label: 'Units' }], 'amount', (value) => {
+    const quantity = numberInput('quantity', changed, 'How Much');
+    const byPicker = picker('Count In', [{ value: 'amount', label: 'Money' }, { value: 'units', label: 'Units' }], 'amount', (value) => {
       const before = parseNumber(quantity.value, 8);
       const price = GameStore.priceOf(ticket.symbol);
       ticket.isAmount = value === 'amount';
@@ -58,27 +58,27 @@ const GameTicket = (() => {
       changed();
     });
     const quantityLabel = make('span', { class: 'game-field-label' });
-    const shares = make('div', { class: 'game-shares', role: 'group', 'aria-label': 'Part of what is available' });
+    const shares = make('div', { class: 'game-shares', role: 'group', 'aria-label': 'Part of What Is Available' });
     const limitPrice = numberInput('limitPrice', changed);
     const stopPrice = numberInput('stopPrice', changed);
     const trail = numberInput('trail', changed);
-    const limitField = field('Limit price', limitPrice);
-    const stopField = field('Stop price', stopPrice);
-    const trailField = field('Distance in %', trail);
+    const limitField = field('Limit Price', limitPrice);
+    const stopField = field('Stop Price', stopPrice);
+    const trailField = field('Distance In %', trail);
     const todayOnly = make('input', { type: 'checkbox', onchange: changed });
-    const todayField = make('label', { class: 'game-check' }, todayOnly, make('span', { text: 'Only for the next trading day' }));
+    const todayField = make('label', { class: 'game-check' }, todayOnly, make('span', { text: 'Only for the Next Trading Day' }));
     const protect = make('input', { type: 'checkbox', onchange: () => {
       if (protect.checked && !takeProfit.value && !stopLoss.value) suggestExits();
       layout();
       changed();
     } });
-    const protectField = make('label', { class: 'game-check' }, protect, make('span', { text: 'Take profit and stop loss' }));
+    const protectField = make('label', { class: 'game-check' }, protect, make('span', { text: 'Take Profit and Stop Loss' }));
     const takeProfit = numberInput('takeProfit', changed);
     const stopLoss = numberInput('stopLoss', changed);
     const takeProfitHint = make('small', { class: 'game-hint' });
     const stopLossHint = make('small', { class: 'game-hint' });
     const exits = make('div', { class: 'game-field-pair' },
-      make('div', {}, field('Take profit at', takeProfit), takeProfitHint), make('div', {}, field('Stop loss at', stopLoss), stopLossHint));
+      make('div', {}, field('Take Profit At', takeProfit), takeProfitHint), make('div', {}, field('Stop Loss At', stopLoss), stopLossHint));
     const withShares = make('input', { type: 'checkbox', onchange: () => {
       ticket.withShares = withShares.checked;
       describe();
@@ -209,8 +209,8 @@ const GameTicket = (() => {
         title: value === 'Short' ? 'Sell borrowed shares, to buy them back cheaper later' : value === 'Cover' ? 'Buy back shares sold short' : null,
       })));
       swap(title, option
-        ? [make('div', { class: 'game-label' }, make('strong', { text: ticket.symbol + ' ' + GameFormat.price(option.strike) + ' ' + option.kind.toLowerCase() }), make('span', { text: 'Last day ' + GameFormat.day(option.expiry) })),
-          make('button', { class: 'game-link', 'data-key': 'shares', text: 'Back to ' + (current.type === 'Etf' ? 'the fund' : 'the share'), onclick: () => show(ticket.symbol) })]
+        ? [make('div', { class: 'game-label' }, make('strong', { text: ticket.symbol + ' ' + GameFormat.price(option.strike) + ' ' + option.kind.toLowerCase() }), make('span', { text: 'Last Day ' + GameFormat.day(option.expiry) })),
+          make('button', { class: 'game-link', 'data-key': 'shares', text: 'Back to ' + (current.type === 'Etf' ? 'the Fund' : 'the Share'), onclick: () => show(ticket.symbol) })]
         : make('div', {}, make('strong', { text: current.symbol }), make('span', { text: current.name })));
 
       typeSelect.value = ticket.type;
@@ -257,23 +257,23 @@ const GameTicket = (() => {
       const { option } = ticket;
       const count = parseNumber(quantity.value, 8) || 0;
       const isAmount = takesAmount() && ticket.isAmount;
-      submit.textContent = option ? ticket.side + ' ' + GameFormat.units(count) + (count === 1 ? ' contract' : ' contracts')
+      submit.textContent = option ? ticket.side + ' ' + GameFormat.units(count) + (count === 1 ? ' Contract' : ' Contracts')
         : ticket.side + ' ' + (isAmount ? 'for ' + GameFormat.money(count, current.currency) : GameFormat.units(count) + ' ' + current.symbol);
 
       const held = position();
       const hasShares = Boolean(option && held && !held.short);
       withSharesField.hidden = !hasShares;
-      if (hasShares) withSharesText.textContent = 'Count my ' + GameFormat.units(held.units) + ' ' + ticket.symbol + ' too';
+      if (hasShares) withSharesText.textContent = 'Count My ' + GameFormat.units(held.units) + ' ' + ticket.symbol + ' Too';
       if (!option || !count) return payoff.replaceChildren();
       const trade = {
         kind: option.kind, strike: option.strike, premium: ticket.side === 'Buy' ? option.ask : option.bid, units: count * option.unitsPerContract, isWritten: ticket.side === 'Sell',
         shares: hasShares && ticket.withShares ? { units: held.units, averagePrice: held.averagePrice } : null,
       };
       const { best, worst, breakEvens } = GamePayoff.outcomes(trade);
-      swap(payoff, make('h3', { class: 'game-field-label', text: 'Result on the last day' }), GamePayoff.picture(trade, option.price, option.currency), figures([
-        ['Best', best === null ? 'No limit' : GameElements.toned(GameFormat.money(best, option.currency, { sign: true }), best)],
-        ['Worst', worst === null ? 'No limit' : GameElements.toned(GameFormat.money(worst, option.currency, { sign: true }), worst)],
-        ['Even at', breakEvens.length ? breakEvens.map((price) => GameFormat.price(price)).join(' and ') : '–'],
+      swap(payoff, make('h3', { class: 'game-field-label', text: 'Result on the Last Day' }), GamePayoff.picture(trade, option.price, option.currency), figures([
+        ['Best', best === null ? 'No Limit' : GameElements.toned(GameFormat.money(best, option.currency, { sign: true }), best)],
+        ['Worst', worst === null ? 'No Limit' : GameElements.toned(GameFormat.money(worst, option.currency, { sign: true }), worst)],
+        ['Even At', breakEvens.length ? breakEvens.map((price) => GameFormat.price(price)).join(' and ') : '–'],
       ]));
     }
 
@@ -333,14 +333,14 @@ const GameTicket = (() => {
       const row = (label, amount) => amount > 0 && [label, GameFormat.money(amount, currency)];
       swap(costs, figures([
         [ticket.option ? 'Contracts' : 'Units', GameFormat.units(preview.units)],
-        ['Expected price', ticket.option ? GameFormat.number(preview.price, 2) : GameFormat.price(preview.price)],
+        ['Expected Price', ticket.option ? GameFormat.number(preview.price, 2) : GameFormat.price(preview.price)],
         ['Value', GameFormat.money(preview.value, currency)],
         row('Commission', preview.commission),
-        row('Tax on the trade', preview.tax),
-        row('Currency exchange', preview.exchangeCost),
-        [isBuying() ? 'You pay' : 'You receive', make('strong', { text: GameFormat.money(preview.total, currency) }), 'game-figure-total'],
+        row('Tax on the Trade', preview.tax),
+        row('Currency Exchange', preview.exchangeCost),
+        [isBuying() ? 'You Pay' : 'You Receive', make('strong', { text: GameFormat.money(preview.total, currency) }), 'game-figure-total'],
         currency !== game.currency && ['In ' + game.currency, GameFormat.money(GameStore.convert(preview.total, currency, game.currency), game.currency)],
-        ['Available after it', GameElements.toned(GameFormat.money(preview.fundsAfter, game.currency), Math.min(0, preview.fundsAfter))],
+        ['Available After It', GameElements.toned(GameFormat.money(preview.fundsAfter, game.currency), Math.min(0, preview.fundsAfter))],
         ['Trades', preview.when],
       ]));
       if (!exits.hidden) {

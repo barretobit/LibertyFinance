@@ -24,12 +24,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=1"></script>
+    <script src="js/navigation.js?v=2"></script>
   </head>
   <body>
     <max-navigation></max-navigation>
@@ -48,7 +48,7 @@
         <p class="auth-status home-loading" id="dashboard-loading" role="status">Loading&hellip;</p>
         <div class="home-panel" id="dashboard-error" hidden>
           <p class="auth-error" id="dashboard-error-message" role="alert"></p>
-          <button type="button" class="form-button primary" id="dashboard-retry">Try again</button>
+          <button type="button" class="form-button primary" id="dashboard-retry">Try Again</button>
         </div>
 
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
@@ -60,25 +60,25 @@
           <section class="home-panel dashboard-wealth" data-card="wealth" aria-labelledby="wealth-heading">
             <div class="wealth-head">
               <div class="dashboard-wealth-item">
-                <h2 class="dashboard-label" id="wealth-heading">Net worth</h2>
+                <h2 class="dashboard-label" id="wealth-heading">Net Worth</h2>
                 <p class="dashboard-total" id="net-worth"></p>
                 <p class="wealth-change">
                   <span class="change-pill" id="wealth-change" title="With the money moved in and out"></span>
                   <span id="wealth-dates"></span>
                 </p>
               </div>
-              <div class="period-picker" role="group" aria-label="Net worth period">
-                <button type="button" class="period-pick" data-wealth-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
-                <button type="button" class="period-pick" data-wealth-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
-                <button type="button" class="period-pick" data-wealth-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
-                <button type="button" class="period-pick" data-wealth-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
-                <button type="button" class="period-pick" data-wealth-period="max" aria-pressed="false" aria-label="Since the first account">Max</button>
+              <div class="period-picker" role="group" aria-label="Net Worth Period">
+                <button type="button" class="period-pick" data-wealth-period="ytd" aria-pressed="true" aria-label="Year to Date">YTD</button>
+                <button type="button" class="period-pick" data-wealth-period="3m" aria-pressed="false" aria-label="Last 3 Months">3M</button>
+                <button type="button" class="period-pick" data-wealth-period="6m" aria-pressed="false" aria-label="Last 6 Months">6M</button>
+                <button type="button" class="period-pick" data-wealth-period="1y" aria-pressed="false" aria-label="Last 12 Months">1Y</button>
+                <button type="button" class="period-pick" data-wealth-period="max" aria-pressed="false" aria-label="Since the First Account">Max</button>
               </div>
             </div>
             <div class="wealth-chart awaits-rates" id="wealth-chart" role="img" tabindex="0" hidden></div>
             <div class="wealth-foot">
               <div class="wealth-liquid">
-                <h2 class="dashboard-label">Liquid net worth</h2>
+                <h2 class="dashboard-label">Liquid Net Worth</h2>
                 <p class="wealth-liquid-value"><span id="liquid-net-worth"></span><span class="wealth-liquid-share" id="liquid-share"></span></p>
               </div>
               <span class="goal-bar" id="liquid-bar" aria-hidden="true"><span class="goal-bar-fill"></span></span>
@@ -90,10 +90,10 @@
             <div class="period-header">
               <h2 class="home-panel-title" id="period-heading">Summary</h2>
               <div class="period-picker" role="group" aria-label="Period">
-                <button type="button" class="period-pick" data-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
-                <button type="button" class="period-pick" data-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
-                <button type="button" class="period-pick" data-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
-                <button type="button" class="period-pick" data-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
+                <button type="button" class="period-pick" data-period="ytd" aria-pressed="true" aria-label="Year to Date">YTD</button>
+                <button type="button" class="period-pick" data-period="3m" aria-pressed="false" aria-label="Last 3 Months">3M</button>
+                <button type="button" class="period-pick" data-period="6m" aria-pressed="false" aria-label="Last 6 Months">6M</button>
+                <button type="button" class="period-pick" data-period="1y" aria-pressed="false" aria-label="Last 12 Months">1Y</button>
               </div>
             </div>
             <p class="investments-dates" id="period-dates"></p>
@@ -111,7 +111,7 @@
                 <dd id="period-saved"></dd>
               </div>
               <div class="dashboard-figure">
-                <dt>Savings rate</dt>
+                <dt>Savings Rate</dt>
                 <dd id="period-savings-rate"></dd>
               </div>
               <div class="dashboard-figure">
@@ -132,7 +132,7 @@
             </div>
             <ul class="portfolio-list" id="portfolio-list"></ul>
             <div class="profile-empty" id="accounts-empty" hidden>
-              <p class="profile-empty-title">No accounts yet</p>
+              <p class="profile-empty-title">No Accounts Yet</p>
               <p>Every figure here comes from your accounts. <a href="portfolios.html">Portfolios</a> is where you add them.</p>
             </div>
           </section>
@@ -141,16 +141,16 @@
                gain in its own currency and in percent over the period picked here (js/dashboard.js) ===== -->
           <section class="home-panel dashboard-investments" data-card="investments" aria-labelledby="investments-heading">
             <div class="period-header">
-              <h2 class="home-panel-title" id="investments-heading">Investments performance</h2>
-              <div class="period-picker" role="group" aria-label="Investments period">
-                <button type="button" class="period-pick" data-investments-period="ytd" aria-pressed="true" aria-label="Year to date">YTD</button>
-                <button type="button" class="period-pick" data-investments-period="3m" aria-pressed="false" aria-label="Last 3 months">3M</button>
-                <button type="button" class="period-pick" data-investments-period="6m" aria-pressed="false" aria-label="Last 6 months">6M</button>
-                <button type="button" class="period-pick" data-investments-period="1y" aria-pressed="false" aria-label="Last 12 months">1Y</button>
+              <h2 class="home-panel-title" id="investments-heading">Investments Performance</h2>
+              <div class="period-picker" role="group" aria-label="Investments Period">
+                <button type="button" class="period-pick" data-investments-period="ytd" aria-pressed="true" aria-label="Year to Date">YTD</button>
+                <button type="button" class="period-pick" data-investments-period="3m" aria-pressed="false" aria-label="Last 3 Months">3M</button>
+                <button type="button" class="period-pick" data-investments-period="6m" aria-pressed="false" aria-label="Last 6 Months">6M</button>
+                <button type="button" class="period-pick" data-investments-period="1y" aria-pressed="false" aria-label="Last 12 Months">1Y</button>
               </div>
             </div>
             <p class="investments-dates" id="investments-dates"></p>
-            <ul class="investment-list awaits-rates" id="investment-list" aria-label="Gain of each investment account"></ul>
+            <ul class="investment-list awaits-rates" id="investment-list" aria-label="Gain of Each Investment Account"></ul>
             <p class="max-note dashboard-empty-note" id="investments-empty" hidden>No account tracks its performance.</p>
             <p class="dashboard-rates period-rates" id="investments-rates" role="status" hidden></p>
           </section>
@@ -160,7 +160,7 @@
                NEXT goes on to the next account without one this month. ===== -->
           <section class="home-panel dashboard-update" data-card="update" id="quick-update" aria-labelledby="quick-heading" data-empty hidden>
             <div class="home-panel-header">
-              <h2 class="home-panel-title" id="quick-heading">Update accounts</h2>
+              <h2 class="home-panel-title" id="quick-heading">Update Accounts</h2>
               <span class="portfolio-period" id="quick-progress"></span>
             </div>
             <div class="quick-saved">
@@ -213,7 +213,7 @@
               <p class="transaction-total quick-outcome" id="quick-outcome" aria-live="polite" hidden></p>
               <p class="auth-error" role="alert" hidden></p>
               <div class="profile-form-actions">
-                <button type="submit" class="form-button primary">Save &amp; next</button>
+                <button type="submit" class="form-button primary">Save &amp; Next</button>
                 <button type="button" class="form-button" data-save>Save</button>
               </div>
             </form>
@@ -225,7 +225,7 @@
           <section class="home-panel dashboard-goals" data-card="goals" id="goals-card" aria-labelledby="goals-heading" data-empty hidden>
             <div class="home-panel-header">
               <h2 class="home-panel-title" id="goals-heading">Goals</h2>
-              <a class="home-panel-action" href="goals.html">All goals</a>
+              <a class="home-panel-action" href="goals.html">All Goals</a>
             </div>
             <p class="investments-dates" id="goals-reached"></p>
             <ul class="goals-progress awaits-rates" id="goals-progress"></ul>
@@ -238,22 +238,22 @@
                Above the slides: the one shown, its dates and the arrows; below: a dot per slide. ===== -->
           <section class="home-panel dashboard-months" data-card="months" aria-labelledby="months-heading">
             <div class="home-panel-header">
-              <h2 class="home-panel-title" id="months-heading">Earning performance</h2>
+              <h2 class="home-panel-title" id="months-heading">Earning Performance</h2>
             </div>
             <div class="slides" id="month-slides" hidden>
               <div class="year-stepper slides-stepper">
-                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier month">
+                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier Month">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
                 </button>
                 <div class="slides-heading">
                   <h3 class="slides-label" aria-live="polite"></h3>
                   <p class="slides-dates"></p>
                 </div>
-                <button type="button" class="year-step" data-slide-step="1" aria-label="Later month">
+                <button type="button" class="year-step" data-slide-step="1" aria-label="Later Month">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
                 </button>
               </div>
-              <ol class="slides-track" tabindex="0" aria-label="Months, the latest last"></ol>
+              <ol class="slides-track" tabindex="0" aria-label="Months, the Latest Last"></ol>
               <div class="slides-dots" aria-hidden="true"></div>
             </div>
             <p class="max-note dashboard-empty-note" id="month-empty" hidden>No incomes and expenses yet.</p>
@@ -262,22 +262,22 @@
 
           <section class="home-panel dashboard-years" data-card="years" aria-labelledby="years-heading">
             <div class="home-panel-header">
-              <h2 class="home-panel-title" id="years-heading">Yearly performance</h2>
+              <h2 class="home-panel-title" id="years-heading">Yearly Performance</h2>
             </div>
             <div class="slides" id="year-slides" hidden>
               <div class="year-stepper slides-stepper">
-                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier year">
+                <button type="button" class="year-step" data-slide-step="-1" aria-label="Earlier Year">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
                 </button>
                 <div class="slides-heading">
                   <h3 class="slides-label" aria-live="polite"></h3>
                   <p class="slides-dates"></p>
                 </div>
-                <button type="button" class="year-step" data-slide-step="1" aria-label="Later year">
+                <button type="button" class="year-step" data-slide-step="1" aria-label="Later Year">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
                 </button>
               </div>
-              <ol class="slides-track" tabindex="0" aria-label="Years, the latest last"></ol>
+              <ol class="slides-track" tabindex="0" aria-label="Years, the Latest Last"></ol>
               <div class="slides-dots" aria-hidden="true"></div>
             </div>
             <p class="max-note dashboard-empty-note" id="year-empty" hidden>No incomes and expenses yet.</p>
@@ -291,13 +291,13 @@
                page: the chart on the left, the month's figures and the statistics beside it. ===== -->
           <section class="home-panel dashboard-trend" data-card="trend" aria-labelledby="trend-heading">
             <div class="period-header">
-              <h2 class="home-panel-title" id="trend-heading">Surplus and saved trend</h2>
-              <div class="period-picker" role="group" aria-label="Trend range">
-                <button type="button" class="period-pick" data-trend-range="ytd" aria-pressed="false" aria-label="Year to date">YTD</button>
-                <button type="button" class="period-pick" data-trend-range="1y" aria-pressed="true" aria-label="Last 12 months">1Y</button>
-                <button type="button" class="period-pick" data-trend-range="2y" aria-pressed="false" aria-label="Last 2 years">2Y</button>
-                <button type="button" class="period-pick" data-trend-range="3y" aria-pressed="false" aria-label="Last 3 years">3Y</button>
-                <button type="button" class="period-pick" data-trend-range="max" aria-pressed="false" aria-label="Last 5 years">Max</button>
+              <h2 class="home-panel-title" id="trend-heading">Surplus and Saved Trend</h2>
+              <div class="period-picker" role="group" aria-label="Trend Range">
+                <button type="button" class="period-pick" data-trend-range="ytd" aria-pressed="false" aria-label="Year to Date">YTD</button>
+                <button type="button" class="period-pick" data-trend-range="1y" aria-pressed="true" aria-label="Last 12 Months">1Y</button>
+                <button type="button" class="period-pick" data-trend-range="2y" aria-pressed="false" aria-label="Last 2 Years">2Y</button>
+                <button type="button" class="period-pick" data-trend-range="3y" aria-pressed="false" aria-label="Last 3 Years">3Y</button>
+                <button type="button" class="period-pick" data-trend-range="max" aria-pressed="false" aria-label="Last 5 Years">Max</button>
               </div>
             </div>
             <div class="trend-content" id="trend-content" hidden>
@@ -365,13 +365,13 @@
             <div class="period-header">
               <h2 class="home-panel-title" id="forecast-heading">Forecast</h2>
               <div class="forecast-pickers">
-                <div class="period-picker" role="group" aria-label="What to forecast">
-                  <button type="button" class="period-pick" data-forecast-scope="liquid" aria-pressed="true" aria-label="Liquid net worth">Liquid</button>
-                  <button type="button" class="period-pick" data-forecast-scope="netWorth" aria-pressed="false">Net worth</button>
+                <div class="period-picker" role="group" aria-label="What to Forecast">
+                  <button type="button" class="period-pick" data-forecast-scope="liquid" aria-pressed="true" aria-label="Liquid Net Worth">Liquid</button>
+                  <button type="button" class="period-pick" data-forecast-scope="netWorth" aria-pressed="false">Net Worth</button>
                 </div>
-                <div class="period-picker" role="group" aria-label="How far ahead">
-                  <button type="button" class="period-pick" data-forecast-range="6m" aria-pressed="false" aria-label="Next 6 months">6M</button>
-                  <button type="button" class="period-pick" data-forecast-range="12m" aria-pressed="true" aria-label="Next 12 months">12M</button>
+                <div class="period-picker" role="group" aria-label="How Far Ahead">
+                  <button type="button" class="period-pick" data-forecast-range="6m" aria-pressed="false" aria-label="Next 6 Months">6M</button>
+                  <button type="button" class="period-pick" data-forecast-range="12m" aria-pressed="true" aria-label="Next 12 Months">12M</button>
                   <button type="button" class="period-pick" data-forecast-range="max" aria-pressed="false" hidden>Max</button>
                 </div>
               </div>
@@ -399,7 +399,7 @@
                     <dd id="forecast-point-optimistic"></dd>
                   </div>
                   <div class="chart-value forecast-month-surplus">
-                    <dt>Month’s surplus</dt>
+                    <dt>Month’s Surplus</dt>
                     <dd id="forecast-point-surplus"></dd>
                   </div>
                 </dl>
@@ -414,17 +414,17 @@
                   <dd id="forecast-current"></dd>
                 </div>
                 <div class="dashboard-figure">
-                  <dt>Expected surplus</dt>
+                  <dt>Expected Surplus</dt>
                   <dd id="forecast-surplus"></dd>
                   <dd class="figure-change" id="forecast-cash-flow"></dd>
                 </div>
                 <div class="dashboard-figure">
-                  <dt>Saved from it</dt>
+                  <dt>Saved from It</dt>
                   <dd id="forecast-saved"></dd>
                   <dd class="figure-change" id="forecast-saved-share"></dd>
                 </div>
                 <div class="dashboard-figure">
-                  <dt>Investment gain</dt>
+                  <dt>Investment Gain</dt>
                   <dd id="forecast-gain"></dd>
                   <dd class="figure-change" id="forecast-return"></dd>
                 </div>
@@ -451,8 +451,8 @@
 
       <footer class="max-footer home-footer">
         <div class="footer-actions">
-          <a class="footer-action" href="home.html">Change profile</a>
-          <a class="footer-action" href="settings.html#cards">Edit dashboard</a>
+          <a class="footer-action" href="home.html">Change Profile</a>
+          <a class="footer-action" href="settings.html#cards">Edit Dashboard</a>
         </div>
         <span class="max-version" id="max-version"></span>
       </footer>
@@ -460,17 +460,17 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
     <script src="js/valuation.js?v=17"></script>
     <script src="js/pull-refresh.js?v=1"></script>
     <script src="js/transactions.js?v=5"></script>
-    <script src="js/quick-update.js?v=4"></script>
+    <script src="js/quick-update.js?v=5"></script>
     <script src="js/wealth-chart.js?v=1"></script>
     <script src="js/dashboard-cards.js?v=1"></script>
-    <script src="js/dashboard.js?v=28"></script>
+    <script src="js/dashboard.js?v=29"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

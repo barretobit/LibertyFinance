@@ -37,7 +37,7 @@ test('PLAY, 24px high, never leaves the button', () => {
 test('the game button leads to the game and says what it is without its drawing', () => {
   const button = read('home.html').match(/<a class="game-button"[\s\S]*?<\/a>/)[0];
   assert.ok(button.includes('href="game.html"'));
-  assert.match(button, /VAULTY[\s\S]*Real markets &middot; play money/);
+  assert.match(button, /VAULTY[\s\S]*Real Markets &middot; Play Money/);
 });
 
 test('everything that moves on the home page stands still when the device asks for less motion', () => {

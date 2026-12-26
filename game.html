@@ -23,11 +23,11 @@
     <!-- The settings, on before anything is drawn: the look, its fonts, the menu. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=2"></script>
+    <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=2"></script>
-    <link rel="stylesheet" href="css/app.css?v=63" />
-    <link rel="stylesheet" href="css/game.css?v=4" />
+    <script src="js/preferences.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=64" />
+    <link rel="stylesheet" href="css/game.css?v=5" />
     <link rel="stylesheet" href="css/settings.css?v=1" />
     <link rel="stylesheet" href="css/game-settings.css?v=1" />
   </head>
@@ -41,28 +41,28 @@
       <dl class="game-strip" id="game-strip" hidden></dl>
       <div class="game-header-actions">
         <button type="button" class="game-icon-button" id="game-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
-        <button type="button" class="game-icon-button" id="game-help" aria-label="How it works" title="How it works" hidden>?</button>
+        <button type="button" class="game-icon-button" id="game-help" aria-label="How It Works" title="How It Works" hidden>?</button>
         <button type="button" class="game-button" id="game-menu" hidden>Games</button>
       </div>
     </header>
-    <nav class="game-tabs" id="game-tabs" aria-label="Views of the game" hidden></nav>
+    <nav class="game-tabs" id="game-tabs" aria-label="Views of the Game" hidden></nav>
 
     <main class="game-main">
       <p class="game-offline" id="game-offline" role="status" hidden>No connection. The figures are from the last time it worked.</p>
       <div class="game-over" id="game-over" role="alert" hidden>
         <p><span class="game-label">Bankrupt</span>. The bank took what was left, and this game is over.</p>
-        <button type="button" class="game-button game-button-primary" id="game-over-new">New game</button>
+        <button type="button" class="game-button game-button-primary" id="game-over-new">New Game</button>
       </div>
 
       <!-- ===== Loading, or why it could not load ===== -->
       <p class="auth-status home-loading" id="game-loading" role="status">Loading&hellip;</p>
       <div class="home-panel game-error" id="game-error" hidden>
         <p class="auth-error" id="game-error-message" role="alert"></p>
-        <button type="button" class="form-button primary" id="game-retry">Try again</button>
+        <button type="button" class="form-button primary" id="game-retry">Try Again</button>
       </div>
 
       <!-- ===== The views, filled by js/game-*.js ===== -->
-      <section class="game-view" id="view-start" aria-label="New game" hidden></section>
+      <section class="game-view" id="view-start" aria-label="New Game" hidden></section>
       <section class="game-view game-trade" id="view-trade" aria-label="Trade" hidden></section>
       <section class="game-view" id="view-portfolio" aria-label="Portfolio" hidden></section>
       <section class="game-view" id="view-life" aria-label="Life" hidden></section>
@@ -76,26 +76,26 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=3"></script>
+    <script src="js/forms.js?v=4"></script>
     <script src="js/format.js?v=4"></script>
     <script src="js/wall-street-store.js?v=4"></script>
     <script src="js/game-api.js?v=1"></script>
     <script src="js/game-format.js?v=3"></script>
     <script src="js/game-flags.js?v=1"></script>
-    <script src="js/game-elements.js?v=3"></script>
+    <script src="js/game-elements.js?v=4"></script>
     <script src="js/game-chart.js?v=3"></script>
     <script src="js/game-payoff.js?v=2"></script>
     <script src="js/game-store.js?v=1"></script>
     <script src="js/game-actions.js?v=3"></script>
-    <script src="js/preference-choices.js?v=1"></script>
-    <script src="js/game-settings.js?v=2"></script>
-    <script src="js/game-ticket.js?v=2"></script>
-    <script src="js/game-trade.js?v=3"></script>
-    <script src="js/game-portfolio.js?v=3"></script>
-    <script src="js/game-life.js?v=3"></script>
-    <script src="js/game-ranking.js?v=3"></script>
-    <script src="js/game-start.js?v=3"></script>
-    <script src="js/game.js?v=3"></script>
+    <script src="js/preference-choices.js?v=2"></script>
+    <script src="js/game-settings.js?v=3"></script>
+    <script src="js/game-ticket.js?v=3"></script>
+    <script src="js/game-trade.js?v=4"></script>
+    <script src="js/game-portfolio.js?v=4"></script>
+    <script src="js/game-life.js?v=4"></script>
+    <script src="js/game-ranking.js?v=4"></script>
+    <script src="js/game-start.js?v=4"></script>
+    <script src="js/game.js?v=4"></script>
     <script src="js/version.js?v=3"></script>
   </body>
 </html>

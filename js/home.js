@@ -92,9 +92,9 @@
   // ==================== Greeting ====================
 
   function greetingFor(hour) {
-    if (hour >= 5 && hour < 12) return 'Good morning';
-    if (hour >= 12 && hour < 18) return 'Good afternoon';
-    return 'Good evening';
+    if (hour >= 5 && hour < 12) return 'Good Morning';
+    if (hour >= 12 && hour < 18) return 'Good Afternoon';
+    return 'Good Evening';
   }
 
   function showGreeting(user) {
@@ -199,7 +199,7 @@
     editingProfileId = profile ? profile.id : null;
     profileForm.reset();
     clearErrors(profileForm);
-    profileFormTitle.textContent = profile ? 'Edit profile' : 'New profile';
+    profileFormTitle.textContent = profile ? 'Edit Profile' : 'New Profile';
     document.getElementById('profile-submit').textContent = profile ? 'Save' : 'Create';
     profileForm.elements.namedItem('name').value = profile ? profile.name : '';
     const current = findProfile(currentProfileId);
@@ -288,7 +288,7 @@
     } finally {
       changing = false;
       profileDeleteButton.disabled = false;
-      profileDeleteButton.textContent = 'Delete profile';
+      profileDeleteButton.textContent = 'Delete Profile';
     }
   }
 
@@ -304,7 +304,7 @@
     if (isSessionRefused(error)) return goToSignIn();
     // Deleted meanwhile (on another device, for example).
     if (error.status === 404 && editingProfileId !== null) {
-      const name = (findProfile(editingProfileId) || {}).name || 'This profile';
+      const name = (findProfile(editingProfileId) || {}).name || 'This Profile';
       removeProfile(editingProfileId);
       announce(name + ' no longer exists.');
       return;
@@ -344,7 +344,7 @@
   // Signs out even when the server cannot be reached (see ApiClient.logout).
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
-    logoutButton.textContent = 'Signing out…';
+    logoutButton.textContent = 'Signing Out…';
     await MaxPreferencesSync.save();
     await ApiClient.logout();
     goToSignIn();
