@@ -36,7 +36,6 @@ const MaxStatsTab = (() => {
   let countUp = 0;
   let pickedDay = null;
   let showsAllPlaces = false;
-  let isMapCentered = false;
 
   // ==================== Helpers ====================
 
@@ -109,14 +108,15 @@ const MaxStatsTab = (() => {
     if (place.visits) lines.push(countText(place.visits, 'visit', 'visits') + ', ' + countText(place.visitors, 'visitor', 'visitors'));
     if (place.requests) lines.push(countText(place.requests, 'request', 'requests'));
     if (place.otherRequests) lines.push(numberText(place.otherRequests) + ' by programs and bots');
+    if (!place.isExact) lines.push('Only the country is known: drawn in its middle');
     return lines;
   }
 
   // The words beside the place that is pointed at, inside the map.
-  function showTip(index, left, top) {
+  function showTip(index, left, top, isInView) {
     document.querySelectorAll('.stats-place').forEach((row) => row.classList.toggle('is-marked', Number(row.dataset.index) === index));
-    mapTip.hidden = index === null;
-    if (index === null) return;
+    mapTip.hidden = !isInView;
+    if (!isInView) return;
     const place = report.places[index];
     const title = place.detail ? place.name + ', ' + place.detail : place.name;
     mapTip.replaceChildren(element('strong', '', title), ...placeLines(place).map((line) => element('span', '', line)));
@@ -127,16 +127,13 @@ const MaxStatsTab = (() => {
     mapTip.style.top = (isAbove ? top - mapTip.offsetHeight - 12 : top + 36) + 'px';
   }
 
-  const map = MaxStatsMap.create(byId('map'), { onPoint: showTip });
+  const map = MaxStatsMap.create(byId('map'), { onPoint: showTip, onView: showZoom });
 
-  // On a phone the map is wider than the screen: it opens on the busiest place. Once, and only while
-  // the tab is open: a hidden map has no width.
-  function centerMap() {
-    if (isMapCentered || !report || tabPanel.hidden) return;
-    isMapCentered = true;
-    const scroll = byId('map-scroll');
-    const busiest = report.places.find((place) => place.position);
-    if (busiest) scroll.scrollLeft = map.leftOf(busiest.position) * scroll.scrollWidth - scroll.clientWidth / 2;
+  // Another view of the map: the buttons do what is left to do.
+  function showZoom(zoom, canZoomIn) {
+    byId('zoom-in').disabled = !canZoomIn;
+    byId('zoom-out').disabled = zoom === 1;
+    byId('zoom-world').disabled = zoom === 1;
   }
 
   function drawClock() {
@@ -210,8 +207,8 @@ const MaxStatsTab = (() => {
         });
         button.addEventListener('focus', () => map.highlight(index));
         button.addEventListener('click', () => {
-          map.highlight(index);
-          byId('map').scrollIntoView({ block: 'center', behavior: MaxPreferences.isCalm() ? 'auto' : 'smooth' });
+          map.goTo(index);
+          byId('map').scrollIntoView({ block: 'nearest', behavior: MaxPreferences.isCalm() ? 'auto' : 'smooth' });
         });
         return element('li', '', button);
       }),
@@ -285,6 +282,7 @@ const MaxStatsTab = (() => {
     drawShares('systems', report.systems);
     drawShares('browsers', report.browsers);
     drawServer(report);
+    byId('inexact-legend').hidden = !report.places.some((place) => place.position && !place.isExact);
     map.show(report);
   }
 
@@ -307,7 +305,6 @@ const MaxStatsTab = (() => {
       refreshError.hidden = true;
       contentView.hidden = false;
       draw();
-      centerMap();
     } catch (error) {
       if (question !== asked) return;
       if (error.status === 401) return location.replace(SIGN_IN_PAGE);
@@ -353,6 +350,10 @@ const MaxStatsTab = (() => {
     drawPlaces(report);
   });
 
+  byId('zoom-in').addEventListener('click', () => map.zoomBy(true));
+  byId('zoom-out').addEventListener('click', () => map.zoomBy(false));
+  byId('zoom-world').addEventListener('click', () => map.showWorld());
+
   byId('retry-button').addEventListener('click', () => {
     errorView.hidden = true;
     loadingView.hidden = false;
@@ -376,7 +377,6 @@ const MaxStatsTab = (() => {
   drawClock();
   return {
     open: () => {
-      centerMap();
       if (report) refreshWhenOld();
       else if (!loading) load();
     },

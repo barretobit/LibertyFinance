@@ -130,23 +130,79 @@
   background-repeat: no-repeat;
 }
 
-/* On a phone the map stays large enough to read, and slides sideways. */
-.stats-map-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
 .stats-map {
   position: relative;
-  min-width: 720px;
 }
 
-/* As the grid of js/world-map.js. */
+/* The world of js/world-map.js is 360 wide and 177 high: a little room above and below it on a phone. */
 .stats-map canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 240 / 118;
+  aspect-ratio: 3 / 2;
+  max-height: 380px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stats-map canvas:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 4px;
+}
+
+/* Under the map on a phone, where it would cover too much; else in the corner over the South Pacific. */
+.stats-zoom {
+  display: flex;
+  width: max-content;
+  margin-top: 8px;
+  background: color-mix(in srgb, var(--look-panel-solid) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--auth-accent) 45%, transparent);
+  border-radius: var(--auth-radius);
+}
+
+.stats-zoom button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--auth-text);
+  cursor: pointer;
+}
+
+.stats-zoom button + button {
+  border-left: 1px solid color-mix(in srgb, var(--auth-accent) 25%, transparent);
+}
+
+.stats-zoom button:hover:not(:disabled) {
+  color: var(--auth-accent);
+}
+
+.stats-zoom button:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: -2px;
+}
+
+.stats-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stats-zoom svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+@media (pointer: coarse) {
+  .stats-zoom button {
+    width: 42px;
+    height: 42px;
+  }
 }
 
 .stats-tip {
@@ -204,6 +260,11 @@
 .stats-sign-others {
   background: var(--look-order);
   transform: rotate(45deg) scale(0.85);
+}
+
+.stats-sign-inexact {
+  border: 1.5px solid var(--auth-accent);
+  border-radius: 50%;
 }
 
 .stats-sign-server {
@@ -448,8 +509,29 @@
 }
 
 @media (min-width: 900px) {
+  .stats-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 28px;
+    align-items: center;
+  }
+  .stats-hero-value {
+    font-size: calc(72px * var(--look-text));
+  }
   .stats-figures {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats-map-frame {
+    margin-top: 0;
+  }
+  .stats-map canvas {
+    aspect-ratio: 360 / 177;
+  }
+  .stats-zoom {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    margin-top: 0;
   }
   .stats-panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));

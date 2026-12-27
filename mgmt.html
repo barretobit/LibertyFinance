@@ -42,7 +42,7 @@
     <script src="js/navigation.js?v=2"></script>
     <link rel="stylesheet" href="css/mgmt.css?v=2" />
     <link rel="stylesheet" href="css/status.css?v=4" />
-    <link rel="stylesheet" href="css/stats.css?v=2" />
+    <link rel="stylesheet" href="css/stats.css?v=3" />
   </head>
   <body data-page="mgmt">
     <max-navigation></max-navigation>
@@ -137,37 +137,45 @@
           </div>
 
           <div class="stats-content" id="stats-content" hidden>
-            <!-- ===== The world: the figures on top of the map ===== -->
+            <!-- ===== The figures, and beside them (below, on a phone) the world ===== -->
             <section class="home-panel stats-stage" aria-labelledby="visits-heading">
-              <div class="stats-top">
-                <div class="stats-hero">
-                  <h2 class="stats-hero-name" id="visits-heading">Total Visits</h2>
-                  <p class="stats-hero-value" id="total-visits">0</p>
-                  <p class="stats-online" id="online-now"></p>
+              <div class="stats-summary">
+                <div class="stats-top">
+                  <div class="stats-hero">
+                    <h2 class="stats-hero-name" id="visits-heading">Total Visits</h2>
+                    <p class="stats-hero-value" id="total-visits">0</p>
+                    <p class="stats-online" id="online-now"></p>
+                  </div>
+                  <div class="period-picker" role="group" aria-label="Period">
+                    <button type="button" class="period-pick" data-days="7" aria-pressed="false" aria-label="Last 7 Days">7D</button>
+                    <button type="button" class="period-pick" data-days="30" aria-pressed="true" aria-label="Last 30 Days">30D</button>
+                    <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 Days, All That Is Kept">90D</button>
+                  </div>
                 </div>
-                <div class="period-picker" role="group" aria-label="Period">
-                  <button type="button" class="period-pick" data-days="7" aria-pressed="false" aria-label="Last 7 Days">7D</button>
-                  <button type="button" class="period-pick" data-days="30" aria-pressed="true" aria-label="Last 30 Days">30D</button>
-                  <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 Days, All That Is Kept">90D</button>
-                </div>
+                <dl class="stats-figures" id="figures"></dl>
               </div>
-              <dl class="stats-figures" id="figures"></dl>
 
-              <div class="stats-map-frame">
-                <div class="stats-map-scroll" id="map-scroll">
+              <div class="stats-world">
+                <div class="stats-map-frame">
                   <div class="stats-map">
-                    <canvas id="map" role="img" aria-label="World map of the visits. The list of places below has the same figures."></canvas>
+                    <canvas id="map" tabindex="0" role="application" aria-label="World map of the visits. Plus and minus zoom, the arrow keys move it, 0 shows the whole world. The list of places below has the same figures."></canvas>
+                    <div class="stats-zoom" role="group" aria-label="Zoom">
+                      <button type="button" id="zoom-in" aria-label="Zoom In" title="Zoom In"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></button>
+                      <button type="button" id="zoom-out" aria-label="Zoom Out" title="Zoom Out" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg></button>
+                      <button type="button" id="zoom-world" aria-label="Whole World" title="Whole World" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" /></svg></button>
+                    </div>
                     <div class="stats-tip" id="map-tip" hidden></div>
                   </div>
                 </div>
-              </div>
 
-              <div class="stats-legend">
-                <span><i class="stats-sign stats-sign-visits"></i>Visits</span>
-                <span><i class="stats-sign stats-sign-others"></i>Only Programs and Bots</span>
-                <span><i class="stats-sign stats-sign-server"></i>Server</span>
-                <span class="stats-legend-night">Darker: Night Now</span>
-                <time class="stats-clock" id="clock"></time>
+                <div class="stats-legend">
+                  <span><i class="stats-sign stats-sign-visits"></i>Visits</span>
+                  <span><i class="stats-sign stats-sign-others"></i>Only Programs and Bots</span>
+                  <span id="inexact-legend" hidden><i class="stats-sign stats-sign-inexact"></i>Only the Country Is Known</span>
+                  <span><i class="stats-sign stats-sign-server"></i>Server</span>
+                  <span class="stats-legend-night">Faded: Night Now</span>
+                  <time class="stats-clock" id="clock"></time>
+                </div>
               </div>
             </section>
 
@@ -344,10 +352,10 @@
     <script src="js/mgmt-view.js?v=1"></script>
     <script src="js/status-report.js?v=2"></script>
     <script src="js/status.js?v=5"></script>
-    <script src="js/world-map.js?v=1"></script>
-    <script src="js/stats-report.js?v=2"></script>
-    <script src="js/stats-map.js?v=1"></script>
-    <script src="js/stats.js?v=4"></script>
+    <script src="js/world-map.js?v=2"></script>
+    <script src="js/stats-report.js?v=3"></script>
+    <script src="js/stats-map.js?v=2"></script>
+    <script src="js/stats.js?v=5"></script>
     <script src="js/randata-report.js?v=1"></script>
     <script src="js/randata.js?v=1"></script>
     <script src="js/mgmt.js?v=2"></script>

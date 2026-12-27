@@ -1,3 +1,9 @@
+v2.44 — 27 Dec 2026
+- The map of Liberty Finance Statistics has the real outlines of all countries: a place is where it belongs, not beside its country
+- The map is smaller, beside the figures, and can be zoomed: with the mouse wheel, two fingers, a double click, the buttons or + and -. Zoomed in, a drag moves it
+- Picking a place in the list brings it close on the map
+- A place of which only the country is known is hollow, in the middle of the country
+
 v2.43 — 27 Dec 2026
 - Management has three tabs now: Liberty Finance Status, Liberty Finance Statistics and Randata Status
 - Liberty Finance Status is new: errors with their details, wrong passwords and locked users, and addresses that behave unusually, of the last 7, 30 or 90 days. Only an administrator sees it

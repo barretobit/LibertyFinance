@@ -96,9 +96,9 @@ LibertyFinance/
 ├── js/randata-report.js # the Randata tab's key, its questions and orders to Randata, and the rules (no page access, tested)
 ├── js/randata.js       # Randata tab: draws the report; runs the ingestion, downloads histories, adds assets; lock
 ├── js/stats.js         # statistics tab: asks the API (/stats) every minute, draws the figures and charts
-├── js/stats-map.js     # the moving map of the statistics tab, on a canvas
+├── js/stats-map.js     # the moving map of the statistics tab, on a canvas, with its zoom
 ├── js/stats-report.js  # what the statistics tab makes of the API's answer (no page access, tested)
-├── js/world-map.js     # the land as a grid of dots with its countries (node tools/make-world-map.mjs)
+├── js/world-map.js     # the outlines of all countries (node tools/make-world-map.mjs)
 ├── js/export.js        # everything a user has as CSV files in one zip
 ├── js/year-chart.js    # a year in twelve bars, on the incomes and expenses pages
 ├── js/money.js         # incomes and expenses pages (one script for both): the year's totals, the list, add / change / delete, copy expenses to the next year

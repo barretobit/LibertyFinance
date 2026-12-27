@@ -12,6 +12,7 @@ const MaxStatsReport = (() => {
   // Other names of countries, as the locations may have them, and their name on the map.
   const COUNTRY_NAMES = {
     "Côte d'Ivoire": 'Ivory Coast',
+    'Cape Verde': 'Cabo Verde',
     'Czech Republic': 'Czechia',
     'Democratic Republic of the Congo': 'DR Congo',
     'Republic of Korea': 'South Korea',
@@ -37,9 +38,11 @@ const MaxStatsReport = (() => {
     return WorldMap.COUNTRIES.findIndex(([country]) => country === nameOnMap);
   }
 
-  // position: null when nothing is known. Without coordinates, the middle of the country.
-  function positionOf({ latitude, longitude }, country) {
-    if (latitude !== null && longitude !== null) return { latitude, longitude };
+  // position: null when nothing is known. When only the country is, its middle: the coordinates the
+  // API then has are one point for the whole country as well, but not always in its middle.
+  function positionOf({ region, city, latitude, longitude }, country) {
+    const isKnown = latitude !== null && longitude !== null;
+    if (isKnown && (region || city || country === -1)) return { latitude, longitude };
     if (country === -1) return null;
     const [, countryLatitude, countryLongitude] = WorldMap.COUNTRIES[country];
     return { latitude: countryLatitude, longitude: countryLongitude };
@@ -54,6 +57,7 @@ const MaxStatsReport = (() => {
       detail: place.country && place.country !== name ? place.country : '',
       country,
       position: positionOf(place, country),
+      isExact: Boolean(place.city || place.region) && place.latitude !== null,
       visits: place.visits,
       visitors: place.visitors,
       requests: place.requests,
