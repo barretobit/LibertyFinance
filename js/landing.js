@@ -15,12 +15,14 @@
 
   // ==================== Visits ====================
 
-  // count.js itself leaves out localhost, so a local preview is not counted.
+  // js/goatcounter.js is GoatCounter's own count.js, unchanged. From here and not from gc.zgo.at: some
+  // networks block that address, and no code of another site runs where a session key is kept.
+  // It leaves out localhost, so a local preview is not counted.
   const GOATCOUNTER_ADDRESS = 'https://libertyfinance.goatcounter.com/count';
 
   const counter = document.createElement('script');
   counter.async = true;
-  counter.src = 'https://gc.zgo.at/count.js';
+  counter.src = 'js/goatcounter.js?v=1';
   counter.dataset.goatcounter = GOATCOUNTER_ADDRESS;
   document.head.append(counter);
 

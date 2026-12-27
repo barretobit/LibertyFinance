@@ -1,3 +1,6 @@
+v2.46 — 27 Dec 2026
+- Fixed: visits of the landing page were not counted on networks that block the address of GoatCounter's script. The site now has its own copy
+
 v2.45 — 27 Dec 2026
 - New landing page: libertyfinance.ch now says what Liberty Finance and VAULTY are, in short, with the way to sign in or create an account
 - Whoever is signed in goes straight to their profiles, and the installed app opens the sign in page, as before

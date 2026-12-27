@@ -73,6 +73,7 @@ LibertyFinance/
 ├── js/api-client.js    # LibertyFinance API client (session key in an Authorization header; auth, profiles, profile data, incomes, expenses, debts, goals, portfolios, accounts and custodians)
 ├── js/forms.js         # form messages and busy buttons shared by the pages
 ├── js/landing.js       # landing page: the moving line, the typed questions, Vaulty's city, and the count of visits with GoatCounter, on this page only
+├── js/goatcounter.js   # GoatCounter's count.js, a copy of https://gc.zgo.at/count.js (ISC License)
 ├── js/app.js           # sign in, create account
 ├── js/home.js          # home page: profiles list, create / edit / delete, sign out
 ├── js/home-buttons.js  # draws what moves in the home page's buttons

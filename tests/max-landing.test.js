@@ -50,7 +50,8 @@ test('landing page: a new visitor sees it, whoever is signed in or has the app d
 test('landing page: only this page counts its visits with GoatCounter', () => {
   const scripts = fs.readdirSync(path.join(repositoryRoot, 'js')).map((file) => 'js/' + file);
   const counting = [...pages, ...scripts].filter((file) => /goatcounter|zgo\.at/i.test(read(file)));
-  assert.deepStrictEqual(counting, ['js/landing.js']);
+  assert.deepStrictEqual(counting, ['js/goatcounter.js', 'js/landing.js']);
+  assert.ok(!read('js/landing.js').includes("src = 'http"), 'no script of another site');
   assert.deepStrictEqual(pages.filter((page) => read(page).includes('js/landing.js')), ['index.html']);
 });
 
