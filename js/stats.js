@@ -1,14 +1,14 @@
-/* ===== Max statistics page (stats.html) =====
+/* ===== Max statistics tab (mgmt.html#stats) =====
  *
  * Asks the API who used Liberty Finance (GET /stats: counts only) and draws it: the figures and the
  * map (js/stats-map.js), then the days, places, hours, areas, devices and the server. Pointing at a
  * place in the list marks it on the map, and the other way round.
  *
- * While the page is open it asks again every minute. Without a session: the sign in page.
- * Text from the API is written with textContent only.
+ * While the tab is open it asks again every minute. Without a session: the sign in page.
+ * Text from the API is written with textContent only. js/mgmt.js opens the tab.
  */
 
-(() => {
+const MaxStatsTab = (() => {
   const SIGN_IN_PAGE = './';
   const REFRESH_EVERY = 60000;
   const COUNT_UP_MILLISECONDS = 1100;
@@ -16,6 +16,7 @@
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
   const byId = (id) => document.getElementById(id);
+  const tabPanel = byId('panel-stats');
   const loadingView = byId('stats-loading');
   const errorView = byId('stats-error');
   const contentView = byId('stats-content');
@@ -23,7 +24,7 @@
   const mapTip = byId('map-tip');
   const daysChart = byId('days');
   const placesButton = byId('places-button');
-  const periodButtons = [...document.querySelectorAll('[data-days]')];
+  const periodButtons = [...tabPanel.querySelectorAll('[data-days]')];
 
   let days = 30;
   let report = null;
@@ -35,6 +36,7 @@
   let countUp = 0;
   let pickedDay = null;
   let showsAllPlaces = false;
+  let isMapCentered = false;
 
   // ==================== Helpers ====================
 
@@ -127,8 +129,11 @@
 
   const map = MaxStatsMap.create(byId('map'), { onPoint: showTip });
 
-  // On a phone the map is wider than the screen: it opens on the busiest place.
+  // On a phone the map is wider than the screen: it opens on the busiest place. Once, and only while
+  // the tab is open: a hidden map has no width.
   function centerMap() {
+    if (isMapCentered || !report || tabPanel.hidden) return;
+    isMapCentered = true;
     const scroll = byId('map-scroll');
     const busiest = report.places.find((place) => place.position);
     if (busiest) scroll.scrollLeft = map.leftOf(busiest.position) * scroll.scrollWidth - scroll.clientWidth / 2;
@@ -296,14 +301,13 @@
     try {
       const answer = await ApiClient.request('GET', '/stats?days=' + days);
       if (question !== asked) return;
-      const isFirst = report === null;
       report = MaxStatsReport.create(answer, new Date().getTimezoneOffset());
       loadingView.hidden = true;
       errorView.hidden = true;
       refreshError.hidden = true;
       contentView.hidden = false;
       draw();
-      if (isFirst) centerMap();
+      centerMap();
     } catch (error) {
       if (question !== asked) return;
       if (error.status === 401) return location.replace(SIGN_IN_PAGE);
@@ -356,7 +360,7 @@
   });
 
   function refreshWhenOld() {
-    if (!document.hidden && !loading && report && Date.now() - loadedAt >= REFRESH_EVERY) load();
+    if (!document.hidden && !tabPanel.hidden && !loading && report && Date.now() - loadedAt >= REFRESH_EVERY) load();
   }
   setInterval(() => {
     drawClock();
@@ -368,8 +372,15 @@
   MaxPreferences.onChange(() => {
     if (report) draw();
   });
-  MaxPullRefresh.enable({ refresh: load, isBusy: () => loading });
 
   drawClock();
-  load();
+  return {
+    open: () => {
+      centerMap();
+      if (report) refreshWhenOld();
+      else if (!loading) load();
+    },
+    refresh: load,
+    isBusy: () => loading,
+  };
 })();

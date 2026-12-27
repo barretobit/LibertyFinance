@@ -20,7 +20,7 @@
 const ApiClient = (() => {
   const LIVE_API_URL = 'https://libertyfinance.runasp.net';
   const SESSION_KEY_STORAGE = 'liberty-finance-session-key';
-  // The key of the status page (js/status-report.js). It goes with the session.
+  // Randata's key, for the management page (js/randata-report.js). It goes with the session.
   const STATUS_KEY_STORAGE = 'liberty-finance-max-status-key';
 
   function resolveBaseUrl(pageLocation) {

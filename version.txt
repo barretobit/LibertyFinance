@@ -1,3 +1,12 @@
+v2.43 — 27 Dec 2026
+- Management has three tabs now: Liberty Finance Status, Liberty Finance Statistics and Randata Status
+- Liberty Finance Status is new: errors with their details, wrong passwords and locked users, and addresses that behave unusually, of the last 7, 30 or 90 days. Only an administrator sees it
+- Randata Status also shows who uses Randata and what is asked, and which price histories are incomplete
+- What the Randata console did is there too: look up and add an asset, download a history, reload the prices. New: run the ingestion now. The console is gone, its address leads there
+
+v2.42 — 27 Dec 2026
+- New page, Management: Status and Stats are now two tabs of one page, mgmt.html. The old addresses lead there
+
 v2.41 — 26 Dec 2026
 - Titles, labels and buttons are written the same way everywhere, in the app and in the game: "Net Worth", "Precious Metal", "Savings Rate"
 

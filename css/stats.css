@@ -1,13 +1,9 @@
-/* ===== Statistics (stats.html) =====
+/* ===== Statistics (mgmt.html#stats) =====
  *
  * Loaded after css/app.css, whose panels and header it uses. Without a fixed colour: they come from
  * the look picked. Visits are the accent and round, programs and bots the second colour and angular,
  * so colour alone never tells them apart.
  */
-
-[data-page="stats"] :is(.home-header, .home-main) {
-  max-width: max(var(--page-width), 1440px);
-}
 
 .stats-content,
 .stats-panels {

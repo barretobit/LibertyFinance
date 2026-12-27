@@ -1,6 +1,6 @@
 /* ===== What the statistics page shows (js/stats-report.js) =====
  *
- * Turns the answer of the API's GET /stats into what stats.html draws: places with a point on the
+ * Turns the answer of the API's GET /stats into what mgmt.html#stats draws: places with a point on the
  * map, countries with their share, hours in the user's own time, names people know. No page access
  * and no calls, so it is tested (tests/max-stats-report.test.js). Needs js/world-map.js.
  */

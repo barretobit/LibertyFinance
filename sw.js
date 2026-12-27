@@ -28,7 +28,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v34';
+const CACHE = CACHE_PREFIX + 'v36';
 const FILES = [
   './',
   'index.html',
@@ -41,8 +41,7 @@ const FILES = [
   'goals.html',
   'settings.html',
   'wall-street.html',
-  'status.html',
-  'stats.html',
+  'mgmt.html',
   'game.html',
   'manifest.json',
   'version.txt',
@@ -54,6 +53,7 @@ const FILES = [
   'fonts/oswald.woff2',
   'fonts/share-tech-mono.woff2',
   'css/wall-street.css',
+  'css/mgmt.css',
   'css/status.css',
   'css/stats.css',
   'css/game.css',
@@ -91,12 +91,16 @@ const FILES = [
   'js/wall-street-figures.js',
   'js/wall-street-store.js',
   'js/wall-street.js',
+  'js/mgmt-view.js',
   'js/status-report.js',
   'js/status.js',
   'js/world-map.js',
   'js/stats-report.js',
   'js/stats-map.js',
   'js/stats.js',
+  'js/randata-report.js',
+  'js/randata.js',
+  'js/mgmt.js',
   'js/game-api.js',
   'js/game-format.js',
   'js/game-flags.js',

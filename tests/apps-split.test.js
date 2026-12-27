@@ -109,10 +109,10 @@ test("Luc's pages lead back to Luc's landing page (luc.html), which luc/ opens t
   assert.ok(read('luc/index.html').includes('url=luc.html'));
 });
 
-test('no page of Max links to Luc, except the status page to the Randata console', () => {
+test('no page of Max links to Luc', () => {
   for (const page of maxPages) {
     const links = [...read(page).matchAll(/\bhref="((?:\.\.\/|luc)[^"]*)"/g)].map((match) => match[1]);
-    assert.deepStrictEqual(links, page === 'status.html' ? ['luc/randata.html'] : [], page);
+    assert.deepStrictEqual(links, [], page);
   }
 });
 
@@ -139,6 +139,11 @@ test('addresses from before Max moved to the root lead to the new ones', async (
   assert.strictEqual(await movedTo(site + 'app.html?file=me.json#incomes'), '/LibertyFinance/luc/app.html?file=me.json#incomes');
   assert.strictEqual(await movedTo('http://localhost:8765/max/home.html'), '/home.html');
   assert.strictEqual(await movedTo('http://localhost:8765/luc.html'), '/luc/luc.html');
+  assert.strictEqual(await movedTo(site + 'status.html'), '/LibertyFinance/mgmt.html#randata');
+  assert.strictEqual(await movedTo(site + 'randata.html'), '/LibertyFinance/mgmt.html#randata');
+  assert.strictEqual(await movedTo('https://libertyfinance.ch/luc/randata.html'), '/mgmt.html#randata');
+  assert.strictEqual(await movedTo('https://libertyfinance.ch/stats.html'), '/mgmt.html#stats');
+  assert.strictEqual(await movedTo('https://libertyfinance.ch/max/stats.html'), '/mgmt.html#stats');
   assert.strictEqual(await movedTo(site + 'nothing.html'), null);
   assert.strictEqual(await movedTo(site + 'luc/nothing.html'), null);
 });

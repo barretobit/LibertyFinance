@@ -151,7 +151,6 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 - `js/pages-*.js`: page renderers, split by area: `pages-shared` (helpers + `Pages`), `pages-dashboard`, `pages-portfolios`, `pages-accounts`, `pages-money` (custodians, incomes, expenses, debts), `pages-goals`, `pages-wallstreet` (shared market helpers); `js/market-view.js` renders the Wall Street page (in the app and in `market.html`)
 - `js/market-rates.js`: **exchange rates and metal prices** for the app, read from the Randata FX and metals cache (latest daily close on or before each date)
 - `js/randata.js`: the **market data client**: fetches 10-year market history from the public Randata API (indexes, ETFs, stocks, metals, cryptos, FX) — one full load plus small daily incremental pulls — and caches each class as its own file inside `Resources/`, so the app serves cached data when offline
-- `randata.html`: the **Randata console** (not linked from the app): server and database health, "is this symbol registered", 10-year coverage per symbol (same rule as Randata's own backfill check), and, once unlocked with Randata's `X-Admin-Key`, registering new symbols, re-running backfills and reading the ingestion logs. The key is checked by Randata, kept only in the tab (memory or session storage), and the page loads no third-party scripts
 - `../server.js`: **local preview only** (static files; GitHub Pages serves the same files in production)
 
 **Data storage**: plain JSON, one file per profile (plus a `Resources/` folder holding the market data cache — one file per asset class — which also supplies the exchange rates and metal prices). Zero SQL, zero cloud. 📄
@@ -252,7 +251,6 @@ luc/
 ├── index.html              # leads to luc.html
 ├── luc.html                # profile picker (landing page)
 ├── app.html                # main dashboard SPA
-├── randata.html            # Randata console: server health, 10-year coverage, register symbols (admin key)
 ├── market.html             # Wall Street without a profile
 ├── css/style.css           # retro theme
 ├── css/market-view.css     # Wall Street page
@@ -272,8 +270,7 @@ luc/
 │   ├── pages-goals.js      # goals
 │   ├── pages-wallstreet.js # market helpers shared with the game
 │   ├── market-view.js      # Wall Street page
-│   ├── randata.js          # Randata API client + Resources/ cache
-│   └── randata-health.js   # 10-year coverage rule used by randata.html
+│   └── randata.js          # Randata API client + Resources/ cache
 ├── tests/                  # checks for the money math and data loading (node luc/tests/run.js)
 ├── flags/                  # region flag SVGs (used across pages)
 ├── icons/                  # commodity and crypto icons

@@ -1,0 +1,64 @@
+/* ===== Management (mgmt.html) =====
+ *
+ * Loaded after css/app.css: the width of the page and its three tabs. What is in the tabs is styled by
+ * css/status.css (Liberty Finance and Randata) and css/stats.css.
+ */
+
+[data-page="mgmt"] :is(.home-header, .home-main) {
+  max-width: max(var(--page-width), 1440px);
+}
+
+.management-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.management-tab {
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--auth-text-secondary);
+  font-family: var(--auth-font-body);
+  font-size: var(--type-body);
+  letter-spacing: var(--spacing-label);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.management-tab[aria-selected="true"] {
+  border-color: var(--auth-accent);
+  color: var(--auth-text);
+}
+
+.management-tab:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 2px;
+}
+
+/* Three long names on a phone: side by side, each on two lines. */
+@media (max-width: 599px) {
+  .management-tabs {
+    gap: 12px;
+  }
+  .management-tab {
+    flex: 1;
+    padding: 6px 2px;
+    font-size: var(--type-small);
+    line-height: 1.3;
+  }
+}
+
+@media (hover: hover) {
+  .management-tab:hover {
+    color: var(--auth-text);
+  }
+}
+
+:root[data-letters="capitals"] .management-tab {
+  text-transform: uppercase;
+}

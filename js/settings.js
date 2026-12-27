@@ -13,8 +13,9 @@
  *   - YOUR DATA: EXPORT downloads everything in all profiles as CSV files in one zip
  *     (js/export.js). DELETE EVERYTHING deletes the user with all profiles, for good; it asks for
  *     the username and the password.
- * The version at the bottom is a button, on this page only: it opens the status page (status.html)
- * once Randata accepts the key typed in the form under it, or at once while the key is kept.
+ * The version at the bottom is a button, on this page only: it opens the management page
+ * (mgmt.html) once Randata accepts the key typed in the form under it, or at once while the key is
+ * kept. settings.html#key opens that form.
  * Server calls go through ApiClient, form messages through MaxForms. Changing or deleting the login
  * needs the current password, which is sent to the API and never kept.
  *
@@ -27,7 +28,7 @@
 (() => {
   const SIGN_IN_PAGE = './';
   const HOME_PAGE = 'home.html';
-  const STATUS_PAGE = 'status.html';
+  const MANAGEMENT_PAGE = 'mgmt.html';
   const ANNOUNCEMENT_SECONDS = 4;
 
   const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, connectPasswordReveals, hidePasswords, fieldValue } = MaxForms;
@@ -448,7 +449,7 @@
     announce(listStatus, 'Deleted: ' + custodian.name + '.');
   }
 
-  // ==================== The key of the status page ====================
+  // ==================== The key of the management page ====================
 
   function showKeyForm(isOpen) {
     keyForm.hidden = !isOpen;
@@ -460,20 +461,20 @@
   }
 
   // The messages do not tell what the key is for.
-  async function openStatus() {
+  async function openManagement() {
     const key = fieldValue(keyForm, 'key').trim();
     if (!key) return;
     clearErrors(keyForm);
     setBusy(keyForm, true, 'Checking…');
-    const answer = await MaxStatus.checkKey(key);
+    const answer = await MaxRandata.checkKey(key);
     setBusy(keyForm, false);
     if (answer !== 'valid') {
       const message = answer === 'invalid' ? 'Not valid' : 'Cannot be checked now. Try again later.';
       return showErrors(keyForm, { message, fieldErrors: { key: message } });
     }
-    MaxStatus.saveKey(key, keyForm.elements.namedItem('remember').checked);
+    MaxRandata.saveKey(key, keyForm.elements.namedItem('remember').checked);
     showKeyForm(false);
-    location.assign(STATUS_PAGE);
+    location.assign(MANAGEMENT_PAGE);
   }
 
   // ==================== Loading ====================
@@ -516,6 +517,7 @@
         // settings.html#cards: the browser could not go there while the page was still empty.
         const part = location.hash && document.getElementById(location.hash.slice(1));
         if (part) part.scrollIntoView();
+        if (location.hash === '#key') showKeyForm(true);
       }
     } catch (error) {
       if (error.status === 401) return goToSignIn();
@@ -575,13 +577,13 @@
   form.querySelector('[data-delete]').addEventListener('click', removeCustodian);
 
   versionButton.addEventListener('click', () => {
-    if (MaxStatus.readKey()) location.assign(STATUS_PAGE);
+    if (MaxRandata.readKey()) location.assign(MANAGEMENT_PAGE);
     else showKeyForm(keyForm.hidden);
   });
   clearFieldErrorOnInput(keyForm);
   keyForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    openStatus();
+    openManagement();
   });
   keyForm.querySelector('[data-cancel]').addEventListener('click', () => showKeyForm(false));
 

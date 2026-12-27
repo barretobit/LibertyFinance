@@ -1,195 +1,129 @@
-/* ===== Max status page (status.html) =====
+/* ===== Max status tab (mgmt.html#status) =====
  *
- * Draws the report of js/status-report.js: one word on top (ALL GOOD, NEEDS A LOOK, PROBLEM) with
- * the reasons, the last 7 nights, the last run, the server and its prices, and the messages of the
- * runs. It only reads.
- *
- * Without a session: the sign in page. Without the key, or with one Randata refuses: the settings.
- * LOCK forgets the key. Times are the user's own. Text from Randata is written with textContent only.
+ * Whether Liberty Finance works: asks the API for the errors and the unusual activity of the last
+ * days (GET /admin/activity) and draws the report of js/status-report.js. The API answers
+ * administrators only. It only reads. js/mgmt.js opens the tab.
  */
 
-(() => {
+const MaxStatusTab = (() => {
+  const { byId, momentOf, numberText, countText, drawFacts, drawVerdict, message, drawList } = MaxManagementView;
   const SIGN_IN_PAGE = './';
-  const SETTINGS_PAGE = 'settings.html';
-  const TITLES = { good: 'All Good', attention: 'Needs a Look', problem: 'Problem' };
-  // Never color alone: a sign per state, named under the nights when it shows.
-  const NIGHT_STATES = {
-    finished: { sign: '✓', name: 'finished' },
-    failures: { sign: '!', name: 'some assets failed' },
-    missing: { sign: '✕', name: 'no finished run' },
-    waiting: { sign: '…', name: 'not finished yet' },
-  };
-  const DAY_MS = 86400000;
+  const REFUSALS_SHOWN = 15;
 
-  const loadingView = document.getElementById('status-loading');
-  const contentView = document.getElementById('status-content');
-  const refreshButton = document.getElementById('refresh-button');
+  const loadingView = byId('status-loading');
+  const errorView = byId('status-error');
+  const contentView = byId('status-content');
+  const refreshButton = byId('status-refresh');
+  const periodButtons = [...byId('panel-status').querySelectorAll('[data-days]')];
 
+  let days = 7;
+  // The latest question: an answer to an earlier one is not shown.
+  let asked = 0;
   let loading = false;
+
+  function showView(shown) {
+    for (const view of [loadingView, errorView, contentView]) view.hidden = view !== shown;
+  }
 
   // ==================== Drawing ====================
 
-  function element(tagName, className, text) {
-    const node = document.createElement(tagName);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
+  function errorItem(error, level) {
+    const parts = [error.place, 'last ' + momentOf(error.lastAt)];
+    if (error.users) parts.push(countText(error.users, 'user', 'users'));
+    return message({ title: numberText(error.count) + ' × ' + error.message, text: parts.join(' · '), level, details: error.stackTrace });
   }
 
-  function dayOf(time) {
-    const date = new Date(time);
-    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+  function accountItem(account) {
+    const parts = [];
+    if (account.lastWrongAt) parts.push('last ' + momentOf(account.lastWrongAt));
+    if (account.lockedUntil) parts.push('locked until ' + momentOf(account.lockedUntil));
+    return message({ title: account.username + ': ' + countText(account.wrongPasswords, 'wrong password', 'wrong passwords'), text: parts.join(' · '), level: account.lockedUntil ? 'problem' : '' });
   }
 
-  function clockOf(time) {
-    return new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  function clientItem(client) {
+    const parts = [client.place, client.organization, countText(client.requests, 'request', 'requests'), 'last ' + momentOf(client.lastAt)];
+    return message({ title: client.address + ': ' + client.deeds.join(', '), text: parts.filter(Boolean).join(' · ') });
   }
 
-  // "today 07:10", "yesterday 22:38", "16 Dec 22:38".
-  function momentOf(time) {
-    const day = dayOf(time);
-    const today = MaxFormat.localToday();
-    if (day === today) return 'today ' + clockOf(time);
-    if (day === dayOf(Date.now() - DAY_MS)) return 'yesterday ' + clockOf(time);
-    return MaxFormat.dayLabel(day, today) + ' ' + clockOf(time);
+  function dayItem(day) {
+    const parts = [];
+    if (day.crashes) parts.push(countText(day.crashes, 'error', 'errors'));
+    if (day.wrongPasswords) parts.push(countText(day.wrongPasswords, 'wrong password', 'wrong passwords'));
+    return message({ title: MaxFormat.shortDate(day.day), text: parts.join(', ') + ' in ' + countText(day.requests, 'request', 'requests') });
   }
 
-  function numberText(value) {
-    return value.toLocaleString('en-GB', { maximumFractionDigits: 1 });
-  }
-
-  function drawFacts(listId, facts) {
-    const rows = facts.map(([name, value]) => {
-      const row = element('div', 'status-fact');
-      row.append(element('dt', '', name), element('dd', '', value));
-      return row;
-    });
-    document.getElementById(listId).replaceChildren(...rows);
-  }
-
-  function drawVerdict(report) {
-    document.getElementById('verdict').dataset.level = report.level;
-    document.getElementById('verdict-title').textContent = TITLES[report.level];
-    document.getElementById('reasons').replaceChildren(
-      ...report.reasons.map((reason) => {
-        const item = element('li', '', reason.text);
-        item.dataset.level = reason.level;
-        return item;
-      }),
-    );
-    document.getElementById('checked').textContent = 'Checked at ' + clockOf(Date.now());
-  }
-
-  function drawNights(nights) {
-    const cells = nights.map((night) => {
-      const state = NIGHT_STATES[night.state];
-      const date = new Date(night.plannedAt);
-      const cell = element('li', 'status-night');
-      cell.dataset.state = night.state;
-      const sign = element('span', 'status-night-sign', state.sign);
-      sign.setAttribute('aria-hidden', 'true');
-      const failed = night.run && night.run.failedSymbols.length ? ': ' + night.run.failedSymbols.join(', ') : '';
-      cell.title = MaxFormat.shortDate(dayOf(night.plannedAt)) + ', ' + state.name + failed;
-      cell.append(sign, element('span', 'status-night-day', date.toLocaleDateString('en-GB', { weekday: 'short' })), element('span', 'visually-hidden', cell.title));
-      return cell;
-    });
-    document.getElementById('nights').replaceChildren(...cells);
-
-    const shown = Object.keys(NIGHT_STATES).filter((name) => name !== 'finished' && nights.some((night) => night.state === name));
-    document.getElementById('nights-legend').textContent = shown.map((name) => NIGHT_STATES[name].sign + ' ' + NIGHT_STATES[name].name).join(' · ');
-  }
-
-  function drawRun(report) {
-    document.getElementById('run-panel').hidden = !report.nights;
-    if (!report.nights) return;
-    drawNights(report.nights);
-    const facts = [];
-    if (report.runningSince) facts.push(['Running Now', 'since ' + clockOf(report.runningSince)]);
-    const { lastRun } = report;
-    if (lastRun) {
-      facts.push(['Last Finished', momentOf(lastRun.finishedAt)]);
-      facts.push(['Took', numberText(lastRun.minutes) + ' minutes']);
-      if (lastRun.assets !== null) facts.push(['Assets', numberText(lastRun.assets) + ', ' + (lastRun.failedCount || 'none') + ' failed']);
-      facts.push(['Prices Written', numberText(lastRun.rows)]);
-    } else {
-      facts.push(['Last Finished', 'not in the last 7 days']);
-    }
-    drawFacts('run-facts', facts);
-  }
-
-  function drawServer({ server, prices }) {
-    const facts = [];
-    if (server) {
-      facts.push(['Version', server.version + ' (' + server.commit + ')']);
-      facts.push(['Answered In', numberText(server.seconds) + ' seconds']);
-    } else {
-      facts.push(['Server', 'no answer']);
-    }
-    if (prices) {
-      facts.push(['Newest Price', MaxFormat.dayLabel(prices.newestDate, MaxFormat.localToday())]);
-      facts.push(['Prices Loaded', momentOf(prices.loadedAt)]);
-      facts.push(['Assets', numberText(prices.assets)]);
-      const outdated = prices.outdatedAssets.map((asset) => asset.symbol + ' (' + (asset.last_date ? MaxFormat.dayLabel(asset.last_date, MaxFormat.localToday()) : 'no price') + ')');
-      facts.push(['Outdated', outdated.join(', ') || 'none']);
-    } else if (server) {
-      facts.push(['Prices', 'none']);
-    }
-    drawFacts('server-facts', facts);
-  }
-
-  function drawMessages({ nights, errors, warnings }) {
-    document.getElementById('messages-panel').hidden = !nights;
-    const errorItems = errors.map((error) => {
-      const item = element('li', 'status-message');
-      item.dataset.level = 'problem';
-      item.append(element('span', 'status-message-title', 'Error, ' + momentOf(error.at)), element('span', 'status-message-text', error.message));
-      return item;
-    });
-    const warningItems = warnings.map((warning) => {
-      const item = element('li', 'status-message');
-      item.append(element('span', 'status-message-title', numberText(warning.count) + ' × ' + warning.kind), element('span', 'status-message-text', 'Latest: ' + warning.latest));
-      return item;
-    });
-    document.getElementById('messages').replaceChildren(...errorItems, ...warningItems);
-    document.getElementById('messages-empty').hidden = errorItems.length + warningItems.length > 0;
+  function draw(report, server) {
+    const { totals } = report;
+    drawVerdict('status', report, 'Last ' + report.days + ' days, checked');
+    drawFacts('status-facts', [
+      ['Version', server.version + (server.commit ? ' (' + server.commit + ')' : '')],
+      ['Requests', numberText(totals.requests)],
+      ['Errors', numberText(totals.crashes)],
+      ['Refused Requests', numberText(totals.refusals)],
+      ['Wrong Passwords', numberText(totals.wrongPasswords)],
+      ['For Unknown Users', numberText(totals.unknownLogins)],
+      ['New Users', numberText(totals.signUps)],
+    ]);
+    drawList('status-errors', report.crashes.map((error) => errorItem(error, 'problem')));
+    drawList('status-passwords', report.accounts.map(accountItem));
+    drawList('status-clients', report.clients.map(clientItem));
+    drawList('status-days', report.eventfulDays.map(dayItem));
+    drawList('status-refusals', report.refusals.slice(0, REFUSALS_SHOWN).map((error) => errorItem(error, '')));
   }
 
   // ==================== Loading ====================
 
-  async function start() {
-    if (loading) return;
-    if (!ApiClient.hasSession()) return location.replace(SIGN_IN_PAGE);
-    const key = MaxStatus.readKey();
-    if (!key) return location.replace(SETTINGS_PAGE);
+  function messageOf(error) {
+    if (error.status === 403) return 'Only an administrator can see this.';
+    if (error.status === 404) return 'The server does not have this yet. It needs its next version.';
+    return error.message;
+  }
 
+  async function load() {
+    const question = ++asked;
     loading = true;
     refreshButton.disabled = true;
     refreshButton.textContent = 'Checking…';
-    const answers = await MaxStatus.load(key);
-    if (answers.logs.status === 403) {
-      MaxStatus.forgetKey();
-      return location.replace(SETTINGS_PAGE);
+    let failure = null;
+    try {
+      const [activity, server] = await Promise.all([ApiClient.request('GET', '/admin/activity?days=' + days), ApiClient.request('GET', '/')]);
+      if (question === asked) draw(MaxStatus.createReport(activity, Date.now()), server);
+    } catch (error) {
+      if (error.status === 401) return location.replace(SIGN_IN_PAGE);
+      if (!(error instanceof ApiClient.ApiError)) throw error;
+      failure = error;
     }
-    const report = MaxStatus.createReport(answers, Date.now());
-    drawVerdict(report);
-    drawRun(report);
-    drawServer(report);
-    drawMessages(report);
-    loadingView.hidden = true;
-    contentView.hidden = false;
+    if (question !== asked) return;
+    loading = false;
     refreshButton.disabled = false;
     refreshButton.textContent = 'Refresh';
-    loading = false;
+    if (!failure) return showView(contentView);
+    byId('status-error-message').textContent = messageOf(failure);
+    byId('status-retry').hidden = failure.status === 403;
+    showView(errorView);
   }
 
   // ==================== Events ====================
 
-  refreshButton.addEventListener('click', start);
-  MaxPullRefresh.enable({ refresh: start, isBusy: () => loading });
-  document.getElementById('lock-button').addEventListener('click', () => {
-    MaxStatus.forgetKey();
-    location.replace(SETTINGS_PAGE);
+  refreshButton.addEventListener('click', load);
+  byId('status-retry').addEventListener('click', () => {
+    showView(loadingView);
+    load();
   });
+  periodButtons.forEach((button) =>
+    button.addEventListener('click', () => {
+      days = Number(button.dataset.days);
+      periodButtons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+      load();
+    }),
+  );
 
-  start();
+  return {
+    // What was checked before stays: REFRESH checks again.
+    open: () => {
+      if (!loadingView.hidden && !loading) load();
+    },
+    refresh: load,
+    isBusy: () => loading,
+  };
 })();

@@ -56,8 +56,7 @@ LibertyFinance/
 ├── goals.html          # savings goals of one profile, funded from its accounts in priority order; add, change, reorder and delete goals
 ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
 ├── settings.html       # settings: the look, reading, numbers and dashboard on every device, this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
-├── status.html         # status of Randata at a glance: nightly runs, prices, server, messages; read only, opens with Randata's admin key
-├── stats.html          # who uses Liberty Finance and from where: total visits and more on a live map of the world; counts only
+├── mgmt.html           # management, three tabs. Liberty Finance Status: errors, wrong passwords and unusual addresses, for administrators. Liberty Finance Statistics: who uses it and from where, on a live map of the world; counts only. Randata Status: nightly ingestion, who uses Randata, price histories, adding assets; opens with Randata's admin key
 ├── game.html           # VAULTY, the game with play money at real prices; its rules are on the LibertyFinance API, apart from the profiles
 ├── css/app.css         # Max styles (self-contained, mobile first), without a fixed color: they come from the look picked
 ├── css/sign-in.css    # the sign in page: always the classic look, like Luc
@@ -90,11 +89,15 @@ LibertyFinance/
 ├── js/debts.js         # debts page: the totals, the debts by direction, add / change / delete
 ├── js/settings-preferences.js # settings page: the cards of the dashboard
 ├── js/settings.js      # settings page: profile, custodians, login details, password, devices, export and delete everything
-├── js/status-report.js # the status page's key, its questions to Randata and the rules for good, needs a look and problem (no page access, tested)
-├── js/status.js        # status page: draws the report, refresh, lock
-├── js/stats.js         # statistics page: asks the API (/stats) every minute, draws the figures and charts
-├── js/stats-map.js     # the moving map of the statistics page, on a canvas
-├── js/stats-report.js  # what the statistics page makes of the API's answer (no page access, tested)
+├── js/status-report.js # what the status tab makes of the API's answer (/admin/activity): good, needs a look or problem, and why (no page access, tested)
+├── js/mgmt.js          # management page: its three tabs
+├── js/mgmt-view.js     # what the two status tabs draw the same way
+├── js/status.js        # status tab: draws the report, period, refresh
+├── js/randata-report.js # the Randata tab's key, its questions and orders to Randata, and the rules (no page access, tested)
+├── js/randata.js       # Randata tab: draws the report; runs the ingestion, downloads histories, adds assets; lock
+├── js/stats.js         # statistics tab: asks the API (/stats) every minute, draws the figures and charts
+├── js/stats-map.js     # the moving map of the statistics tab, on a canvas
+├── js/stats-report.js  # what the statistics tab makes of the API's answer (no page access, tested)
 ├── js/world-map.js     # the land as a grid of dots with its countries (node tools/make-world-map.mjs)
 ├── js/export.js        # everything a user has as CSV files in one zip
 ├── js/year-chart.js    # a year in twelve bars, on the incomes and expenses pages

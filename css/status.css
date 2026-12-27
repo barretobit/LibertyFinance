@@ -1,9 +1,39 @@
-/* ===== Status (status.html) =====
+/* ===== Status of Liberty Finance and of Randata (mgmt.html#status, mgmt.html#randata) =====
  *
- * Loaded after css/app.css, whose panels, header and two columns of the settings page it uses.
+ * Loaded after css/app.css, whose panels and settings columns it uses.
  * Good is green, what needs a look the warning color, a problem red. A sign or a word
  * always says the same.
  */
+
+.status-content {
+  align-items: start;
+}
+
+.status-actions {
+  margin: 8px 0 0;
+}
+
+@media (min-width: 900px) {
+  .status-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .status-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Without the key. */
+.status-locked-text {
+  margin: 0 0 16px;
+  line-height: 1.45;
+  color: var(--auth-text-secondary);
+}
+
+.status-key-link {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
 
 /* ----- The answer in one word ----- */
 
@@ -191,7 +221,111 @@
   color: var(--auth-text-secondary);
 }
 
-/* LOCK is a button beside a link: both classes, .footer-action alone is for links. */
+/* A long text, such as a stack trace: as it is written, sliding sideways. */
+.status-details {
+  min-width: 0;
+  font-size: var(--type-small);
+}
+
+.status-details summary {
+  width: max-content;
+  padding: 6px 0;
+  color: var(--auth-accent);
+  cursor: pointer;
+}
+
+.status-details pre {
+  max-height: 320px;
+  margin: 4px 0 0;
+  padding: 12px;
+  overflow: auto;
+  background: var(--wash);
+  border-radius: var(--auth-radius);
+  font-size: var(--type-tiny);
+  line-height: 1.5;
+  overflow-wrap: normal;
+}
+
+/* A count at the end of the line, and under it a line as long as its share. */
+.status-message-title:has(.status-count) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.status-count {
+  flex: none;
+  color: var(--auth-text-secondary);
+}
+
+.status-share {
+  padding-bottom: 12px;
+  background: linear-gradient(var(--auth-accent), var(--auth-accent)) 0 100% / calc(var(--share) * 100%) 2px no-repeat;
+}
+
+.status-share:last-child {
+  padding-bottom: 12px;
+}
+
+/* ----- What can be done ----- */
+
+.status-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.status-note {
+  margin: 0 0 14px;
+  font-size: var(--type-small);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.status-note:empty {
+  display: none;
+}
+
+.status-search {
+  margin: 12px 0;
+}
+
+#histories-count + .status-note {
+  margin: 10px 0 0;
+}
+
+.status-history {
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.status-asset {
+  display: grid;
+  gap: 12px;
+}
+
+.status-asset .status-note {
+  margin: 0;
+}
+
+.status-asset-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-asset-line[hidden] {
+  display: none;
+}
+
+.status-asset-line .auth-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* LOCK is a button: both classes, .footer-action alone is for links. */
 .footer-action.status-lock {
   font-family: var(--auth-font-body);
   cursor: pointer;
