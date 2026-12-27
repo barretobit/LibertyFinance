@@ -49,18 +49,18 @@ test('landing page: a new visitor sees it, whoever is signed in or has the app d
 
 test('landing page: only this page counts its visits with GoatCounter', () => {
   const scripts = fs.readdirSync(path.join(repositoryRoot, 'js')).map((file) => 'js/' + file);
-  const counting = [...pages, ...scripts].filter((file) => /goatcounter|zgo\.at/i.test(read(file)));
+  const counting = [...pages, ...scripts].filter((file) => /goatcounter\.(js|com)|zgo\.at/i.test(read(file)));
   assert.deepStrictEqual(counting, ['js/goatcounter.js', 'js/landing.js']);
   assert.ok(!read('js/landing.js').includes("src = 'http"), 'no script of another site');
   assert.deepStrictEqual(pages.filter((page) => read(page).includes('js/landing.js')), ['index.html']);
 });
 
-test('search engines: the landing page, the sign in page and the disclaimer, no page of the app', () => {
+test('search engines: the landing page, the sign in page and the legal pages, no page of the app', () => {
   const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  assert.deepStrictEqual(listed, [SITE, SITE + 'sign-in.html', SITE + 'disclaimer.html']);
+  assert.deepStrictEqual(listed, [SITE, SITE + 'sign-in.html', SITE + 'disclaimer.html', SITE + 'privacy.html', SITE + 'terms.html']);
   assert.ok(read('robots.txt').includes('Sitemap: ' + SITE + 'sitemap.xml'));
   for (const page of pages) {
-    const isPublic = ['index.html', 'sign-in.html', 'disclaimer.html'].includes(page);
+    const isPublic = ['index.html', 'sign-in.html', 'disclaimer.html', 'privacy.html', 'terms.html'].includes(page);
     assert.strictEqual(read(page).includes('<meta name="robots" content="noindex" />'), !isPublic, page);
     if (isPublic) assert.ok(read(page).includes('<link rel="canonical" href="' + SITE + (page === 'index.html' ? '' : page) + '" />'), page);
   }
@@ -74,10 +74,12 @@ test('landing page: what it says about itself to search engines can be read, and
   for (const file of addresses) assert.ok(fs.existsSync(path.join(repositoryRoot, file)), file + ' does not exist');
 });
 
-test('the disclaimer: linked from the landing page and where somebody creates an account', () => {
-  assert.ok(read('index.html').includes('href="disclaimer.html"'));
+test('the disclaimer, the privacy policy and the terms: linked from the landing page and where somebody creates an account', () => {
+  for (const address of ['disclaimer.html', 'privacy.html', 'privacy.html#cookies', 'terms.html']) assert.ok(read('index.html').includes('href="' + address + '"'), address);
+  assert.ok(read('privacy.html').includes('id="cookies"'));
   const form = read('sign-in.html').match(/<form id="form-register"[\s\S]*?<\/form>/)[0];
-  assert.match(form, /By creating an account you accept the <a href="disclaimer\.html"/);
+  assert.match(form, /By creating an account you accept the <a href="terms\.html"[^>]*>[^<]*<\/a> and the <a href="disclaimer\.html"/);
+  assert.ok(form.includes('href="privacy.html"'));
 });
 
 test('without a session, every page of the app leads to the sign in page', () => {

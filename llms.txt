@@ -26,6 +26,8 @@ Things to know:
 - [Sign In](https://libertyfinance.ch/sign-in.html): for people with an account
 - [Create Account](https://libertyfinance.ch/sign-in.html#register): name, email, username and password
 - [Disclaimer](https://libertyfinance.ch/disclaimer.html): not financial advice, figures can be wrong, use at your own risk
+- [Privacy and Cookie Policy](https://libertyfinance.ch/privacy.html): what is stored, where and for how long; no cookies
+- [Terms and Conditions](https://libertyfinance.ch/terms.html): the rules for using it
 
 ## Optional
 

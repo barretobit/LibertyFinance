@@ -1,4 +1,4 @@
-/* ===== The landing page (index.html) and the disclaimer (disclaimer.html) =====
+/* ===== The landing page (index.html), the disclaimer, the privacy policy and the terms =====
  *
  * The green terminal look of the sign in page (css/sign-in.css), so going from one to the other
  * feels like one place. The page loads no other style. js/landing.js draws the line behind the first
@@ -379,7 +379,7 @@ p {
   fill: #1c1303;
 }
 
-/* ===== The disclaimer: in short under the landing page, and on its own page ===== */
+/* ===== The disclaimer: in short under the landing page, and on its own page. Also privacy.html and terms.html ===== */
 
 .small-print {
   padding: 28px var(--edge) 14px;

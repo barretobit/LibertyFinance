@@ -169,10 +169,10 @@ test('signing in does not wait for an API that does not answer', async () => {
   await signedIn;
 });
 
-// Not the landing page (index.html) and the disclaimer: they have a look of their own and call no API.
+// Not the landing page (index.html), the disclaimer, the privacy policy and the terms: they have a look of their own and call no API.
 test('every page of Max saves its preferences, once it can reach the API', () => {
   const folder = path.join(__dirname, '..');
-  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html') && !['404.html', 'index.html', 'disclaimer.html'].includes(name))) {
+  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html') && !['404.html', 'index.html', 'disclaimer.html', 'privacy.html', 'terms.html'].includes(name))) {
     const page = fs.readFileSync(path.join(folder, file), 'utf8');
     const places = ['js/preferences.js', 'js/api-client.js', 'js/preferences-sync.js'].map((script) => page.indexOf('src="' + script));
     assert.ok(places[0] > 0 && places[0] < places[1] && places[1] < places[2], file);

@@ -51,6 +51,8 @@ LibertyFinance/
 ├── index.html          # landing page: what Liberty Finance is, in short (signed in, or in the installed app: goes to sign-in.html)
 ├── sign-in.html        # sign in / create account on the LibertyFinance API (signed in: goes to home.html)
 ├── disclaimer.html     # not advice, no guarantee, liability; creating an account accepts it (raise its date after a change)
+├── privacy.html        # privacy policy, and the cookie policy (#cookies); change it when something new is stored or sent to another service
+├── terms.html          # terms & conditions; creating an account accepts them (raise their date after a change)
 ├── home.html           # first page after sign in: greeting, profiles (tap one to open its dashboard), account
 ├── dashboard.html      # one profile: net worth with its chart, a period, portfolios, investments performance and more, in the order picked in the settings
 ├── incomes.html        # incomes of one profile, a year at a time
@@ -62,7 +64,7 @@ LibertyFinance/
 ├── mgmt.html           # management, three tabs. Liberty Finance Status: errors, wrong passwords and unusual addresses, for administrators. Liberty Finance Statistics: who uses it and from where, on a live map of the world; counts only. Randata Status: nightly ingestion, who uses Randata, price histories, adding assets; opens with Randata's admin key
 ├── game.html           # VAULTY, the game; its rules are on the LibertyFinance API, apart from the profiles
 ├── css/app.css         # Max styles (self-contained, mobile first), without a fixed color: they come from the look picked
-├── css/landing.css     # the landing page and the disclaimer, the only style they load
+├── css/landing.css     # the landing page, the disclaimer, the privacy policy and the terms, the only style they load
 ├── css/sign-in.css    # the sign in page: always the classic look, like Luc
 ├── css/navigation.css  # the rail at the left or the bar on top, the bar at the bottom of a phone, the search
 ├── css/settings.css    # the preferences, on the settings page and in the game
@@ -121,7 +123,7 @@ LibertyFinance/
 ├── manifest.json       # app name, icons and colors for installing
 ├── flags/              # the flags of the markets in the game, by country code
 ├── icons/              # app icons and the browser tab's: neon dollar sign (node tools/make-icons.mjs); social.png, the preview of a shared link: a picture of the landing page, 1200 × 630
-├── robots.txt, sitemap.xml # for search engines: the landing page, the sign in page and the disclaimer; the pages of the app say noindex
+├── robots.txt, sitemap.xml # for search engines: the landing page, the sign in page, the disclaimer, the privacy policy and the terms; the pages of the app say noindex
 ├── llms.txt            # what Liberty Finance is, for AI assistants; keep it true when the app changes
 ├── version.txt         # Max's changelog; its first line is the version
 ├── tools/make-icons.mjs # draws the icons
