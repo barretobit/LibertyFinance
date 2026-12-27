@@ -32,7 +32,7 @@
  */
 
 (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const HOME_PAGE = 'home.html';
   const PREFERENCES_KEY = 'liberty-finance-max-wall-street';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];

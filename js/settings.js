@@ -26,7 +26,7 @@
  */
 
 (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const HOME_PAGE = 'home.html';
   const MANAGEMENT_PAGE = 'mgmt.html';
   const ANNOUNCEMENT_SECONDS = 4;

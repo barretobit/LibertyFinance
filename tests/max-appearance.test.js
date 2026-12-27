@@ -143,9 +143,10 @@ test('the game has no fixed color, and reads only variables that are set', () =>
   for (const name of Object.keys(MaxAppearance.variables(DEFAULT))) assert.ok(styles.includes('var(' + name + ')'), name + ' is set and never read');
 });
 
+// Not the landing page (index.html) and the disclaimer: they have a look of their own and call no API.
 test('every page puts its look on before its styles, and only the game says that it is one', () => {
   const folder = path.join(__dirname, '..');
-  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html') && name !== '404.html')) {
+  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.html') && !['404.html', 'index.html', 'disclaimer.html'].includes(name))) {
     const page = read(file);
     assert.ok(page.includes('js/preferences.js') && page.indexOf('js/preferences.js') < page.indexOf('href="css/app.css'), file + ' does not load js/preferences.js before its styles');
     assert.strictEqual(page.includes('data-app="game"'), file === 'game.html', file);

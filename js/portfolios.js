@@ -57,7 +57,7 @@
  */
 
 (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'custodians'];
   // The list's gain is always since 1 January; the portfolio's chart has its own period.

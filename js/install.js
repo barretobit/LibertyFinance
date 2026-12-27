@@ -2,7 +2,7 @@
  *
  * Registers the service worker (sw.js: Max opens even without a connection) and, on
  * phones and tablets only, offers to install Max on the Home Screen. Only the sign in
- * page (index.html) has the offer:
+ * page (sign-in.html) has the offer:
  *   - Android (Chrome, Edge, Samsung Internet): an INSTALL APP button that opens the
  *     browser's own install dialog
  *   - iPhone and iPad: a tip, as Safari has no install dialog (Share, Add to Home Screen)

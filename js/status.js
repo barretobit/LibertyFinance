@@ -7,7 +7,7 @@
 
 const MaxStatusTab = (() => {
   const { byId, momentOf, numberText, countText, drawFacts, drawVerdict, message, drawList } = MaxManagementView;
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const REFUSALS_SHOWN = 15;
 
   const loadingView = byId('status-loading');

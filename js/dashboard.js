@@ -33,7 +33,7 @@
  */
 
 (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'goals'];
   // The portfolio charts always cover the year so far, whatever period the period card shows.

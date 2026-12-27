@@ -1,6 +1,7 @@
-/* ===== Max sign in (index.html) =====
+/* ===== Max sign in (sign-in.html) =====
  *
- * Sign in or create an account, then go to the home page (home.html). A visitor who is
+ * Sign in or create an account, then go to the home page (home.html). Whoever does not know the
+ * app yet comes from the landing page (index.html). A visitor who is
  * already signed in goes straight there: home.html checks the session with the server.
  * Server calls go through ApiClient (js/api-client.js), form messages through MaxForms
  * (js/forms.js). Text that comes from the user or the server is written with textContent

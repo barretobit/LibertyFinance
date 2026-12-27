@@ -6,7 +6,7 @@
 
 const GameActions = (() => {
   const { make } = GameElements;
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const MESSAGE_SECONDS = 6;
   const MESSAGES_SHOWN = 4;
   let messages = null;

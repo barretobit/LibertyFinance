@@ -1,7 +1,7 @@
-/* ===== The sign in page (index.html) =====
+/* ===== The sign in page (sign-in.html) =====
  *
- * The page everybody sees first looks as Liberty Finance began, like Luc: a green terminal with an
- * old screen's lines. It never takes the look somebody picked: <html data-look="classic"> puts the
+ * It looks as Liberty Finance began, like Luc: a green terminal with an old screen's lines. The
+ * landing page (css/landing.css) goes with it. It never takes the look somebody picked: <html data-look="classic"> puts the
  * colours, fonts and corners of the classic look on (js/preferences.js), and this file, after
  * css/app.css, the rest. The page has this one look only, so colours may be fixed here.
  */
@@ -113,6 +113,10 @@ body::before {
   .auth-switch-button[aria-pressed="false"]:hover {
     color: var(--auth-accent);
   }
+}
+
+.auth-hint a {
+  color: var(--auth-accent);
 }
 
 /* ===== Small and short screens, as in css/app.css ===== */

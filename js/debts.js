@@ -14,7 +14,7 @@
  */
 
 (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const HOME_PAGE = 'home.html';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
   const ANNOUNCEMENT_SECONDS = 4;

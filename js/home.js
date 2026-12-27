@@ -13,14 +13,14 @@
  *   - refresh: pull the page down (js/pull-refresh.js in the installed app; a browser tab
  *     has its own, which loads the page again). What is on screen stays while it loads, and
  *     an open profile form keeps what was typed in it.
- * No session, or one the server refuses: back to the sign in page (index.html).
+ * No session, or one the server refuses: back to the sign in page (sign-in.html).
  * Server calls go through ApiClient (js/api-client.js), form messages through MaxForms
  * (js/forms.js). Text that comes from the user or the server is written with textContent
  * only, never as HTML.
  */
 
 (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const DEFAULT_CURRENCY = 'CHF';
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
   const ANNOUNCEMENT_SECONDS = 4;

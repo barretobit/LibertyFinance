@@ -1,0 +1,33 @@
+# Liberty Finance
+
+> Liberty Finance is a net worth tracker and personal finance web app, made in Switzerland. It shows your whole wealth on one screen: accounts, investments, precious metals, homes, debts and goals, on your phone, tablet and computer. It also has Vaulty, a separate game about living and investing in another city, with pretend money.
+
+Things to know:
+
+- It runs in the browser at https://libertyfinance.ch/ and can be installed on a phone or tablet from the sign in page.
+- You need an account. Your data is kept online, so it is the same on all your devices. You can export everything as CSV files, or delete your account with all its data, in the settings.
+- You enter your accounts and transactions yourself. Prices and exchange rates come from market data.
+- Everything behind the sign in page is private, so it cannot be read or searched from outside.
+- The app is in English.
+- It is a tool for keeping track, not investment, tax or legal advice. The forecast is based on past performance, which does not guarantee future results.
+
+## What It Does
+
+- Profiles: up to 10 per account, each with its own main currency
+- Dashboard: net worth, liquid net worth, cash flow and return of a period, performance by month and year, and a 12-month forecast
+- Portfolios: accounts, transactions, shares, precious metals, homes with their mortgage, cars and other things you own
+- Incomes, Expenses, Goals and Debts: of each profile
+- Wall Street: indexes, funds, stocks, commodities, crypto and currencies
+- Vaulty: the game. You pick a city, live on its real salary, rent and taxes, invest what is left at real market prices and climb a ranking. The money is pretend, and the game is fully apart from your own data
+
+## Pages
+
+- [Liberty Finance](https://libertyfinance.ch/): what it is, in short
+- [Sign In](https://libertyfinance.ch/sign-in.html): for people with an account
+- [Create Account](https://libertyfinance.ch/sign-in.html#register): name, email, username and password
+- [Disclaimer](https://libertyfinance.ch/disclaimer.html): not financial advice, figures can be wrong, use at your own risk
+
+## Optional
+
+- [Source Code](https://github.com/barretobit/LibertyFinance): the website, under the MIT License
+- [Changelog](https://libertyfinance.ch/version.txt): what changed in each version

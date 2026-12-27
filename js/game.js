@@ -256,7 +256,7 @@ const Game = (() => {
   }
 
   async function load() {
-    if (!ApiClient.hasSession()) return location.replace('./');
+    if (!ApiClient.hasSession()) return location.replace('sign-in.html');
     showState('loading');
     try {
       await GameStore.load();

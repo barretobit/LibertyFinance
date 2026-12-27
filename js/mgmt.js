@@ -7,7 +7,7 @@
  */
 
 (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const TABS = { status: MaxStatusTab, stats: MaxStatsTab, randata: MaxRandataTab };
 
   const buttons = [...document.querySelectorAll('[data-tab]')];

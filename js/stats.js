@@ -9,7 +9,7 @@
  */
 
 const MaxStatsTab = (() => {
-  const SIGN_IN_PAGE = './';
+  const SIGN_IN_PAGE = 'sign-in.html';
   const REFRESH_EVERY = 60000;
   const COUNT_UP_MILLISECONDS = 1100;
   const PLACES_SHOWN = 8;

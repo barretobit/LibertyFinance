@@ -1,0 +1,5 @@
+# The pages of the app say noindex themselves, which a search engine reads only when it may open them.
+User-agent: *
+Allow: /
+
+Sitemap: https://libertyfinance.ch/sitemap.xml

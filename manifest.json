@@ -3,7 +3,7 @@
   "name": "Liberty Finance",
   "short_name": "Liberty Finance",
   "description": "Liberty Finance: your wealth online, on your phone and your computer.",
-  "start_url": "./",
+  "start_url": "sign-in.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#050505",

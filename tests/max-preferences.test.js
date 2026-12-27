@@ -79,8 +79,8 @@ test('preferences: the sign in page always has the classic look, and the choices
   assert.deepStrictEqual([root.style.variables, root.dataset], [untouched.style.variables, untouched.dataset], 'also once signed in');
   assert.strictEqual(JSON.parse(storage.get(KEY)).accent, 'rose', 'kept for the next page');
   const pages = fs.readdirSync(path.join(__dirname, '..')).filter((file) => file.endsWith('.html') && read(file).includes('data-look="'));
-  assert.deepStrictEqual(pages, ['index.html']);
-  assert.ok(read('index.html').includes('<html lang="en" data-look="classic">'));
+  assert.deepStrictEqual(pages, ['sign-in.html']);
+  assert.ok(read('sign-in.html').includes('<html lang="en" data-look="classic">'));
 });
 
 test('preferences: a look the game kept until version 2.33 stays as it was', () => {

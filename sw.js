@@ -28,10 +28,12 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v37';
+const CACHE = CACHE_PREFIX + 'v38';
 const FILES = [
   './',
   'index.html',
+  'sign-in.html',
+  'disclaimer.html',
   'home.html',
   'dashboard.html',
   'incomes.html',
@@ -46,6 +48,7 @@ const FILES = [
   'manifest.json',
   'version.txt',
   'css/app.css',
+  'css/landing.css',
   'css/sign-in.css',
   'css/navigation.css',
   'css/settings.css',
@@ -61,6 +64,7 @@ const FILES = [
   'js/api-client.js',
   'js/forms.js',
   'js/current-profile.js',
+  'js/landing.js',
   'js/app.js',
   'js/home-buttons.js',
   'js/home.js',

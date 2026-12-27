@@ -34,8 +34,9 @@ function loadServiceWorker() {
 
 const maxPages = filesIn('.', '.html').filter((file) => file !== '404.html');
 
-test('Max has its sign in page, its home page, its dashboard, its incomes, expenses and portfolios pages', () => {
+test('Max has its landing page, its sign in page, its home page, its dashboard, its incomes, expenses and portfolios pages', () => {
   assert.ok(maxPages.includes('index.html'), 'no index.html');
+  assert.ok(maxPages.includes('sign-in.html'), 'no sign-in.html');
   assert.ok(maxPages.includes('home.html'), 'no home.html');
   assert.ok(maxPages.includes('dashboard.html'), 'no dashboard.html');
   assert.ok(maxPages.includes('incomes.html'), 'no incomes.html');
@@ -63,7 +64,7 @@ test('no page and no message calls the app Max or Luc', () => {
 test('only the Max sign in page offers installing', () => {
   for (const page of maxPages) {
     const offersInstalling = read(page).includes('id="install-button"');
-    assert.strictEqual(offersInstalling, page === 'index.html', page + (offersInstalling ? ' offers installing' : ' has no install button'));
+    assert.strictEqual(offersInstalling, page === 'sign-in.html', page + (offersInstalling ? ' offers installing' : ' has no install button'));
   }
 });
 
@@ -169,7 +170,8 @@ test("Max's service worker cache is named so that it only ever deletes its own o
 
 test("Max's manifest is for the folder it is in, and its icons exist", () => {
   const manifest = JSON.parse(read('manifest.json'));
-  assert.strictEqual(manifest.start_url, './');
+  assert.strictEqual(manifest.id, './', 'another id would be another app for who installed it');
+  assert.strictEqual(manifest.start_url, 'sign-in.html');
   assert.strictEqual(manifest.scope, './');
   assert.strictEqual(manifest.display, 'standalone');
   const sizes = new Set();
