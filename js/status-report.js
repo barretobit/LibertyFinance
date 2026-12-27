@@ -1,7 +1,7 @@
 /* ===== Max status report (js/status-report.js) =====
  *
  * What the status tab (mgmt.html#status) makes of the API's answer (GET /admin/activity): whether
- * Liberty Finance works, and what looks unusual. No page access.
+ * Liberty Finance works, what looks unusual, and who uses it. No page access.
  */
 
 const MaxStatus = (() => {
@@ -39,6 +39,14 @@ const MaxStatus = (() => {
     if (client.tooManyRequests) deeds.push('stopped for too many requests');
     if (client.turnedAway) deeds.push(countOf(client.turnedAway, 'request', 'requests') + ' turned away');
     return deeds;
+  }
+
+  // From which country and region somebody registered. The API gives the first place known since then:
+  // seen more than a day later, it may be another one, and the text says so.
+  function signUpPlaceOf({ country, region, createdAt, placeSeenAt }) {
+    if (!country) return 'Unknown Place';
+    const place = [region, country].filter((name, index, names) => name && names.indexOf(name) === index).join(', ');
+    return Date.parse(placeSeenAt) - Date.parse(createdAt) > DAY_MS ? 'later seen in ' + place : place;
   }
 
   // Everything the tab shows. level: 'good', 'attention' or 'problem', the worst of `reasons`.
@@ -90,6 +98,12 @@ const MaxStatus = (() => {
       clients,
       // Only the days on which something happened, the latest first.
       eventfulDays: activity.timeline.filter((day) => day.crashes || day.wrongPasswords).reverse(),
+      activeUsers: activity.activeUsers.map(({ username, visits, lastVisitAt }) => ({ username, visits, lastVisitAt: Date.parse(lastVisitAt) })),
+      latestSignUps: activity.latestSignUps.map((signUp) => ({
+        username: signUp.username,
+        createdAt: Date.parse(signUp.createdAt),
+        place: signUpPlaceOf(signUp),
+      })),
     };
   }
 

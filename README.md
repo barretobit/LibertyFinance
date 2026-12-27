@@ -61,7 +61,7 @@ LibertyFinance/
 ├── goals.html          # savings goals of one profile, funded from its accounts in priority order; add, change, reorder and delete goals
 ├── debts.html          # debts of one profile: what is owed each way, with totals; add, change and delete debts
 ├── settings.html       # settings: the look, reading, numbers and dashboard on every device, this profile (name, main currency, custodians), your login (details, password, devices), your data (export, delete)
-├── mgmt.html           # management, three tabs. Liberty Finance Status: errors, wrong passwords and unusual addresses, for administrators. Liberty Finance Statistics: who uses it and from where, on a live map of the world; counts only. Randata Status: nightly ingestion, who uses Randata, price histories, adding assets; opens with Randata's admin key
+├── mgmt.html           # management, three tabs. Liberty Finance Status: registered users, active users, the last registrations, errors, wrong passwords and unusual addresses, for administrators. Liberty Finance Statistics: who uses it and from where, on a live map of the world; counts only. Randata Status: nightly ingestion, who uses Randata, price histories, adding assets; opens with Randata's admin key
 ├── game.html           # VAULTY, the game; its rules are on the LibertyFinance API, apart from the profiles
 ├── css/app.css         # Max styles (self-contained, mobile first), without a fixed color: they come from the look picked
 ├── css/landing.css     # the landing page, the disclaimer, the privacy policy and the terms, the only style they load

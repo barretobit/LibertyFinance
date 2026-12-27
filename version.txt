@@ -1,3 +1,6 @@
+v2.48 — 27 Dec 2026
+- Liberty Finance Status shows the users: how many are registered, the most active ones of the last 7 days, and the last 5 registrations with their region and country
+
 v2.47 — 27 Dec 2026
 - New pages: the privacy policy, with the cookie policy in it, and the terms & conditions. The landing page links to them, and creating an account accepts the terms
 

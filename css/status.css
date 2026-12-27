@@ -94,6 +94,18 @@
   color: var(--auth-text-secondary);
 }
 
+/* ----- One big number ----- */
+
+.status-figure {
+  margin: 0 0 6px;
+  font-family: var(--auth-font-title);
+  font-size: calc(56px * var(--look-text));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: var(--spacing-figure);
+  color: var(--auth-accent);
+}
+
 /* ----- The last 7 nights ----- */
 
 .status-nights {

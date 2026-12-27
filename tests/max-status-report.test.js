@@ -4,10 +4,10 @@ const { loadScripts, test, assert } = require('./helpers');
 const { MaxStatus } = loadScripts(['js/status-report.js'], ['MaxStatus']);
 const NOW = Date.parse('2026-12-27T12:00:00Z');
 
-const NO_TOTALS = { requests: 900, crashes: 0, refusals: 0, wrongPasswords: 0, unknownLogins: 0, tooManyRequests: 0, signUps: 1, fullDays: 0 };
+const NO_TOTALS = { requests: 900, crashes: 0, refusals: 0, wrongPasswords: 0, unknownLogins: 0, tooManyRequests: 0, signUps: 1, fullDays: 0, registeredUsers: 3, activeUsers: 0 };
 
 function reportOf({ totals, ...more } = {}) {
-  const activity = { generatedAt: '2026-12-27T12:00:00Z', days: 7, timeline: [], crashes: [], refusals: [], accounts: [], clients: [], ...more };
+  const activity = { generatedAt: '2026-12-27T12:00:00Z', days: 7, timeline: [], crashes: [], refusals: [], accounts: [], clients: [], activeUsers: [], latestSignUps: [], ...more };
   return MaxStatus.createReport({ ...activity, totals: { ...NO_TOTALS, ...totals } }, NOW);
 }
 
@@ -70,4 +70,24 @@ test('only the days on which something happened, the latest first', () => {
   const day = (date, crashes, wrongPasswords) => ({ day: date, requests: 100, crashes, refusals: 5, wrongPasswords });
   const { eventfulDays } = reportOf({ timeline: [day('2026-12-24', 1, 0), day('2026-12-25', 0, 0), day('2026-12-26', 0, 2)] });
   assert.deepStrictEqual(eventfulDays.map(({ day: date }) => date), ['2026-12-26', '2026-12-24']);
+});
+
+test('from where the latest users registered', () => {
+  const signUp = (more) => ({ userId: 1, username: 'anna', createdAt: '2026-12-20T10:00:00Z', country: 'Switzerland', region: 'Zurich', placeSeenAt: '2026-12-20T10:00:02Z', ...more });
+  const { latestSignUps } = reportOf({
+    latestSignUps: [
+      signUp(),
+      signUp({ region: null }),
+      signUp({ country: 'Singapore', region: 'Singapore' }),
+      signUp({ placeSeenAt: '2026-12-22T10:00:00Z' }),
+      signUp({ country: null, region: null, placeSeenAt: null }),
+    ],
+  });
+  assert.deepStrictEqual(latestSignUps.map(({ place }) => place), ['Zurich, Switzerland', 'Switzerland', 'Singapore', 'later seen in Zurich, Switzerland', 'Unknown Place']);
+  assert.strictEqual(latestSignUps[0].createdAt, Date.parse('2026-12-20T10:00:00Z'));
+});
+
+test('active users keep the order of the API', () => {
+  const { activeUsers } = reportOf({ activeUsers: [{ userId: 2, username: 'ben', visits: 9, lastVisitAt: '2026-12-27T10:00:00Z' }, { userId: 1, username: 'anna', visits: 2, lastVisitAt: '2026-12-27T11:00:00Z' }] });
+  assert.deepStrictEqual(activeUsers.map(({ username, visits }) => username + ' ' + visits), ['ben 9', 'anna 2']);
 });

@@ -1,14 +1,16 @@
 /* ===== Max status tab (mgmt.html#status) =====
  *
  * Whether Liberty Finance works: asks the API for the errors and the unusual activity of the last
- * days (GET /admin/activity) and draws the report of js/status-report.js. The API answers
- * administrators only. It only reads. js/mgmt.js opens the tab.
+ * days (GET /admin/activity) and draws the report of js/status-report.js, also how many users there
+ * are, who is active and who registered last. The API answers administrators only. It only reads.
+ * js/mgmt.js opens the tab.
  */
 
 const MaxStatusTab = (() => {
   const { byId, momentOf, numberText, countText, drawFacts, drawVerdict, message, drawList } = MaxManagementView;
   const SIGN_IN_PAGE = 'sign-in.html';
   const REFUSALS_SHOWN = 15;
+  const ACTIVE_USERS_SHOWN = 10;
 
   const loadingView = byId('status-loading');
   const errorView = byId('status-error');
@@ -52,6 +54,14 @@ const MaxStatusTab = (() => {
     return message({ title: MaxFormat.shortDate(day.day), text: parts.join(', ') + ' in ' + countText(day.requests, 'request', 'requests') });
   }
 
+  function activeUserItem(user) {
+    return message({ title: user.username + ': ' + countText(user.visits, 'visit', 'visits'), text: 'last ' + momentOf(user.lastVisitAt) });
+  }
+
+  function signUpItem(signUp) {
+    return message({ title: signUp.username, text: signUp.place + ' · ' + momentOf(signUp.createdAt) });
+  }
+
   function draw(report, server) {
     const { totals } = report;
     drawVerdict('status', report, 'Last ' + report.days + ' days, checked');
@@ -62,8 +72,11 @@ const MaxStatusTab = (() => {
       ['Refused Requests', numberText(totals.refusals)],
       ['Wrong Passwords', numberText(totals.wrongPasswords)],
       ['For Unknown Users', numberText(totals.unknownLogins)],
-      ['New Users', numberText(totals.signUps)],
     ]);
+    byId('status-users').textContent = numberText(totals.registeredUsers);
+    byId('status-users-note').textContent = numberText(totals.activeUsers) + ' active in the last 7 days · ' + numberText(totals.signUps) + ' new in the last ' + report.days + ' days';
+    drawList('status-active', report.activeUsers.slice(0, ACTIVE_USERS_SHOWN).map(activeUserItem));
+    drawList('status-sign-ups', report.latestSignUps.map(signUpItem));
     drawList('status-errors', report.crashes.map((error) => errorItem(error, 'problem')));
     drawList('status-passwords', report.accounts.map(accountItem));
     drawList('status-clients', report.clients.map(clientItem));
