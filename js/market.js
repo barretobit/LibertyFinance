@@ -1,12 +1,13 @@
 /* ===== Max market rates (js/market.js) =====
  *
  * Exchange rates, precious metal prices and share prices from Randata, the market data
- * API (repository Randata). Randata quotes every currency in US dollars per unit
+ * API (repository Randata). It answers no browser: the LibertyFinance API hands its prices on to
+ * signed-in users (ApiClient.loadMarket()). Randata quotes every currency in US dollars per unit
  * ("EURUSD=X"), the metals as futures in US dollars per troy ounce ("GC=F") and a share
  * in the currency of its exchange ("NESN.SW" in francs).
  *
- * Max needs only today's rates: it asks Randata for the bars of the last days
- * (GET /finance/history/range, served from Randata's memory) and keeps the latest
+ * Max needs only today's rates: it asks for the bars of the last days
+ * (GET /market/recent) and keeps the latest
  * close of every symbol but the indexes. That small set is kept in this browser
  * for a few hours, so opening the dashboard again does not wait for Randata, which
  * can take a moment to wake up. Only market prices are kept, never account data.
@@ -14,7 +15,7 @@
  * A period's investment performance also needs the rates of the day before it starts, and
  * the monthly and yearly cards and the forecast those of each month's and year's end (loadOn()).
  * Those can be 60 days, so they come from the whole history of each currency, metal and share the
- * profile uses (GET /finance/overview/{symbol}, about 16 KB each), asked once per page. A past
+ * profile uses (GET /market/overview/{symbol}, about 16 KB each), asked once per page. A past
  * day's closes do not change, so the latest days asked are kept in this browser for good
  * (enough for every slide of both cards and the 5 years the forecast looks back). The charts of
  * the portfolios use the same histories for the price of each day they draw (loadPriceHistory()).
@@ -24,7 +25,6 @@
  */
 
 const MaxMarket = (() => {
-  const RANDATA_URL = 'https://randata.runasp.net';
   const STORAGE_KEY = 'liberty-finance-max-market';
   const HISTORY_STORAGE_KEY = 'liberty-finance-max-market-history';
   const HISTORY_DAYS_KEPT = 80;
@@ -32,7 +32,6 @@ const MaxMarket = (() => {
   const SETTLED_AFTER_DAYS = 3;
   const DAYS_BACK = 10;
   const FRESH_HOURS = 6;
-  const REQUEST_TIMEOUT_SECONDS = 30;
   const GRAMS_PER_TROY_OUNCE = 31.1034768;
   // Randata's futures symbol for each metal type of a Precious Metal account.
   const METAL_SYMBOLS = { Gold: 'GC=F', Silver: 'SI=F', Platinum: 'PL=F', Palladium: 'PA=F' };
@@ -154,24 +153,10 @@ const MaxMarket = (() => {
 
   // ==================== Randata ====================
 
-  // The JSON answer, or null when Randata does not have it (404).
-  async function fetchJson(path) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_SECONDS * 1000);
-    try {
-      const response = await fetch(RANDATA_URL + path, { signal: controller.signal, credentials: 'omit' });
-      if (response.status === 404) return null;
-      if (!response.ok) throw new Error('Randata answered ' + response.status);
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   // Latest closes of the days up to `lastDate` ('YYYY-MM-DD').
   async function fetchCloses(lastDate) {
-    const payload = await fetchJson('/finance/history/range?from=' + daysBefore(lastDate, DAYS_BACK) + '&to=' + lastDate);
-    const closes = latestCloses(payload && payload.data);
+    const payload = await ApiClient.loadMarket('/recent');
+    const closes = latestCloses(((payload && payload.data) || []).filter((bar) => bar.date <= lastDate));
     if (!Object.keys(closes).length) throw new Error('Randata sent no exchange rates');
     return closes;
   }
@@ -251,7 +236,7 @@ const MaxMarket = (() => {
   function seriesOf(symbol, today) {
     const key = today + ' ' + symbol;
     if (!seriesByKey.has(key)) {
-      const series = fetchJson('/finance/overview/' + encodeURIComponent(symbol)).then((answer) => {
+      const series = ApiClient.loadMarket('/overview/' + encodeURIComponent(symbol)).then((answer) => {
         if (!answer) return { date: [], close: [], isWhole: true };
         const realCloses = answer.real_close || [];
         const closes = (answer.close || []).map((close, index) => tradedClose(realCloses[index], close));

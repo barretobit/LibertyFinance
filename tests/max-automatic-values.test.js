@@ -110,12 +110,12 @@ test('automatic values: a chart counts metal and shares at the price of each day
 // A page opened with what the browser keeps (store) and a Randata that has these histories.
 function openMarket(store, histories, requests = []) {
   const localStorage = { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)) };
-  const fetch = async (url) => {
-    const symbol = decodeURIComponent(url.split('/finance/overview/')[1]);
+  const loadMarket = async (path) => {
+    const symbol = decodeURIComponent(path.split('/overview/')[1]);
     requests.push(symbol);
-    return histories[symbol] ? { ok: true, status: 200, json: async () => histories[symbol] } : { ok: false, status: 404 };
+    return histories[symbol] || null;
   };
-  return loadScripts(['js/market.js'], ['MaxMarket'], { localStorage, fetch }).MaxMarket;
+  return loadScripts(['js/market.js'], ['MaxMarket'], { localStorage, ApiClient: { loadMarket } }).MaxMarket;
 }
 const NESTLE = { source: 'database', date: ['2025-12-30', '2026-06-30', '2026-12-16'], close: [75, 78, 80], real_close: [79, 81, null] };
 

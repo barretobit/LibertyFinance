@@ -6,7 +6,7 @@
 
 [![Open WebApp](https://img.shields.io/badge/Open_WebApp-Liberty_Finance-brightgreen.svg)](https://libertyfinance.ch/luc/)
 
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License](https://img.shields.io/badge/License-PolyForm_Noncommercial-yellow.svg)](../LICENSE)
 [![HTML5](https://img.shields.io/badge/HTML-5-orange.svg)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2020+-yellow.svg)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![Bootstrap Version](https://img.shields.io/badge/Bootstrap-5.3.0+-blueviolet.svg)](https://getbootstrap.com/)

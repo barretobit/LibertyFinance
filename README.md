@@ -3,7 +3,7 @@
 **What are you really worth?** Liberty Finance adds up your accounts, investments, gold, home and debts into one number, and shows where it is going. On your phone, tablet and computer.
 
 [![Open WebApp](https://img.shields.io/badge/Open_WebApp-Liberty_Finance-brightgreen.svg)](https://libertyfinance.ch/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-PolyForm_Noncommercial-yellow.svg)](LICENSE)
 
 ![Liberty Finance](icons/social.png)
 
@@ -24,11 +24,13 @@ Your data is kept online, in your account. In the settings you can export your f
 
 ## 🛠️ How It Is Built
 
-Plain HTML, CSS and JavaScript, without a framework or a build step, on GitHub Pages. Accounts, data and the rules of the game are in the [LibertyFinance API](https://github.com/barretobit/LibertyFinanceApi). Prices and exchange rates come from Randata, the market data API made for it. They can be late, incomplete or wrong.
+Plain HTML, CSS and JavaScript, without a framework or a build step, on GitHub Pages. Accounts, data and the rules of the game are in the LibertyFinance API, which is not public. Prices and exchange rates come from Randata, the market data API made for it, and are for signed-in users only. They can be late, incomplete or wrong.
 
 ## 📜 License and Disclaimer
 
-[MIT License](LICENSE), for the code only: it gives no rights to any market data, index or brand name. Liberty Finance is a tool for keeping track, not investment, tax or legal advice. Forecasts are based on past performance, which does not guarantee future results. Read the full [disclaimer](https://libertyfinance.ch/disclaimer.html).
+[PolyForm Noncommercial License 1.0.0](LICENSE): you may use, change and share the code for any purpose that is not commercial. It covers the code only and gives no rights to any market data, index or brand name, nor to the name and logo of Liberty Finance. Fonts, scripts and maps of others keep their own licenses: see the [third-party notices](THIRD-PARTY-NOTICES.md).
+
+Liberty Finance is a tool for keeping track, not investment, tax or legal advice. Forecasts are based on past performance, which does not guarantee future results. Read the full [disclaimer](https://libertyfinance.ch/disclaimer.html).
 
 ---
 

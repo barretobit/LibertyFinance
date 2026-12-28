@@ -31,5 +31,5 @@ Things to know:
 
 ## Optional
 
-- [Source Code](https://github.com/barretobit/LibertyFinance): the website, under the MIT License
+- [Source Code](https://github.com/barretobit/LibertyFinance): the website, under the PolyForm Noncommercial License 1.0.0
 - [Changelog](https://libertyfinance.ch/version.txt): what changed in each version

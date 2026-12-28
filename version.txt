@@ -1,3 +1,7 @@
+v2.50 — 28 Dec 2026
+- Market prices are for signed-in users only: every page gets them through your account
+- The code is under a new license, for noncommercial use only
+
 v2.49 — 27 Dec 2026
 - Fixed: 12,500 typed in a field was read as 12.50. It is read the way your numbers show now (Settings, Numbers), and the field says how it was read
 - What an account already holds is your starting point: "Balance Today" comes right after its type, and net worth no longer shows it as a rise

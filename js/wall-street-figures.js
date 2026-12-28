@@ -1,7 +1,7 @@
 /* ===== Max Wall Street figures (js/wall-street-figures.js) =====
  *
  * The numbers of the Wall Street page, worked out from Randata's market overview
- * (GET /finance/overview) and, for one asset, its daily closes (GET /finance/overview/{symbol}).
+ * (GET /market/overview) and, for one asset, its daily closes (GET /market/overview/{symbol}).
  * No page access and no storage: plain functions, tested in tests/max-wall-street.test.js.
  *
  * The overview gives each asset its latest close and, in `base`, the close each period is

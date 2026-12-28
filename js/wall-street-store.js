@@ -1,11 +1,12 @@
 /* ===== Max Wall Street market data (js/wall-street-store.js) =====
  *
- * Randata's market data for the Wall Street page, kept on this device so the page opens at
+ * Randata's market data for the Wall Street page, which the LibertyFinance API hands on to signed-in
+ * users (ApiClient.loadMarket()), kept on this device so the page opens at
  * once, also offline, and a phone does not download it again on every visit:
- *   - The market overview (GET /finance/overview, ~50 KB over the wire): every asset's
+ *   - The market overview (GET /market/overview, ~50 KB over the wire): every asset's
  *     latest close and the closes its changes are measured from. Shown from the copy kept
  *     here, then fetched again in the background when older than FRESH_MINUTES.
- *   - One asset's daily closes (GET /finance/overview/{symbol}, up to 10 years), fetched only
+ *   - One asset's daily closes (GET /market/overview/{symbol}, up to 10 years), fetched only
  *     when the page opens that asset. The last SYMBOLS_KEPT opened are kept, the one opened
  *     longest ago dropped first; one older than CLOSES_FRESH_HOURS is fetched again.
  *
@@ -26,11 +27,7 @@ const MaxWallStreetStore = (() => {
   const FRESH_MINUTES = 30;
   const CLOSES_FRESH_HOURS = 12;
   const SYMBOLS_KEPT = 30;
-  // Randata stops when unused for some time and then takes a moment to start.
-  const REQUEST_TIMEOUT_SECONDS = 30;
 
-  // The Randata address (a test may point it elsewhere).
-  const settings = { randataUrl: 'https://randata.runasp.net' };
   // Used when IndexedDB cannot be opened.
   const inMemory = { [OVERVIEW_STORE]: new Map(), [CLOSES_STORE]: new Map() };
   let databasePromise = null;
@@ -95,28 +92,6 @@ const MaxWallStreetStore = (() => {
     await onStore(storeName, 'readwrite', (store) => (store ? store.delete(key) : null));
   }
 
-  // ==================== Randata ====================
-
-  async function fetchJson(path) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_SECONDS * 1000);
-    try {
-      const response = await fetch(settings.randataUrl + path, { signal: controller.signal, credentials: 'omit' });
-      if (!response.ok) {
-        const error = new Error(response.status === 404 ? 'Randata has no prices for it' : 'Randata answered ' + response.status);
-        error.status = response.status;
-        throw error;
-      }
-      return await response.json();
-    } catch (error) {
-      if (error.name === 'AbortError') throw new Error('Randata did not answer in time');
-      if (error instanceof TypeError) throw new Error('Randata cannot be reached');
-      throw error;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   // ==================== The overview ====================
 
   // Randata answers without any asset while it has no prices loaded: that is not an overview.
@@ -134,7 +109,7 @@ const MaxWallStreetStore = (() => {
   // A new overview from Randata, kept on this device. Throws when Randata fails or has no
   // prices: the copy kept stays.
   async function fetchOverview() {
-    const overview = await fetchJson('/finance/overview');
+    const overview = await ApiClient.loadMarket('/overview');
     if (!hasAssets(overview)) throw new Error('Randata has no market data at the moment');
     const saved = { overview, fetchedAt: Date.now() };
     await write(OVERVIEW_STORE, OVERVIEW_KEY, saved);
@@ -166,7 +141,8 @@ const MaxWallStreetStore = (() => {
       return saved;
     }
     try {
-      const answer = await fetchJson('/finance/overview/' + encodeURIComponent(symbol));
+      const answer = await ApiClient.loadMarket('/overview/' + encodeURIComponent(symbol));
+      if (!answer) throw new Error('There are no prices for it');
       const entry = { symbol, date: answer.date || [], close: answer.close || [], realClose: answer.real_close || [], fetchedAt: usedAt, usedAt };
       await write(CLOSES_STORE, symbol, entry);
       prune();
@@ -186,5 +162,5 @@ const MaxWallStreetStore = (() => {
     }
   }
 
-  return { settings, FRESH_MINUTES, SYMBOLS_KEPT, savedOverview, fetchOverview, closesOf, keep };
+  return { FRESH_MINUTES, SYMBOLS_KEPT, savedOverview, fetchOverview, closesOf, keep };
 })();

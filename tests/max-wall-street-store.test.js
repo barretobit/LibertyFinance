@@ -1,10 +1,10 @@
 // Max Wall Street market data: js/wall-street-store.js
 const { loadScripts, test, assert } = require('./helpers');
 
-// Without IndexedDB the store keeps its data in memory. answers: what Randata sends, in order.
+// Without IndexedDB the store keeps its data in memory. answers: what the API hands on from Randata, in order.
 function storeWith(answers) {
-  const fetch = async () => ({ ok: true, status: 200, json: async () => answers.shift() });
-  return loadScripts(['js/wall-street-store.js'], ['MaxWallStreetStore'], { fetch, indexedDB: undefined }).MaxWallStreetStore;
+  const ApiClient = { loadMarket: async () => answers.shift() };
+  return loadScripts(['js/wall-street-store.js'], ['MaxWallStreetStore'], { ApiClient, indexedDB: undefined }).MaxWallStreetStore;
 }
 
 const FULL = { as_of: '2026-12-21', assets: [{ symbol: '^GSPC', type: 'index', close: 5000, base: {} }] };

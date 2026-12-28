@@ -1,7 +1,7 @@
 // Max dashboard numbers: js/valuation.js (MaxValuation) and the rates of js/market.js (MaxMarket).
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
-const { MaxMarket, MaxValuation } = loadScripts(['js/market.js', 'js/valuation.js'], ['MaxMarket', 'MaxValuation'], { localStorage: {}, fetch: null });
+const { MaxMarket, MaxValuation } = loadScripts(['js/market.js', 'js/valuation.js'], ['MaxMarket', 'MaxValuation'], { localStorage: {}, ApiClient: null });
 
 const TODAY = '2026-12-17';
 
@@ -70,52 +70,69 @@ test('market: the rates of a settled past day come from Randata once, then from 
     'CHFUSD%3DX': { source: 'database', date: ['2026-08-31', '2026-09-29', '2026-10-01', '2026-12-16'], close: [1.1, 1.2, 9, 1.25] },
     'EURUSD%3DX': { source: 'database', date: ['2026-09-30'], close: [1.14] },
   };
-  const fakeFetch = async (url) => {
-    const symbol = url.split('/finance/overview/')[1];
+  const loadMarket = async (path) => {
+    const symbol = path.split('/overview/')[1];
     requests.push(symbol);
-    return answers[symbol] ? { ok: true, status: 200, json: async () => answers[symbol] } : { ok: false, status: 404 };
+    return answers[symbol] || null;
   };
   // A page opened: what it keeps in memory starts empty.
-  const openPage = (fetch) => loadScripts(['js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch }).MaxMarket;
-  const page = openPage(fakeFetch);
+  const openPage = () => loadScripts(['js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, ApiClient: { loadMarket } }).MaxMarket;
+  const page = openPage();
   const [september, august] = await Promise.all([page.loadOn('2026-09-30', TODAY, ['CHFUSD=X']), page.loadOn('2026-08-31', TODAY, ['CHFUSD=X'])]);
   assertNear(september.rate('USD', 'CHF'), 1 / 1.2, 'the latest close on or before 30 September');
   assertNear(august.rate('USD', 'CHF'), 1 / 1.1, 'USD into CHF on 31 August');
   assert.deepStrictEqual(requests, ['CHFUSD%3DX'], 'days asked together share one request per symbol');
 
   requests.length = 0;
-  await openPage(fakeFetch).loadOn('2026-09-30', TODAY, ['CHFUSD=X']);
+  await openPage().loadOn('2026-09-30', TODAY, ['CHFUSD=X']);
   assert.deepStrictEqual(requests, [], 'kept in this browser');
-  const both = await openPage(fakeFetch).loadOn('2026-09-30', TODAY, ['CHFUSD=X', 'EURUSD=X']);
+  const both = await openPage().loadOn('2026-09-30', TODAY, ['CHFUSD=X', 'EURUSD=X']);
   assertNear(both.rate('EUR', 'CHF'), 1.14 / 1.2, 'a currency added later');
   assert.deepStrictEqual(requests, ['EURUSD%3DX'], 'only the new currency is asked for');
 
   requests.length = 0;
-  await openPage(fakeFetch).loadOn('2026-12-16', TODAY, ['CHFUSD=X']);
-  await openPage(fakeFetch).loadOn('2026-12-16', TODAY, ['CHFUSD=X']);
+  await openPage().loadOn('2026-12-16', TODAY, ['CHFUSD=X']);
+  await openPage().loadOn('2026-12-16', TODAY, ['CHFUSD=X']);
   assert.strictEqual(requests.length, 2, 'a day this recent may still change: asked again');
 
-  const unknown = await openPage(fakeFetch).loadOn('2026-09-30', TODAY, ['CHFUSD=X', 'XXXUSD=X']);
+  const unknown = await openPage().loadOn('2026-09-30', TODAY, ['CHFUSD=X', 'XXXUSD=X']);
   assert.strictEqual(unknown.rate('XXX', 'CHF'), null, 'a currency Randata does not know has no rate');
   assertNear(unknown.rate('USD', 'CHF'), 1 / 1.2, 'the others have theirs');
-  assert.strictEqual(await openPage(fakeFetch).loadOn('2026-07-31', TODAY, ['CHFUSD=X']), null, 'no close in the days before: null');
+  assert.strictEqual(await openPage().loadOn('2026-07-31', TODAY, ['CHFUSD=X']), null, 'no close in the days before: null');
 });
 
 test('market: past rates that could not be loaded are null, and asked again', async () => {
   const store = new Map();
   const fakeStorage = { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)) };
-  let answer = { ok: false, status: 503 };
-  const market = loadScripts(['js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch: async () => answer }).MaxMarket;
+  let load = async () => { throw new Error('There are no market prices at the moment.'); };
+  const market = loadScripts(['js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, ApiClient: { loadMarket: () => load() } }).MaxMarket;
   assert.strictEqual(await market.loadOn('2024-08-30', TODAY, ['CHFUSD=X']), null, 'Randata unreachable');
-  answer = { ok: true, status: 200, json: async () => ({ source: 'database', date: ['2024-08-30'], close: [1.18] }) };
+  load = async () => ({ source: 'database', date: ['2024-08-30'], close: [1.18] });
   assertNear((await market.loadOn('2024-08-30', TODAY, ['CHFUSD=X'])).rate('USD', 'CHF'), 1 / 1.18, 'asked again');
 
   // Without its database Randata sends the last year only: an older day is not taken for one without a price.
   store.clear();
-  const lastYear = { ok: true, status: 200, json: async () => ({ source: 'cache', date: ['2026-08-31'], close: [1.2] }) };
-  const withoutDatabase = loadScripts(['js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, fetch: async () => lastYear }).MaxMarket;
+  const lastYear = { source: 'cache', date: ['2026-08-31'], close: [1.2] };
+  const withoutDatabase = loadScripts(['js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, ApiClient: { loadMarket: async () => lastYear } }).MaxMarket;
   assert.strictEqual(await withoutDatabase.loadOn('2024-08-30', TODAY, ['CHFUSD=X']), null);
   assertNear((await withoutDatabase.loadOn('2026-08-31', TODAY, ['CHFUSD=X'])).rate('USD', 'CHF'), 1 / 1.2, 'a day of the last year');
+});
+
+test('market: today’s rates are the latest closes up to today, else the copy kept', async () => {
+  const store = new Map();
+  const fakeStorage = { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: (key, value) => store.set(key, String(value)) };
+  const asked = [];
+  const bar = (date, close) => ({ symbol: 'CHFUSD=X', date, close });
+  let answer = { data: [bar('2026-12-16', 1.2), bar(TODAY, 1.25), bar('2027-01-01', 9)] };
+  const loadMarket = async (path) => {
+    asked.push(path);
+    return answer;
+  };
+  const { MaxMarket: market } = loadScripts(['js/market.js'], ['MaxMarket'], { localStorage: fakeStorage, ApiClient: { loadMarket } });
+  assertNear((await market.load(TODAY)).rate('CHF', 'USD'), 1.25, 'not the price of a later day');
+  assert.deepStrictEqual(asked, ['/recent']);
+  answer = null;
+  assertNear((await market.load(TODAY)).rate('CHF', 'USD'), 1.25, 'the copy kept');
 });
 
 test('market: the symbols a profile needs: main currency, accounts, assets and metals, without the dollar', () => {

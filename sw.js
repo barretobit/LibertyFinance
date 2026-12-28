@@ -14,7 +14,7 @@
  * for "css/app.css?v=43" and a day later for "?v=44", and both are css/app.css here. Offline,
  * every page then finds the newest file it had, never one from an older release.
  *
- * Only Max's own files are cached. Calls to the LibertyFinance API and Randata (other origins)
+ * Only Max's own files are cached. Calls to the LibertyFinance API and, on the management page, Randata (other origins)
  * pass straight through: account data is never stored by the service worker.
  *
  * When the server sends a page to another address (barretobit.github.io to libertyfinance.ch), the
@@ -28,7 +28,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v42';
+const CACHE = CACHE_PREFIX + 'v43';
 const FILES = [
   './',
   'index.html',

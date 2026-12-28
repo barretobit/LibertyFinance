@@ -95,7 +95,8 @@ const ApiClient = (() => {
     return new ApiError(message, status, fieldErrors);
   }
 
-  async function request(method, path, body) {
+  // timeoutSeconds: gives up after it; without it, when the browser does.
+  async function request(method, path, body, timeoutSeconds) {
     const options = { method, credentials: 'omit', headers: { Accept: 'application/json' } };
     const sessionKey = readSessionKey();
     if (sessionKey) options.headers.Authorization = 'Bearer ' + sessionKey;
@@ -104,21 +105,27 @@ const ApiClient = (() => {
       options.body = JSON.stringify(body);
     }
 
+    const controller = timeoutSeconds ? new AbortController() : null;
+    const timer = controller && setTimeout(() => controller.abort(), timeoutSeconds * 1000);
+    if (controller) options.signal = controller.signal;
+
     let response;
+    let payload = null;
     try {
       response = await fetch(baseUrl + path, options);
-    } catch (networkError) {
-      throw new ApiError('Cannot reach the server. Check your connection and try again.', 0);
-    }
-
-    let payload = null;
-    const contentType = response.headers.get('Content-Type') || '';
-    if (contentType.includes('json')) {
-      try {
-        payload = await response.json();
-      } catch (parseError) {
-        payload = null;
+      const contentType = response.headers.get('Content-Type') || '';
+      if (contentType.includes('json')) {
+        try {
+          payload = await response.json();
+        } catch (parseError) {
+          // Broken off by the time limit: no answer. Anything else: an answer without content.
+          if (controller && controller.signal.aborted) throw parseError;
+        }
       }
+    } catch (networkError) {
+      throw new ApiError(controller && controller.signal.aborted ? 'The server did not answer in time. Try again.' : 'Cannot reach the server. Check your connection and try again.', 0);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
 
     // The key was refused (expired or signed out elsewhere): stop sending it.
@@ -210,6 +217,15 @@ const ApiClient = (() => {
     });
     return data;
   }
+
+  // ==================== Market prices ====================
+
+  // The API waits a moment for Randata, which stops when unused for some time.
+  const MARKET_TIMEOUT_SECONDS = 30;
+
+  // Randata's market prices, which the API hands on to signed-in users: Randata itself answers no
+  // browser. path: '/overview', '/overview/{symbol}' (null when there are no prices for it) or '/recent'.
+  const loadMarket = (path) => request('GET', '/market' + path, undefined, MARKET_TIMEOUT_SECONDS);
 
   // ==================== Incomes and expenses ====================
 
@@ -343,6 +359,7 @@ const ApiClient = (() => {
     deleteProfile: (profileId) => request('DELETE', profilePath(profileId)),
     loadProfileData,
     loadWholeProfile,
+    loadMarket,
     // Each answers with what the API stored (with its id); delete answers nothing.
     createIncome: (profileId, income) => request('POST', itemPath(profileId, 'incomes'), incomeBody(income)),
     updateIncome: (profileId, id, income) => request('PUT', itemPath(profileId, 'incomes', id), incomeBody(income)),
