@@ -25,12 +25,11 @@
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'goals'];
   const ANNOUNCEMENT_SECONDS = 4;
   const AMOUNT_DECIMALS = 4;
-  const LARGEST_AMOUNT = 1e15;
   const SHARE_DECIMALS = 4;
   const DEFAULT_SHARE = 100;
 
   const { localToday, money, percent } = MaxFormat;
-  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
+  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, parsePercent, numberText } = MaxForms;
 
   const loadingView = document.getElementById('money-loading');
   const errorView = document.getElementById('money-error');
@@ -317,7 +316,8 @@
     share.inputMode = 'decimal';
     share.autocomplete = 'off';
     share.dataset.allocationShare = '';
-    share.value = String(allocation ? allocation.sharePercent : DEFAULT_SHARE);
+    share.dataset.number = 'percent';
+    share.value = numberText(allocation ? allocation.sharePercent : DEFAULT_SHARE);
     shareField.append(shareLabel, share);
 
     const remove = element('button', 'goal-allocation-remove');
@@ -355,7 +355,7 @@
     form.querySelector('[data-delete]').hidden = !goal;
     const fields = form.elements;
     fields.namedItem('name').value = goal ? goal.name : '';
-    fields.namedItem('target').value = goal ? String(goal.target) : '';
+    fields.namedItem('target').value = goal ? numberText(goal.target) : '';
 
     const ordered = orderedGoals();
     if (goal) fillPriorities(ordered.length, ordered.findIndex((existing) => existing.id === goal.id) + 1);
@@ -376,29 +376,13 @@
     render();
   }
 
-  // Same reading as the other Max forms: "1'250.50", "1.250,50" and "1250.5" are all 1250.5.
-  // null when it is not a number above 0 (or 0 itself, with allowZero).
-  function parseNumber(text, decimals, allowZero) {
-    let cleaned = text.trim().replace(/[\s'’%]/g, '');
-    const lastComma = cleaned.lastIndexOf(',');
-    const lastDot = cleaned.lastIndexOf('.');
-    const commaCount = cleaned.split(',').length - 1;
-    if (lastComma > lastDot && (lastDot >= 0 || commaCount === 1)) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-    else cleaned = cleaned.replace(/,/g, '');
-    if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
-    const factor = 10 ** decimals;
-    const value = Math.round(Number(cleaned) * factor) / factor;
-    if (value < 0 || (value === 0 && !allowZero)) return null;
-    return value;
-  }
-
   function goalFromForm() {
     const fields = form.elements;
     const fieldErrors = {};
     const name = fields.namedItem('name').value.trim();
-    const target = parseNumber(fields.namedItem('target').value, AMOUNT_DECIMALS, false);
+    const target = parseNumber(fields.namedItem('target').value, AMOUNT_DECIMALS);
     if (!name) fieldErrors.name = 'Enter a name for the goal.';
-    if (target === null || target >= LARGEST_AMOUNT) fieldErrors.target = 'Enter a target above 0, for example 25000.';
+    if (!(target > 0)) fieldErrors.target = 'Enter a target above 0, for example 25000.';
 
     const allocations = [];
     const seen = new Set();
@@ -407,7 +391,7 @@
       const select = row.querySelector('[data-allocation-account]');
       const shareInput = row.querySelector('[data-allocation-share]');
       const accountId = Number(select.value);
-      const sharePercent = parseNumber(shareInput.value, SHARE_DECIMALS, false);
+      const sharePercent = parsePercent(shareInput.value, SHARE_DECIMALS);
       shareInput.removeAttribute('aria-invalid');
       select.removeAttribute('aria-invalid');
       if (!accountId) {
@@ -417,7 +401,7 @@
         allocationError = allocationError || 'Each account can fund the goal once: remove the repeated one.';
         select.setAttribute('aria-invalid', 'true');
       }
-      if (sharePercent === null || sharePercent > 100) {
+      if (!(sharePercent > 0) || sharePercent > 100) {
         allocationError = allocationError || 'Enter each share as a percent above 0, at most 100.';
         shareInput.setAttribute('aria-invalid', 'true');
       }

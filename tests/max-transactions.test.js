@@ -20,13 +20,15 @@ function build(account, details, options = {}) {
   return JSON.parse(JSON.stringify(MaxTransactions.build(account, fields(details), { today: TODAY, ...options })));
 }
 
-function typesFor(account, existing) {
-  return [...MaxTransactions.typesFor(account, existing)];
+function typesFor(account, existing, transactions = []) {
+  return [...MaxTransactions.typesFor(account, transactions, existing)];
 }
 
 test('transactions: the types that fit each account', () => {
   assert.deepStrictEqual(typesFor(cash), ['deposit', 'withdrawal', 'valuation']);
-  assert.deepStrictEqual(typesFor(broker), ['deposit', 'withdrawal', 'valuation', 'buy', 'sell']);
+  assert.deepStrictEqual(typesFor(broker), ['deposit', 'withdrawal', 'valuation'], 'updated by hand: what is bought would look worth nothing');
+  assert.deepStrictEqual(typesFor(broker, null, [{ accountId: 2, type: 'buy' }]), ['deposit', 'withdrawal', 'valuation', 'buy', 'sell'], 'one with trades goes on with them');
+  assert.deepStrictEqual(typesFor(broker, null, [{ accountId: 9, type: 'buy' }]), ['deposit', 'withdrawal', 'valuation'], 'the trades of another account');
   assert.deepStrictEqual(typesFor(gold), ['buy', 'sell']);
   assert.deepStrictEqual(typesFor(shares), ['buy', 'sell'], 'the market says what its shares are worth');
   assert.deepStrictEqual(typesFor(shares, { type: 'valuation' }), ['buy', 'sell', 'valuation'], 'one typed before stays as it is');
@@ -146,4 +148,21 @@ test('transactions: a stock or fund is bought from the list only, unless the acc
   assert.match(trade({ total: 1000, symbol: '' }).fieldErrors.symbol, /Pick a stock or fund/);
   const transactions = [{ id: 1, accountId: 5, type: 'buy', date: '2026-01-02', symbol: 'XYZ', quantity: 1, amount: 9 }];
   assert.ok(trade({ total: 1000, symbol: 'xyz' }, { transactions }).transaction);
+});
+
+test('transactions: metal that was a gift, or whose price is not remembered, takes the market price', () => {
+  const ring = { type: 'buy', quantity: 7.5, unitPrice: null, fee: null };
+  const gift = build(gold, { ...ring, origin: 'gift', marketPrice: 100 }).transaction;
+  assert.deepStrictEqual([gift.type, gift.amount, gift.unitPrice, gift.fee], ['buy', 0, 100, null], 'it cost nothing');
+  assert.strictEqual(MaxTransactions.typeName(gift), 'Gift');
+  assert.deepStrictEqual({ ...MaxTransactions.movement(gold, gift) }, { amount: 750, direction: 1 }, 'it comes in with what it was worth');
+
+  const forgotten = build(gold, { ...ring, origin: 'unknown', marketPrice: 100 }).transaction;
+  assert.deepStrictEqual([forgotten.amount, forgotten.unitPrice], [750, 100]);
+  assert.strictEqual(MaxTransactions.typeName(forgotten), 'Buy');
+
+  assert.deepStrictEqual(Object.keys(build(gold, { ...ring, origin: 'gift', marketPrice: null }).fieldErrors), ['origin'], 'no market price');
+  assert.deepStrictEqual(Object.keys(build(gold, { ...ring, origin: 'bought' }).fieldErrors), ['unitprice']);
+  const bought = build(gold, { ...ring, origin: 'bought', unitPrice: 100 }, { existing: { ...gift, id: 9 } }).transaction;
+  assert.strictEqual(bought.amount, 750, 'a gift changed into a buy costs its price');
 });

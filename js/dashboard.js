@@ -255,12 +255,18 @@
     showLargeMoney(document.getElementById('net-worth'), value, currency);
 
     // "+CHF 12,300 · +4.2%", and the days it is about. The first day has nothing before it.
-    const change = history ? value - history.startValue : 0;
+    // What the user already had when an account was opened is no change: it is said beside it.
+    const started = !history ? 0 : isPast ? history.points[index].started : history.started;
+    const base = history ? history.startValue + started : 0;
+    const change = history ? value - base : 0;
     const pill = document.getElementById('wealth-change');
     pill.parentElement.hidden = !history;
     pill.hidden = !history || index === 0;
-    pill.textContent = signedMoney(change, currency, { cents: false }) + (history && history.startValue > 0 ? ' · ' + signedPercent((change / history.startValue) * 100) : '');
+    pill.textContent = signedMoney(change, currency, { cents: false }) + (base > 0 ? ' · ' + signedPercent((change / base) * 100) : '');
     colorBySign(pill, change, smallestShown(false));
+    const startedNote = document.getElementById('wealth-started');
+    startedNote.hidden = Math.abs(started) < smallestShown(false);
+    startedNote.textContent = startedNote.hidden ? '' : 'Not counting the ' + money(started, currency, { cents: false }) + ' you already had when you added it';
     setText('wealth-dates', !history ? '' : index === 0 ? dayLabel(history.points[0].date, today) : rangeLabel(MaxValuation.periodStart(wealthPeriod, today, data), isPast ? history.points[index].date : today));
   }
 
@@ -271,6 +277,9 @@
 
     document.querySelectorAll('[data-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.period === period)));
     setText('period-dates', rangeLabel(result.startDate, result.endDate));
+    const note = document.getElementById('period-note');
+    note.hidden = !result.planYear;
+    note.textContent = result.planYear ? 'No expenses are planned for ' + result.yearWithoutPlan + ' yet: those of ' + result.planYear + ' count until then.' : '';
     const withoutCents = { cents: false };
     setText('period-income', money(result.income, currency, withoutCents));
     setText('period-expenses', money(result.expenses, currency, withoutCents));
@@ -764,7 +773,9 @@
     const against = year.cashFlowChange;
     const changes = {};
     if (against) {
-      const months = against.monthCount === 12 ? '' : against.monthCount === 1 ? 'Jan ' : 'Jan–' + MaxFormat.monthName(against.monthCount).substring(0, 3) + ' ';
+      const [firstName, lastName] = [against.firstMonth, against.monthCount].map((monthNumber) => MaxFormat.monthName(monthNumber).substring(0, 3));
+      const isWholeYear = against.firstMonth === 1 && against.monthCount === 12;
+      const months = isWholeYear ? '' : (firstName === lastName ? firstName : firstName + '–' + lastName) + ' ';
       const versus = 'vs ' + months + against.year;
       changes.income = moneyChange(against.income, currency, versus);
       changes.expenses = moneyChange(against.expenses, currency, versus, true);
@@ -1088,6 +1099,7 @@
     showForecastRates(forecast);
     document.getElementById('forecast-content').hidden = !forecast.hasForecast;
     document.getElementById('forecast-empty').hidden = forecast.hasForecast;
+    setText('forecast-empty', forecast.forecastFrom ? 'A forecast needs 3 months of your figures. It starts in ' + MaxFormat.monthName(Number(forecast.forecastFrom.substring(5, 7))) + ' ' + forecast.forecastFrom.substring(0, 4) + '.' : 'Not enough history to forecast.');
     if (!forecast.hasForecast) return;
 
     const todayIndex = forecast.history.length - 1;

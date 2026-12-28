@@ -27,7 +27,7 @@
     <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
     <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=64" />
+    <link rel="stylesheet" href="css/app.css?v=65" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
     <script src="js/navigation.js?v=2"></script>
   </head>
@@ -153,10 +153,45 @@
                 <div class="auth-field" id="account-automatic-field" hidden>
                   <label class="auth-label" for="account-valued-by">Its Value</label>
                   <select class="auth-input auth-select" id="account-valued-by" name="valuedby" aria-describedby="account-automatic-hint">
-                    <option value="user">I Update It Myself</option>
                     <option value="market">From Its Stocks and Funds</option>
+                    <option value="user">I Update It Myself</option>
                   </select>
                   <small class="auth-hint" id="account-automatic-hint"></small>
+                </div>
+                <!-- What the account already holds, today or on the day it is tracked from: hidden for Real
+                     Estate and Tangible Asset, valued from their assets. -->
+                <div class="form-group" id="account-opening-fields">
+                  <div class="auth-field" id="account-opening-value-field">
+                    <label class="auth-label" for="account-opening-value" id="account-opening-value-label">Balance Today</label>
+                    <input class="auth-input" id="account-opening-value" name="openingvalue" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="account-opening-value-hint account-opening-value-error" />
+                    <small class="auth-hint" id="account-opening-value-hint">What is already in it: your starting point, not counted as money saved or gained. Moved here from another account? Leave this empty and add a deposit.</small>
+                    <small class="auth-field-error" id="account-opening-value-error" data-error-for="openingvalue" hidden></small>
+                  </div>
+                  <!-- Precious Metal only: the grams, and once there are some, how the user got them. -->
+                  <div class="auth-field" id="account-opening-quantity-field" hidden>
+                    <label class="auth-label" for="account-opening-quantity" id="account-opening-quantity-label">Grams You Have</label>
+                    <input class="auth-input" id="account-opening-quantity" data-number="quantity" name="openingquantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="account-opening-quantity-hint account-opening-quantity-error" />
+                    <small class="auth-hint" id="account-opening-quantity-hint">Of pure metal: 10 g of 18-karat gold hold 7.5 g.</small>
+                    <small class="auth-field-error" id="account-opening-quantity-error" data-error-for="openingquantity" hidden></small>
+                  </div>
+                  <div class="auth-field" id="account-origin-field" hidden>
+                    <label class="auth-label" for="account-origin">How You Got It</label>
+                    <select class="auth-input auth-select" id="account-origin" name="origin"></select>
+                  </div>
+                  <!-- Precious Metal that was bought, Investment Account and Retirement Fund only. -->
+                  <div class="auth-field" id="account-cost-basis-field" hidden>
+                    <label class="auth-label" for="account-cost-basis" id="account-cost-basis-label">Own Money in It</label>
+                    <input class="auth-input" id="account-cost-basis" name="openingcostbasis" type="text" inputmode="decimal" autocomplete="off" aria-describedby="account-cost-basis-hint account-cost-basis-error" />
+                    <small class="auth-hint" id="account-cost-basis-hint">The part of that value you paid in yourself. Empty: all of it.</small>
+                    <small class="auth-field-error" id="account-cost-basis-error" data-error-for="openingcostbasis" hidden></small>
+                  </div>
+                  <small class="auth-hint" id="account-metal-worth" aria-live="polite" hidden></small>
+                </div>
+                <div class="auth-field" id="account-opening-date-field">
+                  <label class="auth-label" for="account-opening-date">Tracked From</label>
+                  <input class="auth-input" id="account-opening-date" name="openingdate" type="date" required aria-describedby="account-opening-date-hint account-opening-date-error" />
+                  <small class="auth-hint" id="account-opening-date-hint">Leave it on today, unless you know what the account held on an earlier day.</small>
+                  <small class="auth-field-error" id="account-opening-date-error" data-error-for="openingdate" hidden></small>
                 </div>
                 <div class="auth-field">
                   <label class="auth-label" for="account-portfolio">Portfolio</label>
@@ -172,35 +207,6 @@
                   <label class="auth-label" for="account-custodian-name">New Custodian</label>
                   <input class="auth-input" id="account-custodian-name" name="custodianname" type="text" autocomplete="off" autocapitalize="words" maxlength="100" placeholder="e.g. UBS, Interactive Brokers" aria-describedby="account-custodian-name-error" />
                   <small class="auth-field-error" id="account-custodian-name-error" data-error-for="custodianname" hidden></small>
-                </div>
-                <div class="auth-field" id="account-opening-date-field">
-                  <label class="auth-label" for="account-opening-date">Tracked From</label>
-                  <input class="auth-input" id="account-opening-date" name="openingdate" type="date" required aria-describedby="account-opening-date-hint account-opening-date-error" />
-                  <small class="auth-hint" id="account-opening-date-hint">The day Liberty Finance starts following the account.</small>
-                  <small class="auth-field-error" id="account-opening-date-error" data-error-for="openingdate" hidden></small>
-                </div>
-                <!-- What the account held on that day: hidden for Real Estate and Tangible Asset,
-                     valued from their assets. -->
-                <div class="form-group" id="account-opening-fields">
-                  <div class="auth-field">
-                    <label class="auth-label" for="account-opening-value" id="account-opening-value-label">Value Then</label>
-                    <input class="auth-input" id="account-opening-value" name="openingvalue" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="account-opening-value-hint account-opening-value-error" />
-                    <small class="auth-hint" id="account-opening-value-hint">What the account held that day. Never counted as money put in, nor as a gain.</small>
-                    <small class="auth-field-error" id="account-opening-value-error" data-error-for="openingvalue" hidden></small>
-                  </div>
-                  <!-- Precious Metal only. -->
-                  <div class="auth-field" id="account-opening-quantity-field" hidden>
-                    <label class="auth-label" for="account-opening-quantity">Grams Then</label>
-                    <input class="auth-input" id="account-opening-quantity" name="openingquantity" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="account-opening-quantity-error" />
-                    <small class="auth-field-error" id="account-opening-quantity-error" data-error-for="openingquantity" hidden></small>
-                  </div>
-                  <!-- Investment Account and Retirement Fund only. -->
-                  <div class="auth-field" id="account-cost-basis-field" hidden>
-                    <label class="auth-label" for="account-cost-basis">Own Money in It</label>
-                    <input class="auth-input" id="account-cost-basis" name="openingcostbasis" type="text" inputmode="decimal" autocomplete="off" aria-describedby="account-cost-basis-hint account-cost-basis-error" />
-                    <small class="auth-hint" id="account-cost-basis-hint">The part of that value you paid in yourself. Empty: all of it.</small>
-                    <small class="auth-field-error" id="account-cost-basis-error" data-error-for="openingcostbasis" hidden></small>
-                  </div>
                 </div>
                 <p class="auth-hint account-assets-hint" id="account-assets-hint" hidden>Its value comes from its assets (a home, a car), net of any mortgage. + Add on the account adds them.</p>
                 <fieldset class="form-toggles">
@@ -266,12 +272,19 @@
                     </div>
                     <div class="auth-field">
                       <label class="auth-label" for="transaction-quantity" id="transaction-quantity-label">Shares</label>
-                      <input class="auth-input" id="transaction-quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" aria-describedby="transaction-quantity-error" />
+                      <input class="auth-input" id="transaction-quantity" data-number="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" aria-describedby="transaction-quantity-error" />
                       <small class="auth-field-error" id="transaction-quantity-error" data-error-for="quantity" hidden></small>
                     </div>
-                    <div class="auth-field">
+                    <!-- Metal bought only: a gift, or a price nobody remembers, takes the market's. -->
+                    <div class="auth-field" id="transaction-origin-field" hidden>
+                      <label class="auth-label" for="transaction-origin">How You Got It</label>
+                      <select class="auth-input auth-select" id="transaction-origin" name="origin" aria-describedby="transaction-origin-hint transaction-origin-error"></select>
+                      <small class="auth-hint" id="transaction-origin-hint" aria-live="polite"></small>
+                      <small class="auth-field-error" id="transaction-origin-error" data-error-for="origin" hidden></small>
+                    </div>
+                    <div class="auth-field" id="transaction-price-field">
                       <label class="auth-label" for="transaction-price" id="transaction-price-label">Price per Share</label>
-                      <input class="auth-input" id="transaction-price" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="transaction-price-hint transaction-price-error" />
+                      <input class="auth-input" id="transaction-price" data-number="quantity" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="transaction-price-hint transaction-price-error" />
                       <small class="auth-hint" id="transaction-price-hint" aria-live="polite" hidden></small>
                       <small class="auth-field-error" id="transaction-price-error" data-error-for="unitprice" hidden></small>
                     </div>
@@ -350,13 +363,13 @@
                     </div>
                     <div class="auth-field" id="asset-yearly-percent-field" hidden>
                       <label class="auth-label" for="asset-yearly-percent">Percent a Year</label>
-                      <input class="auth-input" id="asset-yearly-percent" name="yearlypercent" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="e.g. 20" aria-describedby="asset-yearly-percent-error" />
+                      <input class="auth-input" id="asset-yearly-percent" data-number="percent" name="yearlypercent" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="e.g. 20" aria-describedby="asset-yearly-percent-error" />
                     </div>
                     <small class="auth-field-error" id="asset-yearly-percent-error" data-error-for="yearlypercent" hidden></small>
                   </div>
                   <div class="auth-field">
                     <label class="auth-label" for="asset-ownership">Your Share (%)</label>
-                    <input class="auth-input" id="asset-ownership" name="ownership" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="asset-ownership-hint asset-ownership-error" />
+                    <input class="auth-input" id="asset-ownership" data-number="percent" name="ownership" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="asset-ownership-hint asset-ownership-error" />
                     <small class="auth-hint" id="asset-ownership-hint">Your part of the value, net of any mortgage, counts in the account.</small>
                     <small class="auth-field-error" id="asset-ownership-error" data-error-for="ownership" hidden></small>
                   </div>
@@ -489,18 +502,18 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=4"></script>
+    <script src="js/forms.js?v=5"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=17"></script>
+    <script src="js/valuation.js?v=18"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/transactions.js?v=5"></script>
+    <script src="js/transactions.js?v=6"></script>
     <script src="js/wall-street-store.js?v=4"></script>
     <script src="js/assets.js?v=3"></script>
-    <script src="js/asset-panel.js?v=5"></script>
+    <script src="js/asset-panel.js?v=6"></script>
     <script src="js/asset-picker.js?v=1"></script>
-    <script src="js/portfolios.js?v=19"></script>
+    <script src="js/portfolios.js?v=20"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

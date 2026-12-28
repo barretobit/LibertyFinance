@@ -1184,6 +1184,13 @@ a.profile-card {
   color: var(--auth-text-muted);
 }
 
+/* What was already there when an account was opened: left out of the change. */
+.wealth-started {
+  margin: 6px 0 12px;
+  font-size: var(--type-tiny);
+  color: var(--auth-text-muted);
+}
+
 /* A change in a tinted pill, with its sign. */
 .change-pill {
   padding: 3px 10px;
@@ -2144,7 +2151,8 @@ a.profile-card {
   display: contents;
 }
 
-.forecast-note {
+.forecast-note,
+.period-note {
   margin: 16px 0 0;
   font-size: var(--type-tiny);
 }

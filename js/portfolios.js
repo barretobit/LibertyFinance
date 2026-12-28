@@ -77,7 +77,6 @@
   // Amounts are stored with 4 decimals at most, grams with 6.
   const AMOUNT_DECIMALS = 4;
   const QUANTITY_DECIMALS = 6;
-  const LARGEST_AMOUNT = 1e15;
   // Valued from their assets: no opening value, nothing for performance.
   const ASSET_TYPES = ['Real Estate', 'Tangible Asset'];
   // The types whose opening value may be partly other people's money (an employer's, a gain).
@@ -117,6 +116,9 @@
   let pastRatesSymbols = '';
   // Portfolio histories per period, computed again only when the data, the rates or the day change.
   let historyCache = { data: null, rates: null, today: null, closesOn: null, byPeriod: new Map() };
+  // The market price of a gram on the days asked by the forms, by metal, currency and day
+  // (metalPriceFor()): null while it loads.
+  const metalPrices = new Map();
   // What metals and shares cost on each day the charts draw.
   const priceHistory = MaxMarket.createPriceHistory(() => renderSoon());
   // Open at once when the settings page links to them.
@@ -152,7 +154,7 @@
   const newPortfolioButton = document.getElementById('new-portfolio-button');
   const editPortfolioButton = document.getElementById('edit-portfolio-button');
   const newAccountButton = document.getElementById('new-account-button');
-  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
+  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, numberText } = MaxForms;
 
   // The transactions or assets of one account, in the list item of that account. The item stays the same
   // while the list is drawn again around it, so typing in the form is never interrupted.
@@ -401,10 +403,11 @@
     // The change since 1 January of all portfolios together.
     const changeLine = document.getElementById('portfolios-total-change');
     const all = result.portfolios.map((portfolio) => histories.get(portfolio.id)).filter(Boolean);
-    const startValue = all.reduce((sum, history) => sum + history.startValue, 0);
+    // With what the user already had when an account was opened: that is no change.
+    const base = all.reduce((sum, history) => sum + history.startValue + history.started, 0);
     const change = all.reduce((sum, history) => sum + history.change, 0);
     changeLine.hidden = all.length === 0;
-    changeLine.textContent = signedMoney(change, currency, withoutCents) + (startValue > 0 ? ' (' + signedPercent((change / startValue) * 100) + ')' : '') + ' YTD';
+    changeLine.textContent = signedMoney(change, currency, withoutCents) + (base > 0 ? ' (' + signedPercent((change / base) * 100) + ')' : '') + ' YTD';
     colorBySign(changeLine, change, smallestShown(false));
     showPricesLoading(changeLine);
 
@@ -696,6 +699,7 @@
 
     if (account.grams != null) {
       const grams = element('p', 'account-holding-line', MaxFormat.number(account.grams, { maximumFractionDigits: 2 }) + ' g' + (account.metalType ? ' ' + account.metalType.toLowerCase() : ''));
+      if (account.metalCost != null) grams.append(' · ' + (account.metalCost < smallestShown(false) ? 'Gift' : 'Cost ' + money(account.metalCost, account.currency, withoutCents)));
       item.append(grams);
     }
     if (account.holdings.length) item.append(holdingsList(account));
@@ -912,28 +916,6 @@
     select.value = currency;
   }
 
-  // "1250.5", "1'250.50", "1 250,50", "1.250,50" and "1,250.50" are all 1250.5 (as on the incomes
-  // page): with both marks the last one is the decimal mark, and a single comma alone is one too.
-  // Empty: null. Not a number from 0 up: NaN.
-  function parseNumber(text, decimals) {
-    let cleaned = text.trim().replace(/[\s'’]/g, '');
-    if (!cleaned) return null;
-    const lastComma = cleaned.lastIndexOf(',');
-    const lastDot = cleaned.lastIndexOf('.');
-    const commaCount = cleaned.split(',').length - 1;
-    if (lastComma > lastDot && (lastDot >= 0 || commaCount === 1)) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-    else cleaned = cleaned.replace(/,/g, '');
-    if (!/^\d+(\.\d+)?$/.test(cleaned)) return NaN;
-    const factor = 10 ** decimals;
-    const number = Math.round(Number(cleaned) * factor) / factor;
-    return number < LARGEST_AMOUNT ? number : NaN;
-  }
-
-  // A stored number back in a field: "" for none.
-  function numberText(value) {
-    return value == null ? '' : String(value);
-  }
-
   // Shows the field messages and puts the cursor in the first field that has one.
   function refuse(form, fieldErrors) {
     showErrors(form, { message: 'Please check the highlighted fields.', fieldErrors });
@@ -1051,6 +1033,54 @@
     announce('portfolios-status', 'Deleted: ' + portfolio.name + '.');
   }
 
+  // ----- The price of metal that was a gift, or whose price is not remembered -----
+
+  // The market price of a gram on a day: { price, isThatDay }. isThatDay is false for a day before
+  // the prices of Randata start: today's stands in. null when Randata cannot be reached.
+  async function loadMetalPrice(metalType, currency, date) {
+    const today = localToday();
+    const account = { currency, metalType };
+    if (date < today) {
+      const closesOn = await MaxMarket.loadPriceHistory({ accounts: [account] }, today);
+      if (!closesOn) return null;
+      if (Object.keys(closesOn(date)).length > 0) {
+        const dayRates = await MaxMarket.loadOn(date, today, MaxMarket.symbolsOf({ profile: data.profile, accounts: [account] }));
+        const price = dayRates && dayRates.metalPerGram(metalType, currency);
+        return price ? { price, isThatDay: true } : null;
+      }
+    }
+    const saved = MaxMarket.savedRates();
+    const todayRates = saved && saved.isFresh ? saved.rates : await MaxMarket.load(today);
+    const price = todayRates && todayRates.metalPerGram(metalType, currency);
+    return price ? { price, isThatDay: date === today } : null;
+  }
+
+  // The same, asked once: null while it loads (onLoaded() runs then), and undefined when it failed.
+  function metalPriceFor(metalType, currency, date, onLoaded) {
+    const key = [metalType, currency, date].join(' ');
+    if (!metalPrices.has(key)) {
+      metalPrices.set(key, null);
+      loadMetalPrice(metalType, currency, date).then((found) => {
+        metalPrices.set(key, found || undefined);
+        onLoaded();
+      });
+    }
+    return metalPrices.get(key);
+  }
+
+  // The next form opened asks again for the prices that could not be loaded.
+  function forgetFailedPrices() {
+    metalPrices.forEach((found, key) => {
+      if (found === undefined) metalPrices.delete(key);
+    });
+  }
+
+  // "It was worth CHF 1,234 that day (CHF 123.40 a gram)."
+  function metalWorthText(grams, found, currency) {
+    const day = found.isThatDay ? '' : ' There is no market price that far back, so today’s counts.';
+    return money(grams * found.price, currency) + ' (' + money(found.price, currency) + ' a gram).' + day;
+  }
+
   // ----- Account -----
 
   // Worth its shares at the market price, as the form says.
@@ -1069,7 +1099,7 @@
   function automaticHint() {
     const isAutomatic = isAutomaticInForm();
     const what = isAutomatic
-      ? 'You enter what you buy and sell, also what you bought years ago. Liberty Finance works out its value every day from the market prices, so it cannot be typed in. Cash in the account does not count.'
+      ? 'You enter what you buy and sell, also what you bought years ago. Liberty Finance works out its value every day from the market prices, so it cannot be typed in. Cash in the account does not count. You don’t know what is in it? Pick I Update It Myself.'
       : 'You enter the money you put in and take out, and from time to time what it is worth. The rest is its gain or loss.';
     if (!editingAccount || editingAccount.type !== 'Investment Account' || isAutomatic === Boolean(editingAccount.automaticValues)) return what;
     const { id, currency } = editingAccount;
@@ -1094,9 +1124,7 @@
     // It counts from its first buy, whenever that was.
     document.getElementById('account-opening-date-field').hidden = isAutomaticInForm() && !hasOpeningFields();
     document.getElementById('account-assets-hint').hidden = !isAsset;
-    document.getElementById('account-opening-quantity-field').hidden = !isMetal;
-    document.getElementById('account-cost-basis-field').hidden = !COST_BASIS_TYPES.includes(type);
-    document.getElementById('account-opening-value-label').textContent = isMetal ? 'Value Then (What It Cost)' : 'Value Then';
+    updateOpeningFields();
     document.getElementById('account-track-toggle').hidden = isAsset;
     document.getElementById('account-value-only-toggle').hidden = isAsset;
     document.getElementById('account-value-only-hint').hidden = isAsset;
@@ -1105,6 +1133,47 @@
       fields.namedItem('trackperformance').checked = !isAsset && type !== 'Cash Account';
     }
     updateAccountSwitches();
+  }
+
+  // What the account already holds: named for the day picked. For metal its grams, and once there
+  // are some, how the user got them and what they are worth.
+  function updateOpeningFields() {
+    const fields = accountForm.elements;
+    const type = fields.namedItem('type').value;
+    const isMetal = type === 'Precious Metal';
+    const date = fields.namedItem('openingdate').value;
+    const day = !date || date === localToday() ? 'Today' : 'on ' + dayLabel(date, localToday());
+    const grams = isMetal ? parseNumber(fields.namedItem('openingquantity').value, QUANTITY_DECIMALS) : null;
+    const isBought = fields.namedItem('origin').value === 'bought';
+    document.getElementById('account-opening-value-field').hidden = isMetal;
+    setText('account-opening-value-label', (type === 'Cash Account' ? 'Balance ' : 'Worth ') + day);
+    document.getElementById('account-opening-quantity-field').hidden = !isMetal;
+    setText('account-opening-quantity-label', day === 'Today' ? 'Grams You Have' : 'Grams You Had ' + day);
+    document.getElementById('account-origin-field').hidden = !(grams > 0);
+    document.getElementById('account-cost-basis-field').hidden = isMetal ? !(grams > 0 && isBought) : !COST_BASIS_TYPES.includes(type);
+    setText('account-cost-basis-label', isMetal ? 'What It Cost' : 'Own Money in It');
+    document.getElementById('account-cost-basis-hint').hidden = isMetal;
+
+    const worth = document.getElementById('account-metal-worth');
+    worth.hidden = !(grams > 0 && date && date <= localToday());
+    if (worth.hidden) return;
+    const metalType = fields.namedItem('metaltype').value;
+    const currency = fields.namedItem('currency').value;
+    if (keepsOpeningWorth({ openingQuantity: grams, openingDate: date, metalType, currency })) {
+      worth.textContent = 'Starts at ' + money(editingAccount.openingValue, currency) + ': gains count from there.';
+      return;
+    }
+    const found = metalPriceFor(metalType, currency, date, () => {
+      if (accountFormOpen) updateOpeningFields();
+    });
+    if (found) worth.textContent = 'Starts at its market value: ' + metalWorthText(grams, found, currency) + ' Gains count from there.';
+    else worth.textContent = found === null ? 'Loading its market price…' : 'The market price could not be loaded.';
+  }
+
+  // Whether metal in the account being changed keeps what it was worth at the start: what that
+  // comes from is as it was.
+  function keepsOpeningWorth(account) {
+    return Boolean(editingAccount) && editingAccount.openingValue > 0 && ['openingQuantity', 'openingDate', 'metalType', 'currency'].every((key) => account[key] === editingAccount[key]);
   }
 
   // Liquid net worth is part of net worth; a value-only account is never in performance.
@@ -1140,7 +1209,9 @@
     fields.namedItem('name').value = account ? account.name : '';
     fields.namedItem('type').value = account ? account.type : 'Cash Account';
     fields.namedItem('metaltype').value = account && account.metalType ? account.metalType : 'Gold';
-    fields.namedItem('valuedby').value = account && account.automaticValues ? 'market' : 'user';
+    // A new one is worth its stocks and funds, unless the user picks otherwise.
+    fields.namedItem('valuedby').value = !account || account.automaticValues ? 'market' : 'user';
+    forgetFailedPrices();
     setCurrency(fields.namedItem('currency'), account ? account.currency : data.profile.mainCurrency);
 
     const portfolios = [...data.portfolios].sort((first, second) => first.name.localeCompare(second.name));
@@ -1157,6 +1228,8 @@
     fields.namedItem('openingvalue').value = account ? numberText(account.openingValue) : '';
     fields.namedItem('openingquantity').value = account ? numberText(account.openingQuantity) : '';
     fields.namedItem('openingcostbasis').value = account ? numberText(account.openingCostBasis) : '';
+    // Metal: a cost of 0 is a gift; none, not known.
+    fields.namedItem('origin').value = !account || !(account.openingQuantity > 0) || account.openingCostBasis > 0 ? 'bought' : account.openingCostBasis === 0 ? 'gift' : 'unknown';
     fields.namedItem('innetworth').checked = account ? account.includeInNetWorth !== false : true;
     fields.namedItem('inliquidnetworth').checked = account ? account.includeInLiquidNetWorth !== false : true;
     fields.namedItem('trackperformance').checked = account ? account.trackPerformance !== false : true;
@@ -1177,7 +1250,8 @@
   }
 
   // The account the form describes, the fields it does not show kept as they were; or
-  // { fieldErrors } when something is missing or wrong.
+  // { fieldErrors } when something is missing or wrong. Metal it starts with has no openingValue
+  // yet (null) unless keepsOpeningWorth(): saveAccount() sets it from the market.
   function accountFromForm() {
     const fields = accountForm.elements;
     const fieldErrors = {};
@@ -1189,16 +1263,22 @@
     const custodianName = fields.namedItem('custodianname').value.trim();
     const openingDate = fields.namedItem('openingdate').value;
     const hasOpening = hasOpeningFields();
-    const openingValue = hasOpening ? parseNumber(fields.namedItem('openingvalue').value, AMOUNT_DECIMALS) : 0;
+    const openingValue = hasOpening && !isMetal ? parseNumber(fields.namedItem('openingvalue').value, AMOUNT_DECIMALS) : 0;
     const openingQuantity = isMetal ? parseNumber(fields.namedItem('openingquantity').value, QUANTITY_DECIMALS) : null;
-    const openingCostBasis = hasOpening && COST_BASIS_TYPES.includes(type) ? parseNumber(fields.namedItem('openingcostbasis').value, AMOUNT_DECIMALS) : null;
+    const origin = openingQuantity > 0 ? fields.namedItem('origin').value : null;
+    let openingCostBasis = null;
+    if (origin === 'gift') openingCostBasis = 0;
+    else if (origin === 'bought' || (hasOpening && COST_BASIS_TYPES.includes(type))) openingCostBasis = parseNumber(fields.namedItem('openingcostbasis').value, AMOUNT_DECIMALS);
 
     if (!name) fieldErrors.name = 'Enter a name for the account.';
     if (custodianChoice === NEW_CUSTODIAN && !custodianName) fieldErrors.custodianname = 'Enter the custodian’s name, or pick None.';
     if (!openingDate) fieldErrors.openingdate = 'Pick the day Liberty Finance starts following the account.';
+    else if (openingQuantity > 0 && openingDate > localToday()) fieldErrors.openingdate = 'Pick today or an earlier day.';
     if (Number.isNaN(openingValue)) fieldErrors.openingvalue = 'Enter an amount from 0 up, for example 1250.50, or leave it empty.';
     if (Number.isNaN(openingQuantity)) fieldErrors.openingquantity = 'Enter the grams from 0 up, for example 31.1, or leave it empty.';
-    if (Number.isNaN(openingCostBasis)) fieldErrors.openingcostbasis = 'Enter an amount from 0 up, or leave it empty.';
+    if (origin === 'bought') {
+      if (!(openingCostBasis > 0)) fieldErrors.openingcostbasis = 'Enter what it cost, or pick It Was a Gift or I Don’t Remember the Price above.';
+    } else if (Number.isNaN(openingCostBasis)) fieldErrors.openingcostbasis = 'Enter an amount from 0 up, or leave it empty.';
     else if (openingCostBasis != null && openingCostBasis > (openingValue || 0)) fieldErrors.openingcostbasis = 'Your own money cannot be more than the value then.';
     if (Object.keys(fieldErrors).length) return { fieldErrors };
 
@@ -1222,6 +1302,7 @@
       includeInLiquidNetWorth: fields.namedItem('innetworth').checked && fields.namedItem('inliquidnetworth').checked,
       notes: fields.namedItem('notes').value.trim(),
     };
+    if (origin) account.openingValue = keepsOpeningWorth(account) ? editingAccount.openingValue : null;
     return { account, newCustodianName: custodianChoice === NEW_CUSTODIAN ? custodianName : null };
   }
 
@@ -1235,6 +1316,11 @@
     changing = true;
     setBusy(accountForm, true, 'Saving…');
     try {
+      if (account.openingValue === null) {
+        const found = await loadMetalPrice(account.metalType, account.currency, account.openingDate);
+        if (!found) throw new Error('The market price of the metal could not be loaded. Try again in a moment.');
+        account.openingValue = Math.round(account.openingQuantity * found.price * 100) / 100;
+      }
       // A new custodian first: the account points to it. Kept even if the account then fails,
       // so a second try picks it from the list.
       if (newCustodianName) {
@@ -1364,7 +1450,7 @@
     row.setAttribute('aria-controls', transactionForm.id);
     row.setAttribute('aria-expanded', String(transactionFormOpen && editingTransaction !== null && editingTransaction.id === transaction.id));
     const text = element('span', 'money-row-text');
-    const name = (MaxTransactions.TYPE_NAMES[transaction.type] || transaction.type) + (transaction.symbol ? ' ' + transaction.symbol : '');
+    const name = MaxTransactions.typeName(transaction) + (transaction.symbol ? ' ' + transaction.symbol : '');
     const meta = [dayLabel(transaction.date, today), tradeText(account, transaction), transaction.notes].filter(Boolean).join(' · ');
     text.append(element('span', 'money-row-name', name), element('span', 'money-row-meta', meta));
     const { amount, direction } = MaxTransactions.movement(account, transaction);
@@ -1393,7 +1479,8 @@
     transactionForm.querySelector('[type="submit"]').textContent = transaction ? 'Save' : 'Add';
     transactionForm.querySelector('[data-delete]').hidden = !transaction;
 
-    const types = MaxTransactions.typesFor(account, transaction);
+    const types = MaxTransactions.typesFor(account, data.transactions, transaction);
+    forgetFailedPrices();
     fillSelect(fields.namedItem('type'), types.map((type) => [type, MaxTransactions.TYPE_NAMES[type]]));
     fields.namedItem('type').value = transaction ? transaction.type : types[0];
     fields.namedItem('date').max = localToday();
@@ -1401,6 +1488,7 @@
     const isTrade = Boolean(transaction) && MaxTransactions.isTrade(transaction.type);
     // The sign follows the type; a valuation keeps its own (an overdrawn account).
     fields.namedItem('amount').value = transaction && !isTrade ? numberText(transaction.type === 'valuation' ? transaction.amount : Math.abs(transaction.amount)) : '';
+    fields.namedItem('origin').value = transaction && MaxValuation.isGift(transaction) ? 'gift' : 'bought';
     fields.namedItem('symbol').value = isTrade ? transaction.symbol || '' : '';
     fields.namedItem('quantity').value = isTrade ? numberText(transaction.quantity) : '';
     fields.namedItem('unitprice').value = isTrade ? numberText(transaction.unitPrice) : '';
@@ -1429,10 +1517,14 @@
     const isTrade = MaxTransactions.isTrade(type);
     const isMetal = MaxTransactions.isMetalAccount(account);
     const isPaidInTotal = MaxTransactions.holdsShares(account);
+    const hasOrigin = isMetal && type === 'buy';
+    const isPriced = !hasOrigin || transactionForm.elements.namedItem('origin').value === 'bought';
+    document.getElementById('transaction-origin-field').hidden = !hasOrigin;
+    document.getElementById('transaction-price-field').hidden = !isPriced;
     document.getElementById('transaction-amount-field').hidden = isTrade;
     document.getElementById('transaction-trade-fields').hidden = !isTrade;
     document.getElementById('transaction-symbol-field').hidden = isMetal;
-    document.getElementById('transaction-fee-field').hidden = isPaidInTotal;
+    document.getElementById('transaction-fee-field').hidden = isPaidInTotal || !isPriced;
     document.getElementById('transaction-total-field').hidden = !isPaidInTotal;
     document.getElementById('transaction-symbol-label').textContent = isPaidInTotal ? 'Stock or Fund' : 'Symbol';
     document.getElementById('transaction-paid-label').textContent = (type === 'sell' ? 'Total Received' : 'Total Paid') + ' (' + account.currency + ')';
@@ -1444,6 +1536,7 @@
     const hint = document.getElementById('transaction-hint');
     if (type === 'valuation') hint.textContent = 'What the whole account is worth that day. The change counts as a gain or a loss, not as money put in.';
     else if (isTrade && isPaidInTotal) hint.textContent = 'What you buy counts as money put into the account, what you sell as money taken out. Its value follows the market.';
+    else if (!isTrade && account.type === 'Investment Account' && !MaxTransactions.takesTrades(account, data.transactions)) hint.textContent = 'To enter the stocks or funds you buy, set Its Value to From Its Stocks and Funds, with the pencil of the account.';
     else if (isTrade && !isMetal) hint.textContent = 'Shares are bought and sold with money already in the account, so its value stays the same. A valuation updates it.';
     else hint.textContent = '';
     hint.hidden = !hint.textContent;
@@ -1454,10 +1547,35 @@
 
   // What follows from the fields typed so far.
   function updateTransactionHints() {
+    updateOriginHint();
     updateSymbolChoices();
     updateSymbolHint();
     updatePriceHint();
     updateTransactionTotal();
+  }
+
+  // What a gift, or metal whose price is not remembered, counts as.
+  function updateOriginHint() {
+    const hint = document.getElementById('transaction-origin-hint');
+    const { type, date, origin, quantity } = transactionInput();
+    const account = rawAccount(openAccountId);
+    const isAsked = MaxTransactions.isMetalAccount(account) && type === 'buy' && origin !== 'bought' && Boolean(date) && date <= localToday();
+    const found = isAsked ? metalPriceOfTransaction(account, date) : null;
+    hint.hidden = !isAsked;
+    if (!isAsked) hint.textContent = '';
+    else if (!found) hint.textContent = found === null ? 'Loading its market price…' : 'The market price could not be loaded.';
+    else {
+      const start = origin === 'gift' ? 'Counts as yours from that day, not as money you saved. ' : 'The market price stands in. ';
+      hint.textContent = start + 'Worth ' + metalWorthText(quantity > 0 ? quantity : 1, found, account.currency);
+    }
+  }
+
+  // The price a gram counts with on a day (metalPriceFor()); the one stored stays while the day does.
+  function metalPriceOfTransaction(account, date) {
+    if (editingTransaction && editingTransaction.date === date && MaxValuation.isGift(editingTransaction)) return { price: editingTransaction.unitPrice, isThatDay: true };
+    return metalPriceFor(account.metalType, account.currency, date, () => {
+      if (transactionFormOpen && rawAccount(openAccountId)) updateTransactionHints();
+    });
   }
 
   // What the trade typed so far costs or brings, or, when the total is typed, its fee.
@@ -1476,7 +1594,8 @@
       else transactionTotal.textContent = sharesValueText + ' · Fees ' + money(fee, account.currency) + ' (' + MaxFormat.number((fee / sharesValue) * 100, { maximumFractionDigits: 2 }) + '%)';
       return;
     }
-    const isComplete = MaxTransactions.isTrade(input.type) && input.quantity > 0 && input.unitPrice > 0 && !Number.isNaN(input.fee);
+    const isPriced = !(MaxTransactions.isMetalAccount(account) && input.type === 'buy' && input.origin !== 'bought');
+    const isComplete = isPriced && MaxTransactions.isTrade(input.type) && input.quantity > 0 && input.unitPrice > 0 && !Number.isNaN(input.fee);
     const amount = isComplete ? MaxTransactions.tradeAmount(input.type, input.quantity, input.unitPrice, input.fee) : 0;
     const { currency } = account;
     transactionTotal.textContent = isComplete ? (input.type === 'buy' ? 'Costs ' + money(amount, currency) : 'Brings ' + money(-amount, currency)) : '';
@@ -1574,6 +1693,7 @@
       type,
       date: fields.namedItem('date').value,
       amount: isNegative && amount != null ? -amount : amount,
+      origin: fields.namedItem('origin').value,
       symbol: fields.namedItem('symbol').value,
       quantity: parseNumber(fields.namedItem('quantity').value, QUANTITY_DECIMALS),
       unitPrice: parseNumber(fields.namedItem('unitprice').value, QUANTITY_DECIMALS),
@@ -1588,7 +1708,16 @@
     const account = rawAccount(openAccountId);
     const changed = editingTransaction;
     clearErrors(transactionForm);
-    const { transaction, fieldErrors } = MaxTransactions.build(account, transactionInput(), {
+    const input = transactionInput();
+    if (MaxTransactions.isMetalAccount(account) && input.type === 'buy' && input.origin !== 'bought' && input.date) {
+      changing = true;
+      setBusy(transactionForm, true, 'Saving…');
+      const known = metalPriceOfTransaction(account, input.date) || (await loadMetalPrice(account.metalType, account.currency, input.date));
+      changing = false;
+      setBusy(transactionForm, false);
+      input.marketPrice = known ? Math.round(known.price * 1e6) / 1e6 : null;
+    }
+    const { transaction, fieldErrors } = MaxTransactions.build(account, input, {
       existing: changed,
       transactions: data.transactions,
       today: localToday(),
@@ -1619,7 +1748,7 @@
     const transaction = editingTransaction;
     const account = rawAccount(openAccountId);
     if (changing || !transaction) return;
-    const name = MaxTransactions.TYPE_NAMES[transaction.type].toLowerCase() + (transaction.symbol ? ' of ' + transaction.symbol : '');
+    const name = MaxTransactions.typeName(transaction).toLowerCase() + (transaction.symbol ? ' of ' + transaction.symbol : '');
     const amount = money(Math.abs(transaction.amount), account.currency);
     if (!confirm('Delete the ' + name + ' of ' + dayLabel(transaction.date, localToday()) + ' (' + amount + ')?\n\nThis cannot be undone.')) return;
 
@@ -1803,7 +1932,9 @@
     else openAccountForm(null);
   });
   clearFieldErrorOnInput(accountForm);
+  [accountForm, transactionForm].forEach((form) => fillSelect(form.elements.namedItem('origin'), Object.entries(MaxTransactions.ORIGINS)));
   accountForm.elements.namedItem('type').addEventListener('change', () => updateAccountFields(!editingAccount));
+  ['openingdate', 'openingquantity', 'origin', 'metaltype', 'currency'].forEach((name) => accountForm.elements.namedItem(name).addEventListener('input', updateOpeningFields));
   accountForm.elements.namedItem('valuedby').addEventListener('change', () => updateAccountFields(false));
   accountForm.elements.namedItem('innetworth').addEventListener('change', updateAccountSwitches);
   accountForm.elements.namedItem('valueonly').addEventListener('change', updateAccountSwitches);
@@ -1822,6 +1953,10 @@
   });
   clearFieldErrorOnInput(transactionForm);
   transactionForm.addEventListener('input', updateTransactionHints);
+  transactionForm.elements.namedItem('origin').addEventListener('change', () => {
+    clearErrors(transactionForm);
+    updateTransactionFields();
+  });
   transactionForm.elements.namedItem('type').addEventListener('change', () => {
     clearErrors(transactionForm);
     updateTransactionFields();

@@ -1,3 +1,13 @@
+v2.49 — 27 Dec 2026
+- Fixed: 12,500 typed in a field was read as 12.50. It is read the way your numbers show now (Settings, Numbers), and the field says how it was read
+- What an account already holds is your starting point: "Balance Today" comes right after its type, and net worth no longer shows it as a rise
+- Precious metals: enter the grams, and whether you bought them, got them as a gift or don’t remember the price. The market price of that day does the rest. A value without grams no longer shows a loss
+- A new investment account is worth its stocks and funds. One you update yourself no longer offers buys, as they did not change its value
+- Expenses count from your first income on, so starting in the middle of a year no longer spoils the savings rate
+- A new year goes on with the planned expenses of the old one until it has its own. Copy from the year before with one button
+- The forecast starts after 3 months of figures, and says when
+- The privacy policy says where the service that finds the place of a visit runs, and what the export holds
+
 v2.48 — 27 Dec 2026
 - Liberty Finance Status shows the users: how many are registered, the most active ones of the last 7 days, and the last 5 registrations with their region and country
 

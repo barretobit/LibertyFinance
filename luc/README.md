@@ -13,7 +13,7 @@
 
 Liberty Finance is a **personal wealth management application** that runs **entirely in your browser**. No install, no `.exe`, no server: a pure static web app that reads and writes your data as **plain JSON files in a folder you choose**. Works on **Windows, macOS and Linux**, in Chrome, Edge, Firefox and Safari.
 
-Current version: **v1.20** · Themed "Liberty City Network" 🌆
+Current version: **v1.20**
 
 ## ✨ Features
 
@@ -150,7 +150,7 @@ Current version: **v1.20** · Themed "Liberty City Network" 🌆
 - `js/app.js`: router, modals and CRUD orchestration
 - `js/pages-*.js`: page renderers, split by area: `pages-shared` (helpers + `Pages`), `pages-dashboard`, `pages-portfolios`, `pages-accounts`, `pages-money` (custodians, incomes, expenses, debts), `pages-goals`, `pages-wallstreet` (shared market helpers); `js/market-view.js` renders the Wall Street page (in the app and in `market.html`)
 - `js/market-rates.js`: **exchange rates and metal prices** for the app, read from the Randata FX and metals cache (latest daily close on or before each date)
-- `js/randata.js`: the **market data client**: fetches 10-year market history from the public Randata API (indexes, ETFs, stocks, metals, cryptos, FX) — one full load plus small daily incremental pulls — and caches each class as its own file inside `Resources/`, so the app serves cached data when offline
+- `js/randata.js`: the **market data client**: fetches 10-year market history from the Randata API (indexes, ETFs, stocks, metals, cryptos, FX) — one full load plus small daily incremental pulls — and caches each class as its own file inside `Resources/`, so the app serves cached data when offline
 - `../server.js`: **local preview only** (static files; GitHub Pages serves the same files in production)
 
 **Data storage**: plain JSON, one file per profile (plus a `Resources/` folder holding the market data cache — one file per asset class — which also supplies the exchange rates and metal prices). Zero SQL, zero cloud. 📄
@@ -235,7 +235,7 @@ Open the link, choose a data folder or file, and you're in. Bookmark it.
 
 | Layer            | Technology                                                                  |
 | ---------------- | --------------------------------------------------------------------------- |
-| 🏠 Hosting       | GitHub Pages (static, free, HTTPS)                                          |
+| 🏠 Hosting       | GitHub Pages (static, HTTPS)                                                |
 | 🎨 Frontend      | HTML5 · CSS3 · Vanilla JavaScript                                           |
 | 📦 UI Library    | Bootstrap 5 · Chart.js · Luxon (+ chartjs-chart-financial for candlesticks) |
 | 📂 Storage       | File System Access API + IndexedDB / plain JSON files                       |

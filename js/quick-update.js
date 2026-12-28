@@ -61,7 +61,7 @@ const MaxQuickUpdate = (() => {
 
   // The type of the account's latest transaction, when it can still have it, else the usual one.
   function firstTypeFor(account, transactions) {
-    const types = MaxTransactions.typesFor(account);
+    const types = MaxTransactions.typesFor(account, transactions);
     const [latest] = MaxTransactions.latestFirst(transactions, account.id);
     if (latest && types.includes(latest.type)) return latest.type;
     return FIRST_TYPES[account.type] || 'valuation';
@@ -203,7 +203,7 @@ const MaxQuickUpdate = (() => {
       const symbols = [...new Set(MaxTransactions.latestFirst(data.transactions, accountId).map((transaction) => transaction.symbol).filter(Boolean))];
       document.getElementById('quick-symbols').replaceChildren(...symbols.map((symbol) => new Option(symbol, symbol)));
       types.replaceChildren(
-        ...MaxTransactions.typesFor(account).map((name) => {
+        ...MaxTransactions.typesFor(account, data.transactions).map((name) => {
           const button = element('button', 'auth-switch-button', SHORT_TYPE_NAMES[name]);
           button.type = 'button';
           button.dataset.type = name;

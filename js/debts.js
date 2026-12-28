@@ -19,10 +19,9 @@
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
   const ANNOUNCEMENT_SECONDS = 4;
   const AMOUNT_DECIMALS = 4;
-  const LARGEST_AMOUNT = 1e15;
 
   const { localToday, money, signedMoney, dayLabel } = MaxFormat;
-  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
+  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, numberText } = MaxForms;
 
   const loadingView = document.getElementById('money-loading');
   const errorView = document.getElementById('money-error');
@@ -238,7 +237,7 @@
     fields.namedItem('description').value = debt ? debt.description : '';
     fields.namedItem('person').value = debt ? debt.person || '' : '';
     setCurrency(fields.namedItem('currency'), debt ? debt.currency : data.profile.mainCurrency);
-    fields.namedItem('amount').value = debt ? String(debt.amount) : '';
+    fields.namedItem('amount').value = debt ? numberText(debt.amount) : '';
     fields.namedItem('date').value = debt ? debt.date : localToday();
     fields.namedItem('notes').value = debt ? debt.notes || '' : '';
     render();
@@ -252,18 +251,10 @@
     render();
   }
 
-  // Same reading as the incomes and expenses forms: "1'250.50", "1.250,50" and "1250.5" are all 1250.5.
+  // The amount typed (MaxForms.parseNumber()), or null when it is not one above 0.
   function parseAmount(text) {
-    let cleaned = text.trim().replace(/[\s'’]/g, '');
-    const lastComma = cleaned.lastIndexOf(',');
-    const lastDot = cleaned.lastIndexOf('.');
-    const commaCount = cleaned.split(',').length - 1;
-    if (lastComma > lastDot && (lastDot >= 0 || commaCount === 1)) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-    else cleaned = cleaned.replace(/,/g, '');
-    if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
-    const factor = 10 ** AMOUNT_DECIMALS;
-    const amount = Math.round(Number(cleaned) * factor) / factor;
-    return amount > 0 && amount < LARGEST_AMOUNT ? amount : null;
+    const amount = parseNumber(text, AMOUNT_DECIMALS);
+    return amount > 0 ? amount : null;
   }
 
   function debtFromForm() {

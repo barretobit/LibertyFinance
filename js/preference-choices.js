@@ -43,7 +43,7 @@ const MaxPreferenceChoices = (() => {
       { key: 'ticket', name: 'Order Ticket', kind: 'segments', isComputerOnly: true },
     ],
     numbers: [
-      { key: 'numbers', name: 'Style', kind: 'chips', note: 'How numbers show. When you type one, a single dot or comma starts the decimals.' },
+      { key: 'numbers', name: 'Style', kind: 'chips', note: 'How numbers show, and how 12,500 or 12.500 is read when you type it.' },
       { key: 'cents', name: 'Cents', kind: 'segments' },
     ],
     dashboard: [

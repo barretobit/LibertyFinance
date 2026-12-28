@@ -80,6 +80,29 @@ test('forms: a number typed with a point or a comma, with thousands or without',
   assert.strictEqual(MaxForms.parseNumber('1,250.50', 4), 1250.5);
   assert.strictEqual(MaxForms.parseNumber('1.250,50', 4), 1250.5);
   assert.strictEqual(MaxForms.parseNumber(' ', 4), null);
+  assert.strictEqual(MaxForms.parseNumber('1.250.000', 4), 1250000);
+  assert.strictEqual(MaxForms.parseNumber('1,250,000', 4), 1250000);
+  assert.strictEqual(MaxForms.parseNumber('12,5', 4), 12.5);
+  assert.strictEqual(MaxForms.parseNumber('0,125', 6), 0.125);
   assert.ok(Number.isNaN(MaxForms.parseNumber('12a', 4)));
   assert.ok(Number.isNaN(MaxForms.parseNumber('-5', 4)));
+});
+
+test('forms: "12,500" and "12.500" are read the way numbers are shown', () => {
+  const formsWith = (group, decimal) =>
+    loadScripts(['js/forms.js'], ['MaxForms'], { MaxPreferences: { CHOICES: { numbers: [{ id: 'picked', group, decimal }] }, current: () => ({ numbers: 'picked' }) } }).MaxForms;
+  const read = (forms, text, decimals = 4) => forms.parseNumber(text, decimals);
+  assert.strictEqual(read(MaxForms, '12,500'), 12500, 'as the app comes: 1,234.56');
+  assert.strictEqual(read(MaxForms, '12.500'), 12.5);
+
+  const point = formsWith('.', ',');
+  assert.strictEqual(read(point, '12.500'), 12500);
+  assert.strictEqual(read(point, '12,500'), 12.5);
+  const apostrophe = formsWith('’', '.');
+  assert.strictEqual(read(apostrophe, '12,500'), 12500, 'no amount has three decimals');
+  assert.strictEqual(read(apostrophe, '31,103', 6), 31.103, 'grams have');
+
+  assert.strictEqual(MaxForms.parsePercent('2,125%', 4), 2.125, 'a percent has no thousands');
+  // A stored number goes back in the field as it is read.
+  [MaxForms, point, apostrophe, formsWith(' ', ',')].forEach((forms) => [31.103, 1250.5, 0.125, 12500].forEach((value) => assert.strictEqual(forms.parseNumber(forms.numberText(value), 6), value)));
 });

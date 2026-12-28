@@ -7,7 +7,7 @@
 
 const GameTicket = (() => {
   const { make, picker, field, figures, swap } = GameElements;
-  const { parseNumber } = MaxForms;
+  const { parseNumber, parsePercent, numberText } = MaxForms;
   const PREVIEW_WAIT = 350;
   const ORDER_TYPES = [
     ['Market', 'Market', 'Trades at the next price.'],
@@ -23,7 +23,7 @@ const GameTicket = (() => {
 
   // Digits a price needs in a field: 342.43, 0.0123.
   function priceText(price) {
-    return String(Number(price.toPrecision(price >= 1000 ? 7 : 6)));
+    return numberText(Number(price.toPrecision(price >= 1000 ? 7 : 6)));
   }
 
   function create(root) {
@@ -53,7 +53,7 @@ const GameTicket = (() => {
       const before = parseNumber(quantity.value, 8);
       const price = GameStore.priceOf(ticket.symbol);
       ticket.isAmount = value === 'amount';
-      if (before) quantity.value = ticket.isAmount ? String(Math.round(before * price * 100) / 100) : trimUnits(before / price);
+      if (before) quantity.value = ticket.isAmount ? numberText(Math.round(before * price * 100) / 100) : trimUnits(before / price);
       layout();
       changed();
     });
@@ -106,7 +106,7 @@ const GameTicket = (() => {
 
     function trimUnits(units) {
       const decimals = asset() && asset().type === 'Crypto' ? 8 : 4;
-      return String(Math.floor(units * 10 ** decimals) / 10 ** decimals);
+      return numberText(Math.floor(units * 10 ** decimals) / 10 ** decimals);
     }
 
     // side: optional. A share that is sold short already can only be covered.
@@ -184,13 +184,13 @@ const GameTicket = (() => {
         if (ticket.side === 'Buy') {
           ticket.isAmount = true;
           byPicker.show('amount');
-          quantity.value = String(Math.floor(funds * 100) / 100);
+          quantity.value = numberText(Math.floor(funds * 100) / 100);
         } else {
           quantity.value = trimUnits(funds / entryPrice());
         }
       } else if (held) {
         const free = held.sellable > 0 ? held.sellable : held.units;
-        quantity.value = share === 1 ? String(free) : trimUnits(free * share);
+        quantity.value = share === 1 ? numberText(free) : trimUnits(free * share);
       }
       layout();
       changed();
@@ -241,7 +241,7 @@ const GameTicket = (() => {
       else request.units = count;
       if (!limitField.hidden) request.limitPrice = parseNumber(limitPrice.value, 8);
       if (!stopField.hidden) request.stopPrice = parseNumber(stopPrice.value, 8);
-      if (!trailField.hidden) request.trailShare = (parseNumber(trail.value, 4) || 0) / 100;
+      if (!trailField.hidden) request.trailShare = (parsePercent(trail.value, 4) || 0) / 100;
       if (!exits.hidden) {
         request.takeProfit = parseNumber(takeProfit.value, 8);
         request.stopLoss = parseNumber(stopLoss.value, 8);

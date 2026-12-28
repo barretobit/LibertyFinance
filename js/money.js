@@ -15,7 +15,9 @@
  *     above the list. An expense is monthly, yearly (in its month, or spread over the year)
  *     or once (a one-off, in its month).
  *   - expenses only: COPY TO <next year> adds a copy of each monthly and yearly expense of the
- *     year to the next one, for planning it; one-off expenses are not copied.
+ *     year to the next one, for planning it; one-off expenses are not copied. A year without a plan
+ *     goes on with the last one before it (MaxValuation.planFor()): it shows COPY FROM <that year>,
+ *     and its first expense asks whether to copy the others too, as from then on only its own count.
  * The numbers come from MaxValuation (buildIncomeYear(), buildExpenseYear()); amounts in
  * another currency are converted at today's rates (MaxMarket), 1:1 until they load.
  * Server calls go through ApiClient, form messages through MaxForms.
@@ -35,14 +37,13 @@
   const ANNOUNCEMENT_SECONDS = 4;
   // Amounts are stored with 4 decimals at most.
   const AMOUNT_DECIMALS = 4;
-  const LARGEST_AMOUNT = 1e15;
   const PAYMENT_MONTH_HINTS = {
     yearly: 'Spread: a twelfth counts every month.',
     once: 'Paid a single time. Copy to the next year leaves it out.',
   };
 
   const { localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, monthName } = MaxFormat;
-  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy } = MaxForms;
+  const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, numberText } = MaxForms;
 
   // 'incomes' or 'expenses': the page this is, and the API collection it shows.
   const kind = document.body.dataset.money === 'expenses' ? 'expenses' : 'incomes';
@@ -346,10 +347,18 @@
         return row;
       }),
     );
-    listEmpty.textContent = 'No expense planned for ' + year + '.';
+    const standInYear = standInYearOf(year);
+    listEmpty.textContent = 'No expense planned for ' + year + (standInYear ? ' yet: those of ' + standInYear + ' count until you add one.' : '.');
     listEmpty.hidden = result.expenses.length > 0;
-    copyButton.hidden = !result.expenses.some(isRecurring);
-    if (!changing) copyButton.textContent = 'Copy to ' + (year + 1);
+    copyButton.hidden = !standInYear && !result.expenses.some(isRecurring);
+    if (!changing) copyButton.textContent = standInYear ? 'Copy from ' + standInYear : 'Copy to ' + (year + 1);
+  }
+
+  // The year whose monthly and yearly expenses count for `someYear` while it has none of its own,
+  // or null (always for the incomes).
+  function standInYearOf(someYear) {
+    const plan = MaxValuation.planFor(data.items, someYear);
+    return !isIncomes && plan.planYear !== someYear && plan.expenses.length > 0 ? plan.planYear : null;
   }
 
   // ==================== Forms ====================
@@ -407,7 +416,7 @@
     form.querySelector('[data-delete]').hidden = !item;
     const fields = form.elements;
     setCurrency(fields.namedItem('currency'), item ? item.currency : data.profile.mainCurrency);
-    fields.namedItem('amount').value = item ? String(item.amount) : '';
+    fields.namedItem('amount').value = item ? numberText(item.amount) : '';
     fields.namedItem('notes').value = item ? item.notes || '' : '';
 
     if (isIncomes) {
@@ -442,21 +451,10 @@
     render();
   }
 
-  // "1250.5", "1'250.50", "1 250,50", "1.250,50" and "1,250.50" are all 1250.5: with both
-  // marks the last one is the decimal mark, and a single comma alone is one too (phone
-  // keyboards in many languages type a comma), so "1,250" is 1.25. Several commas alone
-  // group thousands. null when it is not an amount above 0.
+  // The amount typed (MaxForms.parseNumber()), or null when it is not one above 0.
   function parseAmount(text) {
-    let cleaned = text.trim().replace(/[\s'’]/g, '');
-    const lastComma = cleaned.lastIndexOf(',');
-    const lastDot = cleaned.lastIndexOf('.');
-    const commaCount = cleaned.split(',').length - 1;
-    if (lastComma > lastDot && (lastDot >= 0 || commaCount === 1)) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
-    else cleaned = cleaned.replace(/,/g, '');
-    if (!/^\d+(\.\d+)?$/.test(cleaned)) return null;
-    const factor = 10 ** AMOUNT_DECIMALS;
-    const amount = Math.round(Number(cleaned) * factor) / factor;
-    return amount > 0 && amount < LARGEST_AMOUNT ? amount : null;
+    const amount = parseNumber(text, AMOUNT_DECIMALS);
+    return amount > 0 ? amount : null;
   }
 
   // Shows the field messages and puts the cursor in the first field that has one.
@@ -516,10 +514,19 @@
     if (fieldErrors) return refuse(fieldErrors);
 
     const changed = editing;
+    // The first expense of a year ends the count of those of the year before.
+    const standInYear = isIncomes || (changed && changed.year === item.year) ? null : standInYearOf(item.year);
+    const recurring = standInYear ? MaxValuation.planFor(data.items, item.year).expenses.filter((expense) => !(changed && expense.id === changed.id)) : [];
+    const copiesToo =
+      recurring.length > 0 &&
+      confirm(
+        'Copy the ' + expensesText(recurring.length) + ' of ' + standInYear + ' to ' + item.year + ' too?\n\n' + item.year + ' has no plan yet, so those of ' + standInYear + ' count for it. Once you add "' + name + '", only what is planned for ' + item.year + ' does.',
+      );
     changing = true;
     setBusy(form, true, 'Saving…');
     try {
       let saved;
+      if (copiesToo) await addCopies(recurring, item.year);
       if (isIncomes) saved = changed ? await ApiClient.updateIncome(profileId, changed.id, item) : await ApiClient.createIncome(profileId, item);
       else saved = changed ? await ApiClient.updateExpense(profileId, changed.id, item) : await ApiClient.createExpense(profileId, item);
       const index = changed ? data.items.findIndex((existing) => existing.id === changed.id) : -1;
@@ -581,12 +588,28 @@
     return count + (count === 1 ? ' expense' : ' expenses');
   }
 
-  // Adds a copy of each monthly and yearly expense of the year shown to the next year, then
-  // shows that year. One-off expenses stay where they are.
+  // Adds a copy of each of these expenses to a year. An error says how many were copied before it.
+  async function addCopies(expenses, targetYear) {
+    let copied = 0;
+    try {
+      for (const expense of expenses) {
+        data.items.push(await ApiClient.createExpense(profileId, { ...expense, year: targetYear }));
+        copied += 1;
+      }
+    } catch (error) {
+      error.message = 'Copied ' + copied + ' of ' + expenses.length + ': ' + error.message;
+      throw error;
+    }
+  }
+
+  // Adds a copy of each monthly and yearly expense of the year shown to the next year, or of the
+  // year that stands in for it to the year shown, then shows the copies. One-off expenses stay
+  // where they are.
   async function copyExpenses() {
     if (changing) return;
-    const sourceYear = year;
-    const targetYear = year + 1;
+    const standInYear = standInYearOf(year);
+    const sourceYear = standInYear || year;
+    const targetYear = standInYear ? year : year + 1;
     const ofYear = data.items.filter((expense) => expense.year === sourceYear);
     const toCopy = ofYear.filter(isRecurring);
     const oneOffCount = ofYear.length - toCopy.length;
@@ -600,18 +623,14 @@
     showListError('');
     copyButton.disabled = true;
     copyButton.textContent = 'Copying…';
-    let copied = 0;
     try {
-      for (const expense of toCopy) {
-        data.items.push(await ApiClient.createExpense(profileId, { ...expense, year: targetYear }));
-        copied += 1;
-      }
+      await addCopies(toCopy, targetYear);
       year = targetYear;
       saveAddress();
-      announce(expensesText(copied) + ' copied to ' + targetYear + '.');
+      announce(expensesText(toCopy.length) + ' copied to ' + targetYear + '.');
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      showListError('Copied ' + copied + ' of ' + toCopy.length + ': ' + error.message);
+      showListError(error.message);
     } finally {
       changing = false;
       copyButton.disabled = false;

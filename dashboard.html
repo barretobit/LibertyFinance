@@ -27,7 +27,7 @@
     <script src="js/appearance-options.js?v=3"></script>
     <script src="js/appearance.js?v=2"></script>
     <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=64" />
+    <link rel="stylesheet" href="css/app.css?v=65" />
     <link rel="stylesheet" href="css/navigation.css?v=2" />
     <script src="js/navigation.js?v=2"></script>
   </head>
@@ -66,6 +66,7 @@
                   <span class="change-pill" id="wealth-change" title="With the money moved in and out"></span>
                   <span id="wealth-dates"></span>
                 </p>
+                <p class="wealth-started" id="wealth-started" hidden></p>
               </div>
               <div class="period-picker" role="group" aria-label="Net Worth Period">
                 <button type="button" class="period-pick" data-wealth-period="ytd" aria-pressed="true" aria-label="Year to Date">YTD</button>
@@ -119,6 +120,7 @@
                 <dd class="awaits-rates" id="period-performance"></dd>
               </div>
             </dl>
+            <p class="max-note period-note" id="period-note" hidden></p>
             <p class="dashboard-rates period-rates" id="period-rates" role="status" hidden></p>
           </section>
 
@@ -184,12 +186,12 @@
                   </div>
                   <div class="auth-field">
                     <label class="auth-label" for="quick-quantity" id="quick-quantity-label">Shares</label>
-                    <input class="auth-input" id="quick-quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" aria-describedby="quick-quantity-error" />
+                    <input class="auth-input" id="quick-quantity" data-number="quantity" name="quantity" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" aria-describedby="quick-quantity-error" />
                     <small class="auth-field-error" id="quick-quantity-error" data-error-for="quantity" hidden></small>
                   </div>
                   <div class="auth-field">
                     <label class="auth-label" for="quick-price" id="quick-price-label">Price</label>
-                    <input class="auth-input" id="quick-price" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="quick-price-error" />
+                    <input class="auth-input" id="quick-price" data-number="quantity" name="unitprice" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0.00" aria-describedby="quick-price-error" />
                     <small class="auth-field-error" id="quick-price-error" data-error-for="unitprice" hidden></small>
                   </div>
                   <div class="auth-field">
@@ -460,17 +462,17 @@
 
     <script src="js/api-client.js?v=15"></script>
     <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=4"></script>
+    <script src="js/forms.js?v=5"></script>
     <script src="js/current-profile.js?v=1"></script>
     <script src="js/market.js?v=7"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=17"></script>
+    <script src="js/valuation.js?v=18"></script>
     <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/transactions.js?v=5"></script>
-    <script src="js/quick-update.js?v=5"></script>
+    <script src="js/transactions.js?v=6"></script>
+    <script src="js/quick-update.js?v=6"></script>
     <script src="js/wealth-chart.js?v=1"></script>
     <script src="js/dashboard-cards.js?v=1"></script>
-    <script src="js/dashboard.js?v=30"></script>
+    <script src="js/dashboard.js?v=31"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

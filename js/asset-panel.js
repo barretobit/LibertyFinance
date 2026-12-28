@@ -29,7 +29,7 @@ const MaxAssetPanel = (() => {
 
   function create(page) {
     const { localToday, money, percent, dayLabel } = MaxFormat;
-    const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber } = MaxForms;
+    const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, parsePercent, numberText } = MaxForms;
     const withoutCents = { cents: false };
 
     const panel = document.getElementById('assets-panel');
@@ -70,10 +70,6 @@ const MaxAssetPanel = (() => {
         if (!page.isChanging()) onClick();
       });
       return node;
-    }
-
-    function numberText(value) {
-      return value == null ? '' : String(value);
     }
 
     function day(date) {
@@ -237,8 +233,8 @@ const MaxAssetPanel = (() => {
       mortgageField.hidden = !MaxAssets.takesMortgage(account, asset);
       const change = asset ? MaxAssets.yearlyChange(asset.depreciationPercent) : { choice: isRealEstate ? 'same' : 'loses', percent: 0 };
       fields.namedItem('yearlychange').value = change.choice;
-      fields.namedItem('yearlypercent').value = change.percent ? String(change.percent) : '';
-      fields.namedItem('ownership').value = asset ? String(asset.ownershipPercent) : '100';
+      fields.namedItem('yearlypercent').value = change.percent ? numberText(change.percent) : '';
+      fields.namedItem('ownership').value = asset ? numberText(asset.ownershipPercent) : '100';
       updateAssetFields();
 
       page.render();
@@ -258,8 +254,8 @@ const MaxAssetPanel = (() => {
         purchaseValue: parseNumber(text('purchasevalue'), AMOUNT_DECIMALS),
         mortgage: parseNumber(text('mortgage'), AMOUNT_DECIMALS),
         yearlyChange: text('yearlychange'),
-        yearlyPercent: parseNumber(text('yearlypercent').replace('%', ''), PERCENT_DECIMALS),
-        ownership: parseNumber(text('ownership').replace('%', ''), PERCENT_DECIMALS),
+        yearlyPercent: parsePercent(text('yearlypercent'), PERCENT_DECIMALS),
+        ownership: parsePercent(text('ownership'), PERCENT_DECIMALS),
       };
       return MaxAssets.build(account, input, { existing: editingAsset, entries: editingAsset ? entriesOf(editingAsset.id) : [], today: localToday(), day });
     }

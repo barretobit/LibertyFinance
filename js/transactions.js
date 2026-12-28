@@ -11,6 +11,8 @@
  *   - buy, sell: metal by the gram, or shares with a symbol (as Randata names it). Quantity and
  *     UnitPrice are above 0, the price in the account's currency. Amount includes the fee: a buy
  *     is what it cost in all, a sell what it brought, negative.
+ * Metal can also come as a gift, or have a price nobody remembers (ORIGINS). Both are a buy at the
+ * market price of their day: a gift with amount 0, as it cost nothing (MaxValuation.isGift()).
  * Trading shares moves money inside the account, so it does not change its value; an account with
  * automatic values (metal, or an investment account that follows its shares) is worth what it
  * holds at the market price instead, so it takes buys and sells only (see js/valuation.js). Real
@@ -26,6 +28,8 @@ const MaxTransactions = (() => {
   const TYPE_NAMES = { deposit: 'Deposit', withdrawal: 'Withdrawal', valuation: 'Valuation', buy: 'Buy', sell: 'Sell' };
   const MONEY_TYPES = ['deposit', 'withdrawal', 'valuation'];
   const TRADE_TYPES = ['buy', 'sell'];
+  // How the user got metal, the first one picked.
+  const ORIGINS = { bought: 'I Bought It', gift: 'It Was a Gift', unknown: 'I Don’t Remember the Price' };
   const ASSET_ACCOUNT_TYPES = ['Real Estate', 'Tangible Asset'];
   // Amounts are stored with 4 decimals, grams with 6: less than this is no difference.
   const AMOUNT_FACTOR = 10000;
@@ -54,13 +58,22 @@ const MaxTransactions = (() => {
     return !ASSET_ACCOUNT_TYPES.includes(account.type);
   }
 
-  // The types a new transaction of the account can have, the first one picked. The type of an
-  // `existing` one is offered too (stored by Luc, for example), so changing it keeps its type.
-  function typesFor(account, existing) {
-    let types = [...MONEY_TYPES, ...TRADE_TYPES];
+  // Whether shares can be bought in the account: in one that follows its shares, and in one updated
+  // by hand only when it already has trades. There a buy leaves the value as it is, so to someone who
+  // starts, what was bought would look worth nothing.
+  function takesTrades(account, transactions) {
+    if (!takesTransactions(account) || account.type === 'Cash Account') return false;
+    return hasAutomaticValues(account) || transactions.some((transaction) => transaction.accountId === account.id && isTrade(transaction.type));
+  }
+
+  // The types a new transaction of the account can have, the first one picked. transactions: the
+  // profile's (see takesTrades()). The type of an `existing` one is offered too (stored by Luc, for
+  // example), so changing it keeps its type.
+  function typesFor(account, transactions, existing) {
+    let types = [...MONEY_TYPES];
     if (!takesTransactions(account)) types = [];
     else if (hasAutomaticValues(account)) types = [...TRADE_TYPES];
-    else if (account.type === 'Cash Account') types = [...MONEY_TYPES];
+    else if (takesTrades(account, transactions)) types.push(...TRADE_TYPES);
     if (existing && !types.includes(existing.type)) types.push(existing.type);
     return types;
   }
@@ -92,7 +105,8 @@ const MaxTransactions = (() => {
   // How the amount shows in the list: money into the account (direction 1), out of it (-1), or
   // neither (0: a valuation states a value, a share trade moves money inside the account).
   function movement(account, transaction) {
-    const size = Math.abs(transaction.amount || 0);
+    // A gift comes in with what it was worth.
+    const size = MaxValuation.isGift(transaction) ? transaction.quantity * transaction.unitPrice || 0 : Math.abs(transaction.amount || 0);
     const { type } = transaction;
     if (type === 'valuation') return { amount: transaction.amount || 0, direction: 0 };
     if (type === 'deposit' || (type === 'buy' && hasAutomaticValues(account))) return { amount: size, direction: 1 };
@@ -100,11 +114,18 @@ const MaxTransactions = (() => {
     return { amount: size, direction: 0 };
   }
 
+  // "Buy", or "Gift" for metal that was one.
+  function typeName(transaction) {
+    return MaxValuation.isGift(transaction) ? 'Gift' : TYPE_NAMES[transaction.type] || transaction.type;
+  }
+
   // The transaction the form's fields make, as ApiClient sends it, or { fieldErrors } with a
   // message per field.
   //   input: { type, date, amount, symbol, quantity, unitPrice, fee, total, notes }; a number is
   //     null when its field is empty and NaN when it is not a number. total takes the place of fee
-  //     in an account that holdsShares().
+  //     in an account that holdsShares(). For metal also origin (ORIGINS), and with another one than
+  //     'bought', marketPrice in place of unitPrice and fee: that of a gram that day, null when it
+  //     could not be loaded.
   //   existing: the transaction being changed, or null for a new one.
   //   transactions: the profile's; today: 'YYYY-MM-DD'.
   //   knownSymbols: a Set of the symbols that have a market price, or null when it could not be
@@ -119,15 +140,17 @@ const MaxTransactions = (() => {
     if (!date) fieldErrors.date = 'Pick the day it happened.';
     else if (dateChanged && date > today) fieldErrors.date = 'Pick today or an earlier day.';
     else if (dateChanged && hasOpening && date < account.openingDate) {
-      fieldErrors.date = 'The account is tracked from ' + account.openingDate + ', with what it held then. Pick that day or a later one.';
+      fieldErrors.date = 'The account is tracked from ' + account.openingDate + ', with what it held then. Pick that day or a later one' + (isMetal ? ', or add the grams to those it started with (its pencil).' : '.');
     }
 
     const transaction = { accountId: account.id, type, date, amount: 0, symbol: null, quantity: null, unitPrice: null, fee: null, notes: input.notes || '' };
 
     if (isTrade(type)) {
-      const { quantity, unitPrice, total } = input;
+      const { quantity, total } = input;
       const isPaidInTotal = holdsShares(account);
-      let { fee } = input;
+      const isPriced = !(isMetal && type === 'buy' && input.origin && input.origin !== 'bought');
+      const unitPrice = isPriced ? input.unitPrice : input.marketPrice;
+      let fee = isPriced ? input.fee : null;
       const symbol = isMetal ? null : (input.symbol || '').trim().toUpperCase();
       if (!isMetal && !symbol) fieldErrors.symbol = isPaidInTotal ? 'Pick a stock or fund from the list.' : 'Enter the symbol, for example AAPL or NESN.SW.';
       else if (isPaidInTotal && type === 'buy' && !transactions.some((other) => other.accountId === account.id && other.symbol === symbol)) {
@@ -143,7 +166,10 @@ const MaxTransactions = (() => {
         const heldText = MaxFormat.number(held, { maximumFractionDigits: 6 }) + (isMetal ? ' g' : ' of ' + (symbol || 'these shares'));
         if (quantity > held + SMALLEST_QUANTITY) fieldErrors.quantity = 'The account held ' + heldText + ' that day.';
       }
-      if (!(unitPrice > 0)) fieldErrors.unitprice = 'Enter a price above 0.';
+      if (!(unitPrice > 0)) {
+        if (isPriced) fieldErrors.unitprice = 'Enter a price above 0.' + (isMetal && type === 'buy' ? ' For a gift, or a price you don’t remember, pick it above.' : '');
+        else fieldErrors.origin = 'The market price could not be loaded. Try again in a moment.';
+      }
       if (isPaidInTotal) {
         const isBuy = type === 'buy';
         fee = quantity > 0 && unitPrice > 0 && total != null && !Number.isNaN(total) ? tradeFee(type, quantity, unitPrice, total, account.currency) : 0;
@@ -157,9 +183,10 @@ const MaxTransactions = (() => {
 
       // The stored amount stays when nothing it comes from changed: a bank's own rounding is kept.
       const sameTrade =
-        existing && existing.type === type && existing.quantity === quantity && existing.unitPrice === unitPrice && (existing.fee || 0) === (fee || 0);
+        existing && existing.type === type && existing.quantity === quantity && existing.unitPrice === unitPrice && (existing.fee || 0) === (fee || 0) && !MaxValuation.isGift(existing);
       let amount = sameTrade ? existing.amount : tradeAmount(type, quantity, unitPrice, fee);
       if (isPaidInTotal) amount = type === 'buy' ? total : -total || 0;
+      else if (!isPriced && input.origin === 'gift') amount = 0;
       Object.assign(transaction, { symbol, quantity, unitPrice, fee, amount });
     } else if (type === 'valuation') {
       if (input.amount == null || Number.isNaN(input.amount)) fieldErrors.amount = 'Enter what the account is worth, for example 1250.50.';
@@ -172,5 +199,5 @@ const MaxTransactions = (() => {
     return Object.keys(fieldErrors).length ? { fieldErrors } : { transaction };
   }
 
-  return { TYPE_NAMES, isTrade, isMetalAccount, hasAutomaticValues, holdsShares, takesTransactions, typesFor, tradeAmount, tradeFee, latestFirst, movement, build };
+  return { TYPE_NAMES, ORIGINS, isTrade, isMetalAccount, hasAutomaticValues, holdsShares, takesTransactions, takesTrades, typesFor, typeName, tradeAmount, tradeFee, latestFirst, movement, build };
 })();
