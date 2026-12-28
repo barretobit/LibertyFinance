@@ -7,6 +7,8 @@
 
 ![Liberty Finance](icons/social.png)
 
+**100% free, forever.** It is a private, non-commercial project: it will never charge you or ask you for money, and it is not connected to any company with a similar name.
+
 ## ✨ What It Does
 
 - **Dashboard**: net worth, cash flow, return, goals and a 12-month forecast, with the cards you pick

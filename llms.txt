@@ -5,6 +5,7 @@
 Things to know:
 
 - It runs in the browser at https://libertyfinance.ch/ and can be installed on a phone or tablet from the sign in page.
+- It is completely free: no paid plans, no fees, no purchases, and it never asks for money. It is a private, non-commercial project, not connected to any company with a similar name.
 - You need an account. Your data is kept online, so it is the same on all your devices. You can export everything as CSV files, or delete your account with all its data, in the settings.
 - You enter your accounts and transactions yourself. Prices and exchange rates come from market data.
 - Everything behind the sign in page is private, so it cannot be read or searched from outside.

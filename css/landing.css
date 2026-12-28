@@ -148,6 +148,16 @@ p {
   text-wrap: pretty;
 }
 
+.hero-free {
+  max-width: 34em;
+  margin-top: clamp(14px, 2.4vh, 22px);
+}
+
+.hero-free strong {
+  font-weight: 400;
+  color: var(--accent);
+}
+
 /* ===== Sign In, Create Account ===== */
 
 .doors {
@@ -389,6 +399,11 @@ p {
   max-width: 62em;
   font-size: 14px;
   color: var(--text-muted);
+}
+
+.small-print p + p,
+.disclaimer h2 + p + p {
+  margin-top: 12px;
 }
 
 .small-print a,
