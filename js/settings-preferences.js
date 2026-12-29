@@ -1,7 +1,7 @@
 /* ===== The preferences on the settings page (js/settings-preferences.js) =====
  *
  * js/preference-choices.js draws the choices, the same as in the game. Here: the cards of the
- * dashboard, which only the profiles have.
+ * dashboard, which only the account has.
  */
 
 const MaxSettingsPreferences = (() => {

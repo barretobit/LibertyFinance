@@ -14,7 +14,7 @@ const MaxStatus = (() => {
     return count + ' ' + (count === 1 ? singular : plural);
   }
 
-  // "GET /profiles/{id}, 500". The API gives no address for an error of its background work.
+  // "GET /accounts/{id}, 500". The API gives no address for an error of its background work.
   function placeOf(error) {
     if (!error.path) return 'Background work';
     return error.method + ' ' + error.path + (error.statusCode ? ', ' + error.statusCode : '');

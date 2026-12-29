@@ -745,7 +745,7 @@
     max-width: none;
   }
 
-  /* name and profile | currency | tools | period, on one line */
+  /* name | currency | tools | period, on one line */
   .wall-street-shell .wall-street-header {
     flex-wrap: nowrap;
     padding: 0 0 8px;

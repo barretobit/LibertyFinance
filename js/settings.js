@@ -1,33 +1,31 @@
 /* ===== Max settings (settings.html) =====
  *
- * The profile, the user signed in and their data; the look and the other preferences
+ * The user signed in and their data; the look and the other preferences
  * are in js/settings-preferences.js. A setting is a line with what it is now and a button; its form
  * opens under it, one at a time.
- *   - THIS PROFILE: the profile's name and main currency (the same as its pencil on home), its
- *     closed accounts (reopened on the portfolios page), SWITCH to the other profiles (home).
- *   - CUSTODIANS: the banks, brokers and other institutions that hold the profile's accounts,
+ *   - MAIN CURRENCY: the currency the totals show in, and the closed accounts (reopened on the
+ *     portfolios page).
+ *   - CUSTODIANS: the banks, brokers and other institutions that hold the user's accounts,
  *     each with how many open accounts it holds. + NEW adds one; tap one to rename it, change its
  *     notes or delete it (its accounts stay, without a custodian).
  *   - YOUR LOGIN: the name, email and username of the user signed in, the password (a new one
  *     signs out the other devices), SIGN OUT of the other devices or of this one.
- *   - YOUR DATA: EXPORT downloads everything in all profiles as CSV files in one zip
- *     (js/export.js). DELETE EVERYTHING deletes the user with all profiles, for good; it asks for
- *     the username and the password.
+ *   - YOUR DATA: EXPORT downloads everything as CSV files in one zip (js/export.js).
+ *     DELETE EVERYTHING deletes the user with all they have, for good; it asks for the username and
+ *     the password.
  * The version at the bottom is a button, on this page only: it opens the management page
  * (mgmt.html) once Randata accepts the key typed in the form under it, or at once while the key is
  * kept. settings.html#key opens that form.
  * Server calls go through ApiClient, form messages through MaxForms. Changing or deleting the login
  * needs the current password, which is sent to the API and never kept.
  *
- * The profile: ?profile=<id> in the address, else the current profile. No session: the
- * sign in page. Not one of the user's profiles: home. Refresh: pull the page down; an open
- * form keeps what was typed in it. Text that comes from the user or the server is written
+ * No session: the sign in page. Refresh: pull the page down; an open form keeps what was typed
+ * in it. Text that comes from the user or the server is written
  * with textContent only.
  */
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const HOME_PAGE = 'home.html';
   const MANAGEMENT_PAGE = 'mgmt.html';
   const ANNOUNCEMENT_SECONDS = 4;
 
@@ -37,8 +35,8 @@
   const loadingView = document.getElementById('money-loading');
   const errorView = document.getElementById('money-error');
   const contentView = document.getElementById('money-content');
-  const profileForm = document.getElementById('profile-form');
-  const profileStatus = document.getElementById('profile-status');
+  const currencyForm = document.getElementById('currency-form');
+  const currencyStatus = document.getElementById('currency-status');
   const userForm = document.getElementById('user-form');
   const passwordForm = document.getElementById('password-form');
   const deleteForm = document.getElementById('delete-form');
@@ -55,9 +53,7 @@
   const versionButton = document.getElementById('max-version');
   const keyForm = document.getElementById('key-form');
 
-  let profileId = null;
-  // { user, profiles, profile, custodians, accounts } as the API answered, kept up to date
-  // after each change.
+  // { user, custodians, accounts } as the API answered, kept up to date after each change.
   let data = null;
   let loading = false;
   let changing = false;
@@ -72,14 +68,6 @@
 
   function goToSignIn() {
     location.replace(SIGN_IN_PAGE);
-  }
-
-  function goHome() {
-    location.replace(HOME_PAGE);
-  }
-
-  function profileIdFromAddress() {
-    return Number(new URLSearchParams(location.search).get('profile')) || null;
   }
 
   // ==================== Drawing ====================
@@ -121,24 +109,17 @@
 
   function render() {
     if (!data) return;
-    document.getElementById('profile-name').textContent = data.profile.name;
-    MaxNavigation.showProfile(data);
-    document.title = 'Settings · ' + data.profile.name + ' · Liberty Finance';
-    setText('profile-value', data.profile.name + ' · ' + data.profile.mainCurrency);
+    const { user } = data;
+    MaxNavigation.showUser(data);
+    document.title = 'Settings · Liberty Finance';
+    setText('currency-value', user.mainCurrency);
     const closedCount = data.accounts.filter(isClosed).length;
     document.getElementById('closed-accounts-setting').hidden = closedCount === 0;
     setText('closed-accounts-value', closedCount === 1 ? '1 account, with its history.' : closedCount + ' accounts, with their history.');
-    const otherNames = data.profiles.filter((profile) => profile.id !== profileId).map((profile) => profile.name);
-    setText('other-profiles-value', otherNames.length ? otherNames.join(', ') : 'None yet.');
 
-    const { user } = data;
     setText('user-name', user.name);
     setText('user-value', user.username + ' · ' + user.email);
-    const profileNames = data.profiles.map((profile) => profile.name).join(', ');
-    setText(
-      'delete-warning',
-      'This deletes the login ' + user.username + ', ' + (data.profiles.length === 1 ? 'its profile (' : 'its ' + data.profiles.length + ' profiles (') + profileNames + ') and everything in ' + (data.profiles.length === 1 ? 'it' : 'them') + '. It is gone at once and cannot be brought back. Export your data first if you may want it.',
-    );
+    setText('delete-warning', 'This deletes the login ' + user.username + ' and everything in it: your portfolios, accounts, transactions, incomes, expenses, goals and debts. It is gone at once and cannot be brought back. Export your data first if you may want it.');
 
     document.querySelectorAll('[data-opens]').forEach((button) => {
       const isOpen = button.dataset.opens === openSettingForm;
@@ -194,13 +175,12 @@
   // Opens the form with what is there now, and closes the one that was open; null closes it.
   function openSetting(formId) {
     openSettingForm = formId;
-    [profileForm, userForm, passwordForm, deleteForm].forEach((settingForm) => {
+    [currencyForm, userForm, passwordForm, deleteForm].forEach((settingForm) => {
       clearErrors(settingForm);
       settingForm.reset();
       hidePasswords(settingForm);
     });
-    profileForm.elements.namedItem('name').value = data.profile.name;
-    setCurrency(profileForm.elements.namedItem('mainCurrency'), data.profile.mainCurrency);
+    setCurrency(currencyForm.elements.namedItem('maincurrency'), data.user.mainCurrency);
     ['name', 'email', 'username'].forEach((field) => {
       userForm.elements.namedItem(field).value = data.user[field];
     });
@@ -289,9 +269,7 @@
   // ==================== Your data ====================
 
   async function exportEverything() {
-    const [user, profiles] = await Promise.all([ApiClient.currentUser(), ApiClient.listProfiles()]);
-    const profilesData = await Promise.all(profiles.map((profile) => ApiClient.loadWholeProfile(profile.id)));
-    const files = MaxExport.filesOf({ name: user.name, email: user.email, username: user.username }, profilesData);
+    const files = MaxExport.filesOf(await ApiClient.loadAllData());
     const address = URL.createObjectURL(new Blob([MaxExport.zipOf(files, new Date())], { type: 'application/zip' }));
     const link = element('a');
     link.href = address;
@@ -310,49 +288,19 @@
     if (!fieldValue(deleteForm, 'currentpassword')) return refuse(deleteForm, 'currentpassword', 'Enter your current password.');
     const isDeleted = await submitSetting(deleteForm, 'Deleting…', () => ApiClient.deleteUser(fieldValue(deleteForm, 'currentpassword')));
     if (!isDeleted) return;
-    MaxCurrentProfile.save(null);
     goToSignIn();
   }
 
-  // ==================== Profile ====================
+  // ==================== Main currency ====================
 
-  function profileNameTaken(name) {
-    return data.profiles.some((profile) => profile.id !== profileId && profile.name.localeCompare(name, undefined, { sensitivity: 'base' }) === 0);
-  }
-
-  function profileNameError(message) {
-    return { message, fieldErrors: { name: message } };
-  }
-
-  async function saveProfile() {
-    if (changing || !data) return;
-    clearErrors(profileForm);
-    const name = profileForm.elements.namedItem('name').value.trim();
-    const mainCurrency = profileForm.elements.namedItem('mainCurrency').value;
-    if (!name) return showErrors(profileForm, profileNameError('Enter a name.'));
-    if (profileNameTaken(name)) return showErrors(profileForm, profileNameError('You already have a profile named ' + name + '.'));
-
-    changing = true;
-    setBusy(profileForm, true, 'Saving…');
-    try {
-      const saved = await ApiClient.updateProfile(profileId, { name, mainCurrency });
-      data.profile = saved;
-      data.profiles = data.profiles.map((profile) => (profile.id === saved.id ? saved : profile));
-      openSetting(null);
-      announce(profileStatus, 'Saved: ' + saved.name + ', in ' + saved.mainCurrency + '.');
-    } catch (error) {
-      if (error.status === 401) return goToSignIn();
-      // Deleted meanwhile (on another device, for example).
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        return goHome();
-      }
-      if (error.status === 409) return showErrors(profileForm, profileNameError('You already have a profile with this name.'));
-      showErrors(profileForm, error);
-    } finally {
-      changing = false;
-      setBusy(profileForm, false);
-    }
+  async function saveMainCurrency() {
+    clearErrors(currencyForm);
+    const isSaved = await submitSetting(currencyForm, 'Saving…', async () => {
+      data.user = await ApiClient.updateMainCurrency(fieldValue(currencyForm, 'maincurrency'));
+    });
+    if (!isSaved) return;
+    openSetting(null);
+    announce(currencyStatus, 'Saved: your totals show in ' + data.user.mainCurrency + ' now.');
   }
 
   // ==================== Custodians ====================
@@ -399,7 +347,7 @@
     changing = true;
     setBusy(form, true, 'Saving…');
     try {
-      const saved = changed ? await ApiClient.updateCustodian(profileId, changed.id, { name, notes }) : await ApiClient.createCustodian(profileId, { name, notes });
+      const saved = changed ? await ApiClient.updateCustodian(changed.id, { name, notes }) : await ApiClient.createCustodian({ name, notes });
       const index = changed ? data.custodians.findIndex((existing) => existing.id === changed.id) : -1;
       if (index >= 0) data.custodians[index] = saved;
       else data.custodians.push(saved);
@@ -428,7 +376,7 @@
     deleteButton.disabled = true;
     deleteButton.textContent = 'Deleting…';
     try {
-      await ApiClient.deleteCustodian(profileId, custodian.id);
+      await ApiClient.deleteCustodian(custodian.id);
       forget(custodian);
     } catch (error) {
       if (error.status === 401) return goToSignIn();
@@ -482,20 +430,11 @@
   async function start() {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    profileId = profileIdFromAddress() || MaxCurrentProfile.read();
-    if (!profileId) return goHome();
 
     loading = true;
     if (!data) showView('loading');
     try {
-      const [user, profiles, profileData] = await Promise.all([
-        ApiClient.currentUser(),
-        ApiClient.listProfiles(),
-        ApiClient.loadProfileData(profileId, ['custodians', 'accounts']),
-      ]);
-      if (!user) return goToSignIn();
-      MaxCurrentProfile.save(profileId);
-      data = { user, profiles, ...profileData };
+      data = await ApiClient.loadData(['custodians', 'accounts']);
 
       // The custodian being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).
@@ -521,10 +460,6 @@
       }
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        return goHome();
-      }
       if (data) showRefreshError(error);
       else showLoadError(error);
     } finally {
@@ -538,7 +473,7 @@
   MaxPullRefresh.enable({ refresh: start, isBusy: () => loading || changing });
 
   [
-    [profileForm, saveProfile],
+    [currencyForm, saveMainCurrency],
     [userForm, saveUser],
     [passwordForm, savePassword],
     [deleteForm, deleteEverything],

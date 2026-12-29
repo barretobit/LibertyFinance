@@ -167,7 +167,7 @@ const ApiClient = (() => {
     }
   }
 
-  // Deletes the signed-in user with every profile and everything in them, for good.
+  // Deletes the signed-in user with everything they have, for good.
   async function deleteUser(currentPassword) {
     await request('DELETE', '/auth/me', { currentPassword });
     forgetSessionKey();
@@ -183,35 +183,24 @@ const ApiClient = (() => {
     }
   }
 
-  // ==================== Profiles ====================
+  // ==================== The user's data ====================
 
-  // A profile is { id, name, mainCurrency, createdAt, updatedAt }: a separate set of
-  // finances of the signed-in user. Only name and mainCurrency are sent; the API sets
-  // the id and the times.
-  function profileBody(profile) {
-    return { name: profile.name, mainCurrency: profile.mainCurrency };
-  }
+  // What a user has, one list per collection.
+  const COLLECTIONS = new Set(['custodians', 'portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'debts', 'goals']);
 
-  function profilePath(profileId) {
-    return '/profiles/' + encodeURIComponent(String(profileId));
-  }
-
-  // The data inside a profile, one list per collection.
-  const PROFILE_COLLECTIONS = new Set(['custodians', 'portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'debts', 'goals']);
-
-  // Everything a profile holds.
-  const loadWholeProfile = (profileId) => loadProfileData(profileId, [...PROFILE_COLLECTIONS]);
+  // Everything the user has.
+  const loadAllData = () => loadData([...COLLECTIONS]);
 
   // A collection's name in the data of a page, where it differs.
   const DATA_KEYS = { 'asset-history': 'assetHistory' };
 
-  // The profile and the collections a page needs, in one call: { profile, accounts: [...],
-  // assetHistory: [...], ... }. Fails with status 404 when it is not one of the user's profiles.
-  async function loadProfileData(profileId, collections) {
-    const unknown = collections.find((collection) => !PROFILE_COLLECTIONS.has(collection));
-    if (unknown !== undefined) throw new ApiError('Unknown profile data: ' + unknown, 0);
-    const answer = await request('GET', profilePath(profileId) + '/data?collections=' + collections.join(','));
-    const data = { profile: answer.profile };
+  // The signed-in user and the collections a page needs, in one call: { user: { id, name, email,
+  // username, mainCurrency }, accounts: [...], assetHistory: [...], ... }.
+  async function loadData(collections) {
+    const unknown = collections.find((collection) => !COLLECTIONS.has(collection));
+    if (unknown !== undefined) throw new ApiError('Unknown data: ' + unknown, 0);
+    const answer = await request('GET', '/data?collections=' + collections.join(','));
+    const data = { user: answer.user };
     collections.forEach((collection) => {
       data[DATA_KEYS[collection] || collection] = answer.collections[collection];
     });
@@ -338,9 +327,9 @@ const ApiClient = (() => {
     };
   }
 
-  // /profiles/{profileId}/{collection}, or /profiles/{profileId}/{collection}/{id}.
-  function itemPath(profileId, collection, id) {
-    return profilePath(profileId) + '/' + collection + (id === undefined ? '' : '/' + encodeURIComponent(String(id)));
+  // /{collection}, or /{collection}/{id}.
+  function itemPath(collection, id) {
+    return '/' + collection + (id === undefined ? '' : '/' + encodeURIComponent(String(id)));
   }
 
   return {
@@ -352,50 +341,45 @@ const ApiClient = (() => {
     hasSession: () => Boolean(readSessionKey()),
     hasSavedSession,
     currentUser,
-    listProfiles: () => request('GET', '/profiles'),
-    createProfile: (profile) => request('POST', '/profiles', profileBody(profile)),
-    updateProfile: (profileId, profile) => request('PUT', profilePath(profileId), profileBody(profile)),
-    // Deletes the profile with everything in it.
-    deleteProfile: (profileId) => request('DELETE', profilePath(profileId)),
-    loadProfileData,
-    loadWholeProfile,
+    loadData,
+    loadAllData,
     loadMarket,
     // Each answers with what the API stored (with its id); delete answers nothing.
-    createIncome: (profileId, income) => request('POST', itemPath(profileId, 'incomes'), incomeBody(income)),
-    updateIncome: (profileId, id, income) => request('PUT', itemPath(profileId, 'incomes', id), incomeBody(income)),
-    deleteIncome: (profileId, id) => request('DELETE', itemPath(profileId, 'incomes', id)),
-    createExpense: (profileId, expense) => request('POST', itemPath(profileId, 'expenses'), expenseBody(expense)),
-    updateExpense: (profileId, id, expense) => request('PUT', itemPath(profileId, 'expenses', id), expenseBody(expense)),
-    deleteExpense: (profileId, id) => request('DELETE', itemPath(profileId, 'expenses', id)),
-    createDebt: (profileId, debt) => request('POST', itemPath(profileId, 'debts'), debtBody(debt)),
-    updateDebt: (profileId, id, debt) => request('PUT', itemPath(profileId, 'debts', id), debtBody(debt)),
-    deleteDebt: (profileId, id) => request('DELETE', itemPath(profileId, 'debts', id)),
+    createIncome: (income) => request('POST', itemPath('incomes'), incomeBody(income)),
+    updateIncome: (id, income) => request('PUT', itemPath('incomes', id), incomeBody(income)),
+    deleteIncome: (id) => request('DELETE', itemPath('incomes', id)),
+    createExpense: (expense) => request('POST', itemPath('expenses'), expenseBody(expense)),
+    updateExpense: (id, expense) => request('PUT', itemPath('expenses', id), expenseBody(expense)),
+    deleteExpense: (id) => request('DELETE', itemPath('expenses', id)),
+    createDebt: (debt) => request('POST', itemPath('debts'), debtBody(debt)),
+    updateDebt: (id, debt) => request('PUT', itemPath('debts', id), debtBody(debt)),
+    deleteDebt: (id) => request('DELETE', itemPath('debts', id)),
     // Refused (409) for a portfolio with accounts and for an account that ever held anything: that one
     // is closed instead (updateAccount() with disabledOn), so its history stays.
-    createPortfolio: (profileId, portfolio) => request('POST', itemPath(profileId, 'portfolios'), portfolioBody(portfolio)),
-    updatePortfolio: (profileId, id, portfolio) => request('PUT', itemPath(profileId, 'portfolios', id), portfolioBody(portfolio)),
-    deletePortfolio: (profileId, id) => request('DELETE', itemPath(profileId, 'portfolios', id)),
-    createCustodian: (profileId, custodian) => request('POST', itemPath(profileId, 'custodians'), custodianBody(custodian)),
-    updateCustodian: (profileId, id, custodian) => request('PUT', itemPath(profileId, 'custodians', id), custodianBody(custodian)),
+    createPortfolio: (portfolio) => request('POST', itemPath('portfolios'), portfolioBody(portfolio)),
+    updatePortfolio: (id, portfolio) => request('PUT', itemPath('portfolios', id), portfolioBody(portfolio)),
+    deletePortfolio: (id) => request('DELETE', itemPath('portfolios', id)),
+    createCustodian: (custodian) => request('POST', itemPath('custodians'), custodianBody(custodian)),
+    updateCustodian: (id, custodian) => request('PUT', itemPath('custodians', id), custodianBody(custodian)),
     // Its accounts stay, without a custodian.
-    deleteCustodian: (profileId, id) => request('DELETE', itemPath(profileId, 'custodians', id)),
+    deleteCustodian: (id) => request('DELETE', itemPath('custodians', id)),
     // A goal is saved with its allocations; deleting it keeps the accounts.
-    createGoal: (profileId, goal) => request('POST', itemPath(profileId, 'goals'), goalBody(goal)),
-    updateGoal: (profileId, id, goal) => request('PUT', itemPath(profileId, 'goals', id), goalBody(goal)),
-    deleteGoal: (profileId, id) => request('DELETE', itemPath(profileId, 'goals', id)),
-    createAccount: (profileId, account) => request('POST', itemPath(profileId, 'accounts'), accountBody(account)),
-    updateAccount: (profileId, id, account) => request('PUT', itemPath(profileId, 'accounts', id), accountBody(account)),
-    deleteAccount: (profileId, id) => request('DELETE', itemPath(profileId, 'accounts', id)),
-    createTransaction: (profileId, transaction) => request('POST', itemPath(profileId, 'transactions'), transactionBody(transaction)),
-    updateTransaction: (profileId, id, transaction) => request('PUT', itemPath(profileId, 'transactions', id), transactionBody(transaction)),
-    deleteTransaction: (profileId, id) => request('DELETE', itemPath(profileId, 'transactions', id)),
-    createAsset: (profileId, asset) => request('POST', itemPath(profileId, 'assets'), assetBody(asset)),
-    updateAsset: (profileId, id, asset) => request('PUT', itemPath(profileId, 'assets', id), assetBody(asset)),
+    createGoal: (goal) => request('POST', itemPath('goals'), goalBody(goal)),
+    updateGoal: (id, goal) => request('PUT', itemPath('goals', id), goalBody(goal)),
+    deleteGoal: (id) => request('DELETE', itemPath('goals', id)),
+    createAccount: (account) => request('POST', itemPath('accounts'), accountBody(account)),
+    updateAccount: (id, account) => request('PUT', itemPath('accounts', id), accountBody(account)),
+    deleteAccount: (id) => request('DELETE', itemPath('accounts', id)),
+    createTransaction: (transaction) => request('POST', itemPath('transactions'), transactionBody(transaction)),
+    updateTransaction: (id, transaction) => request('PUT', itemPath('transactions', id), transactionBody(transaction)),
+    deleteTransaction: (id) => request('DELETE', itemPath('transactions', id)),
+    createAsset: (asset) => request('POST', itemPath('assets'), assetBody(asset)),
+    updateAsset: (id, asset) => request('PUT', itemPath('assets', id), assetBody(asset)),
     // Deletes its history too.
-    deleteAsset: (profileId, id) => request('DELETE', itemPath(profileId, 'assets', id)),
-    createAssetHistory: (profileId, entry) => request('POST', itemPath(profileId, 'asset-history'), assetHistoryBody(entry)),
-    updateAssetHistory: (profileId, id, entry) => request('PUT', itemPath(profileId, 'asset-history', id), assetHistoryBody(entry)),
-    deleteAssetHistory: (profileId, id) => request('DELETE', itemPath(profileId, 'asset-history', id)),
+    deleteAsset: (id) => request('DELETE', itemPath('assets', id)),
+    createAssetHistory: (entry) => request('POST', itemPath('asset-history'), assetHistoryBody(entry)),
+    updateAssetHistory: (id, entry) => request('PUT', itemPath('asset-history', id), assetHistoryBody(entry)),
+    deleteAssetHistory: (id) => request('DELETE', itemPath('asset-history', id)),
     login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
       startSession('/auth/register', {
@@ -403,8 +387,11 @@ const ApiClient = (() => {
         email: details.email,
         username: details.username,
         password: details.password,
+        mainCurrency: details.mainCurrency,
       }),
     logout,
+    // The currency the totals show in. Answers the user, as updateUser() does.
+    updateMainCurrency: (mainCurrency) => request('PUT', '/auth/main-currency', { mainCurrency }),
     // What a user changes about their own login. Each needs the current password, but ending the
     // sessions on the other devices. A wrong one is a field error (currentpassword).
     updateUser: ({ name, email, username }, currentPassword) => request('PUT', '/auth/me', { name, email, username, currentPassword }),

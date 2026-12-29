@@ -13,8 +13,8 @@
  * MaxForms. Text that comes from the user or the server is written with textContent only.
  *
  * MaxAssetPanel.create(page) wires the markup of portfolios.html; js/portfolios.js holds the
- * profile's data and draws the page. `page` gives it:
- *   data(), profileId(); isChanging(), setChanging(flag): a save is running, on the whole page;
+ * user's data and draws the page. `page` gives it:
+ *   data(); isChanging(), setChanging(flag): a save is running, on the whole page;
  *   apply(changes): puts new lists into the data and draws the page; render(): draws the page;
  *   closeOtherForms(); goToSignIn().
  */
@@ -280,7 +280,7 @@ const MaxAssetPanel = (() => {
       if (fieldErrors) return refuse(assetForm, fieldErrors);
       const changed = editingAsset;
       await submitting(assetForm, async () => {
-        const saved = changed ? await ApiClient.updateAsset(page.profileId(), changed.id, asset) : await ApiClient.createAsset(page.profileId(), asset);
+        const saved = changed ? await ApiClient.updateAsset(changed.id, asset) : await ApiClient.createAsset(asset);
         openAssetId = saved.id;
         entriesShown = ENTRIES_SHOWN;
         closeForms();
@@ -295,7 +295,7 @@ const MaxAssetPanel = (() => {
       const withHistory = entriesOf(asset.id).length ? ' with its history' : '';
       if (!confirm('Delete "' + asset.name + '"' + withHistory + '?\n\nThis cannot be undone. If you sold it, use Sell instead: it keeps the past values.')) return;
       await deleting(assetForm, async () => {
-        await ignoringMissing(ApiClient.deleteAsset(page.profileId(), asset.id));
+        await ignoringMissing(ApiClient.deleteAsset(asset.id));
         openAssetId = null;
         closeForms();
         const { assets, assetHistory } = page.data();
@@ -350,7 +350,7 @@ const MaxAssetPanel = (() => {
           return;
         }
         const details = { assetId, kind, date, amount };
-        const saved = existing ? await ApiClient.updateAssetHistory(page.profileId(), existing.id, details) : await ApiClient.createAssetHistory(page.profileId(), details);
+        const saved = existing ? await ApiClient.updateAssetHistory(existing.id, details) : await ApiClient.createAssetHistory(details);
         closeForms();
         page.apply({ assetHistory: [...page.data().assetHistory.filter((other) => other.id !== saved.id), saved] });
         announce(existing ? 'Saved.' : 'Added.');
@@ -359,7 +359,7 @@ const MaxAssetPanel = (() => {
 
     // saleDate and saleValue null: not sold after all.
     async function saveSale(asset, saleDate, saleValue) {
-      const saved = await ApiClient.updateAsset(page.profileId(), asset.id, { ...asset, saleDate, saleValue });
+      const saved = await ApiClient.updateAsset(asset.id, { ...asset, saleDate, saleValue });
       closeForms();
       page.apply({ assets: page.data().assets.map((existing) => (existing.id === saved.id ? saved : existing)) });
     }
@@ -378,7 +378,7 @@ const MaxAssetPanel = (() => {
       }
       if (!confirm('Delete the ' + kind + ' of ' + day(existing.date) + ' (' + money(existing.amount, asset.currency) + ')?\n\nThis cannot be undone.')) return;
       await deleting(entryForm, async () => {
-        await ignoringMissing(ApiClient.deleteAssetHistory(page.profileId(), existing.id));
+        await ignoringMissing(ApiClient.deleteAssetHistory(existing.id));
         closeForms();
         page.apply({ assetHistory: page.data().assetHistory.filter((other) => other.id !== existing.id) });
         announce('Deleted.');

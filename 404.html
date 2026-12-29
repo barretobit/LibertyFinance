@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <!-- GitHub Pages shows this page for an address that has no file. It sends the addresses from
          before v2.36 on to where the pages are now: Max was in max/, Luc at the root of the site.
-         status.html, stats.html and luc/randata.html became tabs of mgmt.html in v2.42 and v2.43.
+         status.html, stats.html and luc/randata.html became tabs of mgmt.html in v2.42 and v2.43,
+         and the dashboard took the place of home.html in v2.52.
          Self-contained: its own address can be anything, so it loads no other file. -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
@@ -35,7 +36,8 @@
     <script>
       (() => {
         const LUC_PAGES = ['luc.html', 'app.html', 'market.html', 'game-v2.html'];
-        const TAB_PAGES = {
+        const REPLACED_PAGES = {
+          'home.html': 'dashboard.html',
           'status.html': 'mgmt.html#randata',
           'stats.html': 'mgmt.html#stats',
           'randata.html': 'mgmt.html#randata',
@@ -55,8 +57,8 @@
         // The whole address after the site's folder, or null.
         function newAddress() {
           const moved = newPage();
-          const tab = TAB_PAGES[moved === null ? page : moved];
-          if (tab) return tab;
+          const replacement = REPLACED_PAGES[moved === null ? page : moved];
+          if (replacement) return replacement;
           return moved === null ? null : moved + location.search + location.hash;
         }
 

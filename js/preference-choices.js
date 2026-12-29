@@ -48,7 +48,6 @@ const MaxPreferenceChoices = (() => {
     ],
     dashboard: [
       { key: 'period', name: 'Opens On', kind: 'segments', note: 'The period its cards show first.' },
-      { key: 'startPage', name: 'After Signing In', kind: 'segments' },
     ],
   };
 

@@ -28,7 +28,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v44';
+const CACHE = CACHE_PREFIX + 'v45';
 const FILES = [
   './',
   'index.html',
@@ -36,7 +36,6 @@ const FILES = [
   'disclaimer.html',
   'privacy.html',
   'terms.html',
-  'home.html',
   'dashboard.html',
   'incomes.html',
   'expenses.html',
@@ -54,7 +53,6 @@ const FILES = [
   'css/sign-in.css',
   'css/navigation.css',
   'css/settings.css',
-  'css/home-buttons.css',
   'fonts/oswald.woff2',
   'fonts/share-tech-mono.woff2',
   'css/wall-street.css',
@@ -65,12 +63,9 @@ const FILES = [
   'css/game-settings.css',
   'js/api-client.js',
   'js/forms.js',
-  'js/current-profile.js',
   'js/landing.js',
   'js/goatcounter.js',
   'js/app.js',
-  'js/home-buttons.js',
-  'js/home.js',
   'js/market.js',
   'js/valuation.js',
   'js/pull-refresh.js',
@@ -163,7 +158,7 @@ function isLucFile(url) {
   return url.startsWith(new URL('luc/', location.href).href);
 }
 
-// The address a file is kept under: without its "?v=43", "?profile=9" or "#register".
+// The address a file is kept under: without its "?v=43", "?year=2026" or "#register".
 function keptAddress(url) {
   const { origin, pathname } = new URL(url);
   return origin + pathname;

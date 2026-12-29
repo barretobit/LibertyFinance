@@ -6,7 +6,7 @@
  * size is an attribute of the root element: data-letters, data-motion, data-scan-lines, data-menu,
  * data-width and, in the game, data-ticket.
  *
- * The profiles and the game (<html data-app="game">) offer the same choices, and each keeps its own:
+ * The account and the game (<html data-app="game">) offer the same choices, and each keeps its own:
  * another original, another key. Only what the other one has no place for is in one of them: the
  * dashboard's cards and the page after signing in, and the order ticket of the game. A new choice
  * belongs into BOTH, and then into js/preference-choices.js, which shows them in both.
@@ -25,7 +25,7 @@ const MaxPreferences = (() => {
   const KEY = isGame ? 'liberty-finance-max-game-appearance' : 'liberty-finance-max-preferences';
   // Whether the login has what is kept here: 'saved', 'waiting' for that, or nothing: never tried.
   const STATE_KEY = KEY + '-state';
-  // The same of the profiles and of the game, for a new login.
+  // The same of the account and of the game, for a new login.
   const STATE_KEYS = ['liberty-finance-max-preferences-state', 'liberty-finance-max-game-appearance-state'];
   const { LISTS, LOOKS } = MaxAppearanceOptions;
   const surfacesOf = (scheme) => LISTS.surface.filter((surface) => surface.scheme === scheme);
@@ -49,12 +49,11 @@ const MaxPreferences = (() => {
     ],
     cents: [{ id: 'lists', name: 'In Lists', title: 'Totals are always rounded' }, { id: 'never', name: 'Never' }],
   };
-  const PROFILES_ONLY = {
-    startPage: [{ id: 'profiles', name: 'Your Profiles' }, { id: 'dashboard', name: 'Last Profile' }],
+  const ACCOUNT_ONLY = {
     period: [{ id: 'ytd', name: 'YTD', title: 'This Year' }, { id: '3m', name: '3M', title: 'Last 3 Months' }, { id: '6m', name: '6M', title: 'Last 6 Months' }, { id: '1y', name: '1Y', title: 'Last 12 Months' }],
   };
   const GAME_ONLY = { ticket: LISTS.ticket };
-  const CHOICES = { ...BOTH, ...(isGame ? GAME_ONLY : PROFILES_ONLY) };
+  const CHOICES = { ...BOTH, ...(isGame ? GAME_ONLY : ACCOUNT_ONLY) };
 
   // The dashboard's cards below net worth, which always comes first.
   const CARDS = [
@@ -73,7 +72,7 @@ const MaxPreferences = (() => {
   const ORIGINAL = {
     ...choicesOfLook(isGame ? 'vaulty' : 'liberty'),
     theme: 'dark', market: 'classic', textSize: 'medium', density: 'cozy', motion: 'system', numbers: 'comma', cents: 'lists',
-    ...(isGame ? { menu: 'top', width: 'wide', ticket: 'right' } : { menu: 'side', width: 'narrow', startPage: 'profiles', period: 'ytd', cards: CARDS.map((card) => card.id), hiddenCards: [] }),
+    ...(isGame ? { menu: 'top', width: 'wide', ticket: 'right' } : { menu: 'side', width: 'narrow', period: 'ytd', cards: CARDS.map((card) => card.id), hiddenCards: [] }),
   };
 
   // What the stylesheets read from the root element.

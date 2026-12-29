@@ -432,12 +432,10 @@ textarea {
   color: var(--auth-text-muted);
 }
 
-/* ===== Home (home.html): the landing page after sign in =====
+/* ===== The frame of every page after signing in =====
  *
  * One column, 560px at most, from the top of the screen down (no vertical centering:
- * the page grows with the profiles). The footer sits at the bottom of short pages.
- * Kept short: the brand and the greeting centered, a row per profile with NEW PROFILE as
- * the last one, then a single line with who is signed in.
+ * the pages grow with their data). The footer sits at the bottom of short pages.
  */
 
 .home-shell {
@@ -466,25 +464,10 @@ textarea {
   padding: 4px 2px 20px;
 }
 
-.home-brand {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  text-align: center;
-}
-
 .home-brand-badge {
   font-size: var(--type-small);
   letter-spacing: var(--spacing-label);
   color: var(--auth-text-secondary);
-}
-
-.home-brand-title {
-  font-family: var(--auth-font-title);
-  font-size: calc(22px * var(--look-text));
-  font-weight: 700;
-  letter-spacing: var(--spacing-title);
-  color: var(--auth-text);
 }
 
 .home-main {
@@ -592,19 +575,6 @@ textarea {
   }
 }
 
-.home-hello {
-  margin: 0;
-  padding: 12px 4px 10px;
-  font-family: var(--auth-font-title);
-  font-size: clamp(30px, 8vw, 42px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: var(--spacing-figure);
-  text-align: center;
-  color: var(--auth-text);
-  overflow-wrap: anywhere;
-}
-
 .home-panel {
   padding: var(--card-pad);
   background: var(--look-panel);
@@ -683,140 +653,9 @@ textarea {
   display: none;
 }
 
-/* ===== Profiles ===== */
+/* ===== What a page can do: a pencil, a form, the start of an empty list ===== */
 
-.home-profiles {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-
-.home-profiles-title {
-  margin: 0 0 2px;
-  padding: 0 4px;
-  font-family: var(--auth-font-body);
-  font-size: var(--type-small);
-  font-weight: var(--look-strong);
-  letter-spacing: var(--spacing-label);
-  color: var(--auth-text-muted);
-}
-
-.home-profiles .home-announcement {
-  margin: 0 0 6px;
-  text-align: center;
-}
-
-.profile-list {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A row: the link to the dashboard (initial, name, currency code) and the pencil, in one box. */
-.profile-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  background: var(--look-panel);
-  border: 1px solid var(--hairline);
-  border-radius: calc(var(--auth-radius-large) * 1.1);
-  transition: border-color 0.2s, box-shadow 0.2s, transform 0.3s var(--ease);
-}
-
-.profile-item:has(.profile-card[aria-current="true"]) {
-  border-color: var(--look-accent-line);
-  box-shadow: 0 0 30px var(--auth-accent-glow);
-}
-
-.profile-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  min-height: 64px;
-  padding: 11px 12px 11px 11px;
-  border-radius: var(--auth-radius);
-  color: var(--auth-text);
-  font-family: var(--auth-font-body);
-  text-align: left;
-  cursor: pointer;
-  touch-action: manipulation;
-  min-height: 72px;
-  padding: 13px 12px 13px 14px;
-}
-
-/* NEW PROFILE: a quiet, dashed row, its sign under the initials of the profiles. */
-.profile-new {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 60px;
-  padding: 9px 14px;
-  background: transparent;
-  border: 1px dashed var(--look-line-strong);
-  border-radius: calc(var(--auth-radius-large) * 1.1);
-  color: var(--auth-text-muted);
-  font-family: var(--auth-font-body);
-  font-size: var(--type-body);
-  font-weight: var(--look-strong);
-  letter-spacing: var(--spacing-label);
-  text-align: left;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: border-color 0.2s, color 0.2s, background 0.2s;
-}
-
-.profile-new-sign {
-  flex: none;
-  width: 40px;
-  font-size: var(--type-title);
-  line-height: 1;
-  text-align: center;
-  color: var(--auth-accent);
-}
-
-.profile-initial {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: var(--auth-radius);
-  background: var(--auth-accent-glow);
-  color: var(--auth-accent);
-  font-family: var(--auth-font-title);
-  font-size: calc(19px * var(--look-text));
-  font-weight: 700;
-}
-
-.profile-card[aria-current="true"] .profile-initial {
-  background: var(--look-accent-fill);
-  color: var(--look-on-accent);
-}
-
-.profile-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--auth-font-title);
-  font-size: var(--type-large);
-  font-weight: var(--look-strong);
-  letter-spacing: var(--spacing-title);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-currency {
-  flex: none;
-  font-size: var(--type-small);
-  letter-spacing: var(--spacing-label);
-  color: var(--auth-text-secondary);
-}
-
-/* EDIT: a quiet pencil beside the row; lit up while its form is open. */
+/* EDIT: a quiet pencil beside a row; lit up while its form is open. */
 .profile-edit {
   display: grid;
   place-items: center;
@@ -868,10 +707,6 @@ textarea {
   font-weight: var(--look-strong);
   letter-spacing: var(--spacing-label);
   color: var(--auth-text);
-}
-
-.profile-form {
-  margin-top: 6px;
 }
 
 .profile-form-title {
@@ -941,56 +776,6 @@ textarea {
   cursor: progress;
 }
 
-/* ----- Who is signed in: one quiet line under the profiles ----- */
-
-.home-account {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin-top: 4px;
-  padding: 0 4px;
-}
-
-.home-account .home-sign-out {
-  flex: none;
-}
-
-.home-account-user {
-  margin: 0;
-  min-width: 0;
-  font-size: var(--type-small);
-  letter-spacing: var(--spacing-label);
-  color: var(--auth-text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.home-account-name {
-  color: var(--auth-text);
-}
-
-/* Plain text, on the home page and in the settings. */
-.home-sign-out {
-  min-height: 44px;
-  margin-right: -12px;
-  padding: 0 12px;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-pill);
-  color: var(--auth-text-muted);
-  font-family: var(--auth-font-body);
-  font-size: var(--type-small);
-  letter-spacing: var(--spacing-label);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: color 0.2s;
-}
-
-.home-sign-out:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
 /* A select that looks like the text fields, with its own arrow. */
 .auth-select {
   -webkit-appearance: none;
@@ -1007,29 +792,12 @@ textarea {
   cursor: pointer;
 }
 
-/* .max-footer (below) comes later and would win: both classes, so the footer of home and
-   dashboard really sits at the bottom of a short page. */
+/* .max-footer (below) comes later and would win: both classes, so the footer really
+   sits at the bottom of a short page. */
 .max-footer.home-footer {
   margin-top: auto;
   margin-bottom: 0;
   padding-top: 24px;
-}
-
-/* Computers: the page starts lower, so it does not hang from the top of a tall screen. A
-   fixed distance, not centered: nothing moves when the form opens. */
-@media (min-width: 900px) and (min-height: 700px) {
-  .home-page {
-    padding-top: 11vh;
-  }
-  .home-page .home-header,
-  .home-page .home-main {
-    max-width: 480px;
-  }
-}
-
-/* Profile cards are links to the dashboard. */
-a.profile-card {
-  text-decoration: none;
 }
 
 /* ===== Dashboard (dashboard.html) =====
@@ -1039,7 +807,7 @@ a.profile-card {
  * performance, then the trend, the forecast and the places card, each across both columns.
  */
 
-/* The page's name on the left, large, with a line above it (the day, or the profile's name); on the
+/* The page's name on the left, large, with a line above it (the day, or the app's name); on the
    right, on a phone, the search. */
 .dashboard-header,
 .money-header {
@@ -1287,7 +1055,7 @@ a.profile-card {
   border-top: 1px solid var(--hairline);
 }
 
-/* Without a chart above it (a new profile). */
+/* Without a chart above it (a new account). */
 .wealth-chart[hidden] + .wealth-foot {
   margin-top: 20px;
 }
@@ -2164,7 +1932,7 @@ a.profile-card {
 
 /* ===== Incomes and expenses (incomes.html, expenses.html) =====
  *
- * One column on a phone, as home. The header: the page's name, the profile's name above it. Then the
+ * One column on a phone. The header: the page's name, the app's name above it. Then the
  * year card (‹ year › and the year's figures) and the list card: incomes by month,
  * expenses the costliest first, each a row to tap to change it. On a computer (900px and
  * wider) the page is as wide as the dashboard: the year card on the left, staying in view,
@@ -2968,7 +2736,9 @@ a.profile-card {
   border-top: 0;
 }
 
-.setting:last-child {
+/* The last one that shows. */
+.setting:last-child,
+.setting:has(+ .setting[hidden]:last-child) {
   padding-bottom: 0;
 }
 
@@ -3316,18 +3086,8 @@ a.home-panel-action {
 }
 
 @media (hover: hover) {
-  .profile-item:has(.profile-card:hover) {
-    border-color: var(--look-accent-line);
-  }
-  .profile-new:hover {
-    background: var(--wash);
-    color: var(--auth-text);
-  }
   .profile-edit[aria-expanded="false"]:hover {
     color: var(--auth-accent);
-  }
-  .home-sign-out:not(:disabled):hover {
-    color: var(--auth-danger);
   }
   .profile-edit[aria-expanded="false"]:hover,
   .profile-delete:not(:disabled):hover {
@@ -4392,8 +4152,8 @@ button.max-version::before {
 
 :root[data-letters="capitals"] :is(
   .auth-badge, .auth-label, .auth-status, .auth-button, .auth-reveal, .auth-switch-button,
-  .home-brand-badge, .home-brand-title, .home-hello, .home-panel-title, .home-panel-action, .home-profiles-title,
-  .home-account-user, .home-sign-out, .profile-new, .profile-name, .profile-empty-title, .profile-form-title,
+  .home-brand-badge, .home-panel-title, .home-panel-action,
+  .profile-empty-title, .profile-form-title,
   .form-button, .profile-delete, .dashboard-profile, .dashboard-label, .dashboard-figure dt, .period-pick,
   .portfolio-period, .portfolio-name, .investments-dates, .slides-label, .slides-dates, .year-label,
   .chart-point-name, .chart-value dt, .trend-statistics th, .footer-action, .income-month-name, .income-total,
@@ -4474,23 +4234,6 @@ button.max-version::before {
   .asset-action {
     padding: 0 5px;
     letter-spacing: 0;
-  }
-  /* Profiles: more room for the name. */
-  .profile-card {
-    gap: 10px;
-    padding: 8px;
-  }
-  .profile-initial {
-    width: 36px;
-    height: 36px;
-    font-size: var(--type-large);
-  }
-  .profile-new {
-    gap: 10px;
-    padding: 7px 8px;
-  }
-  .profile-new-sign {
-    width: 36px;
   }
   /* Dashboard: more room for the portfolio's and the account's name. */
   .portfolio-row,

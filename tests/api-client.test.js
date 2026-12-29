@@ -220,47 +220,32 @@ test('hasSavedSession tells a stored session key from one kept only in memory', 
   assert.strictEqual(blockedClient.hasSavedSession(), false);
 });
 
-test('profiles: list, create, update and delete call /profiles with the session key', async () => {
-  const profile = { id: 7, name: 'Personal', mainCurrency: 'CHF', createdAt: '2026-12-17T10:00:00Z', updatedAt: '2026-12-17T10:00:00Z' };
-  const { fetch, calls } = fakeFetch(200, profile);
+test('the main currency: sent when creating an account, and changed without the password', async () => {
+  const { fetch, calls } = fakeFetch(200, { token: 'key-7', user: { id: 1, mainCurrency: 'EUR' } });
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-7' }));
-
-  await ApiClient.listProfiles();
-  await ApiClient.createProfile({ name: 'Personal', mainCurrency: 'CHF', id: 99, createdAt: 'ignored' });
-  await ApiClient.updateProfile(7, { name: 'Family', mainCurrency: 'EUR' });
-  await ApiClient.deleteProfile(7);
-
-  assert.deepStrictEqual(
-    calls.map((call) => call.options.method + ' ' + call.url),
-    ['GET https://libertyfinance.runasp.net/profiles', 'POST https://libertyfinance.runasp.net/profiles', 'PUT https://libertyfinance.runasp.net/profiles/7', 'DELETE https://libertyfinance.runasp.net/profiles/7']
-  );
-  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { name: 'Personal', mainCurrency: 'CHF' });
-  assert.deepStrictEqual(JSON.parse(calls[2].options.body), { name: 'Family', mainCurrency: 'EUR' });
-  assert.strictEqual(calls[3].options.body, undefined);
-  for (const call of calls) assert.strictEqual(call.options.headers.Authorization, 'Bearer key-7');
+  await ApiClient.register({ name: 'Ana', email: 'ana@example.com', username: 'ana', password: 'a long password', mainCurrency: 'EUR' });
+  await ApiClient.updateMainCurrency('USD');
+  assert.strictEqual(JSON.parse(calls[0].options.body).mainCurrency, 'EUR');
+  assert.strictEqual(calls[1].options.method + ' ' + calls[1].url, 'PUT https://libertyfinance.runasp.net/auth/main-currency');
+  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { mainCurrency: 'USD' });
 });
 
-test('a profile id cannot change the path it is sent to', async () => {
-  const { fetch, calls } = fakeFetch(204);
-  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-8' }));
-  await ApiClient.deleteProfile('7/../../auth/logout');
-  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/profiles/7%2F..%2F..%2Fauth%2Flogout');
-});
-
-test('a missing profile gets a readable message', async () => {
+test('something missing gets a readable message', async () => {
   const ApiClient = loadClient(fakeFetch(404).fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-9' }));
-  await assert.rejects(ApiClient.deleteProfile(1), (error) => error.status === 404 && /Not found/.test(error.message));
+  await assert.rejects(ApiClient.deletePortfolio(1), (error) => error.status === 404 && /Not found/.test(error.message));
 });
 
-test("a profile's data comes in one call, and only known collections are asked for", async () => {
-  const profile = { id: 4, name: 'Personal', mainCurrency: 'CHF' };
-  const { fetch, calls } = fakeFetch(200, { profile, collections: { accounts: [{ id: 1 }], 'asset-history': [{ id: 2 }] } });
+test("the user's data comes in one call, and only known collections are asked for", async () => {
+  const user = { id: 4, name: 'Ana', mainCurrency: 'CHF' };
+  const { fetch, calls } = fakeFetch(200, { user, collections: { accounts: [{ id: 1 }], 'asset-history': [{ id: 2 }] } });
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-10' }));
-  assert.deepStrictEqual(await ApiClient.loadProfileData(4, ['accounts', 'asset-history']), { profile, accounts: [{ id: 1 }], assetHistory: [{ id: 2 }] });
-  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/profiles/4/data?collections=accounts,asset-history');
+  assert.deepStrictEqual(await ApiClient.loadData(['accounts', 'asset-history']), { user, accounts: [{ id: 1 }], assetHistory: [{ id: 2 }] });
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/data?collections=accounts,asset-history');
   assert.strictEqual(calls[0].options.headers.Authorization, 'Bearer key-10');
-  await assert.rejects(ApiClient.loadProfileData(4, ['accounts', '../auth/me']), /Unknown profile data/);
+  await assert.rejects(ApiClient.loadData(['accounts', '../auth/me']), /Unknown data/);
   assert.strictEqual(calls.length, 1);
+  await ApiClient.loadAllData();
+  assert.strictEqual(calls[1].url, 'https://libertyfinance.runasp.net/data?collections=custodians,portfolios,accounts,transactions,assets,asset-history,incomes,expenses,debts,goals');
 });
 
 test('incomes and expenses: create, update and delete send only the stored fields', async () => {
@@ -269,15 +254,15 @@ test('incomes and expenses: create, update and delete send only the stored field
   const income = { id: 99, month: '2026-12', date: '2026-12-25', source: 'Salary', amount: 8000, currency: 'CHF', notes: 'December', createdAt: 'ignored' };
   const expense = { year: 2026, description: 'Rent', amount: 2000, currency: 'CHF', frequency: 'monthly', paymentMonth: 3 };
 
-  await ApiClient.createIncome(4, income);
-  await ApiClient.updateIncome(4, 3, { ...income, date: '' });
-  await ApiClient.deleteIncome(4, 3);
-  await ApiClient.createExpense(4, expense);
-  await ApiClient.updateExpense(4, 5, { ...expense, frequency: 'yearly', notes: undefined });
-  await ApiClient.deleteExpense(4, 5);
-  await ApiClient.createExpense(4, { ...expense, frequency: 'once', paymentMonth: 9 });
+  await ApiClient.createIncome(income);
+  await ApiClient.updateIncome(3, { ...income, date: '' });
+  await ApiClient.deleteIncome(3);
+  await ApiClient.createExpense(expense);
+  await ApiClient.updateExpense(5, { ...expense, frequency: 'yearly', notes: undefined });
+  await ApiClient.deleteExpense(5);
+  await ApiClient.createExpense({ ...expense, frequency: 'once', paymentMonth: 9 });
 
-  const base = 'https://libertyfinance.runasp.net/profiles/4/';
+  const base = 'https://libertyfinance.runasp.net/';
   assert.deepStrictEqual(
     calls.map((call) => call.options.method + ' ' + call.url),
     ['POST ' + base + 'incomes', 'PUT ' + base + 'incomes/3', 'DELETE ' + base + 'incomes/3', 'POST ' + base + 'expenses', 'PUT ' + base + 'expenses/5', 'DELETE ' + base + 'expenses/5', 'POST ' + base + 'expenses']
@@ -313,15 +298,15 @@ test('portfolios, custodians and accounts: create, update and delete send only t
     createdAt: 'ignored',
   };
 
-  await ApiClient.createPortfolio(4, { name: 'Growth', description: undefined, id: 7 });
-  await ApiClient.updatePortfolio(4, 7, { name: 'Growth', description: 'Long term' });
-  await ApiClient.deletePortfolio(4, 7);
-  await ApiClient.createCustodian(4, { name: 'Bank' });
-  await ApiClient.createAccount(4, account);
-  await ApiClient.updateAccount(4, 9, { ...account, type: 'Precious Metal', custodianId: '', openingQuantity: 31.1, disabledOn: '2026-12-18' });
-  await ApiClient.deleteAccount(4, 9);
+  await ApiClient.createPortfolio({ name: 'Growth', description: undefined, id: 7 });
+  await ApiClient.updatePortfolio(7, { name: 'Growth', description: 'Long term' });
+  await ApiClient.deletePortfolio(7);
+  await ApiClient.createCustodian({ name: 'Bank' });
+  await ApiClient.createAccount(account);
+  await ApiClient.updateAccount(9, { ...account, type: 'Precious Metal', custodianId: '', openingQuantity: 31.1, disabledOn: '2026-12-18' });
+  await ApiClient.deleteAccount(9);
 
-  const base = 'https://libertyfinance.runasp.net/profiles/4/';
+  const base = 'https://libertyfinance.runasp.net/';
   assert.deepStrictEqual(
     calls.map((call) => call.options.method + ' ' + call.url),
     ['POST ' + base + 'portfolios', 'PUT ' + base + 'portfolios/7', 'DELETE ' + base + 'portfolios/7', 'POST ' + base + 'custodians', 'POST ' + base + 'accounts', 'PUT ' + base + 'accounts/9', 'DELETE ' + base + 'accounts/9'],
@@ -358,34 +343,34 @@ test('portfolios, custodians and accounts: create, update and delete send only t
 test('an income or expense id cannot change the path it is sent to', async () => {
   const { fetch, calls } = fakeFetch(204);
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-12' }));
-  await ApiClient.deleteExpense(4, '5/../../../auth/logout');
-  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/profiles/4/expenses/5%2F..%2F..%2F..%2Fauth%2Flogout');
+  await ApiClient.deleteExpense('5/../../../auth/logout');
+  assert.strictEqual(calls[0].url, 'https://libertyfinance.runasp.net/expenses/5%2F..%2F..%2F..%2Fauth%2Flogout');
 });
 
 test('debts, goals and custodians: create, update and delete send only the stored fields', async () => {
   const { fetch, calls } = fakeFetch(200, {});
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-9' }));
 
-  await ApiClient.createDebt(3, { description: 'Car loan', direction: 'owe', amount: 1200, currency: 'CHF', date: '2026-12-01', id: 5, createdAt: 'ignored' });
-  await ApiClient.updateDebt(3, 5, { description: 'Lunch', person: 'Ana', direction: 'owed', amount: 20, currency: 'EUR', date: '2026-12-02', notes: 'Friday' });
-  await ApiClient.deleteDebt(3, 5);
-  await ApiClient.createGoal(3, { name: 'House', target: 50000, priority: 1, allocations: [{ accountId: 4, sharePercent: 50, accountName: 'ignored' }], id: 8 });
-  await ApiClient.updateGoal(3, 8, { name: 'House', target: 60000, priority: 2 });
-  await ApiClient.deleteGoal(3, 8);
-  await ApiClient.updateCustodian(3, 2, { name: 'UBS', id: 2 });
-  await ApiClient.deleteCustodian(3, 2);
+  await ApiClient.createDebt({ description: 'Car loan', direction: 'owe', amount: 1200, currency: 'CHF', date: '2026-12-01', id: 5, createdAt: 'ignored' });
+  await ApiClient.updateDebt(5, { description: 'Lunch', person: 'Ana', direction: 'owed', amount: 20, currency: 'EUR', date: '2026-12-02', notes: 'Friday' });
+  await ApiClient.deleteDebt(5);
+  await ApiClient.createGoal({ name: 'House', target: 50000, priority: 1, allocations: [{ accountId: 4, sharePercent: 50, accountName: 'ignored' }], id: 8 });
+  await ApiClient.updateGoal(8, { name: 'House', target: 60000, priority: 2 });
+  await ApiClient.deleteGoal(8);
+  await ApiClient.updateCustodian(2, { name: 'UBS', id: 2 });
+  await ApiClient.deleteCustodian(2);
 
   assert.deepStrictEqual(
     calls.map((call) => call.options.method + ' ' + call.url.replace('https://libertyfinance.runasp.net', '')),
     [
-      'POST /profiles/3/debts',
-      'PUT /profiles/3/debts/5',
-      'DELETE /profiles/3/debts/5',
-      'POST /profiles/3/goals',
-      'PUT /profiles/3/goals/8',
-      'DELETE /profiles/3/goals/8',
-      'PUT /profiles/3/custodians/2',
-      'DELETE /profiles/3/custodians/2',
+      'POST /debts',
+      'PUT /debts/5',
+      'DELETE /debts/5',
+      'POST /goals',
+      'PUT /goals/8',
+      'DELETE /goals/8',
+      'PUT /custodians/2',
+      'DELETE /custodians/2',
     ],
   );
   assert.deepStrictEqual(JSON.parse(calls[0].options.body), { description: 'Car loan', person: '', direction: 'owe', amount: 1200, currency: 'CHF', date: '2026-12-01', notes: '' });
@@ -399,13 +384,13 @@ test('transactions: create, update and delete send only the stored fields', asyn
   const { fetch, calls } = fakeFetch(200, {});
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-14' }));
 
-  await ApiClient.createTransaction(3, { accountId: 4, type: 'withdrawal', date: '2026-12-01', amount: -50, id: 9, createdAt: 'ignored' });
-  await ApiClient.updateTransaction(3, 9, { accountId: 4, type: 'buy', date: '2026-12-02', amount: 1005, symbol: 'AAPL', quantity: 4, unitPrice: 250, fee: 5, notes: 'First' });
-  await ApiClient.deleteTransaction(3, 9);
+  await ApiClient.createTransaction({ accountId: 4, type: 'withdrawal', date: '2026-12-01', amount: -50, id: 9, createdAt: 'ignored' });
+  await ApiClient.updateTransaction(9, { accountId: 4, type: 'buy', date: '2026-12-02', amount: 1005, symbol: 'AAPL', quantity: 4, unitPrice: 250, fee: 5, notes: 'First' });
+  await ApiClient.deleteTransaction(9);
 
   assert.deepStrictEqual(
     calls.map((call) => call.options.method + ' ' + call.url.replace('https://libertyfinance.runasp.net', '')),
-    ['POST /profiles/3/transactions', 'PUT /profiles/3/transactions/9', 'DELETE /profiles/3/transactions/9'],
+    ['POST /transactions', 'PUT /transactions/9', 'DELETE /transactions/9'],
   );
   assert.deepStrictEqual(JSON.parse(calls[0].options.body), { accountId: 4, type: 'withdrawal', date: '2026-12-01', amount: -50, symbol: null, quantity: null, unitPrice: null, fee: null, notes: '' });
   assert.deepStrictEqual(JSON.parse(calls[1].options.body), { accountId: 4, type: 'buy', date: '2026-12-02', amount: 1005, symbol: 'AAPL', quantity: 4, unitPrice: 250, fee: 5, notes: 'First' });
@@ -417,16 +402,16 @@ test('assets and their history: create, update and delete send only the stored f
   const asset = { accountId: 4, name: 'Flat', currency: 'CHF', purchaseDate: '2020-01-01', purchaseValue: 800000, depreciationPercent: 0, ownershipPercent: 50 };
   const entry = { assetId: 9, kind: 'mortgage', date: '2026-12-01', amount: 500000 };
 
-  await ApiClient.createAsset(3, asset);
-  await ApiClient.updateAsset(3, 9, { ...asset, id: 9, mortgageAtPurchase: 0, saleDate: '2026-12-02', saleValue: 0, createdAt: 'ignored' });
-  await ApiClient.deleteAsset(3, 9);
-  await ApiClient.createAssetHistory(3, entry);
-  await ApiClient.updateAssetHistory(3, 7, { ...entry, id: 7, createdAt: 'ignored' });
-  await ApiClient.deleteAssetHistory(3, 7);
+  await ApiClient.createAsset(asset);
+  await ApiClient.updateAsset(9, { ...asset, id: 9, mortgageAtPurchase: 0, saleDate: '2026-12-02', saleValue: 0, createdAt: 'ignored' });
+  await ApiClient.deleteAsset(9);
+  await ApiClient.createAssetHistory(entry);
+  await ApiClient.updateAssetHistory(7, { ...entry, id: 7, createdAt: 'ignored' });
+  await ApiClient.deleteAssetHistory(7);
 
   assert.deepStrictEqual(
     calls.map((call) => call.options.method + ' ' + call.url.replace('https://libertyfinance.runasp.net', '')),
-    ['POST /profiles/3/assets', 'PUT /profiles/3/assets/9', 'DELETE /profiles/3/assets/9', 'POST /profiles/3/asset-history', 'PUT /profiles/3/asset-history/7', 'DELETE /profiles/3/asset-history/7'],
+    ['POST /assets', 'PUT /assets/9', 'DELETE /assets/9', 'POST /asset-history', 'PUT /asset-history/7', 'DELETE /asset-history/7'],
   );
   assert.deepStrictEqual(JSON.parse(calls[0].options.body), { ...asset, mortgageAtPurchase: null, saleDate: null, saleValue: null });
   assert.deepStrictEqual(JSON.parse(calls[1].options.body), { ...asset, mortgageAtPurchase: 0, saleDate: '2026-12-02', saleValue: 0 });

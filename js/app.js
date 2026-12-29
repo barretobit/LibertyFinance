@@ -1,16 +1,14 @@
 /* ===== Max sign in (sign-in.html) =====
  *
- * Sign in or create an account, then go to the home page (home.html). Whoever does not know the
+ * Sign in or create an account, then go to the dashboard (dashboard.html). Whoever does not know the
  * app yet comes from the landing page (index.html). A visitor who is
- * already signed in goes straight there: home.html checks the session with the server.
+ * already signed in goes straight there: the dashboard checks the session with the server.
  * Server calls go through ApiClient (js/api-client.js), form messages through MaxForms
  * (js/forms.js). Text that comes from the user or the server is written with textContent
  * only, never as HTML.
  */
 
 (() => {
-  const HOME_PAGE = 'home.html';
-  // Where the last profile opens at once, for those who asked for it in the settings.
   const DASHBOARD_PAGE = 'dashboard.html';
 
   const checkingView = document.getElementById('auth-checking');
@@ -41,9 +39,8 @@
   }
 
   // replace, not a link: the back button must not lead to the sign in form again.
-  function goHome() {
-    const opensLastProfile = MaxPreferences.current().startPage === 'dashboard' && MaxCurrentProfile.read();
-    location.replace(opensLastProfile ? DASHBOARD_PAGE : HOME_PAGE);
+  function goToDashboard() {
+    location.replace(DASHBOARD_PAGE);
   }
 
   // Signed in. When the browser blocks site storage the session key cannot reach the
@@ -53,9 +50,9 @@
       showErrors(form, { message: 'This browser blocks site storage, so Liberty Finance cannot keep you signed in. Allow cookies and site data for this site, then sign in again.' });
       return;
     }
-    // The look of this login for the next page, and whether it opens the last profile.
+    // The look of this login for the next page.
     await MaxPreferencesSync.signedIn();
-    goHome();
+    goToDashboard();
   }
 
   // ==================== Events ====================
@@ -95,6 +92,7 @@
         email: fieldValue(registerForm, 'email').trim(),
         username: fieldValue(registerForm, 'username').trim(),
         password: fieldValue(registerForm, 'password'),
+        mainCurrency: fieldValue(registerForm, 'maincurrency'),
       });
       registerForm.reset();
       hidePasswords(registerForm);
@@ -108,11 +106,11 @@
 
   // ==================== Start ====================
 
-  // A saved session key goes straight to the home page, without waiting for the server:
-  // home.html checks it, and comes back here (the key forgotten) when it was refused.
+  // A saved session key goes straight to the dashboard, without waiting for the server:
+  // the dashboard checks it, and comes back here (the key forgotten) when it was refused.
   function start() {
     if (ApiClient.hasSession()) {
-      goHome();
+      goToDashboard();
       return;
     }
     selectForm(location.hash === '#register' ? 'register' : 'login');

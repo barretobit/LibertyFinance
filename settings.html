@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <!-- Max settings: how Max looks and what it shows on every device (js/preference-choices.js),
-         this profile (its name and main currency, its custodians), the user signed in (name, email,
-         username, password, devices), and all their data (export, delete; js/settings.js). The
-         profile is ?profile=<id>, else the current one. settings.html#cards opens that part.
+         the main currency, the custodians, the user signed in (name, email, username, password,
+         devices), and all their data (export, delete; js/settings.js). settings.html#cards opens
+         that part.
          Like every Max page it loads no file of luc/ (see sign-in.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
@@ -26,21 +26,21 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=3"></script>
+    <script src="js/appearance-options.js?v=4"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=65" />
-    <link rel="stylesheet" href="css/navigation.css?v=2" />
+    <script src="js/preferences.js?v=4"></script>
+    <link rel="stylesheet" href="css/app.css?v=66" />
+    <link rel="stylesheet" href="css/navigation.css?v=3" />
     <link rel="stylesheet" href="css/settings.css?v=1" />
-    <script src="js/navigation.js?v=2"></script>
+    <script src="js/navigation.js?v=3"></script>
   </head>
   <body data-page="settings">
     <max-navigation></max-navigation>
     <div class="home-shell">
-      <!-- The page's name, the profile's name above it; the other places are in the navigation. -->
+      <!-- The page's name, the app's name above it; the other places are in the navigation. -->
       <header class="home-header money-header">
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile" id="profile-name">&nbsp;</span>
+          <span class="home-brand-badge money-profile">Liberty Finance</span>
           <h1 class="dashboard-profile money-title">Settings</h1>
         </div>
         <max-header-tools></max-header-tools>
@@ -57,7 +57,7 @@
         <p class="auth-error refresh-error" id="refresh-error" role="alert" hidden></p>
 
         <!-- On a computer the look across the page, then two columns: the other preferences on the
-             left, the profile and the user signed in on the right. A setting is a line with what it is
+             left, the finances and the user signed in on the right. A setting is a line with what it is
              now and a button; its form opens under it. -->
         <div class="home-content settings-content" id="money-content" hidden>
           <!-- What is in reach on this long page; the search (Ctrl K) knows these too (js/navigation.js). -->
@@ -66,16 +66,16 @@
             <a href="#reading">Reading</a>
             <a href="#numbers">Numbers</a>
             <a href="#cards">Dashboard</a>
-            <a href="#profile">Profile</a>
+            <a href="#currency">Currency</a>
             <a href="#login">Login</a>
             <a href="#data">Data</a>
           </nav>
 
-          <!-- ===== Preferences: saved in the login, for every profile, on at once
+          <!-- ===== Preferences: saved in the login, on at once
                (js/preferences.js; js/preference-choices.js draws them, here and in the game) ===== -->
           <section class="home-panel settings-wide" id="look" aria-labelledby="look-heading">
             <h2 class="home-panel-title" id="look-heading">Look</h2>
-            <p class="device-note">Saved in your login: the same on all your devices and in every profile. The game has the same choices, and keeps its own.</p>
+            <p class="device-note">Saved in your login: the same on all your devices. The game has the same choices, and keeps its own.</p>
             <div data-choices="look"></div>
           </section>
 
@@ -102,35 +102,31 @@
 
             <section class="home-panel" aria-label="All Preferences" data-choices="reset"></section>
 
-            <!-- ===== This profile ===== -->
-            <section class="home-panel" id="profile" aria-labelledby="profile-heading">
-              <h2 class="home-panel-title" id="profile-heading">This Profile</h2>
-              <p class="home-announcement" id="profile-status" role="status"></p>
+            <!-- ===== Main currency, and the closed accounts ===== -->
+            <section class="home-panel" id="currency" aria-labelledby="currency-heading">
+              <h2 class="home-panel-title" id="currency-heading">Your Finances</h2>
+              <p class="home-announcement" id="currency-status" role="status"></p>
 
               <div class="setting">
                 <div class="setting-line">
                   <div class="setting-text">
-                    <h3 class="setting-name">Name, Main Currency</h3>
-                    <p class="setting-value" id="profile-value"></p>
+                    <h3 class="setting-name">Main Currency</h3>
+                    <p class="setting-value" id="currency-value"></p>
                   </div>
-                  <button type="button" class="home-panel-action" data-opens="profile-form" aria-controls="profile-form" aria-expanded="false" aria-label="Change the Name and Main Currency">Change</button>
+                  <button type="button" class="home-panel-action" data-opens="currency-form" aria-controls="currency-form" aria-expanded="false" aria-label="Change the Main Currency">Change</button>
                 </div>
-                <form id="profile-form" class="auth-form money-form" aria-label="Name and Main Currency" novalidate hidden>
+                <form id="currency-form" class="auth-form money-form" aria-label="Main Currency" novalidate hidden>
                   <div class="auth-field">
-                    <label class="auth-label" for="profile-name-input">Name</label>
-                    <input class="auth-input" id="profile-name-input" name="name" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="100" required aria-describedby="profile-name-error" />
-                    <small class="auth-field-error" id="profile-name-error" data-error-for="name" hidden></small>
-                  </div>
-                  <div class="auth-field">
-                    <label class="auth-label" for="profile-currency">Main Currency</label>
-                    <select class="auth-input auth-select" id="profile-currency" name="mainCurrency" required aria-describedby="profile-currency-hint">
+                    <label class="auth-label" for="currency-input">Main Currency</label>
+                    <select class="auth-input auth-select" id="currency-input" name="maincurrency" required aria-describedby="currency-hint currency-error">
                       <option value="CHF">CHF &middot; Swiss Franc</option>
                       <option value="EUR">EUR &middot; Euro</option>
                       <option value="USD">USD &middot; US Dollar</option>
                       <option value="GBP">GBP &middot; British Pound</option>
                       <option value="JPY">JPY &middot; Japanese Yen</option>
                     </select>
-                    <small class="auth-hint" id="profile-currency-hint">Totals and goal targets of this profile are shown in this currency. Amounts keep their own currency.</small>
+                    <small class="auth-hint" id="currency-hint">Your totals and goal targets show in this currency. Amounts keep their own currency.</small>
+                    <small class="auth-field-error" id="currency-error" data-error-for="maincurrency" hidden></small>
                   </div>
                   <p class="auth-error" role="alert" hidden></p>
                   <div class="profile-form-actions">
@@ -147,16 +143,6 @@
                     <p class="setting-value" id="closed-accounts-value"></p>
                   </div>
                   <a class="home-panel-action" href="portfolios.html#closed-accounts" aria-label="See the Closed Accounts">See</a>
-                </div>
-              </div>
-
-              <div class="setting">
-                <div class="setting-line">
-                  <div class="setting-text">
-                    <h3 class="setting-name">Other Profiles</h3>
-                    <p class="setting-value" id="other-profiles-value"></p>
-                  </div>
-                  <a class="home-panel-action" href="home.html" aria-label="Change Profile, or Add One">Switch</a>
                 </div>
               </div>
             </section>
@@ -194,7 +180,7 @@
               <p class="max-note dashboard-empty-note" id="list-empty" hidden>No custodians yet. A custodian is the bank, broker or other institution that holds an account.</p>
             </section>
 
-            <!-- ===== The user signed in: the same in every profile ===== -->
+            <!-- ===== The user signed in ===== -->
             <section class="home-panel" id="login" aria-labelledby="login-heading">
               <h2 class="home-panel-title" id="login-heading">Your Login</h2>
               <p class="home-announcement" id="login-status" role="status"></p>
@@ -304,7 +290,7 @@
               </div>
             </section>
 
-            <!-- ===== Everything the user has, in every profile ===== -->
+            <!-- ===== Everything the user has ===== -->
             <section class="home-panel" id="data" aria-labelledby="data-heading">
               <h2 class="home-panel-title" id="data-heading">Your Data</h2>
               <p class="home-announcement" id="data-status" role="status"></p>
@@ -313,7 +299,7 @@
                 <div class="setting-line">
                   <div class="setting-text">
                     <h3 class="setting-name">Export</h3>
-                    <p class="setting-value">Everything in all your profiles, as CSV files in one zip.</p>
+                    <p class="setting-value">Everything you have here, as CSV files in one zip.</p>
                   </div>
                   <button type="button" class="home-panel-action" id="export-button" aria-label="Export Everything">Export</button>
                 </div>
@@ -323,7 +309,7 @@
                 <div class="setting-line">
                   <div class="setting-text">
                     <h3 class="setting-name">Delete Everything</h3>
-                    <p class="setting-value">Your login, all your profiles and all in them.</p>
+                    <p class="setting-value">Your login and everything in it.</p>
                   </div>
                   <button type="button" class="home-panel-action setting-danger" data-opens="delete-form" aria-controls="delete-form" aria-expanded="false" aria-label="Delete Your Login and All Your Data">Delete</button>
                 </div>
@@ -372,17 +358,16 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=16"></script>
-    <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=5"></script>
-    <script src="js/current-profile.js?v=1"></script>
-    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/api-client.js?v=17"></script>
+    <script src="js/preferences-sync.js?v=2"></script>
+    <script src="js/forms.js?v=6"></script>
+    <script src="js/pull-refresh.js?v=2"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/export.js?v=1"></script>
+    <script src="js/export.js?v=2"></script>
     <script src="js/randata-report.js?v=1"></script>
-    <script src="js/preference-choices.js?v=3"></script>
-    <script src="js/settings-preferences.js?v=1"></script>
-    <script src="js/settings.js?v=11"></script>
+    <script src="js/preference-choices.js?v=4"></script>
+    <script src="js/settings-preferences.js?v=2"></script>
+    <script src="js/settings.js?v=12"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

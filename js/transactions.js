@@ -67,7 +67,7 @@ const MaxTransactions = (() => {
   }
 
   // The types a new transaction of the account can have, the first one picked. transactions: the
-  // profile's (see takesTrades()). The type of an `existing` one is offered too (stored by Luc, for
+  // user's (see takesTrades()). The type of an `existing` one is offered too (stored by Luc, for
   // example), so changing it keeps its type.
   function typesFor(account, transactions, existing) {
     let types = [...MONEY_TYPES];
@@ -127,7 +127,7 @@ const MaxTransactions = (() => {
   //     'bought', marketPrice in place of unitPrice and fee: that of a gram that day, null when it
   //     could not be loaded.
   //   existing: the transaction being changed, or null for a new one.
-  //   transactions: the profile's; today: 'YYYY-MM-DD'.
+  //   transactions: the user's; today: 'YYYY-MM-DD'.
   //   knownSymbols: a Set of the symbols that have a market price, or null when it could not be
   //     loaded; for an account that holdsShares().
   function build(account, input, { existing = null, transactions = [], today, knownSymbols = null }) {

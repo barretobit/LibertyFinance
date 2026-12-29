@@ -1,6 +1,6 @@
 /* ===== Getting around Max (js/navigation.js) =====
  *
- * Two elements that the pages of a profile have in their HTML:
+ * Two elements that the pages of an account have in their HTML:
  *
  *   <max-navigation>    the places of Max: on a computer a rail at the left, or a bar on top when
  *                       picked in the settings (data-menu, css/navigation.css); on a phone a bar at
@@ -10,12 +10,12 @@
  * Loaded in the head, so both are there as soon as the page is drawn. Search (Ctrl K, or ⌘ K) goes
  * to a place, a portfolio or a setting by typing a few letters of it.
  *
- * MaxNavigation.showProfile(data): the page has loaded a profile. Its name shows in the rail, and
- * the search finds its portfolios. Names are written with textContent only.
+ * MaxNavigation.showUser(data): the page has loaded the user's data. Their name shows in the rail,
+ * and the search finds their portfolios. Names are written with textContent only.
  */
 
 const MaxNavigation = (() => {
-  const PROFILES_PAGE = 'home.html';
+  const LOGIN_ADDRESS = 'settings.html#login';
 
   // 24 units square, drawn with lines.
   const ICONS = {
@@ -26,11 +26,12 @@ const MaxNavigation = (() => {
     expenses: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
     goals: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     debts: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/>',
+    game: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7 12.5h4M9 10.5v4"/><circle cx="16" cy="12.5" r="1"/>',
     settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/>',
     more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
-    profiles: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
+    user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>',
   };
 
   // isTab: in the bar of a phone too, which has room for four besides More.
@@ -42,6 +43,8 @@ const MaxNavigation = (() => {
     { id: 'expenses', name: 'Expenses', words: 'bills budget money out' },
     { id: 'goals', name: 'Goals', isTab: true, words: 'targets savings' },
     { id: 'debts', name: 'Debts', words: 'loans owe' },
+    // The game: a page of its own, without this navigation.
+    { id: 'game', name: 'Vaulty', words: 'game play money' },
     { id: 'settings', name: 'Settings', words: 'preferences' },
   ].map((place) => ({ ...place, address: place.id + '.html' }));
 
@@ -51,15 +54,21 @@ const MaxNavigation = (() => {
     { name: 'Reading and Layout', address: 'settings.html#reading', words: 'font text size large small spacing labels capitals movement menu top side page width' },
     { name: 'Numbers', address: 'settings.html#numbers', words: 'amounts cents decimal format' },
     { name: 'Dashboard Cards', address: 'settings.html#cards', words: 'order hide start period' },
-    { name: 'This Profile', address: 'settings.html#profile', words: 'name main currency closed accounts' },
+    { name: 'Main Currency', address: 'settings.html#currency', words: 'closed accounts chf eur usd gbp jpy' },
     { name: 'Custodians', address: 'settings.html#custodians', words: 'banks brokers' },
     { name: 'Your Login', address: 'settings.html#login', words: 'password email username sign out devices' },
     { name: 'Export Your Data', address: 'settings.html#data', words: 'csv download delete' },
   ];
 
   const currentPlace = location.pathname.split('/').pop().replace(/\.html$/, '');
+  try {
+    // Until version 2.51 a browser remembered the profile opened last. There are no profiles any more.
+    localStorage.removeItem('liberty-finance-max-current-profile');
+  } catch (storageError) {
+    // nothing kept
+  }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
-  let profile = null;
+  let user = null;
   let portfolios = [];
 
   function element(tagName, className, text) {
@@ -114,21 +123,21 @@ const MaxNavigation = (() => {
     return node;
   }
 
-  function profileLink(className) {
+  function userLink(className) {
     const link = element('a', className);
-    link.href = PROFILES_PAGE;
-    link.setAttribute('aria-label', 'Change Profile');
-    link.append(element('span', 'nav-profile-initial'), element('span', 'nav-profile-name'));
+    link.href = LOGIN_ADDRESS;
+    link.setAttribute('aria-label', 'Your Login');
+    link.append(element('span', 'nav-user-initial'), element('span', 'nav-user-name'));
     return link;
   }
 
-  function fillProfileLinks() {
-    const name = profile ? profile.name : 'Profile';
-    document.querySelectorAll('.nav-profile-initial').forEach((node) => {
-      if (profile) node.textContent = (Array.from(name.trim())[0] || '?').toUpperCase();
-      else node.replaceChildren(icon('profiles'));
+  function fillUserLinks() {
+    const name = user ? user.name : 'Your Login';
+    document.querySelectorAll('.nav-user-initial').forEach((node) => {
+      if (user) node.textContent = (Array.from(name.trim())[0] || '?').toUpperCase();
+      else node.replaceChildren(icon('user'));
     });
-    document.querySelectorAll('.nav-profile-name').forEach((node) => {
+    document.querySelectorAll('.nav-user-name').forEach((node) => {
       node.textContent = name;
     });
   }
@@ -144,9 +153,9 @@ const MaxNavigation = (() => {
         sheet.close();
         openSearch();
       };
-      foot.append(profileLink('nav-profile'), button('header-tool', 'search', 'Search', searchFromHere), button('header-tool', 'theme', 'Dark or Light', toggleTheme));
+      foot.append(userLink('nav-user'), button('header-tool', 'search', 'Search', searchFromHere), button('header-tool', 'theme', 'Dark or Light', toggleTheme));
       sheet.append(places, foot);
-      fillProfileLinks();
+      fillUserLinks();
     }
     sheet.showModal();
   }
@@ -165,7 +174,6 @@ const MaxNavigation = (() => {
       ...PLACES.map((place) => ({ ...place, icon: place.id })),
       ...portfolios.map(({ id, name }) => ({ name, kind: 'Portfolio', icon: 'portfolios', address: 'portfolios.html?portfolio=' + id })),
       { name: MaxPreferences.scheme() === 'dark' ? 'Light Theme' : 'Dark Theme', kind: 'Action', icon: 'theme', words: 'look color night day', run: toggleTheme },
-      { name: 'Change Profile', kind: 'Action', icon: 'profiles', address: PROFILES_PAGE },
       ...SETTINGS.map((setting) => ({ ...setting, kind: 'Setting', icon: 'settings' })),
     ];
   }
@@ -273,7 +281,7 @@ const MaxNavigation = (() => {
       searchButton.append(element('span', 'place-name', 'Search'), element('kbd', 'nav-key', isMac ? '⌘K' : 'Ctrl K'));
       const places = element('div', 'nav-places');
       places.append(...PLACES.map((place) => placeLink('nav-place', place)));
-      rail.append(profileLink('nav-profile'), searchButton, places);
+      rail.append(userLink('nav-user'), searchButton, places);
 
       const tabs = element('nav', 'nav-tabs');
       tabs.setAttribute('aria-label', 'Places');
@@ -284,7 +292,7 @@ const MaxNavigation = (() => {
       tabs.append(...PLACES.filter((place) => place.isTab).map((place) => placeLink('nav-tab', place)), more);
 
       this.append(rail, tabs);
-      fillProfileLinks();
+      fillUserLinks();
     }
   }
 
@@ -298,12 +306,12 @@ const MaxNavigation = (() => {
   customElements.define('max-navigation', Navigation);
   customElements.define('max-header-tools', HeaderTools);
 
-  // data: as ApiClient.loadProfileData() answers; portfolios only on the pages that load them.
-  function showProfile(data) {
-    profile = data.profile;
+  // data: as ApiClient.loadData() answers; portfolios only on the pages that load them.
+  function showUser(data) {
+    user = data.user;
     portfolios = data.portfolios || [];
-    fillProfileLinks();
+    fillUserLinks();
   }
 
-  return { PLACES, SETTINGS, findTargets, showProfile };
+  return { PLACES, SETTINGS, findTargets, showUser };
 })();

@@ -285,4 +285,4 @@ The app provides a 12 month **forecast based on historical performance only**; p
 
 ---
 
-Made with 💚 by João Barreto (linkedin.com/in/barretobit). **Stay golden.** ✨
+Made with 💚. **Stay golden.** ✨

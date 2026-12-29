@@ -1,3 +1,9 @@
+v2.52 — 29 Dec 2026
+- One account, one set of finances: there are no profiles any more. Signing in opens your dashboard, and everything you had is still there
+- Your main currency is asked when you create an account, and can be changed in Settings, Your Finances
+- Your name in the menu opens your login. Vaulty, the game, is in the menu too
+- The export has one file per list, without folders
+
 v2.51 — 28 Dec 2026
 - Liberty Finance is 100% free, forever: the landing page, the sign up form and the terms say so now
 

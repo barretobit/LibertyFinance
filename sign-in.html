@@ -27,10 +27,10 @@
     <!-- Always the classic look here (data-look above, js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=3"></script>
+    <script src="js/appearance-options.js?v=4"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=65" />
+    <script src="js/preferences.js?v=4"></script>
+    <link rel="stylesheet" href="css/app.css?v=66" />
     <link rel="stylesheet" href="css/sign-in.css?v=3" />
   </head>
   <body>
@@ -93,6 +93,18 @@
               <small class="auth-hint" id="register-password-hint">At least 12 characters. A short sentence works well.</small>
               <small class="auth-field-error" id="register-password-error" data-error-for="password" hidden></small>
             </div>
+            <div class="auth-field">
+              <label class="auth-label" for="register-currency">Main Currency</label>
+              <select class="auth-input auth-select" id="register-currency" name="maincurrency" required aria-describedby="register-currency-hint register-currency-error">
+                <option value="CHF">CHF &middot; Swiss Franc</option>
+                <option value="EUR">EUR &middot; Euro</option>
+                <option value="USD">USD &middot; US Dollar</option>
+                <option value="GBP">GBP &middot; British Pound</option>
+                <option value="JPY">JPY &middot; Japanese Yen</option>
+              </select>
+              <small class="auth-hint" id="register-currency-hint">Your totals show in it. You can change it later.</small>
+              <small class="auth-field-error" id="register-currency-error" data-error-for="maincurrency" hidden></small>
+            </div>
             <p class="auth-error" role="alert" hidden></p>
             <p class="auth-hint">Liberty Finance is 100% free, forever. It will never charge you or ask you for money.</p>
             <!-- In a new tab, so that what is typed in the form stays. -->
@@ -116,11 +128,10 @@
       </footer>
     </main>
 
-    <script src="js/api-client.js?v=16"></script>
-    <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=5"></script>
-    <script src="js/current-profile.js?v=1"></script>
-    <script src="js/app.js?v=9"></script>
+    <script src="js/api-client.js?v=17"></script>
+    <script src="js/preferences-sync.js?v=2"></script>
+    <script src="js/forms.js?v=6"></script>
+    <script src="js/app.js?v=10"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

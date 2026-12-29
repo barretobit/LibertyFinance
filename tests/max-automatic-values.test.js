@@ -22,7 +22,7 @@ const account = (details) => ({
 const transaction = (accountId, type, date, amount, details = {}) => ({ id: nextId++, accountId, type, date, amount, ...details });
 const buy = (accountId, date, symbol, quantity, unitPrice) => transaction(accountId, 'buy', date, quantity * unitPrice, { symbol, quantity, unitPrice });
 const sell = (accountId, date, symbol, quantity, unitPrice) => transaction(accountId, 'sell', date, -quantity * unitPrice, { symbol, quantity, unitPrice });
-const dataOf = (accounts, transactions, more = {}) => ({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], accounts, transactions, ...more });
+const dataOf = (accounts, transactions, more = {}) => ({ user: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], accounts, transactions, ...more });
 const netWorthOf = (accounts, transactions, withRates = rates) => MaxValuation.buildDashboard(dataOf(accounts, transactions), withRates, TODAY).netWorth;
 
 test('market: a share is priced in the currency of its exchange, turned into the account’s', () => {

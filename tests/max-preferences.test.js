@@ -47,16 +47,16 @@ test('preferences: the original and every look use only known choices, and no tw
   assert.strictEqual(new Set(LOOKS.map((look) => JSON.stringify(look.choices))).size, LOOKS.length);
 });
 
-test('preferences: the profiles and the game have the same choices and looks, but for what the other one has no place for', () => {
+test('preferences: the account and the game have the same choices and looks, but for what the other one has no place for', () => {
   const only = (one, other) => Object.keys(one.CHOICES).filter((key) => !(key in other.CHOICES));
-  assert.deepStrictEqual(only(MaxPreferences, Game), ['startPage', 'period']);
+  assert.deepStrictEqual(only(MaxPreferences, Game), ['period']);
   assert.deepStrictEqual(only(Game, MaxPreferences), ['ticket']);
   for (const [key, options] of Object.entries(CHOICES)) if (key in Game.CHOICES) assert.deepStrictEqual(Game.CHOICES[key], options, key);
   assert.deepStrictEqual(Game.LOOKS, LOOKS);
   assert.ok(!('cards' in Game.ORIGINAL), 'the game has no dashboard');
 });
 
-test('preferences: the profiles and the game each keep their own, and start with their own look', () => {
+test('preferences: the account and the game each keep their own, and start with their own look', () => {
   assert.deepStrictEqual([MaxPreferences.nameOf(ORIGINAL), Game.nameOf(Game.ORIGINAL)], ['Liberty', 'Vaulty']);
   const game = preferencesWith(undefined, { app: 'game' });
   game.MaxPreferences.change({ corners: 'sharp' });
@@ -66,7 +66,7 @@ test('preferences: the profiles and the game each keep their own, and start with
 });
 
 test('preferences: the sign in page always has the classic look, and the choices wait for the next page', () => {
-  const own = JSON.stringify({ theme: 'light', lightSurface: 'paper', accent: 'cobalt', font: 'mono', letters: 'capitals', textSize: 'large', startPage: 'dashboard' });
+  const own = JSON.stringify({ theme: 'light', lightSurface: 'paper', accent: 'cobalt', font: 'mono', letters: 'capitals', textSize: 'large', period: '1y' });
   const look = 'classic';
   const untouched = preferencesWith(undefined, { look }).root;
   const classic = preferencesWith(JSON.stringify(LOOKS.find(({ id }) => id === look).choices)).root;
@@ -74,7 +74,7 @@ test('preferences: the sign in page always has the classic look, and the choices
   const { MaxPreferences: signIn, root, storage } = preferencesWith(own, { look, light: true });
   assert.notDeepStrictEqual(preferencesWith(own).root.style.variables, untouched.style.variables, 'another page has the own look');
   assert.deepStrictEqual([root.style.variables, root.dataset], [untouched.style.variables, untouched.dataset]);
-  assert.deepStrictEqual([signIn.current().accent, signIn.current().startPage], ['cobalt', 'dashboard']);
+  assert.deepStrictEqual([signIn.current().accent, signIn.current().period], ['cobalt', '1y']);
   signIn.takeOver({ accent: 'rose', theme: 'light' });
   assert.deepStrictEqual([root.style.variables, root.dataset], [untouched.style.variables, untouched.dataset], 'also once signed in');
   assert.strictEqual(JSON.parse(storage.get(KEY)).accent, 'rose', 'kept for the next page');
@@ -92,6 +92,10 @@ test('preferences: a look the game kept until version 2.33 stays as it was', () 
   assert.deepStrictEqual([dark.theme, dark.darkSurface], ['dark', 'ocean']);
 });
 
+test('preferences: a choice an older version kept, such as the page after signing in, is left out', () => {
+  assert.deepStrictEqual(MaxPreferences.normalize({ ...ORIGINAL, startPage: 'dashboard' }), ORIGINAL);
+});
+
 test('preferences: a look has a name of its own once something of it changes', () => {
   const miami = MaxPreferences.normalize(LOOKS.find((look) => look.id === 'miami').choices);
   assert.strictEqual(MaxPreferences.nameOf({ ...miami, textSize: 'large', menu: 'top', market: 'clear' }), 'Miami');
@@ -106,7 +110,7 @@ test('preferences: a surprise always changes the colors, and leaves how somebody
     const now = page.MaxPreferences.current();
     assert.notStrictEqual(page.root.style.variables['--auth-background'], preferencesWith().root.style.variables['--auth-background']);
     assert.notStrictEqual(now.accent, ORIGINAL.accent);
-    for (const key of ['market', 'textSize', 'density', 'menu', 'width', 'motion', 'numbers', 'cents', 'startPage', 'period', 'cards']) assert.deepStrictEqual(now[key], ORIGINAL[key], key + ' changes');
+    for (const key of ['market', 'textSize', 'density', 'menu', 'width', 'motion', 'numbers', 'cents', 'period', 'cards']) assert.deepStrictEqual(now[key], ORIGINAL[key], key + ' changes');
   }
 });
 
@@ -255,9 +259,9 @@ function loadNavigation() {
   return loadScripts(['js/navigation.js'], ['MaxNavigation'], fakes).MaxNavigation;
 }
 
-test('navigation: every place is a page, and every page of a profile has the navigation', () => {
+test('navigation: every place is a page, and each but the game has the navigation', () => {
   const { PLACES } = loadNavigation();
-  for (const { address } of PLACES) assert.ok(read(address).includes('<max-navigation></max-navigation>'), address);
+  for (const { id, address } of PLACES) assert.strictEqual(read(address).includes('<max-navigation></max-navigation>'), id !== 'game', address);
   assert.strictEqual(PLACES.filter((place) => place.isTab).length, 4, 'a phone has room for four besides More');
 });
 

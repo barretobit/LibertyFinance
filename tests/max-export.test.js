@@ -5,7 +5,7 @@ const { loadScripts, test, assert } = require('./helpers');
 const { MaxExport } = loadScripts(['js/export.js'], ['MaxExport'], { TextEncoder });
 
 const emptyLists = { portfolios: [], custodians: [], accounts: [], transactions: [], assets: [], assetHistory: [], incomes: [], expenses: [], debts: [], goals: [] };
-const profileOf = (id, name, lists) => ({ profile: { id, name, mainCurrency: 'CHF' }, ...emptyLists, ...lists });
+const ANA = { id: 1, name: 'Ana', email: 'ana@example.com', username: 'ana', mainCurrency: 'CHF' };
 
 test('export: a CSV has every field as a column, and quotes what needs it', () => {
   const csv = MaxExport.csvOf([
@@ -15,23 +15,22 @@ test('export: a CSV has every field as a column, and quotes what needs it', () =
   assert.strictEqual(csv, 'id,notes,amount,on,extra\r\n1,plain,-12.5,true,\r\n2,"a ""word"", and\nmore",,,0\r\n');
 });
 
-test('export: a folder per profile, a file per list with something in it, names beside the ids', () => {
-  const personal = profileOf(1, 'Personal', {
+test('export: a file per list with something in it, names beside the ids', () => {
+  const files = MaxExport.filesOf({
+    user: ANA,
+    ...emptyLists,
     portfolios: [{ id: 5, name: 'Growth' }],
     accounts: [{ id: 7, portfolioId: 5, custodianId: null, name: 'Shares', disabledOn: '2026-03-01' }],
     transactions: [{ id: 9, accountId: 7, type: 'buy', amount: 100 }],
     goals: [{ id: 3, name: 'Car', target: 9000, allocations: [{ accountId: 7, sharePercent: 50 }] }],
   });
-  const files = MaxExport.filesOf({ name: 'Ana', email: 'ana@example.com', username: 'ana' }, [personal, profileOf(2, 'Me/You', { debts: [{ id: 1 }] }), profileOf(3, 'Me:You', { debts: [{ id: 2 }] })]);
   const textOf = (name) => files.find((file) => file.name === name).text;
-  assert.deepStrictEqual([...files.map((file) => file.name)], [
-    'user.csv', 'profiles.csv', 'Personal/portfolios.csv', 'Personal/accounts.csv', 'Personal/transactions.csv', 'Personal/goals.csv', 'Personal/goal-allocations.csv',
-    'Me-You/debts.csv', 'Me-You 3/debts.csv',
-  ]);
-  assert.strictEqual(textOf('Personal/accounts.csv'), 'id,portfolioId,portfolioName,custodianId,custodianName,name,disabledOn\r\n7,5,Growth,,,Shares,2026-03-01\r\n');
-  assert.strictEqual(textOf('Personal/transactions.csv'), 'id,accountId,accountName,type,amount\r\n9,7,Shares,buy,100\r\n');
-  assert.strictEqual(textOf('Personal/goals.csv'), 'id,name,target\r\n3,Car,9000\r\n');
-  assert.strictEqual(textOf('Personal/goal-allocations.csv'), 'goalId,goalName,accountId,accountName,sharePercent\r\n3,Car,7,Shares,50\r\n');
+  assert.deepStrictEqual([...files.map((file) => file.name)], ['user.csv', 'portfolios.csv', 'accounts.csv', 'transactions.csv', 'goals.csv', 'goal-allocations.csv']);
+  assert.strictEqual(textOf('user.csv'), 'name,email,username,mainCurrency\r\nAna,ana@example.com,ana,CHF\r\n');
+  assert.strictEqual(textOf('accounts.csv'), 'id,portfolioId,portfolioName,custodianId,custodianName,name,disabledOn\r\n7,5,Growth,,,Shares,2026-03-01\r\n');
+  assert.strictEqual(textOf('transactions.csv'), 'id,accountId,accountName,type,amount\r\n9,7,Shares,buy,100\r\n');
+  assert.strictEqual(textOf('goals.csv'), 'id,name,target\r\n3,Car,9000\r\n');
+  assert.strictEqual(textOf('goal-allocations.csv'), 'goalId,goalName,accountId,accountName,sharePercent\r\n3,Car,7,Shares,50\r\n');
 });
 
 test('export: the zip lists each file with its place, size and checksum', () => {

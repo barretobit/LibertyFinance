@@ -60,7 +60,7 @@ test('a change is saved once, a moment later, and shows on another device', asyn
   assert.ok(!api.calls.slice(2).some((call) => call.startsWith('PUT')), 'what came from the login is not sent back');
 });
 
-test('the profiles and the game are saved apart', async () => {
+test('the account and the game are saved apart', async () => {
   const api = makeApi();
   const browser = new Map();
   const game = await openPage(api, browser, { app: 'game' });

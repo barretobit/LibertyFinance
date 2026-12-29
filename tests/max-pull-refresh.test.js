@@ -105,7 +105,7 @@ test('a browser tab keeps its own pull to refresh', () => {
   assert.strictEqual(page.refreshes, 0);
 });
 
-test('a busy page (loading, or saving a profile) does not refresh', () => {
+test('a busy page (loading, or saving something) does not refresh', () => {
   const page = openPage({ busy: true });
   page.drag([[200], [300], [400], [500]]);
   assert.strictEqual(page.refreshes, 0);

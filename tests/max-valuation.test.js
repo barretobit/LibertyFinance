@@ -37,7 +37,7 @@ function transaction(accountId, type, date, amount, details = {}) {
 }
 
 function dashboardOf(data, withRates = rates) {
-  return MaxValuation.buildDashboard({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, withRates, TODAY);
+  return MaxValuation.buildDashboard({ user: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, withRates, TODAY);
 }
 
 test('market: the latest close of each symbol, without the indexes', () => {
@@ -135,14 +135,14 @@ test('market: today’s rates are the latest closes up to today, else the copy k
   assertNear((await market.load(TODAY)).rate('CHF', 'USD'), 1.25, 'the copy kept');
 });
 
-test('market: the symbols a profile needs: main currency, accounts, assets and metals, without the dollar', () => {
+test('market: the symbols a user needs: main currency, accounts, assets and metals, without the dollar', () => {
   const data = {
-    profile: { mainCurrency: 'CHF' },
+    user: { mainCurrency: 'CHF' },
     accounts: [{ currency: 'EUR', metalType: null }, { currency: 'USD', metalType: null }, { currency: 'CHF', metalType: 'Gold' }],
     assets: [{ currency: 'GBP' }, { currency: 'EUR' }],
   };
   assert.deepStrictEqual(MaxMarket.symbolsOf(data), ['CHFUSD=X', 'EURUSD=X', 'GBPUSD=X', 'GC=F']);
-  assert.deepStrictEqual(MaxMarket.symbolsOf({ profile: { mainCurrency: 'USD' } }), []);
+  assert.deepStrictEqual(MaxMarket.symbolsOf({ user: { mainCurrency: 'USD' } }), []);
 });
 
 test('a cash account: opening value, deposits and withdrawals move it, a valuation sets it', () => {
@@ -236,7 +236,7 @@ test('portfolios and account types are sorted by value and share the net worth',
   const cash = account({ portfolioId: 1, openingValue: 1000 });
   const broker = account({ portfolioId: 2, type: 'Investment Account', openingValue: 3000 });
   const dashboard = MaxValuation.buildDashboard(
-    { profile: { mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Safety' }, { id: 2, name: 'Growth' }, { id: 3, name: 'Empty' }], accounts: [cash, broker] },
+    { user: { mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Safety' }, { id: 2, name: 'Growth' }, { id: 3, name: 'Empty' }], accounts: [cash, broker] },
     rates,
     TODAY,
   );
@@ -245,7 +245,7 @@ test('portfolios and account types are sorted by value and share the net worth',
 });
 
 function periodOf(data, period, startRates = null, today = TODAY, withRates = rates) {
-  return MaxValuation.buildPeriod({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, period, withRates, startRates, today);
+  return MaxValuation.buildPeriod({ user: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, period, withRates, startRates, today);
 }
 
 test('periods: YTD from 1 January, 3M, 6M and 1Y are calendar months with this one included', () => {
@@ -387,7 +387,7 @@ function historyOf(data, period = 'ytd', withRates = rates) {
     { id: 1, name: 'Main' },
     { id: 2, name: 'Growth' },
   ];
-  return MaxValuation.buildPortfolioHistory({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios, transactions: [], ...data }, period, withRates, TODAY);
+  return MaxValuation.buildPortfolioHistory({ user: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios, transactions: [], ...data }, period, withRates, TODAY);
 }
 
 test('portfolio history: the days run from the day before the period to today, 60 at most', () => {
@@ -446,7 +446,7 @@ test('portfolio history: a new account starts with what it held, no change; net 
 });
 
 function investmentsOf(data, period, startRates = null) {
-  return MaxValuation.buildInvestmentPerformance({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], transactions: [], ...data }, period, rates, startRates, TODAY);
+  return MaxValuation.buildInvestmentPerformance({ user: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], transactions: [], ...data }, period, rates, startRates, TODAY);
 }
 
 test('investment performance per account: each tracked account in its own currency, highest gain first', () => {
@@ -532,7 +532,7 @@ test('gains per portfolio: its tracked accounts added up in the main currency, m
 
 // ==================== Incomes and expenses of a year ====================
 
-const CHF_PROFILE = { id: 1, name: 'Test', mainCurrency: 'CHF' };
+const CHF_USER = { id: 1, name: 'Test', mainCurrency: 'CHF' };
 
 function income(month, date, source, amount, currency = 'CHF') {
   return { id: nextId++, month, date, source, amount, currency, notes: '' };
@@ -550,7 +550,7 @@ test('income year: monthly totals in the main currency, the latest month and inc
     income('2026-12', '2026-12-25', 'Salary', 8000),
     income('2025-12', '2025-12-25', 'Salary', 7000),
   ];
-  const result = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2026, rates, TODAY);
+  const result = MaxValuation.buildIncomeYear({ user: CHF_USER, incomes }, 2026, rates, TODAY);
   assert.deepStrictEqual(result.months.map((month) => month.month), ['2026-12', '2026-11']);
   assert.deepStrictEqual(result.months[0].incomes.map((item) => item.source), ['Salary', 'Freelance', 'Bonus'], 'by date, the one without a date last');
   assertNear(result.months[0].total, 8000 + 1100 * (1.1 / 1.25) + 500, 'EUR at today\'s rate');
@@ -566,18 +566,18 @@ test('income year: the year in progress compares only its months so far with the
     income('2025-07', '2025-07-25', 'Salary', 6000),
     income('2026-03', '2026-03-25', 'Salary', 9000),
   ];
-  const inProgress = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2026, rates, '2026-05-10');
+  const inProgress = MaxValuation.buildIncomeYear({ user: CHF_USER, incomes }, 2026, rates, '2026-05-10');
   assert.strictEqual(inProgress.comparedMonths, 5);
   assert.deepStrictEqual(inProgress.change, { amount: 3000, percent: 50 }, 'July 2025 is after May: left out');
 
-  const finished = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2025, rates, '2026-05-10');
+  const finished = MaxValuation.buildIncomeYear({ user: CHF_USER, incomes }, 2025, rates, '2026-05-10');
   assert.strictEqual(finished.comparedMonths, 12);
   assert.strictEqual(finished.change, null, '2024 has no income');
   assert.strictEqual(finished.needsRates, false);
 
-  assert.strictEqual(MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes }, 2027, rates, TODAY).change, null, '2027 has no income: no change, not -100%');
+  assert.strictEqual(MaxValuation.buildIncomeYear({ user: CHF_USER, incomes }, 2027, rates, TODAY).change, null, '2027 has no income: no change, not -100%');
 
-  const empty = MaxValuation.buildIncomeYear({ profile: CHF_PROFILE, incomes: [] }, 2026, rates, TODAY);
+  const empty = MaxValuation.buildIncomeYear({ user: CHF_USER, incomes: [] }, 2026, rates, TODAY);
   assert.strictEqual(empty.total, 0);
   assert.strictEqual(empty.perMonth, 0);
   assert.deepStrictEqual(empty.months, []);
@@ -591,7 +591,7 @@ test('expense year: monthly ones count twelve times, the costliest first, agains
     expense(2025, 'Rent', 1800, 'monthly'),
     expense(2027, 'Rent', 2100, 'monthly'),
   ];
-  const result = MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2026, rates);
+  const result = MaxValuation.buildExpenseYear({ user: CHF_USER, expenses }, 2026, rates);
   assert.deepStrictEqual(result.expenses.map((item) => item.description), ['Rent', 'Insurance', 'Streaming']);
   assert.strictEqual(result.expenses[0].yearlyCost, 24000);
   assertNear(result.expenses[2].yearlyCost, 100 * (1.1 / 1.25));
@@ -599,8 +599,8 @@ test('expense year: monthly ones count twelve times, the costliest first, agains
   assertNear(result.perMonth, result.total / 12);
   assertNear(result.change.amount, result.total - 21600);
   assertNear(result.change.percent, ((result.total - 21600) / 21600) * 100);
-  assert.strictEqual(MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2025, rates).change, null, '2024 has no plan');
-  assert.strictEqual(MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2028, rates).change, null, '2028 has no plan: no change, not -100%');
+  assert.strictEqual(MaxValuation.buildExpenseYear({ user: CHF_USER, expenses }, 2025, rates).change, null, '2024 has no plan');
+  assert.strictEqual(MaxValuation.buildExpenseYear({ user: CHF_USER, expenses }, 2028, rates).change, null, '2028 has no plan: no change, not -100%');
   assert.strictEqual(MaxValuation.yearlyCost(expenses[0]), 3000);
   assert.strictEqual(MaxValuation.yearlyCost(expenses[1]), 24000);
 });
@@ -608,18 +608,18 @@ test('expense year: monthly ones count twelve times, the costliest first, agains
 test('a one-off expense costs its amount once, in its payment month', () => {
   const expenses = [expense(2026, 'Rent', 2000, 'monthly'), expense(2026, 'New laptop', 1800, 'once', { paymentMonth: 9 })];
   assert.strictEqual(MaxValuation.yearlyCost(expenses[1]), 1800);
-  const year = MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2026, rates);
+  const year = MaxValuation.buildExpenseYear({ user: CHF_USER, expenses }, 2026, rates);
   assert.deepStrictEqual(year.expenses.map((item) => item.description), ['Rent', 'New laptop']);
   assertNear(year.total, 24000 + 1800);
-  const period = (name) => MaxValuation.buildPeriod({ profile: CHF_PROFILE, expenses }, name, rates, null, TODAY).expenses;
+  const period = (name) => MaxValuation.buildPeriod({ user: CHF_USER, expenses }, name, rates, null, TODAY).expenses;
   assertNear(period('3m'), 3 * 2000, 'October to December: September is not in it');
   assertNear(period('6m'), 6 * 2000 + 1800, 'July to December: September is in it');
 });
 
 test('the year of incomes and expenses agrees with the period card: a whole year of planned expenses', () => {
   const expenses = [expense(2026, 'Rent', 2000, 'monthly'), expense(2026, 'Insurance', 1200, 'yearly')];
-  const year = MaxValuation.buildExpenseYear({ profile: CHF_PROFILE, expenses }, 2026, rates);
-  const period = MaxValuation.buildPeriod({ profile: CHF_PROFILE, expenses }, 'ytd', rates, null, TODAY);
+  const year = MaxValuation.buildExpenseYear({ user: CHF_USER, expenses }, 2026, rates);
+  const period = MaxValuation.buildPeriod({ user: CHF_USER, expenses }, 'ytd', rates, null, TODAY);
   assertNear(year.total, period.expenses, 'YTD in December covers the twelve months');
 });
 
@@ -629,11 +629,11 @@ test('the year of incomes and expenses agrees with the period card: a whole year
 const CASH_FLOW_SINCE_2020 = { incomes: [income('2020-01', null, 'Salary', 0)], expenses: [expense(2020, 'Rent', 0, 'monthly')] };
 
 function monthlyOf(data, ratesByDay = new Map(), today = TODAY) {
-  return MaxValuation.buildMonthlyPerformance({ profile: CHF_PROFILE, ...CASH_FLOW_SINCE_2020, ...data }, rates, ratesByDay, today);
+  return MaxValuation.buildMonthlyPerformance({ user: CHF_USER, ...CASH_FLOW_SINCE_2020, ...data }, rates, ratesByDay, today);
 }
 
 function yearlyOf(data, ratesByDay = new Map(), today = TODAY) {
-  return MaxValuation.buildYearlyPerformance({ profile: CHF_PROFILE, ...CASH_FLOW_SINCE_2020, ...data }, rates, ratesByDay, today);
+  return MaxValuation.buildYearlyPerformance({ user: CHF_USER, ...CASH_FLOW_SINCE_2020, ...data }, rates, ratesByDay, today);
 }
 
 function monthOf(result, month) {
@@ -880,7 +880,7 @@ test('portfolios page: each portfolio with its accounts, custodians, shares and 
   const hidden = account({ portfolioId: 2, name: 'Not counted', openingValue: 5000, includeInNetWorth: false });
   const result = MaxValuation.buildPortfolios(
     {
-      profile: { mainCurrency: 'CHF' },
+      user: { mainCurrency: 'CHF' },
       portfolios: [{ id: 1, name: 'Safety', description: 'Rainy days' }, { id: 2, name: 'Growth' }, { id: 3, name: 'Empty' }],
       custodians: [{ id: 7, name: 'Local bank' }],
       accounts: [cash, euroBroker, gold, hidden],
@@ -930,7 +930,7 @@ test('long periods: 3Y and 5Y are calendar months with this one included; MAX st
   assert.strictEqual(MaxValuation.periodStartDay('max', '2026-12-17', data), '2023-03-01');
   assert.strictEqual(MaxValuation.periodStart('max', '2026-12-17', { accounts: [] }), '2026-01-01', 'no accounts: 1 January');
 
-  const history = MaxValuation.buildPortfolioHistory({ profile: { mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, 'max', rates, TODAY).get(1);
+  const history = MaxValuation.buildPortfolioHistory({ user: { mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], ...data }, 'max', rates, TODAY).get(1);
   assert.strictEqual(history.points[0].date, '2023-03-01', 'the chart starts the day before');
   assert.ok(history.points.length <= MaxValuation.HISTORY_POINTS);
   assert.strictEqual(history.endValue, 150);
@@ -956,7 +956,7 @@ test('goals: funded in priority order, each taking its share of what the goals b
     },
     { id: 3, name: 'Car', target: 1000, priority: 3, allocations: [{ accountId: savings.id, sharePercent: 100 }] },
   ];
-  const result = MaxValuation.buildGoals({ profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, accounts: [savings, brokerage, closed], goals }, rates, TODAY);
+  const result = MaxValuation.buildGoals({ user: { id: 1, name: 'Personal', mainCurrency: 'CHF' }, accounts: [savings, brokerage, closed], goals }, rates, TODAY);
 
   assert.deepStrictEqual(result.goals.map((goal) => goal.name), ['Emergency fund', 'House', 'Car']);
   const [emergency, house, car] = result.goals;
@@ -992,17 +992,17 @@ test('goals: funded in priority order, each taking its share of what the goals b
 
 test('goals: without other currencies, metals or foreign assets no rates are needed; no goals is no total', () => {
   const savings = account({ openingValue: 500 });
-  const profile = { id: 1, name: 'Personal', mainCurrency: 'CHF' };
-  const result = MaxValuation.buildGoals({ profile, accounts: [savings], goals: [{ id: 1, name: 'Trip', target: 1000, priority: 1, allocations: [{ accountId: savings.id, sharePercent: 100 }] }] }, null, TODAY);
+  const user = { id: 1, name: 'Personal', mainCurrency: 'CHF' };
+  const result = MaxValuation.buildGoals({ user, accounts: [savings], goals: [{ id: 1, name: 'Trip', target: 1000, priority: 1, allocations: [{ accountId: savings.id, sharePercent: 100 }] }] }, null, TODAY);
   assert.strictEqual(result.needsRates, false);
   assertNear(result.goals[0].percent, 50);
-  const empty = MaxValuation.buildGoals({ profile, accounts: [savings], goals: [] }, null, TODAY);
+  const empty = MaxValuation.buildGoals({ user, accounts: [savings], goals: [] }, null, TODAY);
   assert.strictEqual(empty.goals.length, 0);
   assert.strictEqual(empty.totalTarget, 0);
 });
 
 function trendOf(data, today = TODAY) {
-  return MaxValuation.buildSurplusTrend({ profile: CHF_PROFILE, ...data }, rates, today);
+  return MaxValuation.buildSurplusTrend({ user: CHF_USER, ...data }, rates, today);
 }
 
 test('surplus trend: each month with income over the last 5 years, its surplus and what was saved', () => {
@@ -1058,7 +1058,7 @@ test('surplus trend: ranges count back from the latest month; statistics of the 
 });
 
 function forecastOf(data, ratesByDay = new Map(), today = TODAY) {
-  return MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, ratesByDay, today);
+  return MaxValuation.buildForecast({ user: CHF_USER, ...data }, rates, ratesByDay, today);
 }
 
 const monthEnd = (month) => new Date(Date.UTC(Number(month.substring(0, 4)), Number(month.substring(5, 7)), 0)).toISOString().substring(0, 10);
@@ -1206,7 +1206,7 @@ test('forecast of net worth: property by its yearly percent, the mortgage and th
       transaction(own.id, 'valuation', TODAY, 8600),
     ],
   };
-  const result = MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'netWorth');
+  const result = MaxValuation.buildForecast({ user: CHF_USER, ...data }, rates, new Map(), TODAY, 'netWorth');
   assert.deepStrictEqual([result.hasForecast, result.hasProperty, result.hasPensions], [true, true, true]);
   const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < Math.abs(expected) * 0.002, message + ': ' + actual + ' is not about ' + expected);
   near(result.currentValue, 1000 + (204000 - 144000) / 2 + 18000 + 12400 + 8600, 'net worth today');
@@ -1222,7 +1222,7 @@ test('forecast of net worth: property by its yearly percent, the mortgage and th
 
   data.assetHistory = [];
   data.transactions = [transaction(employer.id, 'withdrawal', '2026-11-01', 10000), transaction(own.id, 'withdrawal', '2026-11-01', 5000)];
-  const flat = MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'netWorth');
+  const flat = MaxValuation.buildForecast({ user: CHF_USER, ...data }, rates, new Map(), TODAY, 'netWorth');
   assert.ok(Math.abs(flat.totals.property) < 1, 'without entries the mortgage stays: +2000 of the home, -2000 of the car');
   assert.strictEqual(flat.totals.pensions, 0, 'an empty pension does not change');
 });
@@ -1239,11 +1239,11 @@ test('forecast of net worth: money moved to a pension or a home counts as saved,
   );
   data.assets = [{ id: 1, accountId: property.id, currency: 'CHF', purchaseDate: '2026-06-26', purchaseValue: 2000, mortgageAtPurchase: null, depreciationPercent: 0, ownershipPercent: 100, saleDate: null }];
   assertNear(forecastOf(data).savedShare, (11000 - 3500) / 23800);
-  assertNear(MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'netWorth').savedShare, 11000 / 23800);
+  assertNear(MaxValuation.buildForecast({ user: CHF_USER, ...data }, rates, new Map(), TODAY, 'netWorth').savedShare, 11000 / 23800);
 });
 
 test('forecast: 6 or 12 months ahead, or as many as there are past months to tell from', () => {
-  const rangeOf = (data, range) => MaxValuation.buildForecast({ profile: CHF_PROFILE, ...data }, rates, new Map(), TODAY, 'liquid', range);
+  const rangeOf = (data, range) => MaxValuation.buildForecast({ user: CHF_USER, ...data }, rates, new Map(), TODAY, 'liquid', range);
   assert.deepStrictEqual(MaxValuation.FORECAST_RANGES, ['6m', '12m', 'max']);
 
   // A fund since June 2024, incomes and expenses since January 2025: 23 whole months with both.
@@ -1302,13 +1302,13 @@ test('forecast: month ends are valued with their own rates, those of liquid acco
 });
 
 test('incomes and expenses of a year by month add up to its total', () => {
-  const profile = { id: 1, name: 'Personal', mainCurrency: 'CHF' };
+  const user = { id: 1, name: 'Personal', mainCurrency: 'CHF' };
   const incomes = [{ id: 1, month: '2026-01', amount: 100, currency: 'CHF' }, { id: 2, month: '2026-03', amount: 50, currency: 'CHF' }, { id: 3, month: '2026-03', amount: 25, currency: 'CHF' }, { id: 4, month: '2025-03', amount: 9, currency: 'CHF' }];
-  const income = MaxValuation.buildIncomeYear({ profile, incomes }, 2026, null, '2026-06-15');
+  const income = MaxValuation.buildIncomeYear({ user, incomes }, 2026, null, '2026-06-15');
   assert.deepStrictEqual(income.byMonth, [100, 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   const expense = (id, frequency, amount, paymentMonth = null) => ({ id, year: 2026, description: 'Expense ' + id, frequency, amount, currency: 'CHF', paymentMonth });
   const expenses = [expense(1, 'monthly', 10), expense(2, 'yearly', 24), expense(3, 'yearly', 100, 9), expense(4, 'once', 30, 2)];
-  const plan = MaxValuation.buildExpenseYear({ profile, expenses }, 2026, null);
+  const plan = MaxValuation.buildExpenseYear({ user, expenses }, 2026, null);
   assert.deepStrictEqual(plan.byMonth, [12, 42, 12, 12, 12, 12, 12, 12, 112, 12, 12, 12]);
   assert.strictEqual(plan.byMonth.reduce((sum, amount) => sum + amount, 0), plan.total);
 });
@@ -1317,7 +1317,7 @@ test('net worth through a period: the accounts in it together, of every portfoli
   const first = account({ openingValue: 100, includeInNetWorth: true });
   const second = account({ portfolioId: 2, openingValue: 200, includeInNetWorth: true });
   const data = {
-    profile: { id: 1, name: 'Personal', mainCurrency: 'CHF' },
+    user: { id: 1, name: 'Personal', mainCurrency: 'CHF' },
     portfolios: [{ id: 1, name: 'First' }, { id: 2, name: 'Second' }],
     accounts: [first, second, account({ portfolioId: 2, openingValue: 300, includeInNetWorth: false })],
     transactions: [{ id: 1, accountId: first.id, type: 'deposit', date: '2026-05-01', amount: 50 }],
@@ -1333,7 +1333,7 @@ test('net worth through a period: the accounts in it together, of every portfoli
 const NEWCOMER = { id: 1, name: 'Personal', mainCurrency: 'CHF' };
 
 test('starting in December: the rent before the first salary does not count against it', () => {
-  const data = { profile: NEWCOMER, incomes: [income('2026-12', null, 'Salary', 5000)], expenses: [expense(2026, 'Rent', 1500, 'monthly')] };
+  const data = { user: NEWCOMER, incomes: [income('2026-12', null, 'Salary', 5000)], expenses: [expense(2026, 'Rent', 1500, 'monthly')] };
   const period = MaxValuation.buildPeriod(data, 'ytd', rates, null, TODAY);
   assert.strictEqual(period.expenses, 1500);
   assertNear(period.savingsRate, 70);
@@ -1343,7 +1343,7 @@ test('starting in December: the rent before the first salary does not count agai
 
 test('a new year without a plan goes on with the last one, without its one-off expenses', () => {
   const data = {
-    profile: NEWCOMER,
+    user: NEWCOMER,
     incomes: [income('2026-11', null, 'Salary', 5000), income('2027-01', null, 'Salary', 5000)],
     expenses: [expense(2026, 'Rent', 1500, 'monthly'), expense(2026, 'Sofa', 900, 'once', { paymentMonth: 1 }), expense(2026, 'Tax', 600, 'yearly', { paymentMonth: 1 })],
   };
@@ -1364,7 +1364,7 @@ test('net worth: what was already there when an account was opened is no rise', 
   const old = account({ openingDate: '2025-01-01', openingValue: 1000 });
   const added = account({ openingDate: '2026-12-05', openingValue: 12500 });
   const deposit = transaction(added.id, 'deposit', '2026-12-10', 200);
-  const data = { profile: NEWCOMER, portfolios: [{ id: 1, name: 'Main' }], accounts: [old, added], transactions: [deposit] };
+  const data = { user: NEWCOMER, portfolios: [{ id: 1, name: 'Main' }], accounts: [old, added], transactions: [deposit] };
   const history = MaxValuation.buildNetWorthHistory(data, 'ytd', rates, TODAY);
   assertNear(history.started, 12500);
   assertNear(history.change, 200);
@@ -1377,7 +1377,7 @@ test('net worth: what was already there when an account was opened is no rise', 
 test('net worth: a car bought before the first account was already there, one bought after it was not', () => {
   const garage = account({ type: 'Tangible Asset', openingDate: '2026-12-01' });
   const car = { id: 900, accountId: garage.id, name: 'Car', currency: 'CHF', purchaseDate: '2026-03-01', purchaseValue: 20000, mortgageAtPurchase: null, depreciationPercent: 0, ownershipPercent: 100, saleDate: null };
-  const changeOf = (accounts) => MaxValuation.buildNetWorthHistory({ profile: NEWCOMER, portfolios: [], accounts, assets: [car], assetHistory: [] }, 'ytd', rates, TODAY).change;
+  const changeOf = (accounts) => MaxValuation.buildNetWorthHistory({ user: NEWCOMER, portfolios: [], accounts, assets: [car], assetHistory: [] }, 'ytd', rates, TODAY).change;
   assertNear(changeOf([garage]), 0);
   assertNear(changeOf([garage, account({ openingDate: '2025-01-01', openingValue: 1000 })]), 20000);
 });
@@ -1385,7 +1385,7 @@ test('net worth: a car bought before the first account was already there, one bo
 test('metal: a gift is worth its market value that day, no saving and no gain; its cost is known when all of it is', () => {
   const box = account({ type: 'Precious Metal', metalType: 'Gold', openingDate: '2026-01-01', trackPerformance: true });
   const gift = transaction(box.id, 'buy', '2026-12-10', 0, { quantity: 10, unitPrice: 80 });
-  const data = { profile: NEWCOMER, portfolios: [{ id: 1, name: 'Main' }], accounts: [box], transactions: [gift] };
+  const data = { user: NEWCOMER, portfolios: [{ id: 1, name: 'Main' }], accounts: [box], transactions: [gift] };
   const period = MaxValuation.buildPeriod(data, 'ytd', rates, null, TODAY);
   assertNear(period.saved, 0);
   assertNear(period.performance.moneyAdded, 800);

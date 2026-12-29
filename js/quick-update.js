@@ -5,7 +5,7 @@
  * opens under it: the type (the one the account used last), the amount and the day (today, or
  * the last day used on this visit). While typing it says what the account will be worth.
  *   - SAVE & NEXT saves and opens the next account without a transaction this month, so the
- *     whole profile is updated in one go; SAVE saves and closes. UNDO deletes what was saved.
+ *     whole account is updated in one go; SAVE saves and closes. UNDO deletes what was saved.
  *   - The accounts used last come first, those without activity for long at the end. An account
  *     just saved moves up, except while SAVE & NEXT goes through them: no line moves then. The
  *     first SHOWN_AT_FIRST show, SHOW ALL the rest.
@@ -88,7 +88,7 @@ const MaxQuickUpdate = (() => {
 
   // ==================== The card ====================
 
-  // onSaved(transaction) and onDeleted(id): the profile's transactions changed; the page changes
+  // onSaved(transaction) and onDeleted(id): the user's transactions changed; the page changes
   // its data and draws again. onSignedOut(): the session is over.
   function connect({ onSaved, onDeleted, onSignedOut }) {
     const { localToday, money, signedMoney, signedPercent, smallestShown, dayLabel } = MaxFormat;
@@ -313,7 +313,7 @@ const MaxQuickUpdate = (() => {
       setBusy(true);
       MaxForms.setBusy(form, true, 'Saving…');
       try {
-        const saved = await ApiClient.createTransaction(data.profile.id, transaction);
+        const saved = await ApiClient.createTransaction(transaction);
         lastDate = transaction.date === localToday() ? null : transaction.date;
         savedTransaction = saved;
         MaxForms.setBusy(form, false);
@@ -345,7 +345,7 @@ const MaxQuickUpdate = (() => {
       undoButton.textContent = 'Removing…';
       try {
         try {
-          await ApiClient.deleteTransaction(data.profile.id, id);
+          await ApiClient.deleteTransaction(id);
         } catch (error) {
           // Deleted meanwhile (on another device, for example): gone all the same.
           if (error.status !== 404) throw error;

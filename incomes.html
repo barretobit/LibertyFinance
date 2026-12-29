@@ -2,8 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max incomes of one profile, a year at a time. ?year=<year> opens a
-         year, the profile is ?profile=<id>, else the current one.
+    <!-- Max incomes, a year at a time. ?year=<year> opens a year.
          Shares js/money.js with expenses.html (data-money on <body> says which page it is).
          Like every Max page it loads no file of luc/ (see sign-in.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -25,20 +24,20 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=3"></script>
+    <script src="js/appearance-options.js?v=4"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=65" />
-    <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=2"></script>
+    <script src="js/preferences.js?v=4"></script>
+    <link rel="stylesheet" href="css/app.css?v=66" />
+    <link rel="stylesheet" href="css/navigation.css?v=3" />
+    <script src="js/navigation.js?v=3"></script>
   </head>
   <body data-money="incomes">
     <max-navigation></max-navigation>
     <div class="home-shell">
-      <!-- The page's name, the profile's name above it; the other places are in the navigation. -->
+      <!-- The page's name, the app's name above it; the other places are in the navigation. -->
       <header class="home-header money-header">
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile" id="profile-name">&nbsp;</span>
+          <span class="home-brand-badge money-profile">Liberty Finance</span>
           <h1 class="dashboard-profile money-title">Incomes</h1>
         </div>
         <max-header-tools></max-header-tools>
@@ -137,16 +136,15 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=16"></script>
-    <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=5"></script>
-    <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=8"></script>
+    <script src="js/api-client.js?v=17"></script>
+    <script src="js/preferences-sync.js?v=2"></script>
+    <script src="js/forms.js?v=6"></script>
+    <script src="js/market.js?v=9"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=18"></script>
-    <script src="js/pull-refresh.js?v=1"></script>
+    <script src="js/valuation.js?v=19"></script>
+    <script src="js/pull-refresh.js?v=2"></script>
     <script src="js/year-chart.js?v=1"></script>
-    <script src="js/money.js?v=11"></script>
+    <script src="js/money.js?v=12"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

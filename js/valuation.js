@@ -1,6 +1,6 @@
 /* ===== Max valuation (js/valuation.js) =====
  *
- * Turns a profile's facts, as the LibertyFinance API stores them, into what the
+ * Turns a user's facts, as the LibertyFinance API stores them, into what the
  * dashboard shows: what each account is worth today, net worth, liquid net worth,
  * the split by portfolio and by account type (buildDashboard()), the cash flow and
  * investment performance of a period such as YTD (buildPeriod()), the performance of each
@@ -183,7 +183,7 @@ const MaxValuation = (() => {
 
   // ==================== Valuing with one set of rates ====================
 
-  // Values the profile's accounts with one set of rates (MaxMarket.createRates(), or null
+  // Values the user's accounts with one set of rates (MaxMarket.createRates(), or null
   // while they load). An amount without a rate counts 1:1; once there are rates, a currency
   // that has none is remembered (missingRates), and so is a metal or a share without a price.
   function createValuer(data, rates) {
@@ -286,7 +286,7 @@ const MaxValuation = (() => {
 
   // What the user already had of what `accountList` came to hold from startDate to endDate, in the
   // main currency: the opening worth of the accounts opened then, and the owned value of the assets
-  // bought then but before the profile had any account (firstDay, see firstAccountDay()), such as a
+  // bought then but before the user had any account (firstDay, see firstAccountDay()), such as a
   // car bought in March by someone who starts in December. It only came under the app's eyes, so
   // net worth did not rise by it.
   function startedWith(accountList, startDate, endDate, valuer, mainCurrency, firstDay) {
@@ -308,11 +308,11 @@ const MaxValuation = (() => {
 
   // ==================== Dashboard ====================
 
-  // data: { profile, portfolios, accounts, transactions, assets, assetHistory, incomes, expenses }
+  // data: { user, portfolios, accounts, transactions, assets, assetHistory, incomes, expenses }
   // as the API sends them; rates: MaxMarket.createRates() or null while they load;
   // today: 'YYYY-MM-DD' (the user's day).
   function buildDashboard(data, rates, today) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const valuer = createValuer(data, rates);
 
     // ----- Accounts, portfolios, types -----
@@ -399,7 +399,7 @@ const MaxValuation = (() => {
   const LONG_PERIODS = ['3y', '5y', 'max'];
   const PERIOD_MONTHS = { '3m': 3, '6m': 6, '1y': 12, '3y': 36, '5y': 60 };
 
-  // The first day the profile's accounts hold anything: the earliest opening date or
+  // The first day the user's accounts hold anything: the earliest opening date or
   // transaction; null without either.
   function firstAccountDay(data) {
     const days = [...(data.accounts || []).map((account) => account.openingDate), ...(data.transactions || []).map((transaction) => transaction.date)].filter(Boolean);
@@ -500,7 +500,7 @@ const MaxValuation = (() => {
   //     since; percent is the gain on that start value plus the money added. An account opened
   //     during the period brings its opening value in as start value: neither added nor gained.
   function buildPeriod(data, period, rates, startRates, today) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const startDate = periodStart(period, today, data);
     const startDay = periodStartDay(period, today, data);
     const months = monthsBetween(startDate, today);
@@ -578,7 +578,7 @@ const MaxValuation = (() => {
   // startRatesMissing says so. Highest gain first, compared in the main currency at today's
   // rates (gainInMain), so accounts in other currencies sort among the others.
   function buildInvestmentPerformance(data, period, rates, startRates, today) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const startDate = periodStart(period, today, data);
     const startDay = periodStartDay(period, today, data);
     const valuer = createValuer(data, rates);
@@ -666,7 +666,7 @@ const MaxValuation = (() => {
   // accounts, not in the currencies. Metals and shares count at the price of each day once
   // closesOn (MaxMarket.loadPriceHistory()) is there; without it, at today's.
   function buildPortfolioHistory(data, period, rates, today, closesOn = null) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const valuerToday = createValuer(data, rates);
     const days = historyDays(periodStartDay(period, today, data), today);
     const valuers = new Map(days.map((date) => [date, rates && closesOn && date !== today ? createValuer(data, rates.withCloses(closesOn(date))) : valuerToday]));
@@ -897,7 +897,7 @@ const MaxValuation = (() => {
   //   - previousYearMonths: how many months of each year the change compares (12, or fewer
   //     for the year in progress)
   function buildIncomeYear(data, year, rates, today) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const valuer = createValuer(data, rates);
     const toMain = (income) => valuer.convert(income.amount, income.currency, mainCurrency);
     const incomes = data.incomes || [];
@@ -945,7 +945,7 @@ const MaxValuation = (() => {
   //   - byMonth: what is planned for each of its 12 months, January first
   //   - change: against the plan of the year before, or null when either year has none
   function buildExpenseYear(data, year, rates) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const valuer = createValuer(data, rates);
     const costInMain = (expense) => valuer.convert(yearlyCost(expense), expense.currency, mainCurrency);
     const allExpenses = data.expenses || [];
@@ -992,7 +992,7 @@ const MaxValuation = (() => {
     return Date.parse(date + 'T00:00:00Z') / DAY_MILLISECONDS;
   }
 
-  // The first day the profile has anything on: an account's opening date, a transaction, the
+  // The first day the user has anything on: an account's opening date, a transaction, the
   // first day of an income's month or of a planned expense's year. null when it has nothing.
   function firstDataDay(data) {
     const days = [
@@ -1075,7 +1075,7 @@ const MaxValuation = (() => {
   // could not be loaded); today's stand in until then, and for today itself. Incomes, expenses
   // and money saved are converted at today's rates, as buildPeriod() does.
   function createPerformanceContext(data, rates, ratesByDay, today) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const accounts = data.accounts || [];
     const accountsById = new Map(accounts.map((account) => [account.id, account]));
     const valuersByRates = new Map();
@@ -1258,7 +1258,7 @@ const MaxValuation = (() => {
         months.push({ month, ...context.figures(month + '-01', month === currentMonth ? today : lastDayOfMonth(month), [month]) });
       }
     }
-    return { mainCurrency: data.profile.mainCurrency, months, needsDayRates: context.needsDayRates };
+    return { mainCurrency: data.user.mainCurrency, months, needsDayRates: context.needsDayRates };
   }
 
   // The yearly card: one slide per calendar year, the oldest first: the last 5, or those since the
@@ -1304,7 +1304,7 @@ const MaxValuation = (() => {
         years.push({ year, ...result, monthCount, cashFlowChange });
       }
     }
-    return { mainCurrency: data.profile.mainCurrency, years, needsDayRates: context.needsDayRates };
+    return { mainCurrency: data.user.mainCurrency, years, needsDayRates: context.needsDayRates };
   }
 
   // ==================== Surplus and saved trend ====================
@@ -1322,7 +1322,7 @@ const MaxValuation = (() => {
   // (see plannedExpenses()), surplus is income - expenses, saved the money that reached the
   // accounts in the month (see moneyMoved(); value-only accounts left out), up to today.
   function buildSurplusTrend(data, rates, today) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const valuer = createValuer(data, rates);
     const toMain = (amount, currency) => valuer.convert(amount, currency, mainCurrency);
     const currentMonth = today.substring(0, 7);
@@ -1548,14 +1548,14 @@ const MaxValuation = (() => {
   //   - assumedPlanYear: the year whose expenses stand in for the years without a plan
   //     (yearsWithoutPlan), or null.
   //   - history: what the accounts counted were worth at the end of each month before this one, one
-  //     fewer than monthCount (from the profile's first data on), and today.
+  //     fewer than monthCount (from the user's first data on), and today.
   //   - hasForecast: false without any value today, with nothing to project it from, or too early:
   //     less than 3 months after that of the first account. forecastFrom is then the month
   //     ('YYYY-MM') it starts in, else null.
   //   - ratesDays / missingDays: the past days valued with their own rates (the month ends), and
   //     those not loaded yet or that could not be, see createPerformanceContext().
   function buildForecast(data, rates, ratesByDay, today, scope = 'liquid', range = '12m') {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const isCounted = (account) => account.includeInNetWorth !== false && (scope === 'netWorth' || account.includeInLiquidNetWorth !== false);
     // Only the accounts counted: the others need no value, nor rates of past days.
     const accounts = (data.accounts || []).filter(isCounted);
@@ -1764,7 +1764,7 @@ const MaxValuation = (() => {
 
   // ==================== Goals ====================
 
-  // data: { profile, accounts, transactions, assets, assetHistory, goals } as the API sends
+  // data: { user, accounts, transactions, assets, assetHistory, goals } as the API sends
   // them. Goals are funded in priority order (1 first; the same priority: the oldest first),
   // as in Luc: each goal takes its share of each of its accounts, in the order of its
   // allocations, from what the goals before it left, until its target is met. An account's
@@ -1776,7 +1776,7 @@ const MaxValuation = (() => {
   // available meets the target. Per allocation: the account's value left before this goal,
   // what the share comes to, what the goal takes and what is left of the account after it.
   function buildGoals(data, rates, today) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     const valuer = createValuer(data, rates);
     const accountsById = new Map((data.accounts || []).map((account) => [account.id, account]));
     const values = new Map();

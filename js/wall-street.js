@@ -1,14 +1,14 @@
 /* ===== Max Wall Street (wall-street.html) =====
  *
  * The markets at a glance, every change over the period picked at the top (1D, 1W, 1M, 3M,
- * YTD, 1Y, 5Y, 10Y) and every price in the currency picked in the header (the profile's main
+ * YTD, 1Y, 5Y, 10Y) and every price in the currency picked in the header (the user's main
  * currency until another is picked). Three views:
  *   - PULSE: the main markets (S&P 500, Nasdaq, SMI, Euro Stoxx 50, gold, bitcoin), the fear
  *     gauge (the VIX), the assets that rose and fell most, and per class how many rose and fell.
  *   - MARKETS: one class at a time (indexes, stocks, ETFs, commodities, crypto, FX), stocks and
  *     ETFs by listing region, sorted by rise, fall or name; a search by name or symbol looks in
  *     every class. Each row: a small chart of the last year, the price and the change.
- *   - MINE: the shares the profile's open accounts hold (bought minus sold), what they are worth
+ *   - MINE: the shares the user's open accounts hold (bought minus sold), what they are worth
  *     and gained over the period, and the assets followed on this device (☆ on an asset).
  * Tap an asset to open it: its price (also in its own currency), its chart with its own period
  * (1M, 3M, YTD, 1Y, 5Y, MAX; point at it, or slide a finger along it, for the close of a day),
@@ -25,7 +25,7 @@
  *
  * Market data: MaxWallStreetStore (js/wall-street-store.js) keeps it on this device, so the page
  * shows the last copy at once and fetches a new one in the background. The figures:
- * MaxWallStreetFigures (js/wall-street-figures.js). The profile (its name, main currency and
+ * MaxWallStreetFigures (js/wall-street-figures.js). The user (their name, main currency and
  * transactions) comes from the LibertyFinance API; when it cannot be loaded the markets still show.
  * The period, view, class, order, currency picked and the assets followed are kept in this
  * browser (localStorage). Text from Randata or the user is written with textContent only.
@@ -33,7 +33,6 @@
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const HOME_PAGE = 'home.html';
   const PREFERENCES_KEY = 'liberty-finance-max-wall-street';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
   const DEFAULT_ASSET = '^GSPC';
@@ -75,9 +74,9 @@
   const chartBox = document.getElementById('asset-chart');
 
   const preferences = readPreferences();
-  let profile = null;
+  let user = null;
   let holdings = [];
-  let profileError = null;
+  let userError = null;
   // { overview, fetchedAt } kept or fetched; null until there is one.
   let market = null;
   // 'idle', 'updating' or 'failed' (marketError says why)
@@ -118,7 +117,7 @@
       assetClass: classKeys.includes(saved.assetClass) ? saved.assetClass : 'stock',
       region: typeof saved.region === 'string' ? saved.region : '',
       sort: ['rise', 'fall', 'name'].includes(saved.sort) ? saved.sort : 'rise',
-      // null: the profile's main currency.
+      // null: the user's main currency.
       currency: CURRENCIES.includes(saved.currency) ? saved.currency : null,
       following: Array.isArray(saved.following) ? saved.following.filter((symbol) => typeof symbol === 'string') : [],
     };
@@ -133,21 +132,13 @@
   }
 
   function currency() {
-    return preferences.currency || (profile && CURRENCIES.includes(profile.mainCurrency) ? profile.mainCurrency : 'USD');
+    return preferences.currency || (user && CURRENCIES.includes(user.mainCurrency) ? user.mainCurrency : 'USD');
   }
 
   // ==================== Navigation ====================
 
   function goToSignIn() {
     location.replace(SIGN_IN_PAGE);
-  }
-
-  function goHome() {
-    location.replace(HOME_PAGE);
-  }
-
-  function profileIdFromAddress() {
-    return Number(new URLSearchParams(location.search).get('profile')) || null;
   }
 
   function assetFromAddress() {
@@ -277,8 +268,8 @@
 
   function showRefreshError() {
     const message = document.getElementById('refresh-error');
-    message.textContent = profileError ? 'Could not load your profile: ' + profileError.message : '';
-    message.hidden = !profileError;
+    message.textContent = userError ? 'Could not load your accounts: ' + userError.message : '';
+    message.hidden = !userError;
   }
 
   // ==================== Small charts ====================
@@ -379,9 +370,8 @@
     const items = Figures.buildItems(overview, preferences.period, currency());
     itemsBySymbol = new Map(items.map((item) => [item.symbol, item]));
 
-    setText('profile-name', profile ? profile.name : 'Liberty Finance');
-    if (profile) MaxNavigation.showProfile({ profile });
-    document.title = 'Wall Street · ' + (profile ? profile.name + ' · ' : '') + 'Liberty Finance';
+    if (user) MaxNavigation.showUser({ user });
+    document.title = 'Wall Street · Liberty Finance';
     renderControls();
     const focused = focusedRow();
 
@@ -596,7 +586,7 @@
     );
     const holdingsEmpty = document.getElementById('holdings-empty');
     holdingsEmpty.hidden = valued.rows.length > 0;
-    holdingsEmpty.textContent = profile ? 'No shares yet. The stocks and ETFs your investment accounts buy show here.' : 'Your shares show once your profile loads.';
+    holdingsEmpty.textContent = user ? 'No shares yet. The stocks and ETFs your investment accounts buy show here.' : 'Your shares show once your accounts load.';
 
     const followed = preferences.following.map((symbol) => itemsBySymbol.get(symbol)).filter(Boolean);
     document.getElementById('watchlist').replaceChildren(...followed.map((item) => assetRow(item)));
@@ -653,7 +643,7 @@
     renderRange(item);
     renderReturns(item);
 
-    // The shares the profile holds of it.
+    // The shares the user holds of it.
     const holdingLine = document.getElementById('asset-holding');
     const holding = holdings.find((entry) => entry.symbol === item.symbol);
     holdingLine.hidden = !holding;
@@ -934,26 +924,20 @@
     if (shownSymbol() === symbol) render();
   }
 
-  // The profile: its name, main currency and the shares its accounts hold.
-  async function loadProfile(profileId) {
+  // The user: their name, main currency and the shares their accounts hold.
+  async function loadUser() {
     try {
-      const loaded = await ApiClient.loadProfileData(profileId, ['accounts', 'transactions']);
-      MaxCurrentProfile.save(profileId);
-      profile = loaded.profile;
-      holdings = Figures.profileHoldings(loaded.accounts, loaded.transactions, localToday(), MaxValuation.holdingsOf);
-      profileError = null;
+      const loaded = await ApiClient.loadData(['accounts', 'transactions']);
+      user = loaded.user;
+      holdings = Figures.userHoldings(loaded.accounts, loaded.transactions, localToday(), MaxValuation.holdingsOf);
+      userError = null;
     } catch (error) {
       if (error.status === 401) {
         goToSignIn();
         return false;
       }
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        goHome();
-        return false;
-      }
       // The markets show without it.
-      profileError = error;
+      userError = error;
     }
     return true;
   }
@@ -977,21 +961,19 @@
   async function start(refresh) {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    const profileId = profileIdFromAddress() || MaxCurrentProfile.read();
-    if (!profileId) return goHome();
     loading = true;
     try {
       if (!market) {
         showView('loading');
         market = await Store.savedOverview();
       }
-      const profileLoaded = loadProfile(profileId);
+      const userLoaded = loadUser();
       if (!market) {
         loadingView.textContent = 'Loading the markets… Randata can take a moment to wake up.';
-        if (!(await profileLoaded)) return;
+        if (!(await userLoaded)) return;
         await updateMarket(true);
         if (!market) return showLoadError('The markets could not be loaded: ' + marketError.message);
-      } else if (!(await profileLoaded)) {
+      } else if (!(await userLoaded)) {
         return;
       }
       showRefreshError();
@@ -1068,8 +1050,8 @@
   });
 
   currencySelect.addEventListener('change', () => {
-    // The main currency picked again: follow the profile from then on.
-    preferences.currency = profile && currencySelect.value === profile.mainCurrency ? null : currencySelect.value;
+    // The main currency picked again: follow the user's from then on.
+    preferences.currency = user && currencySelect.value === user.mainCurrency ? null : currencySelect.value;
     savePreferences();
     render();
   });

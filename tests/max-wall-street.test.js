@@ -117,7 +117,7 @@ test('your shares: summed over open accounts, valued in the currency picked with
     { id: 3, accountId: 2, type: 'buy', symbol: 'ZZZ', quantity: 1, amount: 50, date: '2026-02-05' },
     { id: 4, accountId: 3, type: 'buy', symbol: 'AAA', quantity: 100, amount: 1, date: '2025-02-05' },
   ];
-  const holdings = Figures.profileHoldings(accounts, transactions, '2026-12-21', MaxValuation.holdingsOf);
+  const holdings = Figures.userHoldings(accounts, transactions, '2026-12-21', MaxValuation.holdingsOf);
   assert.deepStrictEqual(holdings, [
     { symbol: 'AAA', shares: 15, accountCount: 2 },
     { symbol: 'ZZZ', shares: 1, accountCount: 1 },

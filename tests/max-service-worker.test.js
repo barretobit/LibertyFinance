@@ -66,15 +66,15 @@ test('offline, a file is the latest one fetched, whatever its version number', a
   assert.deepStrictEqual([...files.keys()], [MAX + 'css/app.css'], 'one copy per file');
 });
 
-test('offline, a page opens for any profile; an unknown page opens the first one', async () => {
+test('offline, a page opens whatever follows its name; an unknown page opens the first one', async () => {
   const { network, ask } = startWorker();
   network.answer = 'dashboard page';
-  await ask('dashboard.html?profile=9', 'navigate');
+  await ask('dashboard.html?year=9', 'navigate');
   network.answer = 'first page';
   await ask('', 'navigate');
   network.answer = null;
   assert.strictEqual(await ask('dashboard.html', 'navigate'), 'dashboard page');
-  assert.strictEqual(await ask('dashboard.html?profile=4', 'navigate'), 'dashboard page');
+  assert.strictEqual(await ask('dashboard.html?year=4', 'navigate'), 'dashboard page');
   assert.strictEqual(await ask('nothing-here.html', 'navigate'), 'first page');
   assert.strictEqual(await ask('js/nothing.js'), 'NO ANSWER');
 });
@@ -82,7 +82,7 @@ test('offline, a page opens for any profile; an unknown page opens the first one
 test('a page that moved to another website: the browser follows it itself, and nothing is kept', async () => {
   const { caches, network, ask } = startWorker();
   network.answer = MOVED;
-  assert.strictEqual((await ask('dashboard.html?profile=9', 'navigate')).type, 'opaqueredirect');
+  assert.strictEqual((await ask('dashboard.html?year=9', 'navigate')).type, 'opaqueredirect');
   assert.strictEqual(caches.stores.size, 0);
 });
 

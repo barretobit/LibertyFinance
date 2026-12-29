@@ -15,7 +15,7 @@
 - **Portfolios**: accounts, shares, precious metals, homes with their mortgage, cars and other things you own
 - **Incomes, Expenses, Goals and Debts**: what comes in, what goes out and what you are saving for
 - **Wall Street**: indexes, funds, stocks, commodities, crypto and currencies
-- **Profiles**: up to 10 per account, each with its own main currency
+- **Main Currency**: every total in the currency you pick, while each amount keeps its own
 - **Vaulty**: a game. Move to another city, live on its salary and invest what is left at real market prices, with pretend money. It never touches your own finances
 
 It also installs as an app, from the sign in page. What changed in each version is in [version.txt](version.txt).
@@ -36,4 +36,4 @@ Liberty Finance is a tool for keeping track, not investment, tax or legal advice
 
 ---
 
-Made with 💚 in Switzerland by [João Barreto](https://www.linkedin.com/in/barretobit). **Stay golden.** ✨
+Made with 💚 in Switzerland. **Stay golden.** ✨

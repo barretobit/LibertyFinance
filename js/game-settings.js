@@ -1,7 +1,7 @@
 /* ===== The settings of the game (js/game-settings.js) =====
  *
  * A window at the side (below, on a phone), so that the game stays in sight while it changes. The
- * choices are those of the profiles (js/preference-choices.js); js/preferences.js keeps the game's own.
+ * choices are those of the account (js/preference-choices.js); js/preferences.js keeps the game's own.
  * Works without the server.
  */
 
@@ -18,7 +18,7 @@ const GameSettings = (() => {
       section('Reading and Layout', 'reading'),
       section('Numbers', 'numbers'),
       make('div', { 'data-choices': 'reset' }),
-      note('Saved in your login: the same on all your devices. Your profiles have the same choices, and keep their own.'));
+      note('Saved in your login: the same on all your devices. Your account has the same choices, and keeps its own.'));
     const dialog = GameActions.openDialog('Settings', content, 'game-settings');
     const { showPicked, stop } = MaxPreferenceChoices.fill(content);
     dialog.addEventListener('close', stop);

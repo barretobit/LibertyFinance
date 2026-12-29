@@ -12,7 +12,7 @@ const account = (id, type, details = {}) => ({ id, portfolioId: 1, name: 'Accoun
 const transaction = (id, accountId, type, date, amount, details = {}) => ({ id, accountId, type, date, amount, ...details });
 
 function linesOf(accounts, transactions) {
-  const data = { profile: { id: 1, mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], accounts, transactions };
+  const data = { user: { id: 1, mainCurrency: 'CHF' }, portfolios: [{ id: 1, name: 'Main' }], accounts, transactions };
   return MaxQuickUpdate.accountLines(data, MaxValuation.buildDashboard(data, null, TODAY), TODAY);
 }
 

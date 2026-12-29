@@ -2,9 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max Wall Street: the markets at a glance, in the profile's main currency.
-         ?asset=<symbol> opens that asset. The profile is
-         ?profile=<id>, else the current one. Market data comes from Randata and is kept on this
+    <!-- Max Wall Street: the markets at a glance, in the user's main currency.
+         ?asset=<symbol> opens that asset. Market data comes from Randata and is kept on this
          device (js/wall-street-store.js). Like every Max page it loads no file of luc/ (see sign-in.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
@@ -25,18 +24,18 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=3"></script>
+    <script src="js/appearance-options.js?v=4"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=65" />
-    <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=2"></script>
-    <link rel="stylesheet" href="css/wall-street.css?v=10" />
+    <script src="js/preferences.js?v=4"></script>
+    <link rel="stylesheet" href="css/app.css?v=66" />
+    <link rel="stylesheet" href="css/navigation.css?v=3" />
+    <script src="js/navigation.js?v=3"></script>
+    <link rel="stylesheet" href="css/wall-street.css?v=11" />
   </head>
   <body>
     <max-navigation></max-navigation>
     <div class="home-shell wall-street-shell">
-      <!-- The page's name, the profile's name above it, the currency on the right; under them the
+      <!-- The page's name, the app's name above it, the currency on the right; under them the
            period of every change on the page. A laptop has them all on one line. A phone showing one
            asset has the way back to the lists on the left. -->
       <header class="home-header money-header wall-street-header">
@@ -44,7 +43,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile" id="profile-name">&nbsp;</span>
+          <span class="home-brand-badge money-profile">Liberty Finance</span>
           <h1 class="dashboard-profile money-title">Wall Street</h1>
         </div>
         <label class="wall-street-currency">
@@ -130,7 +129,7 @@
               <p class="max-note dashboard-empty-note" id="market-empty" hidden>Nothing matches.</p>
             </section>
 
-            <!-- ===== MINE: what the profile holds, and the assets followed ===== -->
+            <!-- ===== MINE: what the user holds, and the assets followed ===== -->
             <div class="wall-street-view" id="mine-view" role="tabpanel" aria-labelledby="tab-mine" hidden>
               <section class="home-panel" aria-labelledby="holdings-heading">
                 <div class="home-panel-header">
@@ -216,15 +215,14 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=16"></script>
-    <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/current-profile.js?v=1"></script>
+    <script src="js/api-client.js?v=17"></script>
+    <script src="js/preferences-sync.js?v=2"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=18"></script>
-    <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/wall-street-figures.js?v=4"></script>
+    <script src="js/valuation.js?v=19"></script>
+    <script src="js/pull-refresh.js?v=2"></script>
+    <script src="js/wall-street-figures.js?v=5"></script>
     <script src="js/wall-street-store.js?v=5"></script>
-    <script src="js/wall-street.js?v=11"></script>
+    <script src="js/wall-street.js?v=12"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

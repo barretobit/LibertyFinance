@@ -14,10 +14,10 @@ Things to know:
 
 ## What It Does
 
-- Profiles: up to 10 per account, each with its own main currency
 - Dashboard: net worth, liquid net worth, cash flow and return of a period, performance by month and year, and a 12-month forecast
 - Portfolios: accounts, transactions, shares, precious metals, homes with their mortgage, cars and other things you own
-- Incomes, Expenses, Goals and Debts: of each profile
+- Incomes, Expenses, Goals and Debts: what comes in, what goes out, what you save for and what you owe
+- Main Currency: every total in the currency you pick; each amount keeps its own
 - Wall Street: indexes, funds, stocks, commodities, crypto and currencies
 - Vaulty: the game. You pick a city, live on its real salary, rent and taxes, invest what is left at real market prices and climb a ranking. The money is pretend, and the game is fully apart from your own data
 
@@ -25,7 +25,7 @@ Things to know:
 
 - [Liberty Finance](https://libertyfinance.ch/): what it is, in short
 - [Sign In](https://libertyfinance.ch/sign-in.html): for people with an account
-- [Create Account](https://libertyfinance.ch/sign-in.html#register): name, email, username and password
+- [Create Account](https://libertyfinance.ch/sign-in.html#register): name, email, username, password and main currency
 - [Disclaimer](https://libertyfinance.ch/disclaimer.html): not financial advice, figures can be wrong, use at your own risk
 - [Privacy and Cookie Policy](https://libertyfinance.ch/privacy.html): what is stored, where and for how long; no cookies
 - [Terms and Conditions](https://libertyfinance.ch/terms.html): the rules for using it

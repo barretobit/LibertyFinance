@@ -1,10 +1,9 @@
 /* ===== Max export (js/export.js) =====
  *
  * Everything a user has in Max as CSV files in one zip, for a spreadsheet or for safekeeping:
- *   - user.csv and profiles.csv: who is signed in, and the profiles.
- *   - a folder per profile with a file per list that is not empty: portfolios, custodians,
- *     accounts (closed ones too), transactions, assets, asset-history, incomes, expenses, debts,
- *     goals and goal-allocations.
+ *   - user.csv: who is signed in, with the main currency.
+ *   - a file per list that is not empty: portfolios, custodians, accounts (closed ones too),
+ *     transactions, assets, asset-history, incomes, expenses, debts, goals and goal-allocations.
  * A file has every field as the API stores it, one column each, in the API's order; where a field
  * points to another list (accountId), a column with its name follows (accountName).
  *
@@ -36,8 +35,9 @@ const MaxExport = (() => {
     return Object.fromEntries(Object.entries(row).flatMap(([field, value]) => (field === idField ? [[field, value], [nameField, name]] : [[field, value]])));
   }
 
-  // data: what ApiClient.loadProfileData() answers for all its collections.
-  function profileFiles(data) {
+  // data: what ApiClient.loadAllData() answers. Answers [{ name: 'accounts.csv', text }].
+  function filesOf(data) {
+    const { name, email, username, mainCurrency } = data.user;
     const nameIn = (items, id) => (items.find((item) => item.id === id) || {}).name;
     const withAccount = (row) => withName(row, 'accountId', 'accountName', nameIn(data.accounts, row.accountId));
     const lists = {
@@ -55,32 +55,9 @@ const MaxExport = (() => {
       goals: data.goals.map(({ allocations, ...goal }) => goal),
       'goal-allocations': data.goals.flatMap((goal) => (goal.allocations || []).map((allocation) => withAccount({ goalId: goal.id, goalName: goal.name, ...allocation }))),
     };
-    return Object.entries(lists)
+    return Object.entries({ user: [{ name, email, username, mainCurrency }], ...lists })
       .filter(([, rows]) => rows.length > 0)
-      .map(([name, rows]) => ({ name: name + '.csv', text: csvOf(rows) }));
-  }
-
-  // The name of a profile as a folder: without what file systems refuse, and never twice.
-  function folderNames(profiles) {
-    const taken = new Set();
-    return profiles.map((profile) => {
-      const cleaned = profile.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/[. ]+$/, '') || 'profile';
-      const name = taken.has(cleaned.toLowerCase()) ? cleaned + ' ' + profile.id : cleaned;
-      taken.add(name.toLowerCase());
-      return name;
-    });
-  }
-
-  // user: { name, email, username }; profilesData: one loadProfileData() answer per profile.
-  // Answers [{ name: 'Personal/accounts.csv', text }].
-  function filesOf(user, profilesData) {
-    const profiles = profilesData.map((data) => data.profile);
-    const folders = folderNames(profiles);
-    return [
-      { name: 'user.csv', text: csvOf([user]) },
-      ...(profiles.length ? [{ name: 'profiles.csv', text: csvOf(profiles) }] : []),
-      ...profilesData.flatMap((data, index) => profileFiles(data).map((file) => ({ ...file, name: folders[index] + '/' + file.name }))),
-    ];
+      .map(([list, rows]) => ({ name: list + '.csv', text: csvOf(rows) }));
   }
 
   // ==================== Zip ====================

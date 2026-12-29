@@ -1,6 +1,6 @@
 /* ===== What can be chosen for a look (js/appearance-options.js) =====
  *
- * Plain lists, the same for the profiles and for the game. An appearance is an object with one id per
+ * Plain lists, the same for the account and for the game. An appearance is an object with one id per
  * list, for example { surface: 'ocean', … }: js/appearance.js turns it into colours, fonts and sizes.
  * js/preferences.js keeps what somebody picked; js/preference-choices.js shows the lists.
  */

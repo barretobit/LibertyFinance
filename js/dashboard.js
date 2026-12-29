@@ -1,6 +1,6 @@
 /* ===== Max dashboard (dashboard.html) =====
  *
- * One profile's wealth today and over a period: net worth with a chart of it, liquid net worth,
+ * The user's wealth today and over a period: net worth with a chart of it, liquid net worth,
  * the cash flow and investment performance of the period picked (YTD, 3M, 6M, 1Y), one line per
  * portfolio with its value, its gain and a small chart since the start of the year, the
  * performance of each investment account over a period picked in its own card, a line per
@@ -13,8 +13,7 @@
  * order, is a preference (js/preferences.js, js/dashboard-cards.js). The numbers come from MaxValuation (js/valuation.js); the exchange rates and metal prices from
  * MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
  *
- * The profile: ?profile=<id> in the address, else the current profile; opening it makes
- * it the current one. No session: the sign in page. Not one of the user's profiles: home.
+ * The page after signing in. No session: the sign in page.
  * The page shows the API data at once; when it needs rates and has no recent copy, it
  * shows the amounts 1:1 meanwhile and draws everything again once Randata answers. The
  * period's investment performance also asks for the rates of the day before each period,
@@ -34,7 +33,6 @@
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'goals'];
   // The portfolio charts always cover the year so far, whatever period the period card shows.
   const PORTFOLIO_PERIOD = 'ytd';
@@ -124,14 +122,6 @@
     location.replace(SIGN_IN_PAGE);
   }
 
-  function goHome() {
-    location.replace(HOME_PAGE);
-  }
-
-  function profileIdFromAddress() {
-    return Number(new URLSearchParams(location.search).get('profile')) || null;
-  }
-
   // ==================== Formatting ====================
 
   const { localToday, number, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
@@ -176,9 +166,8 @@
     const currency = dashboard.mainCurrency;
 
     setText('today', new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
-    setText('profile-name', data.profile.name);
-    MaxNavigation.showProfile(data);
-    document.title = data.profile.name + ' · Liberty Finance';
+    MaxNavigation.showUser(data);
+    document.title = 'Dashboard · Liberty Finance';
 
     renderWealth(dashboard, today);
     renderRatesStatus(dashboard);
@@ -415,7 +404,7 @@
     const chart = element('div', 'portfolio-chart');
     chart.tabIndex = 0;
     chart.setAttribute('role', 'img');
-    const currency = data.profile.mainCurrency;
+    const currency = data.user.mainCurrency;
     const withoutCents = { cents: false };
     chart.setAttribute(
       'aria-label',
@@ -1253,8 +1242,6 @@
   async function start() {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    const profileId = profileIdFromAddress() || MaxCurrentProfile.read();
-    if (!profileId) return goHome();
 
     loading = true;
     // Rates of a past day that could not be loaded are asked again.
@@ -1264,8 +1251,7 @@
     priceHistory.askAgain();
     if (!data) showView('loading');
     try {
-      data = await ApiClient.loadProfileData(profileId, COLLECTIONS);
-      MaxCurrentProfile.save(profileId);
+      data = await ApiClient.loadData(COLLECTIONS);
 
       const saved = MaxMarket.savedRates();
       if (saved) rates = saved.rates;
@@ -1277,11 +1263,6 @@
       if (MaxValuation.buildDashboard(data, rates, localToday()).needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      // Not one of the user's profiles (deleted, or another user's).
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        return goHome();
-      }
       // A refresh that failed keeps what is on screen and says why.
       if (data) showRefreshError(error);
       else showLoadError(error);
@@ -1319,7 +1300,7 @@
     button.addEventListener('click', () => {
       if (!data || button.dataset.trendRange === trendRange) return;
       trendRange = button.dataset.trendRange;
-      renderTrend(data.profile.mainCurrency, localToday());
+      renderTrend(data.user.mainCurrency, localToday());
     });
   });
 
@@ -1327,7 +1308,7 @@
     button.addEventListener('click', () => {
       if (!data || button.dataset.forecastScope === forecastScope) return;
       forecastScope = button.dataset.forecastScope;
-      renderForecast(data.profile.mainCurrency, localToday());
+      renderForecast(data.user.mainCurrency, localToday());
     });
   });
 
@@ -1335,7 +1316,7 @@
     button.addEventListener('click', () => {
       if (!data || button.dataset.forecastRange === forecastRange) return;
       forecastRange = button.dataset.forecastRange;
-      renderForecast(data.profile.mainCurrency, localToday());
+      renderForecast(data.user.mainCurrency, localToday());
     });
   });
 
@@ -1354,7 +1335,7 @@
     if (!data || !trendMonth) return;
     if (trendLeftOut.has(trendMonth)) trendLeftOut.delete(trendMonth);
     else trendLeftOut.add(trendMonth);
-    renderTrend(data.profile.mainCurrency, localToday());
+    renderTrend(data.user.mainCurrency, localToday());
   });
 
   document.querySelectorAll('[data-investments-period]').forEach((button) => {

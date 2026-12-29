@@ -1,6 +1,6 @@
 /* ===== Max goals (goals.html) =====
  *
- * One profile's savings goals, funded from its accounts in priority order (as in Luc):
+ * The user's savings goals, funded from their accounts in priority order (as in Luc):
  *   - the totals card: what the targets come to, what the goals take from the accounts
  *     (FUNDED) and how many are reached, in the main currency.
  *   - the list: priority 1 first. Each goal with its share of the target, a bar, what its
@@ -14,14 +14,12 @@
  * use today's rates and prices (MaxMarket), 1:1 until they load.
  * Server calls go through ApiClient, form messages through MaxForms.
  *
- * The profile: ?profile=<id> in the address, else the current profile. No session: the
- * sign in page. Not one of the user's profiles: home. Refresh: pull the page down.
+ * No session: the sign in page. Refresh: pull the page down.
  * Text that comes from the user or the server is written with textContent only.
  */
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'goals'];
   const ANNOUNCEMENT_SECONDS = 4;
   const AMOUNT_DECIMALS = 4;
@@ -47,8 +45,7 @@
   const addAccountButton = document.getElementById('add-account');
   const targetHint = document.getElementById('goal-target-hint');
 
-  let profileId = null;
-  // { profile, portfolios, accounts, transactions, assets, assetHistory, goals } as the API
+  // { user, portfolios, accounts, transactions, assets, assetHistory, goals } as the API
   // answered; goals kept up to date after each change.
   let data = null;
   let rates = null;
@@ -65,14 +62,6 @@
 
   function goToSignIn() {
     location.replace(SIGN_IN_PAGE);
-  }
-
-  function goHome() {
-    location.replace(HOME_PAGE);
-  }
-
-  function profileIdFromAddress() {
-    return Number(new URLSearchParams(location.search).get('profile')) || null;
   }
 
   // ==================== Drawing ====================
@@ -128,10 +117,9 @@
     if (!data) return;
     const goalsResult = result();
     const mainCurrency = goalsResult.mainCurrency;
-    document.getElementById('profile-name').textContent = data.profile.name;
-    MaxNavigation.showProfile(data);
-    document.title = 'Goals · ' + data.profile.name + ' · Liberty Finance';
-    targetHint.textContent = 'In ' + mainCurrency + ', the main currency of ' + data.profile.name + '. Priority 1 is funded first.';
+    MaxNavigation.showUser(data);
+    document.title = 'Goals · Liberty Finance';
+    targetHint.textContent = 'In ' + mainCurrency + ', your main currency. Priority 1 is funded first.';
 
     renderFigures(goalsResult);
     renderRatesStatus(goalsResult);
@@ -438,7 +426,7 @@
     setBusy(form, true, 'Saving…');
     try {
       const details = { ...goal, priority: position + 1 };
-      const saved = changed ? await ApiClient.updateGoal(profileId, changed.id, details) : await ApiClient.createGoal(profileId, details);
+      const saved = changed ? await ApiClient.updateGoal(changed.id, details) : await ApiClient.createGoal(details);
       keep(saved);
       const order = [...others];
       order.splice(position, 0, saved);
@@ -461,7 +449,7 @@
   async function savePriorities(order) {
     for (const [index, existing] of order.entries()) {
       if (existing.priority === index + 1) continue;
-      keep(await ApiClient.updateGoal(profileId, existing.id, { ...existing, priority: index + 1 }));
+      keep(await ApiClient.updateGoal(existing.id, { ...existing, priority: index + 1 }));
     }
   }
 
@@ -482,7 +470,7 @@
     deleteButton.disabled = true;
     deleteButton.textContent = 'Deleting…';
     try {
-      await ApiClient.deleteGoal(profileId, goal.id);
+      await ApiClient.deleteGoal(goal.id);
       forget(goal);
       // The goals after it move up a place.
       await savePriorities(orderedGoals());
@@ -523,14 +511,11 @@
   async function start() {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    profileId = profileIdFromAddress() || MaxCurrentProfile.read();
-    if (!profileId) return goHome();
 
     loading = true;
     if (!data) showView('loading');
     try {
-      data = await ApiClient.loadProfileData(profileId, COLLECTIONS);
-      MaxCurrentProfile.save(profileId);
+      data = await ApiClient.loadData(COLLECTIONS);
 
       // The goal being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).
@@ -551,10 +536,6 @@
       if (result().needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        return goHome();
-      }
       if (data) showRefreshError(error);
       else showLoadError(error);
     } finally {

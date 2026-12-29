@@ -1,4 +1,4 @@
-/* ===== Pull to refresh (home.html, dashboard.html) =====
+/* ===== Pull to refresh (dashboard.html and the other pages) =====
  *
  * A browser tab on a phone has its own pull to refresh, which loads the page again. The
  * installed app (Android and iPhone) has none: there, pulling the page down from the top

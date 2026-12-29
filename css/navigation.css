@@ -1,6 +1,6 @@
 /* ===== Getting around Max (js/navigation.js) =====
  *
- * After css/app.css, on the pages of a profile. From 900px wide a rail at the left, or a bar on top
+ * After css/app.css, on the pages of an account. From 900px wide a rail at the left, or a bar on top
  * (data-menu, js/preferences.js): icons, and from 1360px their names too. Below 900px a bar at the
  * bottom edge, in reach of the thumb.
  */
@@ -77,7 +77,7 @@
 
 .nav-place,
 .nav-search-button,
-.nav-rail .nav-profile {
+.nav-rail .nav-user {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -103,13 +103,13 @@
   font-weight: var(--look-strong);
 }
 
-.nav-rail .nav-profile {
+.nav-rail .nav-user {
   min-height: 52px;
   margin-bottom: 6px;
   padding: 0 9px;
 }
 
-.nav-profile-initial {
+.nav-user-initial {
   display: grid;
   flex: none;
   place-items: center;
@@ -123,7 +123,7 @@
   font-weight: 700;
 }
 
-.nav-profile-name {
+.nav-user-name {
   overflow: hidden;
   font-size: var(--type-body);
   font-weight: var(--look-strong);
@@ -170,14 +170,14 @@
     justify-content: center;
     padding: 0;
   }
-  .nav-rail .nav-profile {
+  .nav-rail .nav-user {
     justify-content: center;
     padding: 0;
   }
   .nav-key {
     display: none;
   }
-  .nav-rail :is(.place-name, .nav-profile-name) {
+  .nav-rail :is(.place-name, .nav-user-name) {
     position: absolute;
     left: calc(100% + 10px);
     z-index: 1;
@@ -195,10 +195,10 @@
     pointer-events: none;
     transition: opacity 0.15s;
   }
-  .nav-rail .nav-profile {
+  .nav-rail .nav-user {
     position: relative;
   }
-  .nav-rail :is(a, button):is(:hover, :focus-visible) > :is(.place-name, .nav-profile-name) {
+  .nav-rail :is(a, button):is(:hover, :focus-visible) > :is(.place-name, .nav-user-name) {
     opacity: 1;
     visibility: visible;
   }
@@ -237,7 +237,7 @@
     display: flex;
     margin: 0 auto;
   }
-  :root[data-menu="top"] :is(.nav-place, .nav-search-button, .nav-rail .nav-profile) {
+  :root[data-menu="top"] :is(.nav-place, .nav-search-button, .nav-rail .nav-user) {
     flex: none;
     width: auto;
     min-width: 46px;
@@ -251,12 +251,12 @@
 
 /* The names below their icons, those at the edges inside the window. */
 @media (min-width: 900px) and (max-width: 1359px) {
-  :root[data-menu="top"] .nav-rail :is(.place-name, .nav-profile-name) {
+  :root[data-menu="top"] .nav-rail :is(.place-name, .nav-user-name) {
     top: calc(100% + 10px);
     left: 50%;
     transform: translateX(-50%);
   }
-  :root[data-menu="top"] .nav-rail .nav-profile-name {
+  :root[data-menu="top"] .nav-rail .nav-user-name {
     left: 0;
     transform: none;
   }
@@ -274,7 +274,7 @@
     padding: 0 clamp(8px, 0.8vw, 16px);
     font-size: min(var(--type-label), 1vw);
   }
-  :root[data-menu="top"] .nav-rail .nav-profile {
+  :root[data-menu="top"] .nav-rail .nav-user {
     max-width: 15vw;
     padding: 0 8px 0 4px;
   }
@@ -285,7 +285,7 @@
 
 @media (hover: hover) {
   .nav-place:not([aria-current="page"]):hover,
-  .nav-rail .nav-profile:hover,
+  .nav-rail .nav-user:hover,
   .nav-search-button:hover {
     background: var(--wash-strong);
     color: var(--auth-text);
@@ -410,7 +410,7 @@
 
 .nav-sheet-places {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 20px 14px 10px;
 }
@@ -448,7 +448,7 @@
   border-top: 1px solid var(--hairline);
 }
 
-.nav-sheet .nav-profile {
+.nav-sheet .nav-user {
   flex: 1;
   display: flex;
   align-items: center;

@@ -262,9 +262,9 @@ const MaxWallStreetFigures = (() => {
 
   // ==================== Your holdings ====================
 
-  // Every symbol the profile's open accounts hold (bought minus sold), summed over accounts:
+  // Every symbol the user's open accounts hold (bought minus sold), summed over accounts:
   // [{ symbol, shares, accountCount }], the most shares first. holdingsOf: MaxValuation.holdingsOf.
-  function profileHoldings(accounts, transactions, today, holdingsOf) {
+  function userHoldings(accounts, transactions, today, holdingsOf) {
     const open = (accounts || []).filter((account) => !account.disabledOn || account.disabledOn > today);
     const openIds = new Set(open.map((account) => account.id));
     const byAccount = new Map();
@@ -444,7 +444,7 @@ const MaxWallStreetFigures = (() => {
     breadth,
     fearZone,
     rangePosition,
-    profileHoldings,
+    userHoldings,
     valueHoldings,
     chartStart,
     chartWindow,

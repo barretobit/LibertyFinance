@@ -1,6 +1,6 @@
 /* ===== Max portfolios (portfolios.html) =====
  *
- * One profile's portfolios:
+ * The user's portfolios:
  *   - TOTAL: what the portfolios are worth together (net worth), its change since 1 January,
  *     and a bar with each portfolio's share of it.
  *   - PORTFOLIOS: one row each, the largest first, with its share, its value and what its
@@ -34,7 +34,7 @@
  *     fields of the account's type: the metal for Precious Metal, what it held on the day Max
  *     starts following it (grams for metal, the own money in it for investments), nothing for
  *     Real Estate and Tangible Asset (valued from their assets). A custodian is picked from the
- *     profile's, or a new one is typed and saved with the account.
+ *     user's, or a new one is typed and saved with the account.
  *   - TRANSACTIONS on an account opens its transactions under it, the latest first, one account at
  *     a time. + ADD beside it adds one; tap one to change or delete it. The form shows the fields of its
  *     type: an amount for a deposit, a withdrawal or a valuation; for a buy or a sell the grams
@@ -46,9 +46,8 @@
  *   - ASSETS on a Real Estate or Tangible Asset account opens its assets the same way: add,
  *     change, sell and delete them, and record their value and mortgage by date (js/asset-panel.js).
  *
- * The profile: ?profile=<id> in the address, else the current profile. No session: the sign
- * in page. Not one of the user's profiles: home. Refresh: pull the page down (js/pull-refresh.js
- * in the installed app). Rates load as on the dashboard: the amounts show 1:1 until Randata
+ * No session: the sign in page. Refresh: pull the page down (js/pull-refresh.js in the
+ * installed app). Rates load as on the dashboard: the amounts show 1:1 until Randata
  * answers; the return of a period with metal waits for the rates of the day before it. Those of
  * every period load when the page opens, so another period shows its final return right away.
  * While they load the return is faded, without a text; a text says so only when they could not be
@@ -58,7 +57,6 @@
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const HOME_PAGE = 'home.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'custodians'];
   // The list's gain is always since 1 January; the portfolio's chart has its own period.
   const LIST_PERIOD = 'ytd';
@@ -98,7 +96,6 @@
   const { localToday, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
   const withoutCents = { cents: false };
 
-  let profileId = null;
   let data = null;
   let rates = null;
   // 'none' (not needed or not asked yet), 'loading', 'failed', 'ready'
@@ -180,7 +177,6 @@
   openItem.className = 'account-item';
   const assetPanel = MaxAssetPanel.create({
     data: () => data,
-    profileId: () => profileId,
     isChanging: () => changing,
     setChanging: (flag) => {
       changing = flag;
@@ -204,19 +200,11 @@
     location.replace(SIGN_IN_PAGE);
   }
 
-  function goHome() {
-    location.replace(HOME_PAGE);
-  }
-
-  function profileIdFromAddress() {
-    return Number(new URLSearchParams(location.search).get('profile')) || null;
-  }
-
   function portfolioIdFromAddress() {
     return Number(new URLSearchParams(location.search).get('portfolio')) || null;
   }
 
-  // The address with this portfolio picked (or none): the profile stays in it.
+  // The address with this portfolio picked (or none).
   function addressFor(portfolioId) {
     const address = new URLSearchParams(location.search);
     if (portfolioId) address.set('portfolio', String(portfolioId));
@@ -364,16 +352,16 @@
     renderForms();
   }
 
-  // The top of the page: the profile and PORTFOLIOS, or the portfolio a phone shows (null: none)
+  // The top of the page: PORTFOLIOS, or the portfolio a phone shows (null: none)
   // with its value, as its accounts come first and its own card far below them.
   function renderHeader(portfolio, currency) {
-    MaxNavigation.showProfile(data);
-    setText('profile-name', portfolio ? 'Portfolios' : data.profile.name);
+    MaxNavigation.showUser(data);
+    setText('page-badge', portfolio ? 'Portfolios' : 'Liberty Finance');
     setText('page-title', portfolio ? portfolio.name : 'Portfolios');
     const value = document.getElementById('page-value');
     value.textContent = portfolio ? money(portfolio.value, currency, withoutCents) : '';
     value.hidden = !portfolio;
-    document.title = (portfolio ? portfolio.name : 'Portfolios') + ' · ' + data.profile.name + ' · Liberty Finance';
+    document.title = (portfolio ? portfolio.name : 'Portfolios') + ' · Liberty Finance';
   }
 
   // Speaks up only when the amounts are not right yet or cannot be (as on the dashboard).
@@ -508,7 +496,7 @@
     button.disabled = true;
     button.textContent = 'Reopening…';
     try {
-      const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: null });
+      const saved = await ApiClient.updateAccount(account.id, { ...account, disabledOn: null });
       data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
       render();
       announce('portfolios-status', 'Reopened: ' + saved.name + ', in ' + rawPortfolio(saved.portfolioId).name + '.');
@@ -978,7 +966,7 @@
     changing = true;
     setBusy(portfolioForm, true, 'Saving…');
     try {
-      const saved = changed ? await ApiClient.updatePortfolio(profileId, changed.id, { name, description }) : await ApiClient.createPortfolio(profileId, { name, description });
+      const saved = changed ? await ApiClient.updatePortfolio(changed.id, { name, description }) : await ApiClient.createPortfolio({ name, description });
       if (changed) data.portfolios[data.portfolios.indexOf(changed)] = saved;
       else data.portfolios.push(saved);
       data = { ...data };
@@ -1006,7 +994,7 @@
     deleteButton.disabled = true;
     deleteButton.textContent = 'Deleting…';
     try {
-      await ApiClient.deletePortfolio(profileId, portfolio.id);
+      await ApiClient.deletePortfolio(portfolio.id);
       forgetPortfolio(portfolio);
     } catch (error) {
       if (error.status === 401) return goToSignIn();
@@ -1044,7 +1032,7 @@
       const closesOn = await MaxMarket.loadPriceHistory({ accounts: [account] }, today);
       if (!closesOn) return null;
       if (Object.keys(closesOn(date)).length > 0) {
-        const dayRates = await MaxMarket.loadOn(date, today, MaxMarket.symbolsOf({ profile: data.profile, accounts: [account] }));
+        const dayRates = await MaxMarket.loadOn(date, today, MaxMarket.symbolsOf({ user: data.user, accounts: [account] }));
         const price = dayRates && dayRates.metalPerGram(metalType, currency);
         return price ? { price, isThatDay: true } : null;
       }
@@ -1212,7 +1200,7 @@
     // A new one is worth its stocks and funds, unless the user picks otherwise.
     fields.namedItem('valuedby').value = !account || account.automaticValues ? 'market' : 'user';
     forgetFailedPrices();
-    setCurrency(fields.namedItem('currency'), account ? account.currency : data.profile.mainCurrency);
+    setCurrency(fields.namedItem('currency'), account ? account.currency : data.user.mainCurrency);
 
     const portfolios = [...data.portfolios].sort((first, second) => first.name.localeCompare(second.name));
     fillSelect(fields.namedItem('portfolio'), portfolios.map((portfolio) => [String(portfolio.id), portfolio.name]));
@@ -1324,14 +1312,14 @@
       // A new custodian first: the account points to it. Kept even if the account then fails,
       // so a second try picks it from the list.
       if (newCustodianName) {
-        const custodian = await ApiClient.createCustodian(profileId, { name: newCustodianName });
+        const custodian = await ApiClient.createCustodian({ name: newCustodianName });
         data.custodians.push(custodian);
         account.custodianId = custodian.id;
         accountForm.elements.namedItem('custodian').add(new Option(custodian.name, String(custodian.id)), 1);
         accountForm.elements.namedItem('custodian').value = String(custodian.id);
         document.getElementById('account-custodian-name-field').hidden = true;
       }
-      const saved = changed ? await ApiClient.updateAccount(profileId, changed.id, account) : await ApiClient.createAccount(profileId, account);
+      const saved = changed ? await ApiClient.updateAccount(changed.id, account) : await ApiClient.createAccount(account);
       const index = changed ? data.accounts.findIndex((existing) => existing.id === changed.id) : -1;
       const accounts = [...data.accounts];
       if (index >= 0) accounts[index] = saved;
@@ -1360,7 +1348,7 @@
     const stillWorth = Math.abs(value) < smallestShown(true) ? '' : '\n\nIt is still worth ' + money(value, account.currency) + ', which leaves your totals. If you moved that money, enter it first.';
     if (!confirm('Close the account "' + account.name + '"?\n\nIt leaves your figures from today on and keeps its history. You can reopen it under Closed Accounts.' + stillWorth)) return;
     await changeAccountWith(accountForm.querySelector('[data-close]'), 'Closing…', async () => {
-      const saved = await ApiClient.updateAccount(profileId, account.id, { ...account, disabledOn: localToday() });
+      const saved = await ApiClient.updateAccount(account.id, { ...account, disabledOn: localToday() });
       data = { ...data, accounts: data.accounts.map((existing) => (existing.id === account.id ? saved : existing)) };
       return 'Closed: ' + account.name + '. It is under Closed accounts, below the list of portfolios.';
     });
@@ -1379,7 +1367,7 @@
     if (!confirm('Delete the account "' + account.name + '"? It never held anything.\n\nThis cannot be undone.')) return;
     await changeAccountWith(accountForm.querySelector('[data-delete]'), 'Deleting…', async () => {
       try {
-        await ApiClient.deleteAccount(profileId, account.id);
+        await ApiClient.deleteAccount(account.id);
       } catch (error) {
         // Deleted meanwhile (on another device, for example): gone all the same.
         if (error.status !== 404) throw error;
@@ -1661,7 +1649,7 @@
   }
 
   async function loadMarketPrice(asked, symbol, date, account) {
-    const symbols = MaxMarket.symbolsOf({ profile: data.profile, accounts: [account], transactions: [{ accountId: account.id, symbol }] });
+    const symbols = MaxMarket.symbolsOf({ user: data.user, accounts: [account], transactions: [{ accountId: account.id, symbol }] });
     const dayRates = await MaxMarket.loadOn(date, localToday(), symbols);
     // Another share or day was picked meanwhile, or the form was closed.
     if (asked !== marketPriceAsked || !rawAccount(openAccountId)) return;
@@ -1731,7 +1719,7 @@
     changing = true;
     setBusy(transactionForm, true, 'Saving…');
     try {
-      const saved = changed ? await ApiClient.updateTransaction(profileId, changed.id, transaction) : await ApiClient.createTransaction(profileId, transaction);
+      const saved = changed ? await ApiClient.updateTransaction(changed.id, transaction) : await ApiClient.createTransaction(transaction);
       data = { ...data, transactions: [...data.transactions.filter((existing) => existing.id !== saved.id), saved] };
       closeTransactionForm();
       announce('transactions-status', changed ? 'Saved.' : 'Added.');
@@ -1759,7 +1747,7 @@
     deleteButton.textContent = 'Deleting…';
     try {
       try {
-        await ApiClient.deleteTransaction(profileId, transaction.id);
+        await ApiClient.deleteTransaction(transaction.id);
       } catch (error) {
         // Deleted meanwhile (on another device, for example): gone all the same.
         if (error.status !== 404) throw error;
@@ -1827,8 +1815,6 @@
   async function start() {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    profileId = profileIdFromAddress() || MaxCurrentProfile.read();
-    if (!profileId) return goHome();
 
     loading = true;
     // Rates of a past day that could not be loaded are asked again.
@@ -1838,8 +1824,7 @@
     priceHistory.askAgain();
     if (!data) showView('loading');
     try {
-      data = await ApiClient.loadProfileData(profileId, COLLECTIONS);
-      MaxCurrentProfile.save(profileId);
+      data = await ApiClient.loadData(COLLECTIONS);
       // The account being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).
       if (editingAccount) {
@@ -1861,11 +1846,6 @@
       await loadNeededRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      // Not one of the user's profiles (deleted, or another user's).
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        return goHome();
-      }
       // A refresh that failed keeps what is on screen and says why.
       if (data) showRefreshError(error);
       else showLoadError(error);

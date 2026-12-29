@@ -1,6 +1,6 @@
 /* ===== Max incomes and expenses (incomes.html, expenses.html) =====
  *
- * One profile's incomes, or its planned expenses, a year at a time. Both pages run this
+ * The user's incomes, or their planned expenses, a year at a time. Both pages run this
  * script: data-money="incomes" or "expenses" on <body> says which one it is.
  *   - the year card: ‹ year › and the year's totals in the main currency; ?year=<year>
  *     opens a year (kept in the address).
@@ -22,15 +22,13 @@
  * another currency are converted at today's rates (MaxMarket), 1:1 until they load.
  * Server calls go through ApiClient, form messages through MaxForms.
  *
- * The profile: ?profile=<id> in the address, else the current profile. No session: the
- * sign in page. Not one of the user's profiles: home. Refresh: pull the page down
+ * No session: the sign in page. Refresh: pull the page down
  * (js/pull-refresh.js in the installed app); an open form keeps what was typed in it.
  * Text that comes from the user or the server is written with textContent only.
  */
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const HOME_PAGE = 'home.html';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
   // The expense form offers the years from this many before the current one to the next one.
   const PAST_YEARS = 10;
@@ -72,8 +70,7 @@
   const paymentMonthSelect = document.getElementById('expense-payment-month');
   const paymentMonthHint = document.getElementById('expense-payment-month-hint');
 
-  let profileId = null;
-  // { profile, items }: the profile and its incomes or expenses as the API answered, kept up
+  // { user, items }: the user and their incomes or expenses as the API answered, kept up
   // to date after each change.
   let data = null;
   let rates = null;
@@ -96,14 +93,6 @@
 
   function goToSignIn() {
     location.replace(SIGN_IN_PAGE);
-  }
-
-  function goHome() {
-    location.replace(HOME_PAGE);
-  }
-
-  function profileIdFromAddress() {
-    return Number(address.get('profile')) || null;
   }
 
   // The year in the address, so a reload opens the page as it is.
@@ -178,18 +167,17 @@
     return { first: Math.min(...years), last: Math.max(...years) };
   }
 
-  // What MaxValuation reads: the profile and its incomes or expenses.
+  // What MaxValuation reads: the user and their incomes or expenses.
   function yearResult() {
-    const valuationData = { profile: data.profile, [kind]: data.items };
+    const valuationData = { user: data.user, [kind]: data.items };
     return isIncomes ? MaxValuation.buildIncomeYear(valuationData, year, rates, localToday()) : MaxValuation.buildExpenseYear(valuationData, year, rates);
   }
 
   function render() {
     if (!data) return;
-    const mainCurrency = data.profile.mainCurrency;
-    document.getElementById('profile-name').textContent = data.profile.name;
-    MaxNavigation.showProfile(data);
-    document.title = (isIncomes ? 'Incomes' : 'Expenses') + ' · ' + data.profile.name + ' · Liberty Finance';
+    const mainCurrency = data.user.mainCurrency;
+    MaxNavigation.showUser(data);
+    document.title = (isIncomes ? 'Incomes' : 'Expenses') + ' · Liberty Finance';
 
     const range = yearRange();
     yearLabel.textContent = String(year);
@@ -259,7 +247,7 @@
     if (!data || !monthAmounts.length) return;
     const shown = index === null ? monthAmounts.indexOf(Math.max(...monthAmounts)) : index;
     document.getElementById('year-months-name').textContent = (index === null ? 'Highest: ' : '') + monthName(shown + 1);
-    document.getElementById('year-months-amount').textContent = money(monthAmounts[shown], data.profile.mainCurrency, { cents: false });
+    document.getElementById('year-months-amount').textContent = money(monthAmounts[shown], data.user.mainCurrency, { cents: false });
   }
 
   // Speaks up only when an amount in another currency counts 1:1.
@@ -415,7 +403,7 @@
     form.querySelector('[type="submit"]').textContent = item ? 'Save' : 'Add';
     form.querySelector('[data-delete]').hidden = !item;
     const fields = form.elements;
-    setCurrency(fields.namedItem('currency'), item ? item.currency : data.profile.mainCurrency);
+    setCurrency(fields.namedItem('currency'), item ? item.currency : data.user.mainCurrency);
     fields.namedItem('amount').value = item ? numberText(item.amount) : '';
     fields.namedItem('notes').value = item ? item.notes || '' : '';
 
@@ -527,8 +515,8 @@
     try {
       let saved;
       if (copiesToo) await addCopies(recurring, item.year);
-      if (isIncomes) saved = changed ? await ApiClient.updateIncome(profileId, changed.id, item) : await ApiClient.createIncome(profileId, item);
-      else saved = changed ? await ApiClient.updateExpense(profileId, changed.id, item) : await ApiClient.createExpense(profileId, item);
+      if (isIncomes) saved = changed ? await ApiClient.updateIncome(changed.id, item) : await ApiClient.createIncome(item);
+      else saved = changed ? await ApiClient.updateExpense(changed.id, item) : await ApiClient.createExpense(item);
       const index = changed ? data.items.findIndex((existing) => existing.id === changed.id) : -1;
       if (index >= 0) data.items[index] = saved;
       else data.items.push(saved);
@@ -562,7 +550,7 @@
     deleteButton.disabled = true;
     deleteButton.textContent = 'Deleting…';
     try {
-      await (isIncomes ? ApiClient.deleteIncome(profileId, item.id) : ApiClient.deleteExpense(profileId, item.id));
+      await (isIncomes ? ApiClient.deleteIncome(item.id) : ApiClient.deleteExpense(item.id));
       forget(item.id);
     } catch (error) {
       if (error.status === 401) return goToSignIn();
@@ -593,7 +581,7 @@
     let copied = 0;
     try {
       for (const expense of expenses) {
-        data.items.push(await ApiClient.createExpense(profileId, { ...expense, year: targetYear }));
+        data.items.push(await ApiClient.createExpense({ ...expense, year: targetYear }));
         copied += 1;
       }
     } catch (error) {
@@ -651,15 +639,12 @@
   async function start() {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    profileId = profileIdFromAddress() || MaxCurrentProfile.read();
-    if (!profileId) return goHome();
 
     loading = true;
     if (!data) showView('loading');
     try {
-      const loaded = await ApiClient.loadProfileData(profileId, [kind]);
-      MaxCurrentProfile.save(profileId);
-      data = { profile: loaded.profile, items: loaded[kind] };
+      const loaded = await ApiClient.loadData([kind]);
+      data = { user: loaded.user, items: loaded[kind] };
 
       // The item being changed: its form stays open with what was typed, unless it was
       // deleted meanwhile (on another device, for example).
@@ -678,15 +663,10 @@
       saveAddress();
       render();
       showView('content');
-      const needsRates = data.items.some((item) => item.currency !== data.profile.mainCurrency);
+      const needsRates = data.items.some((item) => item.currency !== data.user.mainCurrency);
       if (needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      // Not one of the user's profiles (deleted, or another user's).
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        return goHome();
-      }
       // A refresh that failed keeps what is on screen and says why.
       if (data) showRefreshError(error);
       else showLoadError(error);

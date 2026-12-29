@@ -1,6 +1,6 @@
 /* ===== Max debts (debts.html) =====
  *
- * One profile's debts: what the user owes (direction 'owe') and what is owed to them
+ * The user's debts: what the user owes (direction 'owe') and what is owed to them
  * (direction 'owed').
  *   - the totals card: I OWE, OWED TO ME and the balance, in the main currency; amounts in
  *     another currency are converted at today's rates (MaxMarket), 1:1 until they load.
@@ -8,14 +8,12 @@
  *     Tap one to change or delete it; + NEW adds one. The form opens above the list.
  * Server calls go through ApiClient, form messages through MaxForms.
  *
- * The profile: ?profile=<id> in the address, else the current profile. No session: the
- * sign in page. Not one of the user's profiles: home. Refresh: pull the page down.
+ * No session: the sign in page. Refresh: pull the page down.
  * Text that comes from the user or the server is written with textContent only.
  */
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const HOME_PAGE = 'home.html';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
   const ANNOUNCEMENT_SECONDS = 4;
   const AMOUNT_DECIMALS = 4;
@@ -35,8 +33,7 @@
   const listEmpty = document.getElementById('list-empty');
   const form = document.getElementById('debt-form');
 
-  let profileId = null;
-  // { profile, debts }: as the API answered, kept up to date after each change.
+  // { user, debts }: as the API answered, kept up to date after each change.
   let data = null;
   let rates = null;
   let ratesState = 'none';
@@ -51,14 +48,6 @@
 
   function goToSignIn() {
     location.replace(SIGN_IN_PAGE);
-  }
-
-  function goHome() {
-    location.replace(HOME_PAGE);
-  }
-
-  function profileIdFromAddress() {
-    return Number(new URLSearchParams(location.search).get('profile')) || null;
   }
 
   // ==================== Drawing ====================
@@ -105,7 +94,7 @@
   }
 
   function inMainCurrency(amount, currency) {
-    const mainCurrency = data.profile.mainCurrency;
+    const mainCurrency = data.user.mainCurrency;
     if (currency === mainCurrency) return amount;
     const factor = rates ? rates.rate(currency, mainCurrency) : null;
     if (factor != null) return amount * factor;
@@ -115,10 +104,9 @@
 
   function render() {
     if (!data) return;
-    const mainCurrency = data.profile.mainCurrency;
-    document.getElementById('profile-name').textContent = data.profile.name;
-    MaxNavigation.showProfile(data);
-    document.title = 'Debts · ' + data.profile.name + ' · Liberty Finance';
+    const mainCurrency = data.user.mainCurrency;
+    MaxNavigation.showUser(data);
+    document.title = 'Debts · Liberty Finance';
 
     missingRates.clear();
     let owe = 0;
@@ -163,7 +151,7 @@
 
   function renderRatesStatus() {
     let message = '';
-    const needsRates = data.debts.some((debt) => debt.currency !== data.profile.mainCurrency);
+    const needsRates = data.debts.some((debt) => debt.currency !== data.user.mainCurrency);
     if (needsRates) {
       if (ratesState === 'loading' && !rates) message = 'Loading exchange rates… Other currencies count 1:1 until then.';
       else if (!rates) message = 'Exchange rates could not be loaded: other currencies count 1:1.';
@@ -195,7 +183,7 @@
     const groupItem = element('li', 'money-month');
     const head = element('div', 'money-month-head');
     const total = debts.reduce((sum, debt) => sum + inMainCurrency(debt.amount, debt.currency), 0);
-    head.append(element('h3', 'money-month-name', title), element('span', 'money-month-total', money(total, data.profile.mainCurrency, { cents: false })));
+    head.append(element('h3', 'money-month-name', title), element('span', 'money-month-total', money(total, data.user.mainCurrency, { cents: false })));
     const rows = element('ul', 'money-rows');
     rows.append(...debts.map(debtRow));
     groupItem.append(head, rows);
@@ -236,7 +224,7 @@
     fields.namedItem('direction').value = debt ? (isOwedToMe(debt) ? 'owed' : 'owe') : 'owe';
     fields.namedItem('description').value = debt ? debt.description : '';
     fields.namedItem('person').value = debt ? debt.person || '' : '';
-    setCurrency(fields.namedItem('currency'), debt ? debt.currency : data.profile.mainCurrency);
+    setCurrency(fields.namedItem('currency'), debt ? debt.currency : data.user.mainCurrency);
     fields.namedItem('amount').value = debt ? numberText(debt.amount) : '';
     fields.namedItem('date').value = debt ? debt.date : localToday();
     fields.namedItem('notes').value = debt ? debt.notes || '' : '';
@@ -294,7 +282,7 @@
     changing = true;
     setBusy(form, true, 'Saving…');
     try {
-      const saved = changed ? await ApiClient.updateDebt(profileId, changed.id, debt) : await ApiClient.createDebt(profileId, debt);
+      const saved = changed ? await ApiClient.updateDebt(changed.id, debt) : await ApiClient.createDebt(debt);
       const index = changed ? data.debts.findIndex((existing) => existing.id === changed.id) : -1;
       if (index >= 0) data.debts[index] = saved;
       else data.debts.push(saved);
@@ -320,7 +308,7 @@
     deleteButton.disabled = true;
     deleteButton.textContent = 'Deleting…';
     try {
-      await ApiClient.deleteDebt(profileId, debt.id);
+      await ApiClient.deleteDebt(debt.id);
       forget(debt);
     } catch (error) {
       if (error.status === 401) return goToSignIn();
@@ -353,14 +341,11 @@
   async function start() {
     if (loading) return;
     if (!ApiClient.hasSession()) return goToSignIn();
-    profileId = profileIdFromAddress() || MaxCurrentProfile.read();
-    if (!profileId) return goHome();
 
     loading = true;
     if (!data) showView('loading');
     try {
-      data = await ApiClient.loadProfileData(profileId, ['debts']);
-      MaxCurrentProfile.save(profileId);
+      data = await ApiClient.loadData(['debts']);
 
       if (editing) {
         const current = data.debts.find((debt) => debt.id === editing.id);
@@ -376,14 +361,10 @@
       showRefreshError(null);
       render();
       showView('content');
-      const needsRates = data.debts.some((debt) => debt.currency !== data.profile.mainCurrency);
+      const needsRates = data.debts.some((debt) => debt.currency !== data.user.mainCurrency);
       if (needsRates && !(saved && saved.isFresh)) await loadRates();
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      if (error.status === 404) {
-        MaxCurrentProfile.save(null);
-        return goHome();
-      }
       if (data) showRefreshError(error);
       else showLoadError(error);
     } finally {

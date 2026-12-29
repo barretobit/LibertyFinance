@@ -2,8 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max dashboard: one profile's wealth today and this month. Opened from home.html
-         (dashboard.html?profile=<id>); without an id it shows the current profile. Like
+    <!-- Max dashboard: the user's wealth today and this month, the first page after signing in. Like
          every Max page it loads no file of luc/ (see sign-in.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
@@ -24,21 +23,21 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=3"></script>
+    <script src="js/appearance-options.js?v=4"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=65" />
-    <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=2"></script>
+    <script src="js/preferences.js?v=4"></script>
+    <link rel="stylesheet" href="css/app.css?v=66" />
+    <link rel="stylesheet" href="css/navigation.css?v=3" />
+    <script src="js/navigation.js?v=3"></script>
   </head>
   <body>
     <max-navigation></max-navigation>
     <div class="home-shell">
-      <!-- The profile's name, the day above it. Refresh: pull the page down. -->
+      <!-- The page's name, the day above it. Refresh: pull the page down. -->
       <header class="home-header dashboard-header">
         <div class="dashboard-heading">
           <span class="home-brand-badge" id="today"></span>
-          <h1 class="dashboard-profile" id="profile-name">Dashboard</h1>
+          <h1 class="dashboard-profile">Dashboard</h1>
         </div>
         <max-header-tools></max-header-tools>
       </header>
@@ -453,26 +452,24 @@
 
       <footer class="max-footer home-footer">
         <div class="footer-actions">
-          <a class="footer-action" href="home.html">Change Profile</a>
           <a class="footer-action" href="settings.html#cards">Edit Dashboard</a>
         </div>
         <span class="max-version" id="max-version"></span>
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=16"></script>
-    <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=5"></script>
-    <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=8"></script>
+    <script src="js/api-client.js?v=17"></script>
+    <script src="js/preferences-sync.js?v=2"></script>
+    <script src="js/forms.js?v=6"></script>
+    <script src="js/market.js?v=9"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=18"></script>
-    <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/transactions.js?v=6"></script>
-    <script src="js/quick-update.js?v=6"></script>
+    <script src="js/valuation.js?v=19"></script>
+    <script src="js/pull-refresh.js?v=2"></script>
+    <script src="js/transactions.js?v=7"></script>
+    <script src="js/quick-update.js?v=7"></script>
     <script src="js/wealth-chart.js?v=1"></script>
     <script src="js/dashboard-cards.js?v=1"></script>
-    <script src="js/dashboard.js?v=31"></script>
+    <script src="js/dashboard.js?v=32"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

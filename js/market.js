@@ -15,7 +15,7 @@
  * A period's investment performance also needs the rates of the day before it starts, and
  * the monthly and yearly cards and the forecast those of each month's and year's end (loadOn()).
  * Those can be 60 days, so they come from the whole history of each currency, metal and share the
- * profile uses (GET /market/overview/{symbol}, about 16 KB each), asked once per page. A past
+ * user has (GET /market/overview/{symbol}, about 16 KB each), asked once per page. A past
  * day's closes do not change, so the latest days asked are kept in this browser for good
  * (enough for every slide of both cards and the 5 years the forecast looks back). The charts of
  * the portfolios use the same histories for the price of each day they draw (loadPriceHistory()).
@@ -206,7 +206,7 @@ const MaxMarket = (() => {
     }
   }
 
-  // The symbols of what a profile's accounts are worth by the market: their metals, and every share
+  // The symbols of what a user's accounts are worth by the market: their metals, and every share
   // ever traded in an account that follows its shares (automaticValues).
   function pricedSymbolsOf(data) {
     const accounts = data.accounts || [];
@@ -216,12 +216,12 @@ const MaxMarket = (() => {
     return [...new Set([...metals, ...shares].filter(Boolean))].sort();
   }
 
-  // The symbols that value a profile's accounts and assets ({ profile, accounts, transactions,
+  // The symbols that value a user's accounts and assets ({ user, accounts, transactions,
   // assets }) in its main currency: their currencies (the US dollar needs none), metals and shares.
   function symbolsOf(data) {
     const priced = pricedSymbolsOf(data);
     const currencies = [
-      ...[data.profile, ...(data.accounts || []), ...(data.assets || [])].map((item) => item.mainCurrency || item.currency),
+      ...[data.user, ...(data.accounts || []), ...(data.assets || [])].map((item) => item.mainCurrency || item.currency),
       ...priced.map((symbol) => quoteOf(symbol).currency),
     ];
     return [...new Set([...currencies.filter((currency) => currency && currency !== 'USD').map((currency) => currency + 'USD=X'), ...priced])].sort();
@@ -282,9 +282,9 @@ const MaxMarket = (() => {
     }
   }
 
-  // The metal and share prices of a profile's accounts through time: a function of the day
+  // The metal and share prices of a user's accounts through time: a function of the day
   // ('YYYY-MM-DD') that gives the closes of that day, for rates.withCloses(). null when the
-  // profile has none, or when Randata cannot be reached.
+  // user has none, or when Randata cannot be reached.
   async function loadPriceHistory(data, today) {
     const symbols = pricedSymbolsOf(data);
     if (!symbols.length) return null;

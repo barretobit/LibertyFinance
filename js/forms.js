@@ -129,7 +129,7 @@ const MaxForms = (() => {
     return value == null ? '' : String(value).replace('.', numberSigns().decimal);
   }
 
-  // Under a field of the profile's forms that holds a number like "12,500": how it is read.
+  // Under a field of the account's forms that holds a number like "12,500": how it is read.
   // data-number says what the field holds: "quantity", "percent" (nothing to say), or nothing for
   // an amount.
   function showNumberRead(input) {

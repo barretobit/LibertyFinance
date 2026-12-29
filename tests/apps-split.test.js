@@ -34,10 +34,9 @@ function loadServiceWorker() {
 
 const maxPages = filesIn('.', '.html').filter((file) => file !== '404.html');
 
-test('Max has its landing page, its sign in page, its home page, its dashboard, its incomes, expenses and portfolios pages', () => {
+test('Max has its landing page, its sign in page, its dashboard, its incomes, expenses and portfolios pages', () => {
   assert.ok(maxPages.includes('index.html'), 'no index.html');
   assert.ok(maxPages.includes('sign-in.html'), 'no sign-in.html');
-  assert.ok(maxPages.includes('home.html'), 'no home.html');
   assert.ok(maxPages.includes('dashboard.html'), 'no dashboard.html');
   assert.ok(maxPages.includes('incomes.html'), 'no incomes.html');
   assert.ok(maxPages.includes('expenses.html'), 'no expenses.html');
@@ -135,10 +134,11 @@ test('addresses from before Max moved to the root lead to the new ones', async (
   const site = 'https://barretobit.github.io/LibertyFinance/';
   assert.strictEqual(await movedTo(site + 'max/'), '/LibertyFinance/');
   assert.strictEqual(await movedTo(site + 'max'), '/LibertyFinance/');
-  assert.strictEqual(await movedTo(site + 'max/dashboard.html?profile=9#cards'), '/LibertyFinance/dashboard.html?profile=9#cards');
+  assert.strictEqual(await movedTo(site + 'max/dashboard.html?year=2026#cards'), '/LibertyFinance/dashboard.html?year=2026#cards');
   assert.strictEqual(await movedTo(site + 'luc.html'), '/LibertyFinance/luc/luc.html');
   assert.strictEqual(await movedTo(site + 'app.html?file=me.json#incomes'), '/LibertyFinance/luc/app.html?file=me.json#incomes');
-  assert.strictEqual(await movedTo('http://localhost:8765/max/home.html'), '/home.html');
+  assert.strictEqual(await movedTo('http://localhost:8765/max/home.html'), '/dashboard.html');
+  assert.strictEqual(await movedTo('https://libertyfinance.ch/home.html'), '/dashboard.html');
   assert.strictEqual(await movedTo('http://localhost:8765/luc.html'), '/luc/luc.html');
   assert.strictEqual(await movedTo(site + 'status.html'), '/LibertyFinance/mgmt.html#randata');
   assert.strictEqual(await movedTo(site + 'randata.html'), '/LibertyFinance/mgmt.html#randata');

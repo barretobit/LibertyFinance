@@ -2,9 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- Max portfolios of one profile: see them, add, change and delete portfolios and their
-         accounts. ?portfolio=<id> opens one of them, as its name on the dashboard does. The profile is ?profile=<id>,
-         else the current one. Like every Max page it loads no file of luc/ (see sign-in.html). -->
+    <!-- Max portfolios: see them, add, change and delete portfolios and their
+         accounts. ?portfolio=<id> opens one of them, as its name on the dashboard does.
+         Like every Max page it loads no file of luc/ (see sign-in.html). -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
     <meta name="color-scheme" content="dark" />
@@ -24,24 +24,24 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=3"></script>
+    <script src="js/appearance-options.js?v=4"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=3"></script>
-    <link rel="stylesheet" href="css/app.css?v=65" />
-    <link rel="stylesheet" href="css/navigation.css?v=2" />
-    <script src="js/navigation.js?v=2"></script>
+    <script src="js/preferences.js?v=4"></script>
+    <link rel="stylesheet" href="css/app.css?v=66" />
+    <link rel="stylesheet" href="css/navigation.css?v=3" />
+    <script src="js/navigation.js?v=3"></script>
   </head>
   <body>
     <max-navigation></max-navigation>
     <div class="home-shell">
-      <!-- The page's name, the profile's name above it. A phone showing one portfolio has its name and
+      <!-- The page's name, the app's name above it. A phone showing one portfolio has its name and
            value there instead, and on the left the way back to the list (js/portfolios.js). -->
       <header class="home-header money-header">
         <a class="money-back" id="back-link" href="dashboard.html" aria-label="Back to All Portfolios">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
-          <span class="home-brand-badge money-profile" id="profile-name">&nbsp;</span>
+          <span class="home-brand-badge money-profile" id="page-badge">Liberty Finance</span>
           <h1 class="dashboard-profile money-title" id="page-title">Portfolios</h1>
           <p class="money-title-value" id="page-value" hidden></p>
         </div>
@@ -500,20 +500,19 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=16"></script>
-    <script src="js/preferences-sync.js?v=1"></script>
-    <script src="js/forms.js?v=5"></script>
-    <script src="js/current-profile.js?v=1"></script>
-    <script src="js/market.js?v=8"></script>
+    <script src="js/api-client.js?v=17"></script>
+    <script src="js/preferences-sync.js?v=2"></script>
+    <script src="js/forms.js?v=6"></script>
+    <script src="js/market.js?v=9"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=18"></script>
-    <script src="js/pull-refresh.js?v=1"></script>
-    <script src="js/transactions.js?v=6"></script>
+    <script src="js/valuation.js?v=19"></script>
+    <script src="js/pull-refresh.js?v=2"></script>
+    <script src="js/transactions.js?v=7"></script>
     <script src="js/wall-street-store.js?v=5"></script>
     <script src="js/assets.js?v=3"></script>
-    <script src="js/asset-panel.js?v=6"></script>
+    <script src="js/asset-panel.js?v=7"></script>
     <script src="js/asset-picker.js?v=1"></script>
-    <script src="js/portfolios.js?v=20"></script>
+    <script src="js/portfolios.js?v=21"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

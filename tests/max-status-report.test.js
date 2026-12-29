@@ -12,7 +12,7 @@ function reportOf({ totals, ...more } = {}) {
 }
 
 const textsOf = (report) => report.reasons.map((reason) => reason.level + ': ' + reason.text);
-const crash = (lastAt, more = {}) => ({ message: 'SqlException: timeout', statusCode: 500, method: 'GET', path: '/profiles/{id}', count: 2, users: 1, firstAt: '2026-12-22T10:00:00Z', lastAt, stackTrace: 'at Store', ...more });
+const crash = (lastAt, more = {}) => ({ message: 'SqlException: timeout', statusCode: 500, method: 'GET', path: '/accounts/{id}', count: 2, users: 1, firstAt: '2026-12-22T10:00:00Z', lastAt, stackTrace: 'at Store', ...more });
 const account = (username, wrongPasswords, lockedUntil = null) => ({ userId: 1, username, wrongPasswords, lastWrongAt: '2026-12-27T11:00:00Z', lockedUntil });
 const client = (more) => ({ clientAddress: '203.0.113.1', country: 'Portugal', city: null, organization: 'Example', requests: 30, wrongPasswords: 0, tooManyRequests: 0, turnedAway: 0, firstAt: '2026-12-27T10:00:00Z', lastAt: '2026-12-27T11:00:00Z', ...more });
 
@@ -31,7 +31,7 @@ test('an error of the last 24 hours is a problem, an older one needs a look', ()
 
 test('where an error happened, also in the background', () => {
   const { crashes } = reportOf({ totals: { crashes: 3 }, crashes: [crash('2026-12-27T01:00:00Z'), crash('2026-12-27T01:00:00Z', { statusCode: null, method: null, path: null })] });
-  assert.deepStrictEqual(crashes.map((error) => error.place), ['GET /profiles/{id}, 500', 'Background work']);
+  assert.deepStrictEqual(crashes.map((error) => error.place), ['GET /accounts/{id}, 500', 'Background work']);
 });
 
 test('too many wrong passwords for one user need a look, a few do not', () => {

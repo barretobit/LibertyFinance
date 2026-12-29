@@ -2,7 +2,7 @@
  *
  * js/preferences.js puts on what this browser has kept, before the page is drawn. This script then
  * asks the API what the login has, so that a change made on one device shows on all of them. The
- * profiles (/style) and the game (/game/style) each have their own.
+ * account (/style) and the game (/game/style) each have their own.
  *
  *   - A change is on at once and is saved a moment later. Until the API has it, it counts as waiting:
  *     without a connection, or when the page is left too soon, the next page saves it.
