@@ -17,16 +17,16 @@
  *     one type or all one currency is left out, and the ALLOCATION section when both are).
  * A phone shows the list or one portfolio (?portfolio=<id>, kept in the address; the back
  * arrow returns to the list), with its name and value at the top of the page. A computer
- * (900px and wider) shows both side by side, the first portfolio when none is picked, with its
- * name in the title of its accounts.
+ * (900px and wider) shows both side by side, the first portfolio when none is picked. The title
+ * of the accounts is the portfolio's name ("Savings Portfolio"), and each account has its own box.
  *
  * The numbers come from MaxValuation (js/valuation.js); the exchange rates and metal prices
  * from MaxMarket (js/market.js); money and dates are written by MaxFormat (js/format.js).
  *
  * Changing them, through ApiClient (form messages through MaxForms):
- *   - + NEW on PORTFOLIOS adds a portfolio (name, description), then opens it; the pencil on a
+ *   - + ADD PORTFOLIO adds a portfolio (name, description), then opens it; the pencil on a
  *     portfolio renames it, or deletes it once it has no accounts. The one form moves to where it opens.
- *   - + NEW on ACCOUNTS adds an account to the portfolio shown; the pencil on an account changes
+ *   - + ADD ACCOUNT adds an account to the portfolio shown; the pencil on an account changes
  *     it (also to another portfolio) or closes it (DisabledOn today: it leaves Max's figures and
  *     keeps its history). Only an account that never held anything can be deleted. An investment
  *     account is one of two kinds (ITS VALUE): updated by the user, or worth its stocks and funds at
@@ -34,10 +34,12 @@
  *     fields of the account's type: the metal for Precious Metal, what it held on the day Max
  *     starts following it (grams for metal, the own money in it for investments), nothing for
  *     Real Estate and Tangible Asset (valued from their assets). A custodian is picked from the
- *     user's, or a new one is typed and saved with the account.
+ *     user's, or a new one is typed and saved with the account. What a new account can leave as it
+ *     is (the day it is tracked from, portfolio, custodian, what it counts in, notes) waits under
+ *     MORE OPTIONS, which is open when an account is changed.
  *   - TRANSACTIONS on an account opens its transactions under it, the latest first, one account at
- *     a time. + ADD beside it adds one; tap one to change or delete it. The form shows the fields of its
- *     type: an amount for a deposit, a withdrawal or a valuation; for a buy or a sell the grams
+ *     a time. + ADD TRANSACTION beside it adds one; tap one to change or delete it. The form shows
+ *     the fields of its type: an amount for a deposit, a withdrawal or a valuation; for a buy or a sell the grams
  *     (metal) or the symbol and shares, the price and the fee; an account worth its stocks and
  *     funds takes the total paid instead, and says what the fee was. The rules: MaxTransactions
  *     (js/transactions.js). Symbols are picked from Randata's market overview, the copy the
@@ -512,9 +514,14 @@
 
   // ----- One portfolio -----
 
+  // "Savings Portfolio"; a name that ends with the word already stays as it is.
+  function portfolioTitle(name) {
+    return /\bportfolio$/i.test(name.trim()) ? name : name + ' Portfolio';
+  }
+
   function renderDetail(portfolio, currency, today) {
     setText('detail-name', portfolio.name);
-    setText('accounts-heading', WIDE_SCREEN.matches ? portfolio.name + ' · accounts' : 'Accounts');
+    setText('accounts-heading', portfolioTitle(portfolio.name));
     const description = document.getElementById('detail-description');
     description.textContent = portfolio.description;
     description.hidden = !portfolio.description;
@@ -610,8 +617,8 @@
     );
   }
 
-  // Each account: its name and value in the main currency; under them its type, custodian and
-  // currency, its value in its own currency when that is another, its gain over the period,
+  // Each account, in its own box: its name and value in the main currency; under them its type,
+  // custodian and currency, its value in its own currency when that is another, its gain over the period,
   // what it holds, and a bar as long as its share of the portfolio.
   function renderAccounts(portfolio, currency, gainsById) {
     const list = document.getElementById('account-list');
@@ -676,7 +683,10 @@
     flags.forEach((flag) => notes.append(element('span', 'account-flag', flag)));
     if (account.fees > 0) notes.append(element('span', 'account-fees', 'Fees Paid ' + money(account.fees, account.currency)));
 
-    item.append(head, details);
+    // The band on top of the account's box: where the account starts.
+    const top = element('div', 'account-top');
+    top.append(head, details);
+    item.append(top);
     if (notes.children.length) item.append(notes);
 
     if (account.shareOfPortfolio != null) {
@@ -723,13 +733,13 @@
     return button;
   }
 
-  // + ADD: straight to the form of a new transaction or asset of the account, or closes it.
+  // + ADD TRANSACTION or + ADD ASSET: straight to the form of a new one in the account, or closes it.
   function addButton(account) {
     const hasAssets = ASSET_TYPES.includes(account.type);
     const isOpen = account.id === openAccountId && (hasAssets ? assetPanel.isAdding() : transactionFormOpen && !editingTransaction);
-    const button = element('button', 'account-transactions-toggle account-add-transaction', '+ Add');
+    const button = element('button', 'home-panel-action account-add', hasAssets ? '+ Add Asset' : '+ Add Transaction');
     button.type = 'button';
-    button.setAttribute('aria-label', (hasAssets ? 'Add an Asset to ' : 'Add a Transaction to ') + account.name);
+    button.setAttribute('aria-label', (hasAssets ? 'Add Asset to ' : 'Add Transaction to ') + account.name);
     button.setAttribute('aria-controls', hasAssets ? 'asset-form' : transactionForm.id);
     button.setAttribute('aria-expanded', String(isOpen));
     button.addEventListener('click', () => {
@@ -904,9 +914,17 @@
     select.value = currency;
   }
 
+  // A field with a message is never left hidden under MORE OPTIONS.
+  function openOptionsWithErrors(form) {
+    form.querySelectorAll('details').forEach((options) => {
+      if (options.querySelector('[aria-invalid="true"]')) options.open = true;
+    });
+  }
+
   // Shows the field messages and puts the cursor in the first field that has one.
   function refuse(form, fieldErrors) {
     showErrors(form, { message: 'Please check the highlighted fields.', fieldErrors });
+    openOptionsWithErrors(form);
     form.elements.namedItem(Object.keys(fieldErrors)[0]).focus();
   }
 
@@ -1192,6 +1210,7 @@
     accountForm.querySelector('.profile-form-title').textContent = account ? 'Edit Account' : 'New Account';
     accountForm.querySelector('[type="submit"]').textContent = account ? 'Save' : 'Add';
     accountForm.querySelector('[data-change-only]').hidden = !account;
+    document.getElementById('account-more').open = Boolean(account);
     accountForm.querySelector('[data-delete]').hidden = !account || hasHistory(account);
 
     fields.namedItem('name').value = account ? account.name : '';
@@ -1334,6 +1353,7 @@
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       showErrors(accountForm, error);
+      openOptionsWithErrors(accountForm);
     } finally {
       changing = false;
       setBusy(accountForm, false);

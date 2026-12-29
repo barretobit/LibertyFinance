@@ -37,8 +37,7 @@
 
 .nav-rail svg,
 .nav-tabs svg,
-.nav-sheet svg,
-.nav-search svg {
+.nav-sheet svg {
   flex: none;
   width: 22px;
   height: 22px;
@@ -76,7 +75,6 @@
 }
 
 .nav-place,
-.nav-search-button,
 .nav-rail .nav-user {
   display: flex;
   align-items: center;
@@ -101,6 +99,17 @@
   background: var(--auth-accent-glow);
   color: var(--auth-accent);
   font-weight: var(--look-strong);
+}
+
+/* At the bottom of the rail, away from the places. */
+.nav-rail .nav-sign-out {
+  flex: none;
+  margin-top: auto;
+}
+
+.nav-sign-out:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 .nav-rail .nav-user {
@@ -131,28 +140,12 @@
   color: var(--auth-text);
 }
 
-.nav-search-button {
-  margin-bottom: 8px;
-  background: var(--wash);
-}
-
-.nav-key {
-  margin-left: auto;
-  font-family: var(--auth-font-body);
-  font-size: var(--type-tiny);
-  color: var(--auth-text-secondary);
-}
-
 @media (min-width: 900px) {
   :root[data-menu="side"] {
     --rail-width: calc(72px + env(safe-area-inset-left));
   }
   .nav-rail {
     display: flex;
-  }
-  /* The rail has the search. */
-  .header-tools {
-    display: none;
   }
   body:has(max-navigation) {
     padding-left: var(--rail-width);
@@ -164,8 +157,7 @@
   .nav-rail {
     overflow: visible;
   }
-  .nav-place,
-  .nav-search-button {
+  .nav-place {
     position: relative;
     justify-content: center;
     padding: 0;
@@ -173,9 +165,6 @@
   .nav-rail .nav-user {
     justify-content: center;
     padding: 0;
-  }
-  .nav-key {
-    display: none;
   }
   .nav-rail :is(.place-name, .nav-user-name) {
     position: absolute;
@@ -237,15 +226,12 @@
     display: flex;
     margin: 0 auto;
   }
-  :root[data-menu="top"] :is(.nav-place, .nav-search-button, .nav-rail .nav-user) {
+  :root[data-menu="top"] .nav-rail :is(.nav-place, .nav-user) {
     flex: none;
     width: auto;
     min-width: 46px;
     min-height: 42px;
     margin: 0;
-  }
-  :root[data-menu="top"] .nav-search-button {
-    order: 1;
   }
 }
 
@@ -260,7 +246,7 @@
     left: 0;
     transform: none;
   }
-  :root[data-menu="top"] .nav-search-button .place-name {
+  :root[data-menu="top"] .nav-rail .nav-sign-out .place-name {
     right: 0;
     left: auto;
     transform: none;
@@ -269,7 +255,7 @@
 
 /* All of them on one line: the names grow with the window, not with the size picked. */
 @media (min-width: 1360px) {
-  :root[data-menu="top"] :is(.nav-place, .nav-search-button) {
+  :root[data-menu="top"] .nav-place {
     gap: 9px;
     padding: 0 clamp(8px, 0.8vw, 16px);
     font-size: min(var(--type-label), 1vw);
@@ -278,15 +264,11 @@
     max-width: 15vw;
     padding: 0 8px 0 4px;
   }
-  :root[data-menu="top"] .nav-search-button .place-name {
-    display: none;
-  }
 }
 
 @media (hover: hover) {
   .nav-place:not([aria-current="page"]):hover,
-  .nav-rail .nav-user:hover,
-  .nav-search-button:hover {
+  .nav-rail .nav-user:hover {
     background: var(--wash-strong);
     color: var(--auth-text);
   }
@@ -375,10 +357,9 @@
   border-radius: var(--auth-radius);
 }
 
-/* ===== Windows: More, and the search ===== */
+/* ===== The window of More ===== */
 
-.nav-sheet,
-.nav-search {
+.nav-sheet {
   padding: 0;
   overflow: hidden;
   background: var(--look-panel-solid);
@@ -387,8 +368,7 @@
   box-shadow: var(--float-shadow);
 }
 
-.nav-sheet::backdrop,
-.nav-search::backdrop {
+.nav-sheet::backdrop {
   background: var(--look-backdrop);
 }
 
@@ -457,92 +437,8 @@
   min-height: 48px;
 }
 
-.nav-search {
-  width: min(560px, 100vw - 24px);
-  margin: min(14vh, 120px) auto auto;
-  border-radius: var(--radius-card);
-}
-
-.nav-search[open] {
-  animation: nav-appear 0.18s var(--ease);
-}
-
-@keyframes nav-appear {
-  from { transform: translateY(-8px) scale(0.98); opacity: 0; }
-}
-
-.nav-search-field {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 18px;
-  border-bottom: 1px solid var(--hairline);
-  color: var(--auth-text-secondary);
-}
-
-.nav-search-input {
-  flex: 1;
-  min-width: 0;
-  height: 58px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  outline: none;
-  color: var(--auth-text);
-  font-family: var(--auth-font-body);
-  font-size: max(16px, var(--type-large));
-}
-
-.nav-search-input::placeholder {
-  color: var(--auth-text-secondary);
-}
-
-.nav-search-list {
-  max-height: min(420px, 60vh);
-  padding: 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.nav-search-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 46px;
-  padding: 0 12px;
-  border-radius: var(--auth-radius);
-  color: var(--auth-text-muted);
-  cursor: pointer;
-}
-
-.nav-search-row[aria-selected="true"] {
-  background: var(--auth-accent-glow);
-  color: var(--auth-accent);
-}
-
-.nav-search-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--auth-text);
-}
-
-.nav-search-kind {
-  font-size: var(--type-tiny);
-  color: var(--auth-text-secondary);
-}
-
-.nav-search-none {
-  margin: 0;
-  padding: 16px 12px;
-  color: var(--auth-text-muted);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .nav-sheet[open],
-  .nav-search[open] {
+  .nav-sheet[open] {
     animation: none;
   }
 }

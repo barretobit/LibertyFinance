@@ -841,12 +841,6 @@ textarea {
   color: var(--auth-text);
 }
 
-.header-tools {
-  display: flex;
-  flex: none;
-  margin-left: auto;
-}
-
 .header-tool {
   display: grid;
   place-items: center;
@@ -3509,10 +3503,20 @@ button.max-version::before {
   background: var(--look-accent-fill);
 }
 
-/* ----- ACCOUNTS: the largest first ----- */
+/* ----- The portfolio's accounts, the largest first: a box each, so it shows where one ends and
+   the next one starts. A band on top (name and value), a line above its buttons at the end. ----- */
+
+.portfolio-accounts > .home-panel-header {
+  margin-bottom: calc(var(--look-pad) * 1.5);
+}
 
 .account-list {
+  /* The box's sides and the space between its parts, wider or closer with the density picked in the settings. */
+  --account-pad: min(calc(var(--look-pad) * 1.4), 4.5vw);
+  --account-gap: calc(var(--look-pad) * 0.8);
+  --account-corner: calc(var(--auth-radius) * 1.6);
   display: grid;
+  gap: calc(var(--look-pad) * 1.6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3520,20 +3524,21 @@ button.max-version::before {
 
 .account-item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--account-gap);
+  padding: 0 var(--account-pad);
+  border: 1px solid var(--look-line-strong);
+  border-radius: var(--account-corner);
+}
+
+.account-top {
+  display: grid;
   gap: 6px;
-  padding: 14px 0;
-}
-
-.account-item:first-child {
-  padding-top: 0;
-}
-
-.account-item:last-child {
-  padding-bottom: 0;
-}
-
-.account-item + .account-item {
-  border-top: 1px solid var(--hairline);
+  margin: 0 calc(var(--account-pad) * -1) calc(var(--account-gap) * 0.5);
+  padding: calc(var(--look-pad) * 1.1) var(--account-pad);
+  background: var(--wash);
+  border-bottom: 1px solid var(--hairline);
+  border-radius: calc(var(--account-corner) - 1px) calc(var(--account-corner) - 1px) 0 0;
 }
 
 .account-head,
@@ -3560,6 +3565,14 @@ button.max-version::before {
   flex: none;
   font-size: var(--type-medium);
   font-weight: var(--look-strong);
+}
+
+/* On a phone a larger name would be cut off sooner. */
+@media (min-width: 600px) {
+  .account-name,
+  .account-value {
+    font-size: var(--type-large);
+  }
 }
 
 .account-meta {
@@ -3609,12 +3622,8 @@ button.max-version::before {
   color: var(--auth-text-muted);
 }
 
-.account-bar {
-  margin-top: 2px;
-}
-
 .account-holding-line {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: var(--type-small);
   letter-spacing: var(--spacing-label);
   color: var(--auth-text-muted);
@@ -3623,8 +3632,8 @@ button.max-version::before {
 /* The shares an account holds: symbol and how many on the left, what they cost on the right. */
 .holding-list {
   display: grid;
-  gap: 6px;
-  margin: 4px 0 0;
+  gap: 8px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -3634,7 +3643,7 @@ button.max-version::before {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 13px;
+  padding: 12px 16px;
   background: var(--wash);
   border-radius: var(--auth-radius);
 }
@@ -3678,7 +3687,7 @@ button.max-version::before {
 
 .account-summary {
   display: grid;
-  gap: 6px;
+  gap: var(--account-gap);
   min-width: 0;
 }
 
@@ -3721,18 +3730,25 @@ button.max-version::before {
   transform: rotate(90deg);
 }
 
-/* TRANSACTIONS on the left, + ADD on the right: as quiet as each other, there is one per
-   account. Green when pointed at or while the form is open. */
+/* The end of the account's box: TRANSACTIONS on the left, + ADD TRANSACTION on the right, a button
+   like the + ADD ACCOUNT of the whole card. One under the other when both do not fit. */
 .account-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
+  margin: calc(var(--account-gap) * 0.5) calc(var(--account-pad) * -1) 0;
+  padding: 8px var(--account-pad);
+  border-top: 1px solid var(--hairline);
 }
 
-.account-transactions-toggle.account-add-transaction {
-  margin-right: -8px;
-  padding: 0 8px;
+.account-actions .account-transactions-toggle {
+  margin-bottom: 0;
+}
+
+.home-panel-action.account-add {
+  margin: 6px 0;
 }
 
 .account-transactions-count {
@@ -3742,7 +3758,7 @@ button.max-version::before {
 
 .transactions-panel {
   min-width: 0;
-  padding-bottom: 6px;
+  padding-bottom: var(--account-pad);
 }
 
 /* Type and date: one under the other on a phone (a date needs the width), else side by side
@@ -3911,11 +3927,25 @@ button.max-version::before {
 
 /* ----- Forms: a portfolio (name, description) and an account ----- */
 
-/* YTD and + NEW side by side at the right of the PORTFOLIOS heading. */
+/* YTD and + ADD PORTFOLIO side by side at the right of the PORTFOLIOS heading. */
 .panel-header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* They go below the heading where the letters are too wide for one line. */
+.home-panel-header:has(.panel-header-actions) {
+  flex-wrap: wrap;
+  row-gap: 18px;
+}
+
+/* A long name of one word breaks instead of pushing + ADD ACCOUNT out of the card. */
+.portfolio-accounts .home-panel-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 /* The pencil sits in the top right corner of the portfolio's card. */
@@ -3961,6 +3991,52 @@ button.max-version::before {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 112px;
   gap: 10px;
+}
+
+/* MORE OPTIONS: what can be left as it is, opened by its line. */
+.form-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--auth-touch);
+  margin-left: -4px;
+  border-radius: var(--auth-radius-small);
+  color: var(--auth-text-muted);
+  font-size: var(--type-label);
+  letter-spacing: var(--spacing-label);
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.2s;
+}
+
+.form-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.form-more > summary svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s;
+}
+
+.form-more[open] > summary svg {
+  transform: rotate(90deg);
+}
+
+.form-more > .form-group {
+  padding-top: 10px;
+}
+
+@media (hover: hover) {
+  .form-more > summary:hover {
+    color: var(--auth-accent);
+  }
 }
 
 /* COUNTS IN: a line per switch. */
@@ -4160,7 +4236,7 @@ button.max-version::before {
   .money-month-name, .money-row-meta, .goal-percent, .goal-row-figures, .goal-account-none, .setting-name,
   .goals-ring-label, .year-months-readout,
   .portfolios-row-name, .portfolios-row-meta, .portfolio-detail-name, .portfolio-detail-readout, .allocation-name,
-  .account-name, .account-meta, .account-notes, .account-transactions-toggle, .asset-action, .closed-account-meta,
+  .account-name, .account-meta, .account-notes, .account-transactions-toggle, .form-more-title, .asset-action, .closed-account-meta,
   .max-version, .place-name, .choice-name
 ) {
   text-transform: uppercase;

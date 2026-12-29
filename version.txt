@@ -1,3 +1,10 @@
+v2.53 — 29 Dec 2026
+- Sign Out is in the menu: at the end of it on a computer, under More on a phone
+- The search is gone from the menu, on the computer and on the phone
+- Portfolios: the accounts have their portfolio's name as title, and each account has its own box, with more space around everything
+- Portfolios: the buttons say what they add: "+ Add Portfolio", "+ Add Account", "+ Add Transaction" and "+ Add Asset"
+- A new account asks only for what it needs. Tracked From, Portfolio, Custodian, Counts In and Notes are under More Options
+
 v2.52 — 29 Dec 2026
 - One account, one set of finances: there are no profiles any more. Signing in opens your dashboard, and everything you had is still there
 - Your main currency is asked when you create an account, and can be changed in Settings, Your Finances

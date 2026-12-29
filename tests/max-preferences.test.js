@@ -172,7 +172,7 @@ test('preferences: broken or blocked storage gives the original, and changes wor
   assert.strictEqual(blocked.current().cents, 'never');
 });
 
-test('settings: the page and the window of the game show every choice, and every address of the search exists', () => {
+test('settings: the page and the window of the game show every choice, and every link to a part has its part', () => {
   const page = read('settings.html');
   const { PARTS } = loadScripts(['js/preference-choices.js'], ['MaxPreferenceChoices'], { MaxPreferences }).MaxPreferenceChoices;
   // What a page shows: the keys of the parts it has a place for, those it has a choice for.
@@ -186,7 +186,6 @@ test('settings: the page and the window of the game show every choice, and every
   assert.deepStrictEqual(shownIn(read('js/game-settings.js'), Game).sort(), expectedOf(Game));
   const ids = new Set([...page.matchAll(/ id="([\w-]+)"/g)].map((match) => match[1]));
   for (const [, part] of page.matchAll(/href="#([\w-]+)"/g)) assert.ok(ids.has(part), 'no part ' + part);
-  for (const { address } of loadNavigation().SETTINGS) assert.ok(ids.has(address.split('#')[1]), address);
 });
 
 // ----- The dashboard -----
@@ -253,7 +252,7 @@ test('a year in bars: as high as the amounts, a small one still shows, none leav
 
 function loadNavigation() {
   const fakes = {
-    location: { pathname: '/dashboard.html' }, navigator: { platform: 'Win32' }, document: { addEventListener() {} }, window: { addEventListener() {} },
+    location: { pathname: '/dashboard.html' }, window: { addEventListener() {} },
     HTMLElement: class {}, customElements: { define() {} },
   };
   return loadScripts(['js/navigation.js'], ['MaxNavigation'], fakes).MaxNavigation;
@@ -265,12 +264,8 @@ test('navigation: every place is a page, and each but the game has the navigatio
   assert.strictEqual(PLACES.filter((place) => place.isTab).length, 4, 'a phone has room for four besides More');
 });
 
-test('navigation: the search finds by any words, names that start with them first', () => {
-  const { PLACES, SETTINGS, findTargets } = loadNavigation();
-  const namesOf = (query) => findTargets([...PLACES, ...SETTINGS], query).map((target) => target.name);
-  assert.strictEqual(namesOf('').length, PLACES.length + SETTINGS.length);
-  assert.strictEqual(namesOf('Go')[0], 'Goals');
-  assert.strictEqual(namesOf('salary')[0], 'Incomes');
-  assert.deepStrictEqual(namesOf('text size'), ['Reading and Layout']);
-  assert.deepStrictEqual(namesOf('nothing like it'), []);
+test('navigation: every page with it has the scripts that Sign Out needs', () => {
+  const pages = fs.readdirSync(path.join(__dirname, '..')).filter((file) => file.endsWith('.html') && read(file).includes('<max-navigation>'));
+  assert.ok(pages.length >= 9);
+  for (const page of pages) for (const script of ['js/api-client.js', 'js/preferences-sync.js']) assert.ok(read(page).includes('src="' + script), page + ' without ' + script);
 });

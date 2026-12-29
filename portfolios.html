@@ -27,9 +27,9 @@
     <script src="js/appearance-options.js?v=4"></script>
     <script src="js/appearance.js?v=2"></script>
     <script src="js/preferences.js?v=4"></script>
-    <link rel="stylesheet" href="css/app.css?v=66" />
-    <link rel="stylesheet" href="css/navigation.css?v=3" />
-    <script src="js/navigation.js?v=3"></script>
+    <link rel="stylesheet" href="css/app.css?v=67" />
+    <link rel="stylesheet" href="css/navigation.css?v=4" />
+    <script src="js/navigation.js?v=4"></script>
   </head>
   <body>
     <max-navigation></max-navigation>
@@ -45,7 +45,6 @@
           <h1 class="dashboard-profile money-title" id="page-title">Portfolios</h1>
           <p class="money-title-value" id="page-value" hidden></p>
         </div>
-        <max-header-tools></max-header-tools>
       </header>
 
       <main class="home-main money-main">
@@ -78,7 +77,7 @@
                 <h2 class="home-panel-title" id="portfolios-list-heading">Portfolios</h2>
                 <div class="panel-header-actions">
                   <abbr class="portfolio-period" title="What its investments gained since 1 January, without the money moved in or out">Gain YTD</abbr>
-                  <button type="button" class="home-panel-action" id="new-portfolio-button" aria-controls="portfolio-form" aria-expanded="false">+ New</button>
+                  <button type="button" class="home-panel-action" id="new-portfolio-button" aria-controls="portfolio-form" aria-expanded="false">+ Add Portfolio</button>
                 </div>
               </div>
               <p class="home-announcement" id="portfolios-status" role="status"></p>
@@ -87,7 +86,7 @@
               <ul class="portfolios-list" id="portfolios-list"></ul>
               <div class="profile-empty" id="portfolios-empty" hidden>
                 <p class="profile-empty-title">No Portfolios Yet</p>
-                <p>A portfolio groups accounts, such as Savings or Retirement. + New adds the first one.</p>
+                <p>A portfolio groups accounts, such as Savings or Retirement. + Add Portfolio adds the first one.</p>
               </div>
               <!-- Accounts closed from their pencil, each with REOPEN; hidden while there are none. -->
               <div class="closed-accounts" id="closed-accounts" hidden>
@@ -108,7 +107,7 @@
             <section class="home-panel portfolio-accounts" aria-labelledby="accounts-heading">
               <div class="home-panel-header">
                 <h2 class="home-panel-title" id="accounts-heading">Accounts</h2>
-                <button type="button" class="home-panel-action" id="new-account-button" aria-controls="account-form" aria-expanded="false">+ New</button>
+                <button type="button" class="home-panel-action" id="new-account-button" aria-controls="account-form" aria-expanded="false">+ Add Account</button>
               </div>
               <p class="home-announcement" id="accounts-status" role="status"></p>
 
@@ -187,40 +186,50 @@
                   </div>
                   <small class="auth-hint" id="account-metal-worth" aria-live="polite" hidden></small>
                 </div>
-                <div class="auth-field" id="account-opening-date-field">
-                  <label class="auth-label" for="account-opening-date">Tracked From</label>
-                  <input class="auth-input" id="account-opening-date" name="openingdate" type="date" required aria-describedby="account-opening-date-hint account-opening-date-error" />
-                  <small class="auth-hint" id="account-opening-date-hint">Leave it on today, unless you know what the account held on an earlier day.</small>
-                  <small class="auth-field-error" id="account-opening-date-error" data-error-for="openingdate" hidden></small>
-                </div>
-                <div class="auth-field">
-                  <label class="auth-label" for="account-portfolio">Portfolio</label>
-                  <select class="auth-input auth-select" id="account-portfolio" name="portfolio"></select>
-                </div>
-                <div class="auth-field">
-                  <label class="auth-label" for="account-custodian">Custodian</label>
-                  <select class="auth-input auth-select" id="account-custodian" name="custodian" aria-describedby="account-custodian-error"></select>
-                  <small class="auth-field-error" id="account-custodian-error" data-error-for="custodian" hidden></small>
-                </div>
-                <!-- + NEW CUSTODIAN picked: its name, saved with the account. -->
-                <div class="auth-field" id="account-custodian-name-field" hidden>
-                  <label class="auth-label" for="account-custodian-name">New Custodian</label>
-                  <input class="auth-input" id="account-custodian-name" name="custodianname" type="text" autocomplete="off" autocapitalize="words" maxlength="100" placeholder="e.g. UBS, Interactive Brokers" aria-describedby="account-custodian-name-error" />
-                  <small class="auth-field-error" id="account-custodian-name-error" data-error-for="custodianname" hidden></small>
-                </div>
-                <p class="auth-hint account-assets-hint" id="account-assets-hint" hidden>Its value comes from its assets (a home, a car), net of any mortgage. + Add on the account adds them.</p>
-                <fieldset class="form-toggles">
-                  <legend class="auth-label">Counts In</legend>
-                  <label class="form-toggle"><input type="checkbox" name="innetworth" /> <span>Net Worth</span></label>
-                  <label class="form-toggle"><input type="checkbox" name="inliquidnetworth" /> <span>Liquid Net Worth</span></label>
-                  <label class="form-toggle" id="account-track-toggle"><input type="checkbox" name="trackperformance" /> <span>Investments Performance</span></label>
-                  <label class="form-toggle" id="account-value-only-toggle"><input type="checkbox" name="valueonly" aria-describedby="account-value-only-hint" /> <span>Value Only</span></label>
-                  <small class="auth-hint" id="account-value-only-hint">For money others pay in, such as a pension fund: its value counts, its changes are neither money you added nor a gain.</small>
-                </fieldset>
-                <div class="auth-field">
-                  <label class="auth-label" for="account-notes">Notes</label>
-                  <textarea class="auth-input money-notes" id="account-notes" name="notes" rows="2" maxlength="1000"></textarea>
-                </div>
+                <p class="auth-hint account-assets-hint" id="account-assets-hint" hidden>Its value comes from its assets (a home, a car), net of any mortgage. + Add Asset on the account adds them.</p>
+                <!-- What a new account can leave as it is: closed for a new one, open for a change. Opened
+                     when a field in it has a message (js/portfolios.js). -->
+                <details class="form-more" id="account-more">
+                  <summary>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+                    <span class="form-more-title">More Options</span>
+                  </summary>
+                  <div class="form-group">
+                    <div class="auth-field" id="account-opening-date-field">
+                      <label class="auth-label" for="account-opening-date">Tracked From</label>
+                      <input class="auth-input" id="account-opening-date" name="openingdate" type="date" required aria-describedby="account-opening-date-hint account-opening-date-error" />
+                      <small class="auth-hint" id="account-opening-date-hint">Leave it on today, unless you know what the account held on an earlier day.</small>
+                      <small class="auth-field-error" id="account-opening-date-error" data-error-for="openingdate" hidden></small>
+                    </div>
+                    <div class="auth-field">
+                      <label class="auth-label" for="account-portfolio">Portfolio</label>
+                      <select class="auth-input auth-select" id="account-portfolio" name="portfolio"></select>
+                    </div>
+                    <div class="auth-field">
+                      <label class="auth-label" for="account-custodian">Custodian</label>
+                      <select class="auth-input auth-select" id="account-custodian" name="custodian" aria-describedby="account-custodian-error"></select>
+                      <small class="auth-field-error" id="account-custodian-error" data-error-for="custodian" hidden></small>
+                    </div>
+                    <!-- + NEW CUSTODIAN picked: its name, saved with the account. -->
+                    <div class="auth-field" id="account-custodian-name-field" hidden>
+                      <label class="auth-label" for="account-custodian-name">New Custodian</label>
+                      <input class="auth-input" id="account-custodian-name" name="custodianname" type="text" autocomplete="off" autocapitalize="words" maxlength="100" placeholder="e.g. UBS, Interactive Brokers" aria-describedby="account-custodian-name-error" />
+                      <small class="auth-field-error" id="account-custodian-name-error" data-error-for="custodianname" hidden></small>
+                    </div>
+                    <fieldset class="form-toggles">
+                      <legend class="auth-label">Counts In</legend>
+                      <label class="form-toggle"><input type="checkbox" name="innetworth" /> <span>Net Worth</span></label>
+                      <label class="form-toggle"><input type="checkbox" name="inliquidnetworth" /> <span>Liquid Net Worth</span></label>
+                      <label class="form-toggle" id="account-track-toggle"><input type="checkbox" name="trackperformance" /> <span>Investments Performance</span></label>
+                      <label class="form-toggle" id="account-value-only-toggle"><input type="checkbox" name="valueonly" aria-describedby="account-value-only-hint" /> <span>Value Only</span></label>
+                      <small class="auth-hint" id="account-value-only-hint">For money others pay in, such as a pension fund: its value counts, its changes are neither money you added nor a gain.</small>
+                    </fieldset>
+                    <div class="auth-field">
+                      <label class="auth-label" for="account-notes">Notes</label>
+                      <textarea class="auth-input money-notes" id="account-notes" name="notes" rows="2" maxlength="1000"></textarea>
+                    </div>
+                  </div>
+                </details>
                 <p class="auth-error" role="alert" hidden></p>
                 <div class="profile-form-actions">
                   <button type="submit" class="form-button primary">Add</button>
@@ -316,7 +325,7 @@
                 </form>
 
                 <ul class="money-rows" id="transaction-list"></ul>
-                <p class="max-note dashboard-empty-note" id="transactions-empty" hidden>No transactions yet. + Add adds the first one.</p>
+                <p class="max-note dashboard-empty-note" id="transactions-empty" hidden>No transactions yet. + Add Transaction adds the first one.</p>
                 <button type="button" class="footer-action money-copy" id="more-transactions" hidden></button>
               </div>
 
@@ -405,9 +414,9 @@
                 </form>
 
                 <ul class="money-rows" id="asset-list"></ul>
-                <p class="max-note dashboard-empty-note" id="assets-empty" hidden>No assets yet. + Add adds the first one.</p>
+                <p class="max-note dashboard-empty-note" id="assets-empty" hidden>No assets yet. + Add Asset adds the first one.</p>
               </div>
-              <p class="max-note dashboard-empty-note" id="accounts-empty" hidden>No accounts yet. + New adds the first one.</p>
+              <p class="max-note dashboard-empty-note" id="accounts-empty" hidden>No accounts yet. + Add Account adds the first one.</p>
             </section>
 
             <!-- Its value, a chart of it over the period picked here, and the period's figures. -->
@@ -512,7 +521,7 @@
     <script src="js/assets.js?v=3"></script>
     <script src="js/asset-panel.js?v=7"></script>
     <script src="js/asset-picker.js?v=1"></script>
-    <script src="js/portfolios.js?v=21"></script>
+    <script src="js/portfolios.js?v=22"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

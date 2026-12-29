@@ -20,10 +20,6 @@
   flex: 1;
 }
 
-.wall-street-header .header-tools {
-  margin-left: 0;
-}
-
 .wall-street-currency select {
   -webkit-appearance: none;
   appearance: none;
@@ -765,8 +761,7 @@
     flex: 0 1 460px;
     margin: 0;
   }
-  .wall-street-currency select,
-  .wall-street-header .header-tool {
+  .wall-street-currency select {
     height: 38px;
   }
 
