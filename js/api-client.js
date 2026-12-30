@@ -22,6 +22,9 @@ const ApiClient = (() => {
   const SESSION_KEY_STORAGE = 'liberty-finance-session-key';
   // Randata's key, for the management page (js/randata-report.js). It goes with the session.
   const STATUS_KEY_STORAGE = 'liberty-finance-max-status-key';
+  // The API answers 451 to countries it refuses (its BlockedCountries setting), and to nothing else.
+  const COUNTRY_REFUSED = 451;
+  const COUNTRY_REFUSED_PAGE = 'blocked.html';
 
   function resolveBaseUrl(pageLocation) {
     return pageLocation.origin === LIVE_API_URL ? '' : LIVE_API_URL;
@@ -130,6 +133,8 @@ const ApiClient = (() => {
 
     // The key was refused (expired or signed out elsewhere): stop sending it.
     if (response.status === 401 && sessionKey) forgetSessionKey();
+    // The session stays: whoever is only travelling is still signed in at home.
+    if (response.status === COUNTRY_REFUSED) location.replace(COUNTRY_REFUSED_PAGE);
     if (!response.ok) throw errorFromResponse(response.status, payload);
     return payload;
   }

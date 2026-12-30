@@ -179,6 +179,17 @@ test('the API error message is kept', async () => {
   await assert.rejects(ApiClient.login('x', 'y'), (error) => error.status === 401 && error.message === 'Invalid login or password.');
 });
 
+test('a refused country leads to its own page, and the session stays', async () => {
+  const storage = fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-1' });
+  const opened = [];
+  const page = { ...localPage, replace: (address) => opened.push(address) };
+  const ApiClient = loadClient(fakeFetch(451, { error: 'Liberty Finance is not available in your country.' }).fetch, storage, page);
+
+  await assert.rejects(ApiClient.currentUser(), (error) => error.status === 451);
+  assert.deepStrictEqual(opened, ['blocked.html']);
+  assert.strictEqual(ApiClient.hasSession(), true);
+});
+
 test('validation errors become one message per field', async () => {
   const problem = { status: 400, errors: { email: ['Email is not valid.'], Password: ['Too short.', 'Second message.'] } };
   const ApiClient = loadClient(fakeFetch(400, problem).fetch);
