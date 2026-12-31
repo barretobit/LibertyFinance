@@ -48,7 +48,7 @@ test('landing page: a new visitor sees it, whoever is signed in or has the app d
 });
 
 test('landing page: only this page counts its visits with GoatCounter', () => {
-  const scripts = fs.readdirSync(path.join(repositoryRoot, 'js')).map((file) => 'js/' + file);
+  const scripts = fs.readdirSync(path.join(repositoryRoot, 'js')).filter((file) => file.endsWith('.js')).map((file) => 'js/' + file);
   const counting = [...pages, ...scripts].filter((file) => /goatcounter\.(js|com)|zgo\.at/i.test(read(file)));
   assert.deepStrictEqual(counting, ['js/goatcounter.js', 'js/landing.js']);
   assert.ok(!read('js/landing.js').includes("src = 'http"), 'no script of another site');
@@ -83,7 +83,7 @@ test('the disclaimer, the privacy policy and the terms: linked from the landing 
 });
 
 test('without a session, every page of the app leads to the sign in page', () => {
-  for (const file of fs.readdirSync(path.join(repositoryRoot, 'js'))) {
+  for (const file of fs.readdirSync(path.join(repositoryRoot, 'js')).filter((name) => name.endsWith('.js'))) {
     const code = read('js/' + file);
     assert.doesNotMatch(code, /SIGN_IN_PAGE = '(?!sign-in\.html')|location\.replace\('\.\/'\)/, file);
   }

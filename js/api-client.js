@@ -18,6 +18,7 @@
  */
 
 const ApiClient = (() => {
+  const { translate, translateMessage } = MaxLanguage;
   const LIVE_API_URL = 'https://libertyfinance.runasp.net';
   const SESSION_KEY_STORAGE = 'liberty-finance-session-key';
   // Randata's key, for the management page (js/randata-report.js). It goes with the session.
@@ -69,7 +70,8 @@ const ApiClient = (() => {
   // ==================== Requests ====================
 
   // A failed call. `fieldErrors` maps a field name (name, email, username,
-  // password) to its first validation message, when the API sent some.
+  // password) to its first validation message, when the API sent some. The API answers in English:
+  // its messages are translated here.
   class ApiError extends Error {
     constructor(message, status, fieldErrors) {
       super(message);
@@ -83,17 +85,17 @@ const ApiClient = (() => {
     const fieldErrors = {};
     if (payload && payload.errors && typeof payload.errors === 'object') {
       for (const [field, messages] of Object.entries(payload.errors)) {
-        if (Array.isArray(messages) && messages.length) fieldErrors[field.toLowerCase()] = String(messages[0]);
+        if (Array.isArray(messages) && messages.length) fieldErrors[field.toLowerCase()] = translateMessage(String(messages[0]));
       }
     }
 
-    let message = payload && typeof payload.error === 'string' ? payload.error : '';
+    let message = payload && typeof payload.error === 'string' ? translateMessage(payload.error) : '';
     if (!message) {
-      if (status === 400) message = 'Please check the highlighted fields.';
-      else if (status === 401) message = 'Please sign in.';
-      else if (status === 404) message = 'Not found: it may have been deleted.';
-      else if (status === 429) message = 'Too many attempts. Wait a minute and try again.';
-      else message = 'The server had a problem (' + status + '). Try again later.';
+      if (status === 400) message = translate('Please check the highlighted fields.');
+      else if (status === 401) message = translate('Please sign in.');
+      else if (status === 404) message = translate('Not found: it may have been deleted.');
+      else if (status === 429) message = translate('Too many attempts. Wait a minute and try again.');
+      else message = translate('The server had a problem ({status}). Try again later.', { status });
     }
     return new ApiError(message, status, fieldErrors);
   }
@@ -126,7 +128,7 @@ const ApiClient = (() => {
         }
       }
     } catch (networkError) {
-      throw new ApiError(controller && controller.signal.aborted ? 'The server did not answer in time. Try again.' : 'Cannot reach the server. Check your connection and try again.', 0);
+      throw new ApiError(controller && controller.signal.aborted ? translate('The server did not answer in time. Try again.') : translate('Cannot reach the server. Check your connection and try again.'), 0);
     } finally {
       if (timer) clearTimeout(timer);
     }

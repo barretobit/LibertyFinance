@@ -96,7 +96,7 @@ const MaxAssetPicker = (() => {
       const pickedIndex = isTyping ? -1 : assets.findIndex((asset) => asset.symbol.toUpperCase() === text);
       found = pickedIndex >= 0 ? assets : search(assets, text);
       list.replaceChildren(...found.map(optionRow));
-      if (!found.length) list.append(element('p', 'asset-option-none', assets.length ? 'Nothing in the list has this symbol or name.' : emptyText));
+      if (!found.length) list.append(element('p', 'asset-option-none', assets.length ? MaxLanguage.translate('Nothing in the list has this symbol or name.') : emptyText));
       list.hidden = false;
       list.scrollTop = 0;
       input.setAttribute('aria-expanded', 'true');

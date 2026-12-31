@@ -68,6 +68,40 @@ p {
   white-space: nowrap;
 }
 
+/* The languages, at the top right (js/language.js). */
+language-picker {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2;
+}
+
+language-picker select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  text-align: right;
+  text-align-last: right;
+  cursor: pointer;
+}
+
+language-picker select:hover,
+language-picker select:focus-visible {
+  border-color: var(--accent);
+  color: var(--text-bright);
+  outline: none;
+}
+
+language-picker option {
+  color: var(--text-bright);
+  background: #0a0a0a;
+}
+
 /* ===== The first screen ===== */
 
 .hero {
@@ -431,6 +465,11 @@ p {
   font-size: clamp(34px, 6vw, 60px);
   line-height: 1.1;
   color: var(--text-bright);
+}
+
+/* One long word: "Nutzungsbedingungen" fits a small phone. */
+.disclaimer h1:lang(de) {
+  font-size: min(8vw, clamp(34px, 6vw, 60px));
 }
 
 .disclaimer h2 {

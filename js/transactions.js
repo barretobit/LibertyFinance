@@ -25,11 +25,12 @@
  */
 
 const MaxTransactions = (() => {
-  const TYPE_NAMES = { deposit: 'Deposit', withdrawal: 'Withdrawal', valuation: 'Valuation', buy: 'Buy', sell: 'Sell' };
+  const { translate } = MaxLanguage;
+  const TYPE_NAMES = { deposit: translate('Deposit'), withdrawal: translate('Withdrawal'), valuation: translate('Valuation'), buy: translate('Buy'), sell: translate('Sell') };
   const MONEY_TYPES = ['deposit', 'withdrawal', 'valuation'];
   const TRADE_TYPES = ['buy', 'sell'];
   // How the user got metal, the first one picked.
-  const ORIGINS = { bought: 'I bought it', gift: 'It was a gift', unknown: 'I don’t remember the price' };
+  const ORIGINS = { bought: translate('I bought it'), gift: translate('It was a gift'), unknown: translate('I don’t remember the price') };
   const ASSET_ACCOUNT_TYPES = ['Real Estate', 'Tangible Asset'];
   // Amounts are stored with 4 decimals, grams with 6: less than this is no difference.
   const AMOUNT_FACTOR = 10000;
@@ -116,7 +117,7 @@ const MaxTransactions = (() => {
 
   // "Buy", or "Gift" for metal that was one.
   function typeName(transaction) {
-    return MaxValuation.isGift(transaction) ? 'Gift' : TYPE_NAMES[transaction.type] || transaction.type;
+    return MaxValuation.isGift(transaction) ? translate('Gift') : TYPE_NAMES[transaction.type] || transaction.type;
   }
 
   // The transaction the form's fields make, as ApiClient sends it, or { fieldErrors } with a
@@ -137,10 +138,13 @@ const MaxTransactions = (() => {
 
     const dateChanged = !existing || existing.date !== date;
     const hasOpening = Boolean(account.openingValue) || Boolean(account.openingQuantity);
-    if (!date) fieldErrors.date = 'Pick the day it happened.';
-    else if (dateChanged && date > today) fieldErrors.date = 'Pick today or an earlier day.';
+    if (!date) fieldErrors.date = translate('Pick the day it happened.');
+    else if (dateChanged && date > today) fieldErrors.date = translate('Pick today or an earlier day.');
     else if (dateChanged && hasOpening && date < account.openingDate) {
-      fieldErrors.date = 'The account is tracked from ' + account.openingDate + ', with what it held then. Pick that day or a later one' + (isMetal ? ', or add the grams to those it started with (its pencil).' : '.');
+      const values = { date: account.openingDate };
+      fieldErrors.date = isMetal
+        ? translate('The account is tracked from {date}, with what it held then. Pick that day or a later one, or add the grams to those it started with (its pencil).', values)
+        : translate('The account is tracked from {date}, with what it held then. Pick that day or a later one.', values);
     }
 
     const transaction = { accountId: account.id, type, date, amount: 0, symbol: null, quantity: null, unitPrice: null, fee: null, notes: input.notes || '' };
@@ -152,34 +156,39 @@ const MaxTransactions = (() => {
       const unitPrice = isPriced ? input.unitPrice : input.marketPrice;
       let fee = isPriced ? input.fee : null;
       const symbol = isMetal ? null : (input.symbol || '').trim().toUpperCase();
-      if (!isMetal && !symbol) fieldErrors.symbol = isPaidInTotal ? 'Pick a stock or fund from the list.' : 'Enter the symbol, for example AAPL or NESN.SW.';
+      if (!isMetal && !symbol) fieldErrors.symbol = isPaidInTotal ? translate('Pick a stock or fund from the list.') : translate('Enter the symbol, for example AAPL or NESN.SW.');
       else if (isPaidInTotal && type === 'buy' && !transactions.some((other) => other.accountId === account.id && other.symbol === symbol)) {
-        if (!knownSymbols) fieldErrors.symbol = 'The list of stocks and funds could not be loaded. Try again in a moment.';
-        else if (!knownSymbols.has(symbol)) fieldErrors.symbol = 'Pick a stock or fund from the list: Liberty Finance has no market price for ' + symbol + '.';
+        if (!knownSymbols) fieldErrors.symbol = translate('The list of stocks and funds could not be loaded. Try again in a moment.');
+        else if (!knownSymbols.has(symbol)) fieldErrors.symbol = translate('Pick a stock or fund from the list: Liberty Finance has no market price for {symbol}.', { symbol });
       }
-      if (!(quantity > 0)) fieldErrors.quantity = isMetal ? 'Enter the grams, for example 31.1.' : 'Enter how many shares, for example 12.';
+      if (!(quantity > 0)) fieldErrors.quantity = isMetal ? translate('Enter the grams, for example 31.1.') : translate('Enter how many shares, for example 12.');
       else if (hasAutomaticValues(account) && type === 'sell' && date) {
         // What such an account holds is all recorded (its opening grams too), so more cannot be sold.
         const others = transactions.filter((other) => other.accountId === account.id && !(existing && other.id === existing.id));
         const holding = MaxValuation.holdingsOf(others, date).find((item) => item.symbol === symbol);
         const held = isMetal ? MaxValuation.metalGrams(account, others, date) : holding ? holding.shares : 0;
-        const heldText = MaxFormat.number(held, { maximumFractionDigits: 6 }) + (isMetal ? ' g' : ' of ' + (symbol || 'these shares'));
-        if (quantity > held + SMALLEST_QUANTITY) fieldErrors.quantity = 'The account held ' + heldText + ' that day.';
+        const heldText = MaxFormat.number(held, { maximumFractionDigits: 6 });
+        if (quantity > held + SMALLEST_QUANTITY) {
+          if (isMetal) fieldErrors.quantity = translate('The account held {quantity} g that day.', { quantity: heldText });
+          else fieldErrors.quantity = symbol ? translate('The account held {quantity} of {symbol} that day.', { quantity: heldText, symbol }) : translate('The account held {quantity} of these shares that day.', { quantity: heldText });
+        }
       }
       if (!(unitPrice > 0)) {
-        if (isPriced) fieldErrors.unitprice = 'Enter a price above 0.' + (isMetal && type === 'buy' ? ' For a gift, or a price you don’t remember, pick it above.' : '');
-        else fieldErrors.origin = 'The market price could not be loaded. Try again in a moment.';
+        if (isPriced) fieldErrors.unitprice = translate('Enter a price above 0.') + (isMetal && type === 'buy' ? ' ' + translate('For a gift, or a price you don’t remember, pick it above.') : '');
+        else fieldErrors.origin = translate('The market price could not be loaded. Try again in a moment.');
       }
       if (isPaidInTotal) {
         const isBuy = type === 'buy';
         fee = quantity > 0 && unitPrice > 0 && total != null && !Number.isNaN(total) ? tradeFee(type, quantity, unitPrice, total, account.currency) : 0;
-        if (total == null || Number.isNaN(total) || (isBuy && total === 0)) fieldErrors.total = isBuy ? 'Enter all you paid, with the fees.' : 'Enter what you received, after the fees.';
+        if (total == null || Number.isNaN(total) || (isBuy && total === 0)) fieldErrors.total = isBuy ? translate('Enter all you paid, with the fees.') : translate('Enter what you received, after the fees.');
         else if (fee == null) {
-          const sharesValue = MaxFormat.money(quantity * unitPrice, account.currency);
-          fieldErrors.total = isBuy ? 'Less than the shares cost (' + sharesValue + '). Check the shares, the price and the total.' : 'More than the shares brought (' + sharesValue + '). Check the shares, the price and the total.';
+          const values = { amount: MaxFormat.money(quantity * unitPrice, account.currency) };
+          fieldErrors.total = isBuy
+            ? translate('Less than the shares cost ({amount}). Check the shares, the price and the total.', values)
+            : translate('More than the shares brought ({amount}). Check the shares, the price and the total.', values);
         }
-      } else if (Number.isNaN(fee)) fieldErrors.fee = 'Enter the fee from 0 up, or leave it empty.';
-      else if (type === 'sell' && quantity > 0 && unitPrice > 0 && (fee || 0) > quantity * unitPrice) fieldErrors.fee = 'The fee is more than the sale brings.';
+      } else if (Number.isNaN(fee)) fieldErrors.fee = translate('Enter the fee from 0 up, or leave it empty.');
+      else if (type === 'sell' && quantity > 0 && unitPrice > 0 && (fee || 0) > quantity * unitPrice) fieldErrors.fee = translate('The fee is more than the sale brings.');
 
       // The stored amount stays when nothing it comes from changed: a bank's own rounding is kept.
       const sameTrade =
@@ -189,10 +198,10 @@ const MaxTransactions = (() => {
       else if (!isPriced && input.origin === 'gift') amount = 0;
       Object.assign(transaction, { symbol, quantity, unitPrice, fee, amount });
     } else if (type === 'valuation') {
-      if (input.amount == null || Number.isNaN(input.amount)) fieldErrors.amount = 'Enter what the account is worth, for example 1250.50.';
+      if (input.amount == null || Number.isNaN(input.amount)) fieldErrors.amount = translate('Enter what the account is worth, for example 1250.50.');
       transaction.amount = input.amount;
     } else {
-      if (!(input.amount > 0)) fieldErrors.amount = 'Enter an amount above 0, for example 1250.50.';
+      if (!(input.amount > 0)) fieldErrors.amount = translate('Enter an amount above 0, for example 1250.50.');
       transaction.amount = type === 'withdrawal' ? -input.amount : input.amount;
     }
 

@@ -9,6 +9,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
     <meta name="color-scheme" content="dark" />
+    <!-- The language picked: before every text of the page, the title too. -->
+    <script src="js/language.js?v=4" data-texts="app"></script>
     <title>Sign In | Liberty Finance</title>
     <meta name="description" content="Sign in to Liberty Finance or create your account: your wealth online, on your phone and your computer." />
     <link rel="canonical" href="https://libertyfinance.ch/sign-in.html" />
@@ -27,17 +29,19 @@
     <!-- Always the classic look here (data-look above, js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=5"></script>
+    <script src="js/appearance-options.js?v=6"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=5"></script>
+    <script src="js/preferences.js?v=6"></script>
     <link rel="stylesheet" href="css/app.css?v=68" />
-    <link rel="stylesheet" href="css/sign-in.css?v=3" />
+    <link rel="stylesheet" href="css/sign-in.css?v=4" />
   </head>
   <body>
+    <!-- Another language, for whoever is not signed in (js/language.js). -->
+    <language-picker></language-picker>
     <main class="auth-shell">
       <header class="auth-header">
-        <div class="auth-badge">LCN-87.3</div>
-        <h1 class="auth-title">Liberty <br />Finance</h1>
+        <div class="auth-badge" translate="no">LCN-87.3</div>
+        <h1 class="auth-title" translate="no">Liberty <br />Finance</h1>
       </header>
 
       <section class="auth-panel">
@@ -108,7 +112,7 @@
             <p class="auth-error" role="alert" hidden></p>
             <p class="auth-hint">Liberty Finance is 100% free, forever. It will never charge you or ask you for money.</p>
             <!-- In a new tab, so that what is typed in the form stays. -->
-            <p class="auth-hint">By creating an account you accept the <a href="terms.html" target="_blank" rel="noopener">terms &amp; conditions</a> and the <a href="disclaimer.html" target="_blank" rel="noopener">disclaimer</a>: Liberty Finance is not financial advice. The <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> says how your data is used.</p>
+            <p class="auth-hint" data-translate>By creating an account you accept the <a href="terms.html" target="_blank" rel="noopener">terms &amp; conditions</a> and the <a href="disclaimer.html" target="_blank" rel="noopener">disclaimer</a>: Liberty Finance is not financial advice. The <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> says how your data is used.</p>
             <button type="submit" class="auth-button primary">Create Account</button>
           </form>
         </div>
@@ -118,7 +122,7 @@
       <section class="max-install" aria-label="Install the app">
         <button type="button" class="auth-button" id="install-button" hidden>Install App</button>
         <div class="max-install-hint" id="ios-install-hint" hidden>
-          <p>Install Liberty Finance: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+          <p data-translate>Install Liberty Finance: tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
           <button type="button" class="max-install-dismiss" id="ios-install-dismiss" aria-label="Hide this tip">OK</button>
         </div>
       </section>
@@ -128,10 +132,10 @@
       </footer>
     </main>
 
-    <script src="js/api-client.js?v=19"></script>
-    <script src="js/preferences-sync.js?v=2"></script>
-    <script src="js/forms.js?v=7"></script>
-    <script src="js/app.js?v=11"></script>
+    <script src="js/api-client.js?v=20"></script>
+    <script src="js/preferences-sync.js?v=3"></script>
+    <script src="js/forms.js?v=8"></script>
+    <script src="js/app.js?v=12"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

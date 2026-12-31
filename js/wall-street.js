@@ -32,6 +32,7 @@
  */
 
 (() => {
+  const { translate, translateCount } = MaxLanguage;
   const SIGN_IN_PAGE = 'sign-in.html';
   const PREFERENCES_KEY = 'liberty-finance-max-wall-street';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
@@ -248,8 +249,16 @@
     return Figures.CLASSES.find((assetClass) => assetClass.key === key) || null;
   }
 
-  function regionName(region) {
-    return Figures.REGION_NAMES[region] || region;
+  // What a commodity's price is for: "Per troy ounce".
+  function unitText(unit) {
+    if (unit === 'troy ounce') return translate('Per troy ounce');
+    if (unit === 'pound') return translate('Per pound');
+    if (unit === 'barrel') return translate('Per barrel');
+    return translate('Per {unit}', { unit });
+  }
+
+  function sharesText(shares) {
+    return translateCount(shares, '1 share', '{number} shares', { number: MaxFormat.number(shares, { maximumFractionDigits: 4 }) });
   }
 
   // ==================== Views ====================
@@ -268,7 +277,7 @@
 
   function showRefreshError() {
     const message = document.getElementById('refresh-error');
-    message.textContent = userError ? 'Could not load your accounts: ' + userError.message : '';
+    message.textContent = userError ? translate('Could not load your accounts: {reason}', { reason: userError.message }) : '';
     message.hidden = !userError;
   }
 
@@ -349,7 +358,7 @@
     const parts = [item.symbol];
     if (item.type === 'stock' || item.type === 'etf') parts.push(item.region);
     const unit = Figures.unitOf(item.asset);
-    if (unit) parts.push('Per ' + unit);
+    if (unit) parts.push(unitText(unit));
     else if (item.type === 'crypto' && item.asset.display) parts.push(item.asset.display);
     return parts.join(' · ');
   }
@@ -490,7 +499,7 @@
     const byRegion = !isSearching() && (preferences.assetClass === 'stock' || preferences.assetClass === 'etf');
     const regions = byRegion ? Figures.regionsOf(ofClass) : [];
     regionSelect.hidden = regions.length < 2;
-    regionSelect.replaceChildren(new Option('All Regions', ''), ...regions.map((region) => new Option(regionName(region), region)));
+    regionSelect.replaceChildren(new Option(translate('All Regions'), ''), ...regions.map((region) => new Option(Figures.regionName(region), region)));
     const region = regions.includes(preferences.region) ? preferences.region : '';
     regionSelect.value = region;
 
@@ -531,14 +540,14 @@
     };
     const isMoneyClass = !isSearching() && ['stock', 'etf', 'metal', 'crypto'].includes(preferences.assetClass);
     columns.replaceChildren(
-      column('name', 'Name', 'By name', preferences.sort === 'name', () => {
+      column('name', translate('Name'), translate('By name'), preferences.sort === 'name', () => {
         preferences.sort = 'name';
       }),
-      element('span', 'market-column-price', isMoneyClass ? 'Price ' + currency() : 'Price'),
+      element('span', 'market-column-price', translate('Price') + (isMoneyClass ? ' ' + currency() : '')),
       ...periods.map((key) => {
         const period = Figures.PERIODS.find((item) => item.key === key);
         const isSorted = preferences.sort !== 'name' && preferences.period === key;
-        return column(key, period.label, 'By change ' + period.name, isSorted, () => {
+        return column(key, period.label, translate('By change {period}', { period: period.name }), isSorted, () => {
           preferences.sort = isSorted && preferences.sort === 'rise' ? 'fall' : 'rise';
           preferences.period = key;
         });
@@ -566,11 +575,10 @@
     }
     document.getElementById('holdings-list').replaceChildren(
       ...valued.rows.map((row) => {
-        const sharesText = MaxFormat.number(row.shares, { maximumFractionDigits: 4 }) + (row.shares === 1 ? ' share' : ' shares');
         if (!row.item) {
           const listItem = element('li', 'market-row market-row-static');
           const text = element('span', 'market-row-text');
-          text.append(element('span', 'market-row-name', row.symbol), element('span', 'market-row-meta', sharesText + ' · not tracked by Randata'));
+          text.append(element('span', 'market-row-name', row.symbol), element('span', 'market-row-meta', sharesText(row.shares) + ' · ' + translate('not tracked by Randata')));
           listItem.append(text);
           return listItem;
         }
@@ -581,12 +589,12 @@
           colorBySign(gain, row.gain != null && Math.abs(row.gain) >= smallestShown(false) ? row.gain : 0);
           figures.push(gain);
         }
-        return assetRow(row.item, { meta: sharesText + (row.accountCount > 1 ? ' · ' + row.accountCount + ' accounts' : ''), figures: figures.length ? figures : null });
+        return assetRow(row.item, { meta: sharesText(row.shares) + (row.accountCount > 1 ? ' · ' + translateCount(row.accountCount, '1 account', '{count} accounts') : ''), figures: figures.length ? figures : null });
       }),
     );
     const holdingsEmpty = document.getElementById('holdings-empty');
     holdingsEmpty.hidden = valued.rows.length > 0;
-    holdingsEmpty.textContent = user ? 'No shares yet. The stocks and ETFs your investment accounts buy show here.' : 'Your shares show once your accounts load.';
+    holdingsEmpty.textContent = user ? translate('No shares yet. The stocks and ETFs your investment accounts buy show here.') : translate('Your shares show once your accounts load.');
 
     const followed = preferences.following.map((symbol) => itemsBySymbol.get(symbol)).filter(Boolean);
     document.getElementById('watchlist').replaceChildren(...followed.map((item) => assetRow(item)));
@@ -598,9 +606,9 @@
   function renderStatus(overview) {
     const status = document.getElementById('market-status');
     const parts = [];
-    if (overview.as_of) parts.push('Prices of ' + dayLabel(overview.as_of, localToday()));
-    if (marketState === 'updating') parts.push('Updating…');
-    if (marketState === 'failed') parts.push('Could not update: ' + marketError.message);
+    if (overview.as_of) parts.push(translate('Prices of {day}', { day: dayLabel(overview.as_of, localToday()) }));
+    if (marketState === 'updating') parts.push(translate('Updating…'));
+    if (marketState === 'failed') parts.push(translate('Could not update: {reason}', { reason: marketError.message }));
     status.textContent = parts.join(' · ');
     status.classList.toggle('dashboard-rates-warning', marketState === 'failed');
   }
@@ -611,14 +619,16 @@
     const asset = item.asset;
     const assetClass = classOf(item.type);
     const kind = [assetClass ? assetClass.one : ''];
-    if (item.type === 'stock' || item.type === 'etf') kind.push(regionName(item.region));
+    if (item.type === 'stock' || item.type === 'etf') kind.push(Figures.regionName(item.region));
     setText('asset-kind', kind.filter(Boolean).join(' · '));
     setText('asset-name', item.name);
-    setText('asset-symbol', item.symbol + (asset.name && asset.name.toUpperCase() !== item.name.toUpperCase() ? ' · ' + asset.name : ''));
+    // The full name behind a short one: "S&P 500". Commodities and currencies have only the one.
+    const hasFullName = item.type !== 'metal' && item.type !== 'fx';
+    setText('asset-symbol', item.symbol + (hasFullName && asset.name && asset.name.toUpperCase() !== item.name.toUpperCase() ? ' · ' + asset.name : ''));
 
     const following = preferences.following.includes(item.symbol);
     followButton.setAttribute('aria-pressed', String(following));
-    followButton.textContent = following ? '★ Following' : '☆ Follow';
+    followButton.textContent = following ? '★ ' + translate('Following') : '☆ ' + translate('Follow');
 
     const own = Figures.priceCurrencyOf(asset);
     const ownPrice = asset.close * own.scale;
@@ -630,9 +640,9 @@
       const parts = [];
       const unit = Figures.unitOf(asset);
       if (item.price.converted) parts.push(priceText(ownPrice, own.currency, item.type));
-      if (unit) parts.push('Per ' + unit);
+      if (unit) parts.push(unitText(unit));
       // Metals by the troy ounce: also by the gram, as Max's metal accounts count.
-      if (unit === 'troy ounce') parts.push(priceText(item.price.value / Figures.GRAMS_PER_TROY_OUNCE, item.price.currency, item.type) + ' per gram');
+      if (unit === 'troy ounce') parts.push(translate('{price} per gram', { price: priceText(item.price.value / Figures.GRAMS_PER_TROY_OUNCE, item.price.currency, item.type) }));
       ownLine.textContent = parts.join(' · ');
     }
     const changeLine = document.getElementById('asset-change');
@@ -648,9 +658,8 @@
     const holding = holdings.find((entry) => entry.symbol === item.symbol);
     holdingLine.hidden = !holding;
     if (holding) {
-      const shares = MaxFormat.number(holding.shares, { maximumFractionDigits: 4 });
       const value = item.price.currency ? ' · ' + money(holding.shares * item.price.value, item.price.currency, withoutCents) : '';
-      holdingLine.textContent = 'You hold ' + shares + (holding.shares === 1 ? ' share' : ' shares') + value;
+      holdingLine.textContent = translate('You hold {shares}', { shares: sharesText(holding.shares) }) + value;
     }
   }
 
@@ -662,19 +671,19 @@
     // Today's price over today's close: the currency picked, pence to pounds.
     const factor = item.price.value / asset.close;
     document.getElementById('range-marker').style.setProperty('--position', String(position));
-    setText('range-low', 'Low ' + priceText(asset.low_52w * factor, item.price.currency, item.type));
-    setText('range-high', 'High ' + priceText(asset.high_52w * factor, item.price.currency, item.type));
+    setText('range-low', translate('Low {price}', { price: priceText(asset.low_52w * factor, item.price.currency, item.type) }));
+    setText('range-high', translate('High {price}', { price: priceText(asset.high_52w * factor, item.price.currency, item.type) }));
   }
 
   function renderReturns(item) {
     const converter = Figures.createConverter(market.overview.assets);
     document.getElementById('asset-returns').replaceChildren(
-      ...Figures.RETURN_PERIODS.map((key) => {
+      ...Figures.RETURN_PERIODS.map(({ key, label }) => {
         const change = Figures.changeOf(item.asset, key, currency(), converter);
         const cell = element('div', 'returns-cell');
         const value = element('dd', null, changeText(change));
         colorBySign(value, change);
-        cell.append(element('dt', null, key.toUpperCase()), value);
+        cell.append(element('dt', null, label), value);
         return cell;
       }),
     );
@@ -709,23 +718,23 @@
 
     const figures = { 'asset-chart-change': '—', 'asset-high': '—', 'asset-low': '—', 'asset-drawdown': '—', 'asset-volatility': '—' };
     if (!span) {
-      readout.textContent = 'Today';
+      readout.textContent = translate('Today');
       const hasFailed = Boolean(entry && entry.error);
-      chartBox.replaceChildren(element('p', 'asset-chart-message' + (hasFailed ? '' : ' loading-message'), hasFailed ? 'No chart: ' + entry.error.message : 'Loading the chart…'));
+      chartBox.replaceChildren(element('p', 'asset-chart-message' + (hasFailed ? '' : ' loading-message'), hasFailed ? translate('No chart: {reason}', { reason: entry.error.message }) : translate('Loading the chart…')));
       note.textContent = '';
       Object.entries(figures).forEach(([id, text]) => setText(id, text));
       document.getElementById('asset-chart-change').classList.remove('amount-in', 'amount-out');
       return;
     }
     const today = localToday();
-    readout.textContent = 'Today';
+    readout.textContent = translate('Today');
     chartBox.replaceChildren(
       valueChart(item, span, own.scale, (index) => {
-        if (index == null) readout.textContent = 'Today';
+        if (index == null) readout.textContent = translate('Today');
         else readout.textContent = dayLabel(span.points[index].date, today) + ' · ' + show(span.points[index].value);
       }),
     );
-    note.textContent = rangeLabel(span.points[0].date, span.points[span.points.length - 1].date) + (ownCurrency ? ' · in ' + ownCurrency : '');
+    note.textContent = rangeLabel(span.points[0].date, span.points[span.points.length - 1].date) + (ownCurrency ? ' · ' + translate('in {currency}', { currency: ownCurrency }) : '');
     setText('asset-chart-change', changeText(span.change));
     colorBySign(document.getElementById('asset-chart-change'), span.change);
     setText('asset-high', show(span.high));
@@ -841,7 +850,7 @@
     chart.classList.add(span.change > 0 ? 'trend-up' : span.change < 0 ? 'trend-down' : 'trend-flat');
     chart.tabIndex = 0;
     chart.setAttribute('role', 'img');
-    chart.setAttribute('aria-label', item.name + ': ' + signedPercent(span.change) + ' from ' + span.points[0].date + ' to ' + span.points[span.points.length - 1].date);
+    chart.setAttribute('aria-label', translate('{name}: {change}, {days}', { name: item.name, change: signedPercent(span.change), days: rangeLabel(span.points[0].date, span.points[span.points.length - 1].date) }));
 
     const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + frame.width + ' ' + frame.height, 'aria-hidden': 'true', focusable: 'false' });
     const hairline = svgElement('line', { class: 'sparkline-hairline', y1: 0, y2: bottom, visibility: 'hidden' });
@@ -969,10 +978,10 @@
       }
       const userLoaded = loadUser();
       if (!market) {
-        loadingView.textContent = 'Loading the markets… Randata can take a moment to wake up.';
+        loadingView.textContent = translate('Loading the markets… Randata can take a moment to wake up.');
         if (!(await userLoaded)) return;
         await updateMarket(true);
-        if (!market) return showLoadError('The markets could not be loaded: ' + marketError.message);
+        if (!market) return showLoadError(translate('The markets could not be loaded: {reason}', { reason: marketError.message }));
       } else if (!(await userLoaded)) {
         return;
       }
@@ -1000,7 +1009,7 @@
         const button = element('button', 'period-pick', period.label);
         button.type = 'button';
         button.dataset.period = period.key;
-        button.setAttribute('aria-label', 'Changes ' + period.name);
+        button.setAttribute('aria-label', translate('Changes {period}', { period: period.name }));
         button.addEventListener('click', () => {
           preferences.period = period.key;
           savePreferences();

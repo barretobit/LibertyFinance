@@ -24,7 +24,7 @@ const MaxYearChart = (() => {
   function create(container, onPoint) {
     const bars = Array.from({ length: MONTHS }, (_, index) => {
       const bar = element('year-bar');
-      bar.append(element('year-bar-fill'), element('year-bar-name', MaxFormat.monthName(index + 1)[0]));
+      bar.append(element('year-bar-fill'), element('year-bar-name', MaxFormat.monthTitle(index + 1)[0]));
       return bar;
     });
     container.append(...bars);

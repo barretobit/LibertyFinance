@@ -19,6 +19,7 @@
  */
 
 (() => {
+  const { translate } = MaxLanguage;
   const SIGN_IN_PAGE = 'sign-in.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'loans', 'goals'];
   const ANNOUNCEMENT_SECONDS = 4;
@@ -86,7 +87,7 @@
 
   function showRefreshError(error) {
     const message = document.getElementById('refresh-error');
-    message.textContent = error ? 'Could not refresh: ' + error.message : '';
+    message.textContent = error ? translate('Could not refresh: {reason}', { reason: error.message }) : '';
     message.hidden = !error;
   }
 
@@ -118,8 +119,8 @@
     const goalsResult = result();
     const mainCurrency = goalsResult.mainCurrency;
     MaxNavigation.showUser(data);
-    document.title = 'Goals · Liberty Finance';
-    targetHint.textContent = 'In ' + mainCurrency + ', your main currency. Priority 1 is funded first.';
+    document.title = translate('Goals') + ' · Liberty Finance';
+    targetHint.textContent = translate('In {currency}, your main currency. Priority 1 is funded first.', { currency: mainCurrency });
 
     renderFigures(goalsResult);
     renderRatesStatus(goalsResult);
@@ -139,9 +140,9 @@
     document.getElementById('goals-ring-percent').textContent = percent(fundedPercent || 0);
     const count = goalsResult.goals.length;
     const items = [
-      ['Targets', money(goalsResult.totalTarget, goalsResult.mainCurrency, withoutCents), 'What the targets of all goals come to'],
-      ['Funded', money(goalsResult.totalFunded, goalsResult.mainCurrency, withoutCents), 'What the goals take from their accounts, never more than their targets'],
-      ['Reached', goalsResult.reachedCount + ' of ' + count, 'Goals whose accounts give at least their target'],
+      [translate('Targets'), money(goalsResult.totalTarget, goalsResult.mainCurrency, withoutCents), translate('What the targets of all goals come to')],
+      [translate('Funded'), money(goalsResult.totalFunded, goalsResult.mainCurrency, withoutCents), translate('What the goals take from their accounts, never more than their targets')],
+      [translate('Reached'), translate('{amount} of {target}', { amount: goalsResult.reachedCount, target: count }), translate('Goals whose accounts give at least their target')],
     ];
     figures.replaceChildren(
       ...items.map(([label, value, hint], index) => {
@@ -159,11 +160,11 @@
   function renderRatesStatus(goalsResult) {
     let message = '';
     if (goalsResult.needsRates) {
-      if (ratesState === 'loading' && !rates) message = 'Loading exchange rates and metal prices… Other currencies count 1:1 until then.';
-      else if (!rates) message = 'Exchange rates could not be loaded: other currencies count 1:1.';
-      else if (goalsResult.missingRates.length) message = 'No rate for ' + goalsResult.missingRates.join(', ') + ': counted 1:1.';
-      else if (goalsResult.missingMetalPrice) message = 'No metal price today: metals are valued at their last trade.';
-      else if (goalsResult.missingSharePrices.length) message = 'No market price for ' + goalsResult.missingSharePrices.join(', ') + ': the price of the last trade counts.';
+      if (ratesState === 'loading' && !rates) message = translate('Loading exchange rates and metal prices… Other currencies count 1:1 until then.');
+      else if (!rates) message = translate('Exchange rates could not be loaded: other currencies count 1:1.');
+      else if (goalsResult.missingRates.length) message = translate('No rate for {currencies}: counted 1:1.', { currencies: goalsResult.missingRates.join(', ') });
+      else if (goalsResult.missingMetalPrice) message = translate('No metal price today: metals are valued at their last trade.');
+      else if (goalsResult.missingSharePrices.length) message = translate('No market price for {symbols}: the price of the last trade counts.', { symbols: goalsResult.missingSharePrices.join(', ') });
     }
     ratesStatus.textContent = message;
     ratesStatus.hidden = !message;
@@ -171,10 +172,10 @@
   }
 
   function statusOf(goal, mainCurrency) {
-    if (goal.target <= 0) return { text: 'No Target', className: '' };
-    if (goal.difference < 0) return { text: 'Short by ' + money(-goal.difference, mainCurrency, { cents: false }), className: '' };
-    if (goal.difference > 0) return { text: 'Exceeds by ' + money(goal.difference, mainCurrency, { cents: false }), className: 'amount-in' };
-    return { text: 'Target Reached', className: 'amount-in' };
+    if (goal.target <= 0) return { text: translate('No Target'), className: '' };
+    if (goal.difference < 0) return { text: translate('Short by {amount}', { amount: money(-goal.difference, mainCurrency, { cents: false }) }), className: '' };
+    if (goal.difference > 0) return { text: translate('Exceeds by {amount}', { amount: money(goal.difference, mainCurrency, { cents: false }) }), className: 'amount-in' };
+    return { text: translate('Target Reached'), className: 'amount-in' };
   }
 
   // A goal: a button that opens it in the form. Only phrasing content inside (spans).
@@ -191,7 +192,7 @@
     head.append(
       element('span', 'goal-place', '#' + goal.place),
       element('span', 'goal-name', goal.name),
-      element('span', 'goal-percent' + (goal.reached ? ' amount-in' : ''), goal.reached ? 'Reached' : percent(goal.percent)),
+      element('span', 'goal-percent' + (goal.reached ? ' amount-in' : ''), goal.reached ? translate('Reached') : percent(goal.percent)),
     );
 
     const bar = element('span', 'goal-bar');
@@ -203,20 +204,27 @@
     const status = statusOf(goal, mainCurrency);
     const numbers = element('span', 'goal-row-figures');
     numbers.append(
-      element('span', 'goal-row-amounts', money(goal.available, mainCurrency, withoutCents) + ' of ' + money(goal.target, mainCurrency, withoutCents)),
+      element('span', 'goal-row-amounts', translate('{amount} of {target}', { amount: money(goal.available, mainCurrency, withoutCents), target: money(goal.target, mainCurrency, withoutCents) })),
       element('span', 'goal-row-status ' + status.className, status.text),
     );
 
     const accounts = element('span', 'goal-accounts');
-    if (goal.allocations.length === 0) accounts.append(element('span', 'goal-account goal-account-none', 'No account assigned'));
+    if (goal.allocations.length === 0) accounts.append(element('span', 'goal-account goal-account-none', translate('No account assigned')));
     goal.allocations.forEach((allocation) => {
       const line = element('span', 'goal-account');
       line.append(
-        element('span', 'goal-account-name', allocation.accountName + (allocation.closed ? ' (closed)' : '')),
+        element('span', 'goal-account-name', allocation.closed ? translate('{name} (closed)', { name: allocation.accountName }) : allocation.accountName),
         element('span', 'goal-account-share', percent(allocation.sharePercent)),
         element('span', 'goal-account-taken', money(allocation.taken, mainCurrency, withoutCents)),
       );
-      line.title = allocation.accountName + ': ' + money(allocation.accountValue, mainCurrency, withoutCents) + ' left before this goal, ' + percent(allocation.sharePercent) + ' of it is ' + money(allocation.available, mainCurrency, withoutCents) + ', the goal takes ' + money(allocation.taken, mainCurrency, withoutCents) + ' and leaves ' + money(allocation.left, mainCurrency, withoutCents) + '.';
+      line.title = translate('{name}: {value} left before this goal, {percent} of it is {available}, the goal takes {taken} and leaves {left}.', {
+        name: allocation.accountName,
+        value: money(allocation.accountValue, mainCurrency, withoutCents),
+        percent: percent(allocation.sharePercent),
+        available: money(allocation.available, mainCurrency, withoutCents),
+        taken: money(allocation.taken, mainCurrency, withoutCents),
+        left: money(allocation.left, mainCurrency, withoutCents),
+      });
       accounts.append(line);
     });
 
@@ -247,7 +255,7 @@
       .sort(([first], [second]) => String(portfolioNames.get(first) || '').localeCompare(String(portfolioNames.get(second) || '')))
       .forEach(([portfolioId, accounts]) => {
         const group = document.createElement('optgroup');
-        group.label = portfolioNames.get(portfolioId) || 'Portfolio #' + portfolioId;
+        group.label = portfolioNames.get(portfolioId) || translate('Portfolio #{number}', { number: portfolioId });
         accounts
           .sort((first, second) => first.name.localeCompare(second.name))
           .forEach((account) => group.append(new Option(account.name + ' · ' + account.currency + (isActiveAccount(account) ? '' : ' (closed)'), String(account.id))));
@@ -280,7 +288,7 @@
     const shareId = accountId + '-share';
 
     const accountField = element('div', 'auth-field');
-    const accountLabel = element('label', 'auth-label', 'Account');
+    const accountLabel = element('label', 'auth-label', translate('Account'));
     accountLabel.htmlFor = accountId;
     const select = element('select', 'auth-input auth-select');
     select.id = accountId;
@@ -296,7 +304,7 @@
     accountField.append(accountLabel, select);
 
     const shareField = element('div', 'auth-field');
-    const shareLabel = element('label', 'auth-label', 'Share %');
+    const shareLabel = element('label', 'auth-label', translate('Share %'));
     shareLabel.htmlFor = shareId;
     const share = element('input', 'auth-input');
     share.id = shareId;
@@ -310,7 +318,7 @@
 
     const remove = element('button', 'goal-allocation-remove');
     remove.type = 'button';
-    remove.setAttribute('aria-label', 'Remove this account from the goal');
+    remove.setAttribute('aria-label', translate('Remove this account from the goal'));
     remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>';
     remove.addEventListener('click', () => {
       row.remove();
@@ -338,8 +346,8 @@
     editing = goal || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = goal ? 'Edit Goal' : 'New Goal';
-    form.querySelector('[type="submit"]').textContent = goal ? 'Save' : 'Add';
+    form.querySelector('.profile-form-title').textContent = goal ? translate('Edit Goal') : translate('New Goal');
+    form.querySelector('[type="submit"]').textContent = goal ? translate('Save') : translate('Add');
     form.querySelector('[data-delete]').hidden = !goal;
     const fields = form.elements;
     fields.namedItem('name').value = goal ? goal.name : '';
@@ -369,8 +377,8 @@
     const fieldErrors = {};
     const name = fields.namedItem('name').value.trim();
     const target = parseNumber(fields.namedItem('target').value, AMOUNT_DECIMALS);
-    if (!name) fieldErrors.name = 'Enter a name for the goal.';
-    if (!(target > 0)) fieldErrors.target = 'Enter a target above 0, for example 25000.';
+    if (!name) fieldErrors.name = translate('Enter a name for the goal.');
+    if (!(target > 0)) fieldErrors.target = translate('Enter a target above 0, for example 25000.');
 
     const allocations = [];
     const seen = new Set();
@@ -383,14 +391,14 @@
       shareInput.removeAttribute('aria-invalid');
       select.removeAttribute('aria-invalid');
       if (!accountId) {
-        allocationError = allocationError || 'Pick an account in each row, or remove the row.';
+        allocationError = allocationError || translate('Pick an account in each row, or remove the row.');
         select.setAttribute('aria-invalid', 'true');
       } else if (seen.has(accountId)) {
-        allocationError = allocationError || 'Each account can fund the goal once: remove the repeated one.';
+        allocationError = allocationError || translate('Each account can fund the goal once: remove the repeated one.');
         select.setAttribute('aria-invalid', 'true');
       }
       if (!(sharePercent > 0) || sharePercent > 100) {
-        allocationError = allocationError || 'Enter each share as a percent above 0, at most 100.';
+        allocationError = allocationError || translate('Enter each share as a percent above 0, at most 100.');
         shareInput.setAttribute('aria-invalid', 'true');
       }
       seen.add(accountId);
@@ -414,7 +422,7 @@
     clearErrors(form);
     const { goal, place, fieldErrors } = goalFromForm();
     if (fieldErrors) {
-      showErrors(form, { message: 'Please check the highlighted fields.', fieldErrors });
+      showErrors(form, { message: translate('Please check the highlighted fields.'), fieldErrors });
       focusFirstError(fieldErrors);
       return;
     }
@@ -423,7 +431,7 @@
     const others = orderedGoals().filter((existing) => !changed || existing.id !== changed.id);
     const position = Math.min(Math.max(place, 1), others.length + 1) - 1;
     changing = true;
-    setBusy(form, true, 'Saving…');
+    setBusy(form, true, translate('Saving…'));
     try {
       const details = { ...goal, priority: position + 1 };
       const saved = changed ? await ApiClient.updateGoal(changed.id, details) : await ApiClient.createGoal(details);
@@ -432,7 +440,7 @@
       order.splice(position, 0, saved);
       await savePriorities(order);
       closeForm();
-      announce((changed ? 'Saved: ' : 'Added: ') + goal.name + '.');
+      announce(changed ? translate('Saved: {name}.', { name: goal.name }) : translate('Added: {name}.', { name: goal.name }));
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       showErrors(form, error);
@@ -462,13 +470,13 @@
   async function remove() {
     const goal = editing;
     if (changing || !goal) return;
-    if (!confirm('Delete the goal "' + goal.name + '"? Its accounts stay as they are.\n\nThis cannot be undone.')) return;
+    if (!confirm(translate('Delete the goal "{name}"? Its accounts stay as they are.', { name: goal.name }) + '\n\n' + translate('This cannot be undone.'))) return;
 
     const deleteButton = form.querySelector('[data-delete]');
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'Deleting…';
+    deleteButton.textContent = translate('Deleting…');
     try {
       await ApiClient.deleteGoal(goal.id);
       forget(goal);
@@ -482,7 +490,7 @@
       else if (formOpen) showErrors(form, error);
       else {
         // Deleted, but a priority could not be saved: show what the server has.
-        showListError('Could not save the new order: ' + error.message);
+        showListError(translate('Could not save the new order: {reason}', { reason: error.message }));
         start();
       }
     } finally {
@@ -495,7 +503,7 @@
   function forget(goal) {
     data.goals = data.goals.filter((existing) => existing.id !== goal.id);
     closeForm();
-    announce('Deleted: ' + goal.name + '.');
+    announce(translate('Deleted: {name}.', { name: goal.name }));
   }
 
   // ==================== Loading ====================

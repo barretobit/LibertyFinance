@@ -11,6 +11,8 @@
  * dashboard's cards and the page after signing in, and the order ticket of the game. A new choice
  * belongs into BOTH, and then into js/preference-choices.js, which shows them in both.
  *
+ * The language (js/language.js) is kept here for the login of the account: the game is in English.
+ *
  * The sign in page (<html data-look="classic">) belongs to nobody yet: it always has that look, also
  * when this browser keeps another one for the pages after it.
  *
@@ -19,6 +21,7 @@
  */
 
 const MaxPreferences = (() => {
+  const { translate, inSentence } = MaxLanguage;
   const isGame = document.documentElement.dataset.app === 'game';
   // The look of a page that has its own, whatever was picked.
   const fixedLook = document.documentElement.dataset.look;
@@ -35,44 +38,49 @@ const MaxPreferences = (() => {
 
   // One id of each list is kept. A dark and a light background, so that the theme can follow the device.
   const BOTH = {
-    theme: [{ id: 'system', name: 'Auto', title: 'As this device' }, { id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }],
+    theme: [{ id: 'system', name: translate('Auto'), title: translate('As this device') }, { id: 'light', name: translate('Light') }, { id: 'dark', name: translate('Dark') }],
     darkSurface: surfacesOf('dark'),
     lightSurface: surfacesOf('light'),
     ...Object.fromEntries([...LOOK_LISTS, 'scanLines', 'menu'].map((key) => [key, LISTS[key]])),
-    letters: [{ id: 'sentence', name: 'Net Worth' }, { id: 'capitals', name: 'NET WORTH' }],
-    motion: [{ id: 'system', name: 'As this device' }, { id: 'calm', name: 'Still' }],
+    letters: [{ id: 'sentence', name: translate('Net Worth') }, { id: 'capitals', name: translate('Net Worth').toUpperCase() }],
+    motion: [{ id: 'system', name: translate('As this device') }, { id: 'calm', name: translate('Still') }],
     numbers: [
       { id: 'comma', name: '1,234.56', group: ',', decimal: '.' },
       { id: 'apostrophe', name: '1’234.56', group: '’', decimal: '.' },
       { id: 'point', name: '1.234,56', group: '.', decimal: ',' },
       { id: 'space', name: '1 234,56', group: '\u202f', decimal: ',' },
     ],
-    cents: [{ id: 'lists', name: 'In lists', title: 'Totals are always rounded' }, { id: 'never', name: 'Never' }],
+    cents: [{ id: 'lists', name: translate('In lists'), title: translate('Totals are always rounded') }, { id: 'never', name: translate('Never') }],
   };
   const ACCOUNT_ONLY = {
-    period: [{ id: 'ytd', name: 'YTD', title: 'This year' }, { id: '3m', name: '3M', title: 'Last 3 months' }, { id: '6m', name: '6M', title: 'Last 6 months' }, { id: '1y', name: '1Y', title: 'Last 12 months' }],
+    period: [
+      { id: 'ytd', name: translate('YTD'), title: translate('This year') },
+      { id: '3m', name: translate('3M'), title: translate('Last 3 months') },
+      { id: '6m', name: translate('6M'), title: translate('Last 6 months') },
+      { id: '1y', name: translate('1Y'), title: translate('Last 12 months') },
+    ],
   };
   const GAME_ONLY = { ticket: LISTS.ticket };
   const CHOICES = { ...BOTH, ...(isGame ? GAME_ONLY : ACCOUNT_ONLY) };
 
   // The dashboard's cards below net worth, which always comes first.
   const CARDS = [
-    { id: 'summary', name: 'Summary' },
-    { id: 'portfolios', name: 'Portfolios' },
-    { id: 'investments', name: 'Investments Performance' },
-    { id: 'goals', name: 'Goals' },
-    { id: 'update', name: 'Update Accounts' },
-    { id: 'months', name: 'Earning Performance' },
-    { id: 'years', name: 'Yearly Performance' },
-    { id: 'trend', name: 'Surplus and Saved Trend' },
-    { id: 'forecast', name: 'Forecast' },
+    { id: 'summary', name: translate('Summary') },
+    { id: 'portfolios', name: translate('Portfolios') },
+    { id: 'investments', name: translate('Investments Performance') },
+    { id: 'goals', name: translate('Goals') },
+    { id: 'update', name: translate('Update Accounts') },
+    { id: 'months', name: translate('Earning Performance') },
+    { id: 'years', name: translate('Yearly Performance') },
+    { id: 'trend', name: translate('Surplus and Saved Trend') },
+    { id: 'forecast', name: translate('Forecast') },
   ];
 
   const choicesOfLook = (id) => LOOKS.find((look) => look.id === id).choices;
   const ORIGINAL = {
     ...choicesOfLook(isGame ? 'vaulty' : 'liberty'),
     theme: 'dark', market: 'classic', textSize: 'medium', density: 'cozy', motion: 'system', numbers: 'comma', cents: 'lists',
-    ...(isGame ? { menu: 'top', width: 'wide', ticket: 'right' } : { menu: 'side', width: 'narrow', period: 'ytd', cards: CARDS.map((card) => card.id), hiddenCards: [] }),
+    ...(isGame ? { menu: 'top', width: 'wide', ticket: 'right' } : { menu: 'side', width: 'narrow', period: 'ytd', cards: CARDS.map((card) => card.id), hiddenCards: [], language: null }),
   };
 
   // What the stylesheets read from the root element.
@@ -101,6 +109,8 @@ const MaxPreferences = (() => {
     if (isGame) return preferences;
     preferences.cards = orderOf(kept && kept.cards);
     preferences.hiddenCards = preferences.cards.filter((id) => Boolean(kept) && Array.isArray(kept.hiddenCards) && kept.hiddenCards.includes(id));
+    // null: never picked in this login.
+    preferences.language = kept && MaxLanguage.LANGUAGES.some((language) => language.id === kept.language) ? kept.language : null;
     return preferences;
   }
 
@@ -207,8 +217,8 @@ const MaxPreferences = (() => {
     const look = lookOf(preferences);
     if (look) return look.name;
     const nameIn = (key, id) => LISTS[key].find((option) => option.id === id).name;
-    const accent = MaxColors.isColor(preferences.accent) ? 'Your Own Color' : nameIn('accent', preferences.accent);
-    return accent + ' on ' + nameIn('surface', preferences[surfaceKey(preferences)]).toLowerCase();
+    const accent = MaxColors.isColor(preferences.accent) ? translate('Your Own Color') : nameIn('accent', preferences.accent);
+    return translate('{color} on {background}', { color: accent, background: inSentence(nameIn('surface', preferences[surfaceKey(preferences)])) });
   }
 
   // Any colours, with the font, wallpaper and corners of one look, so that these go together.
@@ -280,7 +290,8 @@ const MaxPreferences = (() => {
     scheme: () => schemeOf(current),
     isCalm: () => current.motion === 'calm' || calmDevice.matches,
     change,
-    reset: () => change(ORIGINAL),
+    // The language is not a matter of taste: it stays.
+    reset: () => change(isGame ? ORIGINAL : { ...ORIGINAL, language: current.language }),
     surprise,
     isWaiting: () => readState() === 'waiting',
     markSaved: () => keepState('saved'),

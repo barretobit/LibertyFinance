@@ -32,6 +32,7 @@
  */
 
 (() => {
+  const { translate, translateCount, capitalized } = MaxLanguage;
   const SIGN_IN_PAGE = 'sign-in.html';
   const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'loans', 'incomes', 'expenses', 'goals'];
   // The portfolio charts always cover the year so far, whatever period the period card shows.
@@ -124,7 +125,7 @@
 
   // ==================== Formatting ====================
 
-  const { localToday, number, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, dayLabel, rangeLabel } = MaxFormat;
+  const { localToday, number, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, dayLabel, rangeLabel, shortMonthTitle, shortMonthOfYear } = MaxFormat;
 
   function element(tagName, className, text) {
     const node = document.createElement(tagName);
@@ -153,7 +154,7 @@
   // error: why a refresh failed, or null to hide the message.
   function showRefreshError(error) {
     const message = document.getElementById('refresh-error');
-    message.textContent = error ? 'Could not refresh: ' + error.message : '';
+    message.textContent = error ? translate('Could not refresh: {reason}', { reason: error.message }) : '';
     message.hidden = !error;
   }
 
@@ -165,9 +166,9 @@
     const dashboard = MaxValuation.buildDashboard(data, rates, today);
     const currency = dashboard.mainCurrency;
 
-    setText('today', new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
+    setText('today', MaxFormat.longDate(new Date()));
     MaxNavigation.showUser(data);
-    document.title = 'Dashboard · Liberty Finance';
+    document.title = translate('Dashboard') + ' · Liberty Finance';
 
     renderWealth(dashboard, today);
     renderRatesStatus(dashboard);
@@ -190,12 +191,12 @@
     const status = document.getElementById('rates-status');
     const messages = [];
     if (dashboard.needsRates) {
-      if (ratesState === 'loading' && !rates) messages.push('Loading exchange rates… Other currencies count 1:1 until then.');
-      else if (!rates) messages.push('Exchange rates could not be loaded: other currencies count 1:1.');
+      if (ratesState === 'loading' && !rates) messages.push(translate('Loading exchange rates… Other currencies count 1:1 until then.'));
+      else if (!rates) messages.push(translate('Exchange rates could not be loaded: other currencies count 1:1.'));
       else {
-        if (dashboard.missingRates.length) messages.push('No rate for ' + dashboard.missingRates.join(', ') + ': counted 1:1.');
-        if (dashboard.missingMetalPrice) messages.push('No metal price: metals use their last trade price.');
-        if (dashboard.missingSharePrices.length) messages.push('No market price for ' + dashboard.missingSharePrices.join(', ') + ': the price of the last trade counts.');
+        if (dashboard.missingRates.length) messages.push(translate('No rate for {currencies}: counted 1:1.', { currencies: dashboard.missingRates.join(', ') }));
+        if (dashboard.missingMetalPrice) messages.push(translate('No metal price: metals use their last trade price.'));
+        if (dashboard.missingSharePrices.length) messages.push(translate('No market price for {symbols}: the price of the last trade counts.', { symbols: dashboard.missingSharePrices.join(', ') }));
       }
     }
     status.textContent = messages.join(' ');
@@ -223,7 +224,9 @@
     // Without a history there is no period to pick.
     document.querySelector('.dashboard-wealth .period-picker').hidden = !history;
     document.querySelectorAll('[data-wealth-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.wealthPeriod === wealthPeriod)));
-    const label = history ? 'Net worth: ' + money(history.startValue, currency, withoutCents) + ' on ' + dayLabel(history.points[0].date, today) + ', ' + money(netWorth, currency, withoutCents) + ' today' : '';
+    const label = history
+      ? translate('Net worth: {start} on {day}, {end} today', { start: money(history.startValue, currency, withoutCents), day: dayLabel(history.points[0].date, today), end: money(netWorth, currency, withoutCents) })
+      : '';
     wealthChart.draw(history ? history.points : [], label);
     showRatesLoading(document.getElementById('wealth-chart'), priceHistory.isLoading());
     showWealthDay(null);
@@ -255,7 +258,7 @@
     colorBySign(pill, change, smallestShown(false));
     const startedNote = document.getElementById('wealth-started');
     startedNote.hidden = Math.abs(started) < smallestShown(false);
-    startedNote.textContent = startedNote.hidden ? '' : 'Not counting the ' + money(started, currency, { cents: false }) + ' you already had when you added it';
+    startedNote.textContent = startedNote.hidden ? '' : translate('Not counting the {amount} you already had when you added it', { amount: money(started, currency, { cents: false }) });
     setText('wealth-dates', !history ? '' : index === 0 ? dayLabel(history.points[0].date, today) : rangeLabel(MaxValuation.periodStart(wealthPeriod, today, data), isPast ? history.points[index].date : today));
   }
 
@@ -268,7 +271,7 @@
     setText('period-dates', rangeLabel(result.startDate, result.endDate));
     const note = document.getElementById('period-note');
     note.hidden = !result.planYear;
-    note.textContent = result.planYear ? 'No expenses are planned for ' + result.yearWithoutPlan + ' yet: those of ' + result.planYear + ' count until then.' : '';
+    note.textContent = result.planYear ? translate('No expenses are planned for {year} yet: those of {planYear} count until then.', { year: result.yearWithoutPlan, planYear: result.planYear }) : '';
     const withoutCents = { cents: false };
     setText('period-income', money(result.income, currency, withoutCents));
     setText('period-expenses', money(result.expenses, currency, withoutCents));
@@ -314,7 +317,7 @@
   function showStartRates(statusId, figures, startRatesMissing, startDay, today) {
     const missingDays = startRatesMissing ? [startDay] : [];
     showRatesLoading(figures, hasLoadingDays(missingDays));
-    showFailedRates(statusId, missingDays, () => 'The rates of ' + dayLabel(startDay, today) + ' could not be loaded: today’s stand in for the start value.');
+    showFailedRates(statusId, missingDays, () => translate('The rates of {day} could not be loaded: today’s stand in for the start value.', { day: dayLabel(startDay, today) }));
   }
 
   // ----- Investments performance: one line per account that tracks its performance -----
@@ -408,7 +411,7 @@
     const withoutCents = { cents: false };
     chart.setAttribute(
       'aria-label',
-      portfolio.name + ': ' + money(history.startValue, currency, withoutCents) + ' on ' + dayLabel(points[0].date, today) + ', ' + money(history.endValue, currency, withoutCents) + ' today',
+      translate('{name}: {start} on {day}, {end} today', { name: portfolio.name, start: money(history.startValue, currency, withoutCents), day: dayLabel(points[0].date, today), end: money(history.endValue, currency, withoutCents) }),
     );
 
     const svg = svgElement('svg', { class: 'sparkline', viewBox: '0 0 ' + SPARKLINE_WIDTH + ' ' + SPARKLINE_HEIGHT, 'aria-hidden': 'true', focusable: 'false' });
@@ -525,15 +528,15 @@
   function monthsText(count) {
     const years = Math.floor(count / 12);
     const months = count % 12;
-    return [years && years + (years === 1 ? ' year' : ' years'), months && months + (months === 1 ? ' month' : ' months')].filter(Boolean).join(' ');
+    return [years && translateCount(years, '1 year', '{count} years'), months && translateCount(months, '1 month', '{count} months')].filter(Boolean).join(' ');
   }
 
   function goalOutlook(goal) {
-    if (goal.outlook === 'reached') return 'Reached';
-    if (goal.allocations.length === 0) return 'No account funds it';
-    if (goal.outlook === 'predicted') return 'About ' + monthLabel(goal.reachedMonth) + ' · in ' + monthsText(goal.monthsAhead);
-    if (goal.outlook === 'tooFar') return 'More than 30 years away';
-    return goal.outlook === 'tooEarly' ? 'Too early to tell' : 'Not at this pace';
+    if (goal.outlook === 'reached') return translate('Reached');
+    if (goal.allocations.length === 0) return translate('No account funds it');
+    if (goal.outlook === 'predicted') return translate('About {month} · in {time}', { month: shortMonthOfYear(goal.reachedMonth), time: monthsText(goal.monthsAhead) });
+    if (goal.outlook === 'tooFar') return translate('More than 30 years away');
+    return goal.outlook === 'tooEarly' ? translate('Too early to tell') : translate('Not at this pace');
   }
 
   function goalRow(goal, currency) {
@@ -545,7 +548,7 @@
     bar.append(element('span', 'goal-bar-fill'));
     const figures = element('div', 'goal-row-figures');
     const withoutCents = { cents: false };
-    figures.append(element('span', '', money(goal.available, currency, withoutCents) + ' of ' + money(goal.target, currency, withoutCents)), element('span', 'goal-outlook', goalOutlook(goal)));
+    figures.append(element('span', '', translate('{amount} of {target}', { amount: money(goal.available, currency, withoutCents), target: money(goal.target, currency, withoutCents) })), element('span', 'goal-outlook', goalOutlook(goal)));
     item.append(head, bar, figures);
     return item;
   }
@@ -556,17 +559,22 @@
     if (card.hidden) return;
     const forecast = MaxValuation.buildGoalForecast(data, rates, pastRatesByDay, today);
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
-    setText('goals-reached', forecast.reachedCount + ' of ' + forecast.goals.length + ' reached');
+    setText('goals-reached', translate('{count} of {total} reached', { count: forecast.reachedCount, total: forecast.goals.length }));
     const list = document.getElementById('goals-progress');
     list.replaceChildren(...forecast.goals.map((goal) => goalRow(goal, currency)));
 
     // Where the months come from, when there is one to explain.
     const pace = document.getElementById('goals-pace');
     pace.hidden = forecast.monthsKnown === 0 || forecast.goals.every((goal) => goal.reached);
-    pace.textContent =
-      'If the accounts that fund the goals go on as in the last ' + forecast.monthsKnown + ' months: ' + signedMoney(forecast.changePerMonth, currency, { cents: false }) + ' a month together, one-off moves left out. Goal 1 is funded first.';
+    const paceValues = { amount: signedMoney(forecast.changePerMonth, currency, { cents: false }) };
+    pace.textContent = translateCount(
+      forecast.monthsKnown,
+      'If the accounts that fund the goals go on as in the last month: {amount} a month together, one-off moves left out. Goal 1 is funded first.',
+      'If the accounts that fund the goals go on as in the last {count} months: {amount} a month together, one-off moves left out. Goal 1 is funded first.',
+      paceValues,
+    );
     showRatesLoading(list, hasLoadingDays(forecast.missingDays));
-    showFailedRates('goals-rates', forecast.missingDays, () => 'Some past prices could not be loaded: today’s stand in, so the months may be off.');
+    showFailedRates('goals-rates', forecast.missingDays, () => translate('Some past prices could not be loaded: today’s stand in, so the months may be off.'));
   }
 
   // ----- Slides: a card that shows one month or one year at a time -----
@@ -664,9 +672,7 @@
   const withoutCents = { cents: false };
 
   // "NOV" for '2026-11' or '2026-11-30'.
-  function shortMonthName(date) {
-    return MaxFormat.monthName(Number(date.substring(5, 7))).substring(0, 3);
-  }
+  const monthNumberOf = (date) => Number(date.substring(5, 7));
 
   // One line of a slide: its label and value. signed: { value, smallest }, the value in green
   // when up and red when down; negative: the same, red when below zero only. change: a second
@@ -714,23 +720,23 @@
     const returnFigure = ([label, value]) =>
       slideFigure(label, hasInvestments && value != null ? signedPercent(value) : '—', hasInvestments && value != null ? { signed: { value, smallest: 0.05 } } : {});
     return [
-      slideSection('Cash Flow', [
-        slideFigure('Income', money(slide.income, currency, withoutCents), { change: changes.income }),
-        slideFigure('Expenses', money(slide.expenses, currency, withoutCents), { change: changes.expenses }),
-        slideFigure('Surplus', money(slide.surplus, currency, withoutCents), { negative: { value: slide.surplus, smallest: smallestMoney } }),
-        slideFigure('Surplus Rate', rateText(slide.surplusRate), { negative: { value: slide.surplusRate || 0, smallest: 0.05 }, change: changes.surplusRate }),
+      slideSection(translate('Cash Flow'), [
+        slideFigure(translate('Income'), money(slide.income, currency, withoutCents), { change: changes.income }),
+        slideFigure(translate('Expenses'), money(slide.expenses, currency, withoutCents), { change: changes.expenses }),
+        slideFigure(translate('Surplus'), money(slide.surplus, currency, withoutCents), { negative: { value: slide.surplus, smallest: smallestMoney } }),
+        slideFigure(translate('Surplus Rate'), rateText(slide.surplusRate), { negative: { value: slide.surplusRate || 0, smallest: 0.05 }, change: changes.surplusRate }),
       ]),
-      slideSection('Saving', [
-        slideFigure('Saved', money(slide.saved, currency, withoutCents), { negative: { value: slide.saved, smallest: smallestMoney } }),
-        slideFigure('Surplus Saved', rateText(slide.surplusSaved)),
+      slideSection(translate('Saving'), [
+        slideFigure(translate('Saved'), money(slide.saved, currency, withoutCents), { negative: { value: slide.saved, smallest: smallestMoney } }),
+        slideFigure(translate('Surplus Saved'), rateText(slide.surplusSaved)),
       ]),
-      slideSection('Investing', [
-        slideFigure('Gain', hasInvestments ? signedMoney(performance.gain, currency, withoutCents) : '—', hasInvestments ? { signed: { value: performance.gain, smallest: smallestMoney } } : {}),
+      slideSection(translate('Investing'), [
+        slideFigure(translate('Gain'), hasInvestments ? signedMoney(performance.gain, currency, withoutCents) : '—', hasInvestments ? { signed: { value: performance.gain, smallest: smallestMoney } } : {}),
         ...returns.map(returnFigure),
       ]),
-      slideSection('Wealth · ' + (slide.isRunning ? 'Today' : wealthEnd), [
-        slideFigure('Net Worth', money(slide.netWorth, currency, withoutCents), { negative: { value: slide.netWorth, smallest: smallestMoney }, change: moneyChange(slide.netWorthChange, currency, versus) }),
-        slideFigure('Liquid Net Worth', money(slide.liquidNetWorth, currency, withoutCents), {
+      slideSection(translate('Wealth') + ' · ' + (slide.isRunning ? translate('Today') : wealthEnd), [
+        slideFigure(translate('Net Worth'), money(slide.netWorth, currency, withoutCents), { negative: { value: slide.netWorth, smallest: smallestMoney }, change: moneyChange(slide.netWorthChange, currency, versus) }),
+        slideFigure(translate('Liquid Net Worth'), money(slide.liquidNetWorth, currency, withoutCents), {
           negative: { value: slide.liquidNetWorth, smallest: smallestMoney },
           change: moneyChange(slide.liquidNetWorthChange, currency, versus),
         }),
@@ -742,17 +748,22 @@
   // days, "1 – 30 Nov" or "1 Jan – 31 Dec" (the name says the year).
   function slideDates(slide, isYear) {
     const endDay = MaxFormat.shortDate(slide.endDate);
-    if (slide.isRunning) return 'To Date · ' + endDay;
-    return (isYear ? '1 Jan' : '1') + ' – ' + endDay;
+    if (slide.isRunning) return translate('To Date · {day}', { day: endDay });
+    return isYear ? MaxFormat.shortDate(slide.endDate.substring(0, 4) + '-01-01') + ' – ' + endDay : translate('1 – {day}', { day: endDay });
+  }
+
+  // "vs Nov", "vs 2025": the period a change compares with.
+  function versusOf(period) {
+    return translate('vs {period}', { period });
   }
 
   function monthSlide(month, currency) {
     return {
       key: month.month,
-      label: MaxFormat.monthName(Number(month.month.substring(5, 7))) + ' ' + month.month.substring(0, 4),
+      label: capitalized(MaxFormat.monthOfYear(month.month)),
       dates: slideDates(month),
       figures: month,
-      content: slideContent(month, currency, { returns: [['Return', month.performance.percent]], wealthEnd: 'End of Month', versus: 'vs ' + shortMonthName(month.startDay) }),
+      content: slideContent(month, currency, { returns: [[translate('Return'), month.performance.percent]], wealthEnd: translate('End of Month'), versus: versusOf(MaxFormat.shortMonthName(monthNumberOf(month.startDay))) }),
     };
   }
 
@@ -762,10 +773,10 @@
     const against = year.cashFlowChange;
     const changes = {};
     if (against) {
-      const [firstName, lastName] = [against.firstMonth, against.monthCount].map((monthNumber) => MaxFormat.monthName(monthNumber).substring(0, 3));
+      const [firstName, lastName] = [against.firstMonth, against.monthCount].map(MaxFormat.shortMonthName);
       const isWholeYear = against.firstMonth === 1 && against.monthCount === 12;
       const months = isWholeYear ? '' : (firstName === lastName ? firstName : firstName + '–' + lastName) + ' ';
-      const versus = 'vs ' + months + against.year;
+      const versus = versusOf(months + against.year);
       changes.income = moneyChange(against.income, currency, versus);
       changes.expenses = moneyChange(against.expenses, currency, versus, true);
       if (against.surplusRatePoints != null) {
@@ -780,11 +791,11 @@
       content: slideContent(year, currency, {
         changes,
         returns: [
-          ['Market Return (TWR)', year.performance.timeWeightedReturn],
-          ['Your Return (MWR)', year.performance.moneyWeightedReturn],
+          [translate('Market Return (TWR)'), year.performance.timeWeightedReturn],
+          [translate('Your Return (MWR)'), year.performance.moneyWeightedReturn],
         ],
-        wealthEnd: 'End of Year',
-        versus: 'vs ' + (year.year - 1),
+        wealthEnd: translate('End of Year'),
+        versus: versusOf(year.year - 1),
       }),
     };
   }
@@ -828,15 +839,18 @@
     const figures = card.figuresByKey.get(card.slides.shownKey());
     if (!figures) return;
     const today = localToday();
-    showFailedRates(card.statusId, figures.missingDays, (days) => 'The rates of ' + days.map((day) => dayLabel(day, today)).join(' and ') + ' could not be loaded: today’s stand in.');
+    showFailedRates(card.statusId, figures.missingDays, (days) => {
+      const [first, second] = days.map((day) => dayLabel(day, today));
+      return second
+        ? translate('The rates of {first} and {second} could not be loaded: today’s stand in.', { first, second })
+        : translate('The rates of {day} could not be loaded: today’s stand in.', { day: first });
+    });
   }
 
   // ----- Surplus and saved trend, and forecast: line charts of one column per month -----
 
-  // "NOV 2026" for '2026-11'.
-  function monthLabel(month) {
-    return shortMonthName(month) + ' ' + month.substring(0, 4);
-  }
+  // "NOV 2026" for '2026-11'; shortMonthOfYear() is the same in a sentence.
+  const monthLabel = (month) => capitalized(shortMonthOfYear(month));
 
   // Where the column `index` of `count` sits across the chart; a single one sits in the middle.
   function columnX(index, count, frame) {
@@ -881,7 +895,7 @@
     const named = months.map((month, index) => ({ month, index })).filter(({ month }) => (Number(month.substring(5, 7)) - 1) % step === 0);
     named.forEach(({ month, index }, position) => {
       const name = svgElement('text', { class: 'chart-axis-label', x: x(index), y: frame.height - frame.bottom + 22, 'text-anchor': 'middle' });
-      name.textContent = shortMonthName(month);
+      name.textContent = shortMonthTitle(monthNumberOf(month));
       svg.append(name);
       if (position > 0 && named[position - 1].month.substring(0, 4) === month.substring(0, 4)) return;
       const year = svgElement('text', { class: 'chart-axis-label chart-axis-year', x: x(index), y: frame.height - frame.bottom + 38, 'text-anchor': 'middle' });
@@ -1016,7 +1030,7 @@
         { name: 'surplus', values: valuesOf('surplus'), dots: withDots },
       ],
       extraValues: [0],
-      label: 'Surplus and saved, ' + monthLabel(months[0].month) + ' to ' + monthLabel(months[months.length - 1].month),
+      label: translate('Surplus and saved, {first} to {last}', { first: shortMonthOfYear(months[0].month), last: shortMonthOfYear(months[months.length - 1].month) }),
       decorate: (svg, x, y, topY, bottomY) => {
         if (frame.hasAxes) svg.append(...areaToZero('surplus', valuesOf('surplus'), x, y));
         else svg.append(svgElement('line', { class: 'sparkline-start', x1: frame.left, x2: frame.width - frame.right, y1: y(0), y2: y(0) }));
@@ -1042,13 +1056,13 @@
       const item = months[index];
       const isLeftOut = trendLeftOut.has(item.month);
       chart.mark(index);
-      setText('trend-month-name', monthLabel(item.month) + (isLeftOut ? ' · left out' : ''));
+      setText('trend-month-name', isLeftOut ? translate('{month} · left out', { month: monthLabel(item.month) }) : monthLabel(item.month));
       document.getElementById('trend-month-values').classList.toggle('chart-values-left-out', isLeftOut);
       showAmount(document.getElementById('trend-month-surplus'), item.surplus, currency);
       showAmount(document.getElementById('trend-month-saved'), item.saved, currency);
       const toggle = document.getElementById('trend-toggle');
-      toggle.textContent = isLeftOut ? 'Count In' : 'Leave Out';
-      toggle.setAttribute('aria-label', (isLeftOut ? 'Count ' : 'Leave ') + monthLabel(item.month) + (isLeftOut ? ' in the trend' : ' out of the trend'));
+      toggle.textContent = isLeftOut ? translate('Count In') : translate('Leave Out');
+      toggle.setAttribute('aria-label', isLeftOut ? translate('Count {month} in the trend', { month: shortMonthOfYear(item.month) }) : translate('Leave {month} out of the trend', { month: shortMonthOfYear(item.month) }));
     }
     trendMonth = months[pickedIndex()].month;
     showTrendMonth(pickedIndex());
@@ -1058,7 +1072,7 @@
     const leftOut = months.length - counted.length;
     setText(
       'trend-dates',
-      (first === last ? first : first + ' – ' + last) + ' · ' + months.length + (months.length === 1 ? ' month' : ' months') + (leftOut ? ' · ' + leftOut + ' left out' : ''),
+      [first === last ? first : first + ' – ' + last, translateCount(months.length, '1 month', '{count} months'), leftOut && translate('{count} left out', { count: leftOut })].filter(Boolean).join(' · '),
     );
 
     const statistics = MaxValuation.trendStatistics(counted);
@@ -1083,12 +1097,15 @@
     document.querySelectorAll('[data-forecast-range]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.forecastRange === forecast.range)));
     const maxButton = document.querySelector('[data-forecast-range="max"]');
     maxButton.hidden = forecast.maxMonths <= 12;
-    maxButton.setAttribute('aria-label', 'Next ' + forecast.maxMonths + ' months');
+    maxButton.setAttribute('aria-label', translate('Next {count} months', { count: forecast.maxMonths }));
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
     showForecastRates(forecast);
     document.getElementById('forecast-content').hidden = !forecast.hasForecast;
     document.getElementById('forecast-empty').hidden = forecast.hasForecast;
-    setText('forecast-empty', forecast.forecastFrom ? 'A forecast needs 3 months of your figures. It starts in ' + MaxFormat.monthName(Number(forecast.forecastFrom.substring(5, 7))) + ' ' + forecast.forecastFrom.substring(0, 4) + '.' : 'Not enough history to forecast.');
+    setText(
+      'forecast-empty',
+      forecast.forecastFrom ? translate('A forecast needs 3 months of your figures. It starts in {month}.', { month: MaxFormat.monthOfYear(forecast.forecastFrom) }) : translate('Not enough history to forecast.'),
+    );
     if (!forecast.hasForecast) return;
 
     const todayIndex = forecast.history.length - 1;
@@ -1103,7 +1120,7 @@
       months: columns.map((column) => column.month),
       frame,
       series: ['history', 'pessimistic', 'optimistic', 'neutral'].map((name) => ({ name, values: valuesOf(name) })),
-      label: (forecastScope === 'netWorth' ? 'Net worth ' : 'Liquid net worth ') + money(forecast.currentValue, currency, withoutCents) + ' today, ' + money(forecast.projectedValue, currency, withoutCents) + ' projected for ' + monthLabel(projected.month),
+      label: forecastLabel(forecast, projected.month, currency),
       decorate: (svg, x, y, topY, bottomY) => {
         const upper = columns.map((column, index) => (column.optimistic == null ? null : { x: x(index), y: y(column.optimistic) })).filter(Boolean);
         const lower = columns.map((column, index) => (column.pessimistic == null ? null : { x: x(index), y: y(column.pessimistic) })).filter(Boolean);
@@ -1113,7 +1130,7 @@
         );
         if (!frame.hasAxes) return;
         const todayLabel = svgElement('text', { class: 'chart-axis-label', x: x(todayIndex), y: topY - 8, 'text-anchor': 'middle' });
-        todayLabel.textContent = 'Today';
+        todayLabel.textContent = translate('Today');
         svg.append(todayLabel);
         const areApart = y(projected.pessimistic) - y(projected.neutral) >= END_LABEL_GAP && y(projected.neutral) - y(projected.optimistic) >= END_LABEL_GAP;
         (areApart ? ['pessimistic', 'optimistic', 'neutral'] : ['neutral']).forEach((name) => {
@@ -1131,7 +1148,8 @@
     function showForecastPoint(index) {
       const column = columns[index == null ? columns.length - 1 : index];
       chart.mark(index);
-      setText('forecast-point-name', index === todayIndex ? 'Today' : monthLabel(column.month) + (index == null ? ' · in ' + forecast.monthCount + ' months' : ''));
+      const month = monthLabel(column.month);
+      setText('forecast-point-name', index === todayIndex ? translate('Today') : index == null ? translate('{month} · in {count} months', { month, count: forecast.monthCount }) : month);
       ['history', 'neutral', 'pessimistic', 'optimistic', 'surplus'].forEach((key) => showAmount(document.getElementById('forecast-point-' + key), column[key], currency));
     }
     showForecastPoint(null);
@@ -1139,6 +1157,13 @@
     setText('forecast-dates', monthLabel(columns[0].month) + ' – ' + monthLabel(projected.month));
     renderForecastFigures(forecast, projected.month, currency);
     renderForecastNote(forecast);
+  }
+
+  function forecastLabel(forecast, lastMonth, currency) {
+    const values = { today: money(forecast.currentValue, currency, withoutCents), projected: money(forecast.projectedValue, currency, withoutCents), month: shortMonthOfYear(lastMonth) };
+    return forecastScope === 'netWorth'
+      ? translate('Net worth {today} today, {projected} projected for {month}', values)
+      : translate('Liquid net worth {today} today, {projected} projected for {month}', values);
   }
 
   // From today's value to the projected one: the surplus expected, the part of it saved, and
@@ -1154,13 +1179,13 @@
     showSigned('forecast-surplus', hasSurplus ? totals.surplus : null);
     setText(
       'forecast-cash-flow',
-      hasSurplus ? 'In ' + money(totals.income, currency, withoutCents) + ' · out ' + money(totals.expenses, currency, withoutCents) : 'Needs recent incomes and expenses',
+      hasSurplus ? translate('In {income} · out {expenses}', { income: money(totals.income, currency, withoutCents), expenses: money(totals.expenses, currency, withoutCents) }) : translate('Needs recent incomes and expenses'),
     );
     showSigned('forecast-saved', hasSurplus ? totals.saved : null);
-    setText('forecast-saved-share', hasSurplus && totals.surplus > 0 ? percent(forecast.savedShare * 100) + ' of it' : '');
+    setText('forecast-saved-share', hasSurplus && totals.surplus > 0 ? translate('{percent} of it', { percent: percent(forecast.savedShare * 100) }) : '');
     showSigned('forecast-gain', totals.gain);
-    setText('forecast-return', forecast.returns.length ? signedPercent(forecast.meanReturn) + ' ± ' + percent(forecast.spread) + ' a month' : 'No returns yet');
-    const others = [forecast.hasProperty && 'Property', forecast.hasPensions && 'Pensions'].filter(Boolean);
+    setText('forecast-return', forecast.returns.length ? translate('{percent} a month', { percent: signedPercent(forecast.meanReturn) + ' ± ' + percent(forecast.spread) }) : translate('No returns yet'));
+    const others = [forecast.hasProperty && translate('Property'), forecast.hasPensions && translate('Pensions')].filter(Boolean);
     document.getElementById('forecast-other-figure').hidden = others.length === 0;
     setText('forecast-other-name', others.join(', '));
     showSigned('forecast-other', totals.property + totals.pensions);
@@ -1176,8 +1201,9 @@
     const note = document.getElementById('forecast-note');
     const planYear = forecast.assumedPlanYear;
     const years = forecast.yearsWithoutPlan;
-    note.textContent = planYear ? 'No expenses are planned ' + (years.length > 1 ? 'from ' + years[0] + ' on' : 'for ' + years[0] + ' yet') + ': those of ' + planYear + ' stand in.' : '';
     note.hidden = !planYear;
+    if (!planYear) note.textContent = '';
+    else note.textContent = years.length > 1 ? translate('No expenses are planned from {year} on: those of {planYear} stand in.', { year: years[0], planYear }) : translate('No expenses are planned for {year} yet: those of {planYear} stand in.', { year: years[0], planYear });
   }
 
   // The forecast values the month ends with their own rates; today's stand in for those that
@@ -1185,7 +1211,7 @@
   function showForecastRates(forecast) {
     const missingDays = forecast.hasForecast ? forecast.missingDays : [];
     showRatesLoading(document.getElementById('forecast-content'), hasLoadingDays(missingDays));
-    showFailedRates('forecast-rates', missingDays, () => 'The rates of some past month ends could not be loaded: today’s stand in.');
+    showFailedRates('forecast-rates', missingDays, () => translate('The rates of some past month ends could not be loaded: today’s stand in.'));
   }
 
   // ==================== Loading ====================

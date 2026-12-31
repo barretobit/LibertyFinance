@@ -6,7 +6,7 @@
          first screen is enough to understand it and to sign in; below it is a little more. Its
          texts are written as normal sentences, without the capitals of the app's labels.
          Whoever is signed in, or opens the installed app, never sees it. It loads only its own style
-         and script, so it opens at once. -->
+         and scripts, so it opens at once. -->
     <script>
       // Before anything is drawn. sign-in.html goes on to the home page when somebody is signed in.
       (() => {
@@ -26,6 +26,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
     <meta name="color-scheme" content="dark" />
+    <!-- The language picked: before every text of the page, the title too. -->
+    <script src="js/language.js?v=4" data-texts="landing"></script>
 
     <title>Liberty Finance</title>
     <meta name="description" content="What are you really worth? Liberty Finance adds up your accounts, investments, gold, home and debts into one number, and shows where it is going." />
@@ -84,15 +86,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link rel="preload" href="fonts/share-tech-mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="css/landing.css?v=2" />
+    <link rel="stylesheet" href="css/landing.css?v=3" />
   </head>
   <body>
+    <!-- Another language, for whoever is not signed in (js/language.js). -->
+    <language-picker></language-picker>
     <main>
       <section class="hero" id="hero">
         <canvas class="hero-line" id="hero-line" aria-hidden="true"></canvas>
 
         <div class="hero-text">
-          <h1 class="hero-title">Liberty <span>Finance</span></h1>
+          <h1 class="hero-title" translate="no">Liberty <span>Finance</span></h1>
           <!-- js/landing.js types one question after the other here. Screen readers get the first one. -->
           <p class="hero-question">
             <span class="for-screen-readers">What am I really worth?</span>
@@ -170,7 +174,7 @@
 
     <span class="landing-version" id="max-version"></span>
 
-    <script src="js/landing.js?v=2"></script>
+    <script src="js/landing.js?v=3"></script>
     <script src="js/version.js?v=3"></script>
   </body>
 </html>

@@ -23,6 +23,40 @@ body::before {
   mask: none;
 }
 
+/* The languages, at the top right as on the landing page (js/language.js). */
+language-picker {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2;
+}
+
+language-picker select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #8fa38f;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  text-align: right;
+  text-align-last: right;
+  cursor: pointer;
+}
+
+language-picker select:hover,
+language-picker select:focus-visible {
+  border-color: var(--auth-accent);
+  color: var(--auth-accent);
+  outline: none;
+}
+
+language-picker option {
+  color: #d8e0d8;
+  background: #0a0a0a;
+}
+
 /* ===== Title ===== */
 
 .auth-badge {

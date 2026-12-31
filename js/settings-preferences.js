@@ -1,10 +1,11 @@
 /* ===== The preferences on the settings page (js/settings-preferences.js) =====
  *
- * js/preference-choices.js draws the choices, the same as in the game. Here: the cards of the
- * dashboard, which only the account has.
+ * js/preference-choices.js draws the choices, the same as in the game. Here: the language and the
+ * cards of the dashboard, which only the account has.
  */
 
 const MaxSettingsPreferences = (() => {
+  const { translate } = MaxLanguage;
   const { CARDS } = MaxPreferences;
   const { showPicked } = MaxPreferenceChoices.fill(document);
 
@@ -14,6 +15,29 @@ const MaxSettingsPreferences = (() => {
     if (text !== undefined) node.textContent = text;
     return node;
   }
+
+  // ----- Language: each in its own words. Picking one loads the page again, in that language. -----
+
+  const languageList = document.getElementById('language-list');
+
+  async function pickLanguage(id) {
+    MaxPreferences.change({ language: id });
+    if (await MaxLanguage.follow(id)) location.reload();
+  }
+
+  languageList.append(
+    ...MaxLanguage.LANGUAGES.map(({ id, name, locale }) => {
+      const node = element('button', 'choice-chip', name);
+      node.type = 'button';
+      node.lang = locale;
+      node.setAttribute('aria-pressed', String(locale === MaxLanguage.locale()));
+      node.addEventListener('click', () => pickLanguage(id));
+      return node;
+    }),
+  );
+  languageList.addEventListener('pointerenter', MaxLanguage.prepare, { once: true });
+
+  // ----- The cards of the dashboard -----
 
   const cardList = document.getElementById('card-list');
   const cardStatus = document.getElementById('card-status');
@@ -25,7 +49,8 @@ const MaxSettingsPreferences = (() => {
     cards.splice(from, 1);
     cards.splice(from + step, 0, id);
     MaxPreferences.change({ cards });
-    cardStatus.textContent = CARDS.find((card) => card.id === id).name + ' is now number ' + (from + step + 1) + '.';
+    const { name } = CARDS.find((card) => card.id === id);
+    cardStatus.textContent = translate('{card} is now number {number}.', { card: name, number: from + step + 1 });
   }
 
   function toggle(id) {
@@ -42,7 +67,7 @@ const MaxSettingsPreferences = (() => {
       if (node.disabled) (node.nextElementSibling || node.previousElementSibling).focus();
       else node.focus();
     });
-    node.setAttribute('aria-label', 'Move ' + name + (step < 0 ? ' up' : ' down'));
+    node.setAttribute('aria-label', step < 0 ? translate('Move {card} up', { card: name }) : translate('Move {card} down', { card: name }));
     node.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + (step < 0 ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '"/></svg>';
     return node;
   }

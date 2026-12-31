@@ -28,7 +28,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v49';
+const CACHE = CACHE_PREFIX + 'v50';
 const FILES = [
   './',
   'index.html',
@@ -62,6 +62,7 @@ const FILES = [
   'css/stats.css',
   'css/game.css',
   'css/game-settings.css',
+  'js/language.js',
   'js/api-client.js',
   'js/forms.js',
   'js/landing.js',

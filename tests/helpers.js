@@ -9,7 +9,10 @@ const repositoryRoot = path.join(__dirname, '..');
 // some of them into one shared scope (with optional fake globals such as
 // `window` or `Storage`) and returns the names asked for.
 function loadScripts(files, exportedNames, fakeGlobals = {}) {
-  const source = files.map((file) => fs.readFileSync(path.join(repositoryRoot, file), 'utf8')).join('\n;\n');
+  // Every page has js/language.js first; without a page its texts are the English ones.
+  const hasLanguage = files.includes('js/language.js') || 'MaxLanguage' in fakeGlobals;
+  const withLanguage = hasLanguage ? files : ['js/language.js', ...files];
+  const source = withLanguage.map((file) => fs.readFileSync(path.join(repositoryRoot, file), 'utf8')).join('\n;\n');
   const globalNames = Object.keys(fakeGlobals);
   const factory = new Function(...globalNames, source + '\nreturn { ' + exportedNames.join(', ') + ' };');
   return factory(...globalNames.map((name) => fakeGlobals[name]));

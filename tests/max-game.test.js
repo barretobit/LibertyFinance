@@ -181,7 +181,7 @@ test('an action the server refused is not sent again, and the next one has its o
 
 test("the game and the account's finances do not know each other", () => {
   const folder = path.join(__dirname, '..', 'js');
-  for (const file of fs.readdirSync(folder)) {
+  for (const file of fs.readdirSync(folder).filter((name) => name.endsWith('.js'))) {
     const source = fs.readFileSync(path.join(folder, file), 'utf8');
     if (file.startsWith('game')) assert.ok(!/ApiClient\.(?!request\b|session|isSignedIn|logout)\w*(Data|Portfolio|Account|Transaction|Goal|Debt)/.test(source), file + ' uses the finances');
     else assert.ok(!/\bGame(Api|Store|Trade)\b/.test(source), file + ' uses the game');

@@ -1,14 +1,24 @@
 /* ===== Formatting shared by Max's pages (js/format.js) =====
  *
  * Money, percentages and dates as the pages show them, in British English ("1 Jan",
- * "CHF 1,234.56"). Plain functions; only showLargeMoney() writes to the page.
+ * "CHF 1,234.56") or, for the names of the months, in the language of the page. Plain functions; only showLargeMoney() writes to the page.
  *
  * The preferences (js/preferences.js) may ask for other signs in numbers
  * ("CHF 1’234.56") or for no cents, so a page must write its numbers through here.
  */
 
 const MaxFormat = (() => {
-  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const { translate, capitalized, locale } = MaxLanguage;
+
+  // As inside a sentence: French, Italian, Spanish and Portuguese write them small. monthTitle() is for one alone.
+  const MONTH_NAMES = [
+    translate('January'), translate('February'), translate('March'), translate('April'), translate('May'), translate('June'),
+    translate('July'), translate('August'), translate('September'), translate('October'), translate('November'), translate('December'),
+  ];
+  const SHORT_MONTH_NAMES = [
+    translate('Jan'), translate('Feb'), translate('Mar'), translate('Apr'), translate('May', { context: 'short' }), translate('Jun'),
+    translate('Jul'), translate('Aug'), translate('Sep'), translate('Oct'), translate('Nov'), translate('Dec'),
+  ];
 
   // The user's own calendar day, 'YYYY-MM-DD'.
   function localToday() {
@@ -119,14 +129,19 @@ const MaxFormat = (() => {
   // A change between two percentages, in points: "+2.5 pts", "-5 pts", "0 pts".
   function signedPoints(value) {
     const rounded = Math.round(value * 10) / 10 || 0;
-    return (rounded > 0 ? '+' : '') + number(rounded) + ' pts';
+    return translate('{points} pts', { points: (rounded > 0 ? '+' : '') + number(rounded) });
   }
 
-  // "25 Dec", or "25 Dec 2025" with its year. Three letters for every month: browsers write
-  // "Sept", the charts "Sep".
+  // "25 Dec", or "25 Dec 2025" with its year; in German "25. Dez". date: 'YYYY-MM-DD'.
   function shortDate(date, withYear) {
-    const options = withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' };
-    return new Date(date + 'T00:00:00').toLocaleDateString('en-GB', options).replace('Sept', 'Sep');
+    const [year, month, day] = date.split('-').map(Number);
+    const parts = { day, month: shortMonthName(month), year };
+    return withYear ? translate('{day} {month} {year}', parts) : translate('{day} {month}', parts);
+  }
+
+  // "Thursday 31 December": today, in the header of a page.
+  function longDate(date) {
+    return capitalized(date.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }));
   }
 
   // "25 Dec" this year, "25 Dec 2025" another year.
@@ -139,10 +154,32 @@ const MaxFormat = (() => {
     return shortDate(startDate, startDate.substring(0, 4) !== endDate.substring(0, 4)) + ' – ' + shortDate(endDate, true);
   }
 
-  // 1 to 12: "January" to "December".
+  // 1 to 12: "January" to "December", in a sentence.
   function monthName(monthNumber) {
     return MONTH_NAMES[monthNumber - 1];
   }
 
-  return { MONTH_NAMES, localToday, showsCents, number, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, signedPoints, shortDate, dayLabel, rangeLabel, monthName };
+  // 1 to 12: "Jan" to "Dec", in a sentence.
+  function shortMonthName(monthNumber) {
+    return SHORT_MONTH_NAMES[monthNumber - 1];
+  }
+
+  // The same where the name stands alone: a heading, a column, a list to pick from.
+  const monthTitle = (monthNumber) => capitalized(monthName(monthNumber));
+  const shortMonthTitle = (monthNumber) => capitalized(shortMonthName(monthNumber));
+
+  // 'YYYY-MM' or 'YYYY-MM-DD': "November 2026".
+  function monthOfYear(date) {
+    return monthName(Number(date.substring(5, 7))) + ' ' + date.substring(0, 4);
+  }
+
+  // The same with the short name: "Nov 2026".
+  function shortMonthOfYear(date) {
+    return shortMonthName(Number(date.substring(5, 7))) + ' ' + date.substring(0, 4);
+  }
+
+  return {
+    localToday, showsCents, number, smallestShown, money, showLargeMoney, signedMoney, percent, signedPercent, signedPoints,
+    shortDate, longDate, dayLabel, rangeLabel, monthName, shortMonthName, monthTitle, shortMonthTitle, monthOfYear, shortMonthOfYear,
+  };
 })();

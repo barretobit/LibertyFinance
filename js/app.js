@@ -9,6 +9,7 @@
  */
 
 (() => {
+  const { translate } = MaxLanguage;
   const DASHBOARD_PAGE = 'dashboard.html';
 
   const checkingView = document.getElementById('auth-checking');
@@ -45,13 +46,13 @@
 
   // Signed in. When the browser blocks site storage the session key cannot reach the
   // next page, which would bring the visitor straight back here without a word.
-  async function signedIn(form) {
+  async function signedIn(form, isNewLogin) {
     if (!ApiClient.hasSavedSession()) {
-      showErrors(form, { message: 'This browser blocks site storage, so Liberty Finance cannot keep you signed in. Allow cookies and site data for this site, then sign in again.' });
+      showErrors(form, { message: translate('This browser blocks site storage, so Liberty Finance cannot keep you signed in. Allow cookies and site data for this site, then sign in again.') });
       return;
     }
-    // The look of this login for the next page.
-    await MaxPreferencesSync.signedIn();
+    // The look and the language of this login for the next page.
+    await MaxPreferencesSync.signedIn(isNewLogin);
     goToDashboard();
   }
 
@@ -69,12 +70,12 @@
   loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearErrors(loginForm);
-    setBusy(loginForm, true, 'Signing in…');
+    setBusy(loginForm, true, translate('Signing in…'));
     try {
       await ApiClient.login(fieldValue(loginForm, 'login').trim(), fieldValue(loginForm, 'password'));
       loginForm.reset();
       hidePasswords(loginForm);
-      await signedIn(loginForm);
+      await signedIn(loginForm, false);
     } catch (error) {
       showErrors(loginForm, error);
     } finally {
@@ -85,7 +86,7 @@
   registerForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearErrors(registerForm);
-    setBusy(registerForm, true, 'Creating…');
+    setBusy(registerForm, true, translate('Creating…'));
     try {
       await ApiClient.register({
         name: fieldValue(registerForm, 'name').trim(),
@@ -96,7 +97,7 @@
       });
       registerForm.reset();
       hidePasswords(registerForm);
-      await signedIn(registerForm);
+      await signedIn(registerForm, true);
     } catch (error) {
       showErrors(registerForm, error);
     } finally {

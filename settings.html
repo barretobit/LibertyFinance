@@ -10,6 +10,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
     <meta name="color-scheme" content="dark" />
+    <!-- The language picked: before every text of the page, the title too. -->
+    <script src="js/language.js?v=4" data-texts="app"></script>
     <meta name="robots" content="noindex" />
     <title>Liberty Finance</title>
 
@@ -26,13 +28,13 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=5"></script>
+    <script src="js/appearance-options.js?v=6"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=5"></script>
+    <script src="js/preferences.js?v=6"></script>
     <link rel="stylesheet" href="css/app.css?v=68" />
     <link rel="stylesheet" href="css/navigation.css?v=4" />
     <link rel="stylesheet" href="css/settings.css?v=1" />
-    <script src="js/navigation.js?v=5"></script>
+    <script src="js/navigation.js?v=6"></script>
   </head>
   <body data-page="settings">
     <max-navigation></max-navigation>
@@ -61,6 +63,7 @@
         <div class="home-content settings-content" id="money-content" hidden>
           <!-- What is in reach on this long page. -->
           <nav class="settings-parts settings-wide" aria-label="Parts of the settings">
+            <a href="#language">Language</a>
             <a href="#look">Look</a>
             <a href="#reading">Reading</a>
             <a href="#numbers">Numbers</a>
@@ -69,6 +72,13 @@
             <a href="#login">Login</a>
             <a href="#data">Data</a>
           </nav>
+
+          <!-- ===== Language (js/settings-preferences.js) ===== -->
+          <section class="home-panel settings-wide" id="language" aria-labelledby="language-heading">
+            <h2 class="home-panel-title" id="language-heading">Language</h2>
+            <p class="device-note">Saved in your login: the same on all your devices. Vaulty stays in English.</p>
+            <div class="choice-options" data-kind="chips" id="language-list" role="group" aria-labelledby="language-heading" translate="no"></div>
+          </section>
 
           <!-- ===== Preferences: saved in the login, on at once
                (js/preferences.js; js/preference-choices.js draws them, here and in the game) ===== -->
@@ -112,7 +122,7 @@
                     <h3 class="setting-name">Main Currency</h3>
                     <p class="setting-value" id="currency-value"></p>
                   </div>
-                  <button type="button" class="home-panel-action" data-opens="currency-form" aria-controls="currency-form" aria-expanded="false" aria-label="Change the main currency">Change</button>
+                  <button type="button" class="home-panel-action" data-opens="currency-form" aria-controls="currency-form" aria-expanded="false" aria-label="Change the main currency" data-context="verb">Change</button>
                 </div>
                 <form id="currency-form" class="auth-form money-form" aria-label="Main currency" novalidate hidden>
                   <div class="auth-field">
@@ -190,7 +200,7 @@
                     <h3 class="setting-name" id="user-name"></h3>
                     <p class="setting-value" id="user-value"></p>
                   </div>
-                  <button type="button" class="home-panel-action" data-opens="user-form" aria-controls="user-form" aria-expanded="false" aria-label="Change your name, email or username">Change</button>
+                  <button type="button" class="home-panel-action" data-opens="user-form" aria-controls="user-form" aria-expanded="false" aria-label="Change your name, email or username" data-context="verb">Change</button>
                 </div>
                 <form id="user-form" class="auth-form money-form" aria-label="Name, email and username" novalidate hidden>
                   <div class="auth-field">
@@ -230,7 +240,7 @@
                     <h3 class="setting-name">Password</h3>
                     <p class="setting-value">A new one signs out your other devices.</p>
                   </div>
-                  <button type="button" class="home-panel-action" data-opens="password-form" aria-controls="password-form" aria-expanded="false" aria-label="Change your password">Change</button>
+                  <button type="button" class="home-panel-action" data-opens="password-form" aria-controls="password-form" aria-expanded="false" aria-label="Change your password" data-context="verb">Change</button>
                 </div>
                 <form id="password-form" class="auth-form money-form" aria-label="Password" novalidate hidden>
                   <!-- For password managers: which login the new password belongs to. -->
@@ -357,16 +367,16 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=19"></script>
-    <script src="js/preferences-sync.js?v=2"></script>
-    <script src="js/forms.js?v=7"></script>
+    <script src="js/api-client.js?v=20"></script>
+    <script src="js/preferences-sync.js?v=3"></script>
+    <script src="js/forms.js?v=8"></script>
     <script src="js/pull-refresh.js?v=2"></script>
-    <script src="js/format.js?v=4"></script>
+    <script src="js/format.js?v=5"></script>
     <script src="js/export.js?v=3"></script>
     <script src="js/randata-report.js?v=1"></script>
-    <script src="js/preference-choices.js?v=5"></script>
-    <script src="js/settings-preferences.js?v=2"></script>
-    <script src="js/settings.js?v=13"></script>
+    <script src="js/preference-choices.js?v=6"></script>
+    <script src="js/settings-preferences.js?v=3"></script>
+    <script src="js/settings.js?v=14"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

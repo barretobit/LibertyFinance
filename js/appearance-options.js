@@ -181,5 +181,12 @@ const MaxAppearanceOptions = (() => {
     look('greenhouse', 'Greenhouse', 'mint', 'forest', 'slab', 'dots', 'solid', 'soft'),
   ];
 
+  // In the language of the page; the title of a font is no text and has no translation. The order
+  // ticket is in the game only, which is in English.
+  [...Object.values(LISTS).filter((list) => list !== TICKETS), LOOKS].flat().forEach((option) => {
+    option.name = MaxLanguage.translate(option.name);
+    if (option.title) option.title = MaxLanguage.translate(option.title);
+  });
+
   return { LISTS, LOOKS };
 })();

@@ -8,6 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
     <meta name="color-scheme" content="dark" />
+    <!-- The language picked: before every text of the page, the title too. -->
+    <script src="js/language.js?v=4" data-texts="app"></script>
     <meta name="robots" content="noindex" />
     <title>Liberty Finance</title>
 
@@ -24,12 +26,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=5"></script>
+    <script src="js/appearance-options.js?v=6"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=5"></script>
+    <script src="js/preferences.js?v=6"></script>
     <link rel="stylesheet" href="css/app.css?v=68" />
     <link rel="stylesheet" href="css/navigation.css?v=4" />
-    <script src="js/navigation.js?v=5"></script>
+    <script src="js/navigation.js?v=6"></script>
   </head>
   <body>
     <max-navigation></max-navigation>
@@ -76,7 +78,7 @@
               <div class="home-panel-header">
                 <h2 class="home-panel-title" id="portfolios-list-heading">Portfolios</h2>
                 <div class="panel-header-actions">
-                  <abbr class="portfolio-period" title="What its investments gained since 1 january, without the money moved in or out">Gain YTD</abbr>
+                  <abbr class="portfolio-period" title="What its investments gained since 1 January, without the money moved in or out">Gain YTD</abbr>
                   <button type="button" class="home-panel-action" id="new-portfolio-button" aria-controls="portfolio-form" aria-expanded="false">+ Add Portfolio</button>
                 </div>
               </div>
@@ -407,7 +409,7 @@
                       <small class="auth-field-error" id="asset-loan-amount-error" data-error-for="amount" hidden></small>
                     </div>
                     <div class="auth-field">
-                      <label class="auth-label" for="asset-loan-date">On</label>
+                      <label class="auth-label" for="asset-loan-date" data-context="date">On</label>
                       <input class="auth-input" id="asset-loan-date" name="date" type="date" aria-describedby="asset-loan-date-hint asset-loan-date-error" />
                       <small class="auth-hint" id="asset-loan-date-hint">The mortgage counts from that day on. Record later amounts with +&nbsp;Balance.</small>
                       <small class="auth-field-error" id="asset-loan-date-error" data-error-for="date" hidden></small>
@@ -568,19 +570,19 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=19"></script>
-    <script src="js/preferences-sync.js?v=2"></script>
-    <script src="js/forms.js?v=7"></script>
+    <script src="js/api-client.js?v=20"></script>
+    <script src="js/preferences-sync.js?v=3"></script>
+    <script src="js/forms.js?v=8"></script>
     <script src="js/market.js?v=9"></script>
-    <script src="js/format.js?v=4"></script>
-    <script src="js/valuation.js?v=20"></script>
+    <script src="js/format.js?v=5"></script>
+    <script src="js/valuation.js?v=21"></script>
     <script src="js/pull-refresh.js?v=2"></script>
-    <script src="js/transactions.js?v=8"></script>
-    <script src="js/wall-street-store.js?v=5"></script>
-    <script src="js/assets.js?v=4"></script>
-    <script src="js/asset-panel.js?v=8"></script>
-    <script src="js/asset-picker.js?v=1"></script>
-    <script src="js/portfolios.js?v=24"></script>
+    <script src="js/transactions.js?v=9"></script>
+    <script src="js/wall-street-store.js?v=6"></script>
+    <script src="js/assets.js?v=5"></script>
+    <script src="js/asset-panel.js?v=9"></script>
+    <script src="js/asset-picker.js?v=2"></script>
+    <script src="js/portfolios.js?v=25"></script>
     <script src="js/install.js?v=2"></script>
     <script src="js/version.js?v=3"></script>
   </body>

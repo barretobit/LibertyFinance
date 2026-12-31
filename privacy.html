@@ -8,6 +8,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050505" />
     <meta name="color-scheme" content="dark" />
+    <!-- The language picked: before every text of the page, the title too. -->
+    <script src="js/language.js?v=4" data-texts="legal"></script>
 
     <title>Privacy and Cookie Policy | Liberty Finance</title>
     <meta name="description" content="What Liberty Finance stores about you, why, where and for how long. No advertising, no tracking cookies." />
@@ -16,9 +18,11 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" href="icons/favicon-96.png" />
     <link rel="apple-touch-icon" href="icons/icon-180.png" />
-    <link rel="stylesheet" href="css/landing.css?v=2" />
+    <link rel="stylesheet" href="css/landing.css?v=3" />
   </head>
   <body>
+    <!-- Another language, for whoever is not signed in (js/language.js). -->
+    <language-picker></language-picker>
     <main class="disclaimer">
       <p><a href="./">Liberty Finance</a></p>
       <h1>Privacy Policy</h1>
@@ -28,7 +32,7 @@
       <p>João Barreto, Switzerland, the maker of Liberty Finance. For every question about your data: <a href="mailto:contact@libertyfinance.ch">contact@libertyfinance.ch</a></p>
 
       <h2>What you enter</h2>
-      <p>Your name, email, username and password, the finances you enter, your settings, and your games in Vaulty. They are used to run your account and to show you your own figures. The password is stored only as a hash, which cannot be read back. In Vaulty, other players see your nickname and the results of your games, never your name, your email or your finances.</p>
+      <p>Your name, email, username and password, the finances you enter, your settings, such as your language, and your games in Vaulty. They are used to run your account and to show you your own figures. The password is stored only as a hash, which cannot be read back. In Vaulty, other players see your nickname and the results of your games, never your name, your email or your finances.</p>
 
       <h2>What is recorded on its own</h2>
       <p>
@@ -53,11 +57,12 @@
 
       <h2 id="cookies">Cookie Policy</h2>
       <p>
-        Liberty Finance sets no cookies. It keeps a few things in the storage of your browser, which the app needs to work: the key that keeps you signed in, the game you opened last, your settings, market prices, and a copy of the app's files for when you are offline. None of it follows you to other websites, so there is no cookie banner. Signing out removes the key, and clearing
+        Liberty Finance sets no cookies. It keeps a few things in the storage of your browser, which the app needs to work: the key that keeps you signed in, the game you opened last, your settings, the language you picked with its texts, market prices, and a copy of the app's files for when you are offline. None of it follows you to other websites, so there is no cookie banner. Signing out removes the key, and clearing
         the data of this website in your browser removes everything.
       </p>
 
-      <p class="disclaimer-date">Last changed on 30 December 2026</p>
+      <p class="disclaimer-date" data-translated hidden>This is a translation. The English version is the one that counts.</p>
+      <p class="disclaimer-date">Last changed on 31 December 2026</p>
     </main>
 
     <span class="landing-version" id="max-version"></span>

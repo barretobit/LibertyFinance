@@ -1836,7 +1836,7 @@ const MaxValuation = (() => {
         const account = accountsById.get(allocation.accountId) || null;
         return {
           ...allocation,
-          accountName: account ? account.name : 'Account #' + allocation.accountId,
+          accountName: account ? account.name : MaxLanguage.translate('Account #{number}', { number: allocation.accountId }),
           closed: Boolean(account && !isActive(account, today)),
         };
       }),

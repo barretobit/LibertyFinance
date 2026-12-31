@@ -159,7 +159,7 @@ test('the styles of Max have no fixed color, and read only variables that are se
   const styles = files.map((file) => [file, read(file).replace(/\/\*[\s\S]*?\*\//g, '')]);
   for (const [, text] of styles) for (const [, name] of text.matchAll(/(--[\w-]+)\s*:/g)) set.add(name);
   // Set by the pages: how far a bar is filled, where a marker stands and so on.
-  const scripts = fs.readdirSync(path.join(__dirname, '..', 'js')).map((file) => read('js/' + file)).join('\n');
+  const scripts = fs.readdirSync(path.join(__dirname, '..', 'js')).filter((file) => file.endsWith('.js')).map((file) => read('js/' + file)).join('\n');
   for (const [, name] of scripts.matchAll(/setProperty\('(--[\w-]+)'/g)) set.add(name);
   for (const [file, text] of styles) {
     // The black of a mask is no color.

@@ -29,7 +29,7 @@
   </head>
   <body>
     <main id="not-found" hidden>
-      <h1>Page Not Found</h1>
+      <h1 id="not-found-title">Page Not Found</h1>
       <p><a id="site-link" href="/">Open Liberty Finance</a></p>
     </main>
 
@@ -70,8 +70,31 @@
           await Promise.all(old.map((registration) => registration.unregister()));
         }
 
+        // As js/language.js keeps it; its files are not loaded here.
+        const TEXTS = {
+          de: ['Seite nicht gefunden', 'Liberty Finance öffnen'],
+          fr: ['Page introuvable', 'Ouvrir Liberty Finance'],
+          it: ['Pagina non trovata', 'Apri Liberty Finance'],
+          es: ['Página no encontrada', 'Abrir Liberty Finance'],
+          pt: ['Página não encontrada', 'Abrir o Liberty Finance'],
+        };
+
+        function translatePage() {
+          let language = null;
+          try {
+            language = localStorage.getItem('liberty-finance-language');
+          } catch (storageError) {
+            // Storage is blocked: in English.
+          }
+          if (!Object.hasOwn(TEXTS, language)) return;
+          document.documentElement.lang = language;
+          document.getElementById('not-found-title').textContent = TEXTS[language][0];
+          document.getElementById('site-link').textContent = TEXTS[language][1];
+        }
+
         const target = newAddress();
         if (target === null) {
+          translatePage();
           document.getElementById('site-link').href = siteFolder;
           document.getElementById('not-found').hidden = false;
           return;

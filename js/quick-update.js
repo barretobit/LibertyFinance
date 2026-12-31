@@ -17,11 +17,12 @@
  */
 
 const MaxQuickUpdate = (() => {
+  const { translate } = MaxLanguage;
   const AMOUNT_DECIMALS = 4;
   const QUANTITY_DECIMALS = 6;
   const SHOWN_AT_FIRST = 6;
   // Short enough for five side by side on a phone.
-  const SHORT_TYPE_NAMES = { deposit: 'Deposit', withdrawal: 'Withdraw', valuation: 'Value', buy: 'Buy', sell: 'Sell' };
+  const SHORT_TYPE_NAMES = { deposit: translate('Deposit'), withdrawal: translate('Withdraw'), valuation: translate('Value'), buy: translate('Buy'), sell: translate('Sell') };
   // The type offered first on an account without transactions.
   const FIRST_TYPES = { 'Cash Account': 'deposit' };
 
@@ -150,13 +151,13 @@ const MaxQuickUpdate = (() => {
 
     function draw(today) {
       card.toggleAttribute('data-empty', lines.length === 0);
-      progress.textContent = lines.filter((line) => line.isUpdated).length + '/' + lines.length + ' this month';
+      progress.textContent = translate('{count}/{total} this month', { count: lines.filter((line) => line.isUpdated).length, total: lines.length });
       const shown = showsAll ? lines : lines.slice(0, SHOWN_AT_FIRST);
       const shownItems = shown.map((line) => drawLine(line, today));
       // Nothing is moved while the same lines show: what has the focus keeps it.
       if (shownItems.length !== list.children.length || shownItems.some((item, index) => list.children[index] !== item)) list.replaceChildren(...shownItems);
       showAllButton.hidden = lines.length <= SHOWN_AT_FIRST;
-      showAllButton.textContent = showsAll ? 'Show Less' : 'Show All (' + lines.length + ')';
+      showAllButton.textContent = showsAll ? translate('Show Less') : translate('Show All ({count})', { count: lines.length });
       showAllButton.setAttribute('aria-expanded', String(showsAll));
       undoButton.hidden = !savedTransaction;
     }
@@ -197,7 +198,7 @@ const MaxQuickUpdate = (() => {
       if (lines.findIndex((line) => line.account.id === accountId) >= SHOWN_AT_FIRST) showsAll = true;
       form.reset();
       MaxForms.clearErrors(form);
-      form.setAttribute('aria-label', 'New transaction of ' + account.name);
+      form.setAttribute('aria-label', translate('New transaction of {account}', { account: account.name }));
       fields.namedItem('date').max = localToday();
       fields.namedItem('date').value = lastDate || localToday();
       const symbols = [...new Set(MaxTransactions.latestFirst(data.transactions, accountId).map((transaction) => transaction.symbol).filter(Boolean))];
@@ -219,7 +220,7 @@ const MaxQuickUpdate = (() => {
       types.style.setProperty('--type-count', String(types.children.length));
       const hasNext = nextAccountId(lines, accountId) != null;
       saveButton.hidden = !hasNext;
-      submitButton.textContent = hasNext ? 'Save & Next' : 'Save';
+      submitButton.textContent = hasNext ? translate('Save & Next') : translate('Save');
       showType(firstTypeFor(account, data.transactions));
       draw(localToday());
       items.get(accountId).append(form);
@@ -247,9 +248,9 @@ const MaxQuickUpdate = (() => {
       [...types.children].forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.type === type)));
       document.getElementById('quick-amount-field').hidden = isTrade;
       document.getElementById('quick-trade-fields').hidden = !isTrade;
-      document.getElementById('quick-amount-label').textContent = (type === 'valuation' ? 'Value' : 'Amount') + ' (' + account.currency + ')';
-      document.getElementById('quick-price-label').textContent = 'Price (' + account.currency + ')';
-      document.getElementById('quick-fee-label').textContent = 'Fee (' + account.currency + ')';
+      document.getElementById('quick-amount-label').textContent = (type === 'valuation' ? translate('Value') : translate('Amount')) + ' (' + account.currency + ')';
+      document.getElementById('quick-price-label').textContent = translate('Price') + ' (' + account.currency + ')';
+      document.getElementById('quick-fee-label').textContent = translate('Fee') + ' (' + account.currency + ')';
       showOutcome();
     }
 
@@ -285,12 +286,15 @@ const MaxQuickUpdate = (() => {
 
     function outcomeText(account, transaction) {
       const { before, after, isReplaced } = outcomeOf(account, transaction, data.transactions, localToday());
-      if (isReplaced) return 'Value stays ' + money(before, account.currency) + ': a later valuation counts';
-      if (MaxTransactions.isTrade(transaction.type)) return (transaction.type === 'buy' ? 'Costs ' : 'Brings ') + money(Math.abs(transaction.amount), account.currency);
+      if (isReplaced) return translate('Value stays {amount}: a later valuation counts', { amount: money(before, account.currency) });
+      if (MaxTransactions.isTrade(transaction.type)) {
+        const amount = money(Math.abs(transaction.amount), account.currency);
+        return transaction.type === 'buy' ? translate('Costs {amount}', { amount }) : translate('Brings {amount}', { amount });
+      }
       const change = after - before;
       const changePercent = transaction.type === 'valuation' && before > 0 ? ' (' + signedPercent((change / before) * 100) + ')' : '';
-      const changeText = Math.abs(change) < smallestShown(true) ? 'No change' : signedMoney(change, account.currency) + changePercent;
-      return 'New value ' + money(after, account.currency) + ' · ' + changeText;
+      const changeText = Math.abs(change) < smallestShown(true) ? translate('No change') : signedMoney(change, account.currency) + changePercent;
+      return translate('New value {amount}', { amount: money(after, account.currency) }) + ' · ' + changeText;
     }
 
     function setBusy(isBusy) {
@@ -305,13 +309,13 @@ const MaxQuickUpdate = (() => {
       MaxForms.clearErrors(form);
       const { transaction, fieldErrors } = builtTransaction();
       if (fieldErrors) {
-        MaxForms.showErrors(form, { message: 'Please check the highlighted fields.', fieldErrors });
+        MaxForms.showErrors(form, { message: translate('Please check the highlighted fields.'), fieldErrors });
         fields.namedItem(Object.keys(fieldErrors)[0]).focus();
         return;
       }
 
       setBusy(true);
-      MaxForms.setBusy(form, true, 'Saving…');
+      MaxForms.setBusy(form, true, translate('Saving…'));
       try {
         const saved = await ApiClient.createTransaction(transaction);
         lastDate = transaction.date === localToday() ? null : transaction.date;
@@ -325,7 +329,11 @@ const MaxQuickUpdate = (() => {
         const { amount, direction } = MaxTransactions.movement(account, saved);
         const amountText = direction === 0 ? money(amount, account.currency) : signedMoney(amount, account.currency);
         const isAllDone = lines.every((line) => line.isUpdated);
-        status.textContent = account.name + ': ' + (saved.type === 'deposit' || saved.type === 'withdrawal' ? '' : MaxTransactions.TYPE_NAMES[saved.type] + ' ') + amountText + ' saved.' + (isAllDone ? ' Every account is updated this month.' : '');
+        const savedText =
+          saved.type === 'deposit' || saved.type === 'withdrawal'
+            ? translate('{account}: {amount} saved.', { account: account.name, amount: amountText })
+            : translate('{account}: {type} {amount} saved.', { account: account.name, type: MaxTransactions.TYPE_NAMES[saved.type], amount: amountText });
+        status.textContent = savedText + (isAllDone ? ' ' + translate('Every account is updated this month.') : '');
         if (nextId && lineOf(nextId)) open(nextId);
         else items.get(account.id).firstElementChild.focus({ preventScroll: true });
       } catch (error) {
@@ -342,7 +350,7 @@ const MaxQuickUpdate = (() => {
       if (busy || !savedTransaction) return;
       const { id } = savedTransaction;
       setBusy(true);
-      undoButton.textContent = 'Removing…';
+      undoButton.textContent = translate('Removing…');
       try {
         try {
           await ApiClient.deleteTransaction(id);
@@ -352,13 +360,13 @@ const MaxQuickUpdate = (() => {
         }
         savedTransaction = null;
         onDeleted(id);
-        status.textContent = 'Removed.';
+        status.textContent = translate('Removed.');
         if (openAccountId) showOutcome();
       } catch (error) {
         if (error.status === 401) return onSignedOut();
-        status.textContent = 'Not removed: ' + error.message;
+        status.textContent = translate('Not removed: {reason}', { reason: error.message });
       } finally {
-        undoButton.textContent = 'Undo';
+        undoButton.textContent = translate('Undo');
         setBusy(false);
       }
     }

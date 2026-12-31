@@ -12,6 +12,7 @@
  */
 
 const MaxPreferenceChoices = (() => {
+  const { translate } = MaxLanguage;
   const { CHOICES, LOOKS } = MaxPreferences;
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -20,34 +21,34 @@ const MaxPreferenceChoices = (() => {
   // isComputerOnly: a phone has no room for it. Choices in an array of their own stand together.
   const PARTS = {
     look: [
-      { key: 'look', name: 'Ready-Made', kind: 'looks', isWide: true },
-      { key: 'theme', name: 'Theme', kind: 'segments', note: 'Auto is light by day and dark by night, if this device is.' },
-      { key: 'market', name: 'Gains and Losses', kind: 'chips' },
-      { key: 'accent', name: 'Accent', kind: 'accents' },
-      { key: 'surface', name: 'Background', kind: 'surfaces' },
-      { key: 'wallpaper', name: 'Wallpaper', kind: 'wallpapers' },
+      { key: 'look', name: translate('Ready-Made'), kind: 'looks', isWide: true },
+      { key: 'theme', name: translate('Theme'), kind: 'segments', note: translate('Auto is light by day and dark by night, if this device is.') },
+      { key: 'market', name: translate('Gains and Losses'), kind: 'chips' },
+      { key: 'accent', name: translate('Accent'), kind: 'accents' },
+      { key: 'surface', name: translate('Background'), kind: 'surfaces' },
+      { key: 'wallpaper', name: translate('Wallpaper'), kind: 'wallpapers' },
       [
-        { key: 'panels', name: 'Cards', kind: 'segments' },
-        { key: 'corners', name: 'Corners', kind: 'segments' },
-        { key: 'scanLines', name: 'Scan Lines', kind: 'segments', note: 'Thin lines across the page, as on an old screen.' },
+        { key: 'panels', name: translate('Cards'), kind: 'segments' },
+        { key: 'corners', name: translate('Corners'), kind: 'segments' },
+        { key: 'scanLines', name: translate('Scan Lines'), kind: 'segments', note: translate('Thin lines across the page, as on an old screen.') },
       ],
     ],
     reading: [
-      { key: 'textSize', name: 'Text Size', kind: 'segments' },
-      { key: 'font', name: 'Font', kind: 'chips' },
-      { key: 'density', name: 'Spacing', kind: 'segments' },
-      { key: 'letters', name: 'Labels', kind: 'segments' },
-      { key: 'motion', name: 'Movement', kind: 'segments', note: 'Still stops everything that moves.' },
-      { key: 'menu', name: 'Menu', kind: 'segments', isComputerOnly: true },
-      { key: 'width', name: 'Page Width', kind: 'segments', isComputerOnly: true },
+      { key: 'textSize', name: translate('Text Size'), kind: 'segments' },
+      { key: 'font', name: translate('Font'), kind: 'chips' },
+      { key: 'density', name: translate('Spacing'), kind: 'segments' },
+      { key: 'letters', name: translate('Labels'), kind: 'segments' },
+      { key: 'motion', name: translate('Movement'), kind: 'segments', note: translate('Still stops everything that moves.') },
+      { key: 'menu', name: translate('Menu'), kind: 'segments', isComputerOnly: true },
+      { key: 'width', name: translate('Page Width'), kind: 'segments', isComputerOnly: true },
       { key: 'ticket', name: 'Order Ticket', kind: 'segments', isComputerOnly: true },
     ],
     numbers: [
-      { key: 'numbers', name: 'Style', kind: 'chips', note: 'How numbers show, and how 12,500 or 12.500 is read when you type it.' },
-      { key: 'cents', name: 'Cents', kind: 'segments' },
+      { key: 'numbers', name: translate('Style'), kind: 'chips', note: translate('How numbers show, and how 12,500 or 12.500 is read when you type it.') },
+      { key: 'cents', name: translate('Cents'), kind: 'segments' },
     ],
     dashboard: [
-      { key: 'period', name: 'Opens On', kind: 'segments', note: 'The period its cards show first.' },
+      { key: 'period', name: translate('Opens On'), kind: 'segments', note: translate('The period its cards show first.') },
     ],
   };
 
@@ -153,8 +154,8 @@ const MaxPreferenceChoices = (() => {
     const line = element('div', 'choice-line');
     const name = element('p', 'choice-note');
     name.setAttribute('role', 'status');
-    line.append(name, button('home-panel-action', () => MaxPreferences.surprise(), 'Surprise me'));
-    return { node: line, show: (preferences) => { name.textContent = 'Now: ' + MaxPreferences.nameOf(preferences); } };
+    line.append(name, button('home-panel-action', () => MaxPreferences.surprise(), translate('Surprise me')));
+    return { node: line, show: (preferences) => { name.textContent = translate('Now: {look}', { look: MaxPreferences.nameOf(preferences) }); } };
   }
 
   function ownAccent() {
@@ -162,7 +163,7 @@ const MaxPreferenceChoices = (() => {
     const input = element('input');
     input.type = 'color';
     input.addEventListener('input', () => MaxPreferences.change({ accent: input.value }));
-    label.append(input, element('span', null, 'A color of your own'));
+    label.append(input, element('span', null, translate('A color of your own')));
     return {
       node: label,
       show: ({ accent }) => {
@@ -219,20 +220,22 @@ const MaxPreferenceChoices = (() => {
     const node = element('div', 'setting');
     const line = element('div', 'setting-line');
     const text = element('div', 'setting-text');
-    const status = element('p', 'setting-value', 'Look, reading' + (MaxPreferences.ORIGINAL.cards ? ', numbers and dashboard' : ' and numbers') + ', back to how they came.');
+    // The game has no dashboard, and is in English.
+    const what = MaxPreferences.ORIGINAL.cards ? translate('Look, reading, numbers and dashboard, back to how they came.') : 'Look, reading and numbers, back to how they came.';
+    const status = element('p', 'setting-value', what);
     status.setAttribute('role', 'status');
-    text.append(element('h3', 'setting-name', 'All Preferences'), status);
+    text.append(element('h3', 'setting-name', translate('All Preferences')), status);
     let beforeReset = null;
 
     const reset = button('home-panel-action', () => {
       beforeReset = MaxPreferences.current();
       MaxPreferences.reset();
-      say(true, 'Everything is as it came.');
-    }, 'Reset');
+      say(true, translate('Everything is as it came.'));
+    }, translate('Reset'));
     const undo = button('home-panel-action', () => {
       MaxPreferences.change(beforeReset);
-      say(false, 'Your preferences are back.');
-    }, 'Undo');
+      say(false, translate('Your preferences are back.'));
+    }, translate('Undo'));
     undo.hidden = true;
 
     function say(isReset, message) {

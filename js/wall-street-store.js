@@ -19,6 +19,7 @@
  */
 
 const MaxWallStreetStore = (() => {
+  const { translate } = MaxLanguage;
   const DATABASE_NAME = 'liberty-finance-max-wall-street';
   const DATABASE_VERSION = 1;
   const OVERVIEW_STORE = 'overview';
@@ -110,7 +111,7 @@ const MaxWallStreetStore = (() => {
   // prices: the copy kept stays.
   async function fetchOverview() {
     const overview = await ApiClient.loadMarket('/overview');
-    if (!hasAssets(overview)) throw new Error('Randata has no market data at the moment');
+    if (!hasAssets(overview)) throw new Error(translate('Randata has no market data at the moment'));
     const saved = { overview, fetchedAt: Date.now() };
     await write(OVERVIEW_STORE, OVERVIEW_KEY, saved);
     return { ...saved, isFresh: true };
@@ -142,7 +143,7 @@ const MaxWallStreetStore = (() => {
     }
     try {
       const answer = await ApiClient.loadMarket('/overview/' + encodeURIComponent(symbol));
-      if (!answer) throw new Error('There are no prices for it');
+      if (!answer) throw new Error(translate('There are no prices for it'));
       const entry = { symbol, date: answer.date || [], close: answer.close || [], realClose: answer.real_close || [], fetchedAt: usedAt, usedAt };
       await write(CLOSES_STORE, symbol, entry);
       prune();

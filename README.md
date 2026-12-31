@@ -16,6 +16,7 @@
 - **Incomes, Expenses, Goals and Debts**: what comes in, what goes out and what you are saving for
 - **Wall Street**: indexes, funds, stocks, commodities, crypto and currencies
 - **Main Currency**: every total in the currency you pick, while each amount keeps its own
+- **Languages**: English, German, French, Italian, Spanish and Portuguese, saved in your account. The game is in English
 - **Vaulty**: a game. Move to another city, live on its salary and invest what is left at real market prices, with pretend money. It never touches your own finances
 
 It also installs as an app, from the sign in page. What changed in each version is in [version.txt](version.txt).

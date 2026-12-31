@@ -1,6 +1,6 @@
 /* ===== Max settings (settings.html) =====
  *
- * The user signed in and their data; the look and the other preferences
+ * The user signed in and their data; the look, the language and the other preferences
  * are in js/settings-preferences.js. A setting is a line with what it is now and a button; its form
  * opens under it, one at a time.
  *   - MAIN CURRENCY: the currency the totals show in, and the closed accounts (reopened on the
@@ -25,6 +25,7 @@
  */
 
 (() => {
+  const { translate, translateCount } = MaxLanguage;
   const SIGN_IN_PAGE = 'sign-in.html';
   const MANAGEMENT_PAGE = 'mgmt.html';
   const ANNOUNCEMENT_SECONDS = 4;
@@ -92,7 +93,7 @@
 
   function showRefreshError(error) {
     const message = document.getElementById('refresh-error');
-    message.textContent = error ? 'Could not refresh: ' + error.message : '';
+    message.textContent = error ? translate('Could not refresh: {reason}', { reason: error.message }) : '';
     message.hidden = !error;
   }
 
@@ -111,15 +112,15 @@
     if (!data) return;
     const { user } = data;
     MaxNavigation.showUser(data);
-    document.title = 'Settings · Liberty Finance';
+    document.title = translate('Settings') + ' · Liberty Finance';
     setText('currency-value', user.mainCurrency);
     const closedCount = data.accounts.filter(isClosed).length;
     document.getElementById('closed-accounts-setting').hidden = closedCount === 0;
-    setText('closed-accounts-value', closedCount === 1 ? '1 account, with its history.' : closedCount + ' accounts, with their history.');
+    setText('closed-accounts-value', translateCount(closedCount, '1 account, with its history.', '{count} accounts, with their history.'));
 
     setText('user-name', user.name);
     setText('user-value', user.username + ' · ' + user.email);
-    setText('delete-warning', 'This deletes the login ' + user.username + ' and everything in it: your portfolios, accounts, transactions, incomes, expenses, goals and debts. It is gone at once and cannot be brought back. Export your data first if you may want it.');
+    setText('delete-warning', translate('This deletes the login {username} and everything in it: your portfolios, accounts, transactions, incomes, expenses, goals and debts. It is gone at once and cannot be brought back. Export your data first if you may want it.', { username: user.username }));
 
     document.querySelectorAll('[data-opens]').forEach((button) => {
       const isOpen = button.dataset.opens === openSettingForm;
@@ -152,7 +153,7 @@
   }
 
   function accountsText(count) {
-    return count === 0 ? 'No accounts' : count === 1 ? '1 account' : count + ' accounts';
+    return count === 0 ? translate('No accounts') : translateCount(count, '1 account', '{count} accounts');
   }
 
   function custodianRow(custodian) {
@@ -218,33 +219,33 @@
   async function saveUser() {
     clearErrors(userForm);
     const details = { name: fieldValue(userForm, 'name').trim(), email: fieldValue(userForm, 'email').trim(), username: fieldValue(userForm, 'username').trim() };
-    if (!fieldValue(userForm, 'currentpassword')) return refuse(userForm, 'currentpassword', 'Enter your current password.');
-    const isSaved = await submitSetting(userForm, 'Saving…', async () => {
+    if (!fieldValue(userForm, 'currentpassword')) return refuse(userForm, 'currentpassword', translate('Enter your current password.'));
+    const isSaved = await submitSetting(userForm, translate('Saving…'), async () => {
       data.user = await ApiClient.updateUser(details, fieldValue(userForm, 'currentpassword'));
     });
     if (!isSaved) return;
     openSetting(null);
-    announce(loginStatus, 'Saved. Sign in with ' + data.user.username + ' or ' + data.user.email + '.');
+    announce(loginStatus, translate('Saved. Sign in with {username} or {email}.', { username: data.user.username, email: data.user.email }));
   }
 
   async function savePassword() {
     clearErrors(passwordForm);
     const newPassword = fieldValue(passwordForm, 'newpassword');
-    if (!fieldValue(passwordForm, 'currentpassword')) return refuse(passwordForm, 'currentpassword', 'Enter your current password.');
-    if (newPassword.length < SHORTEST_PASSWORD) return refuse(passwordForm, 'newpassword', 'Enter at least ' + SHORTEST_PASSWORD + ' characters.');
-    if (newPassword !== fieldValue(passwordForm, 'repeatpassword')) return refuse(passwordForm, 'repeatpassword', 'This is not the same as the new password.');
+    if (!fieldValue(passwordForm, 'currentpassword')) return refuse(passwordForm, 'currentpassword', translate('Enter your current password.'));
+    if (newPassword.length < SHORTEST_PASSWORD) return refuse(passwordForm, 'newpassword', translate('Enter at least {count} characters.', { count: SHORTEST_PASSWORD }));
+    if (newPassword !== fieldValue(passwordForm, 'repeatpassword')) return refuse(passwordForm, 'repeatpassword', translate('This is not the same as the new password.'));
     let endedCount = 0;
-    const isSaved = await submitSetting(passwordForm, 'Saving…', async () => {
+    const isSaved = await submitSetting(passwordForm, translate('Saving…'), async () => {
       ({ endedCount } = await ApiClient.changePassword(fieldValue(passwordForm, 'currentpassword'), newPassword));
     });
     if (!isSaved) return;
     openSetting(null);
-    announce(loginStatus, 'Password changed.' + (endedCount ? ' ' + devicesText(endedCount) : ''));
+    announce(loginStatus, translate('Password changed.') + (endedCount ? ' ' + devicesText(endedCount) : ''));
   }
 
   function devicesText(count) {
-    if (count === 0) return 'No other device was signed in.';
-    return count === 1 ? '1 other device was signed out.' : count + ' other devices were signed out.';
+    if (count === 0) return translate('No other device was signed in.');
+    return translateCount(count, '1 other device was signed out.', '{count} other devices were signed out.');
   }
 
   // Runs action() with `button` busy, and says in `where` how it went.
@@ -258,7 +259,7 @@
       announce(where, await action());
     } catch (error) {
       if (error.status === 401) return goToSignIn();
-      announce(where, 'That did not work: ' + error.message);
+      announce(where, translate('That did not work: {reason}', { reason: error.message }));
     } finally {
       changing = false;
       button.disabled = false;
@@ -279,14 +280,14 @@
     link.remove();
     // Once the browser has taken it.
     setTimeout(() => URL.revokeObjectURL(address), 60000);
-    return 'Exported: ' + files.length + ' files in ' + link.download + '.';
+    return translate('Exported: {count} files in {name}.', { count: files.length, name: link.download });
   }
 
   async function deleteEverything() {
     clearErrors(deleteForm);
-    if (fieldValue(deleteForm, 'username').trim().toLowerCase() !== data.user.username.toLowerCase()) return refuse(deleteForm, 'username', 'Type your username, ' + data.user.username + ', to go on.');
-    if (!fieldValue(deleteForm, 'currentpassword')) return refuse(deleteForm, 'currentpassword', 'Enter your current password.');
-    const isDeleted = await submitSetting(deleteForm, 'Deleting…', () => ApiClient.deleteUser(fieldValue(deleteForm, 'currentpassword')));
+    if (fieldValue(deleteForm, 'username').trim().toLowerCase() !== data.user.username.toLowerCase()) return refuse(deleteForm, 'username', translate('Type your username, {username}, to go on.', { username: data.user.username }));
+    if (!fieldValue(deleteForm, 'currentpassword')) return refuse(deleteForm, 'currentpassword', translate('Enter your current password.'));
+    const isDeleted = await submitSetting(deleteForm, translate('Deleting…'), () => ApiClient.deleteUser(fieldValue(deleteForm, 'currentpassword')));
     if (!isDeleted) return;
     goToSignIn();
   }
@@ -295,12 +296,12 @@
 
   async function saveMainCurrency() {
     clearErrors(currencyForm);
-    const isSaved = await submitSetting(currencyForm, 'Saving…', async () => {
+    const isSaved = await submitSetting(currencyForm, translate('Saving…'), async () => {
       data.user = await ApiClient.updateMainCurrency(fieldValue(currencyForm, 'maincurrency'));
     });
     if (!isSaved) return;
     openSetting(null);
-    announce(currencyStatus, 'Saved: your totals show in ' + data.user.mainCurrency + ' now.');
+    announce(currencyStatus, translate('Saved: your totals show in {currency} now.', { currency: data.user.mainCurrency }));
   }
 
   // ==================== Custodians ====================
@@ -309,8 +310,8 @@
     formOpen = true;
     editing = custodian || null;
     clearErrors(form);
-    form.querySelector('.profile-form-title').textContent = custodian ? 'Edit Custodian' : 'New Custodian';
-    form.querySelector('[type="submit"]').textContent = custodian ? 'Save' : 'Add';
+    form.querySelector('.profile-form-title').textContent = custodian ? translate('Edit Custodian') : translate('New Custodian');
+    form.querySelector('[type="submit"]').textContent = custodian ? translate('Save') : translate('Add');
     form.querySelector('[data-delete]').hidden = !custodian;
     form.elements.namedItem('name').value = custodian ? custodian.name : '';
     form.elements.namedItem('notes').value = custodian ? custodian.notes || '' : '';
@@ -335,8 +336,8 @@
     const name = form.elements.namedItem('name').value.trim();
     const notes = form.elements.namedItem('notes').value.trim();
     let message = '';
-    if (!name) message = 'Enter the name of the bank, broker or institution.';
-    else if (custodianNameTaken(name)) message = 'There is already a custodian named ' + name + '.';
+    if (!name) message = translate('Enter the name of the bank, broker or institution.');
+    else if (custodianNameTaken(name)) message = translate('There is already a custodian named {name}.', { name });
     if (message) {
       showErrors(form, { message, fieldErrors: { name: message } });
       form.elements.namedItem('name').focus();
@@ -345,14 +346,14 @@
 
     const changed = editing;
     changing = true;
-    setBusy(form, true, 'Saving…');
+    setBusy(form, true, translate('Saving…'));
     try {
       const saved = changed ? await ApiClient.updateCustodian(changed.id, { name, notes }) : await ApiClient.createCustodian({ name, notes });
       const index = changed ? data.custodians.findIndex((existing) => existing.id === changed.id) : -1;
       if (index >= 0) data.custodians[index] = saved;
       else data.custodians.push(saved);
       closeForm();
-      announce(listStatus, (changed ? 'Saved: ' : 'Added: ') + name + '.');
+      announce(listStatus, changed ? translate('Saved: {name}.', { name }) : translate('Added: {name}.', { name }));
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       if (error.status === 404 && changed) return forget(changed);
@@ -367,14 +368,14 @@
     const custodian = editing;
     if (changing || !custodian) return;
     const count = accountCount(custodian.id);
-    const accountsNote = count === 0 ? '' : count === 1 ? ' Its account stays, without a custodian.' : ' Its ' + count + ' accounts stay, without a custodian.';
-    if (!confirm('Delete the custodian "' + custodian.name + '"?' + accountsNote + '\n\nThis cannot be undone.')) return;
+    const accountsNote = count === 0 ? '' : ' ' + translateCount(count, 'Its account stays, without a custodian.', 'Its {count} accounts stay, without a custodian.');
+    if (!confirm(translate('Delete the custodian "{name}"?', { name: custodian.name }) + accountsNote + '\n\n' + translate('This cannot be undone.'))) return;
 
     const deleteButton = form.querySelector('[data-delete]');
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'Deleting…';
+    deleteButton.textContent = translate('Deleting…');
     try {
       await ApiClient.deleteCustodian(custodian.id);
       forget(custodian);
@@ -394,7 +395,7 @@
     data.custodians = data.custodians.filter((existing) => existing.id !== custodian.id);
     data.accounts = data.accounts.map((account) => (account.custodianId === custodian.id ? { ...account, custodianId: null } : account));
     closeForm();
-    announce(listStatus, 'Deleted: ' + custodian.name + '.');
+    announce(listStatus, translate('Deleted: {name}.', { name: custodian.name }));
   }
 
   // ==================== The key of the management page ====================
@@ -413,11 +414,11 @@
     const key = fieldValue(keyForm, 'key').trim();
     if (!key) return;
     clearErrors(keyForm);
-    setBusy(keyForm, true, 'Checking…');
+    setBusy(keyForm, true, translate('Checking…'));
     const answer = await MaxRandata.checkKey(key);
     setBusy(keyForm, false);
     if (answer !== 'valid') {
-      const message = answer === 'invalid' ? 'Not valid' : 'Cannot be checked now. Try again later.';
+      const message = answer === 'invalid' ? translate('Not valid') : translate('Cannot be checked now. Try again later.');
       return showErrors(keyForm, { message, fieldErrors: { key: message } });
     }
     MaxRandata.saveKey(key, keyForm.elements.namedItem('remember').checked);
@@ -494,8 +495,8 @@
     });
   });
 
-  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'Signing out…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
-  exportButton.addEventListener('click', () => runWith(exportButton, 'Exporting…', dataStatus, exportEverything));
+  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, translate('Signing out…'), loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
+  exportButton.addEventListener('click', () => runWith(exportButton, translate('Exporting…'), dataStatus, exportEverything));
 
   newButton.addEventListener('click', () => {
     if (!data) return;
@@ -525,7 +526,7 @@
   // Signs out even when the server cannot be reached (see ApiClient.logout).
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
-    logoutButton.textContent = 'Signing out…';
+    logoutButton.textContent = translate('Signing out…');
     await MaxPreferencesSync.save();
     await ApiClient.logout();
     goToSignIn();

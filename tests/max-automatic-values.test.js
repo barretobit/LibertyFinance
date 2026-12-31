@@ -3,7 +3,7 @@
 const { loadScripts, assertNear, test, assert } = require('./helpers');
 
 const { MaxMarket, MaxValuation, MaxWallStreetFigures } = loadScripts(
-  ['js/market.js', 'js/valuation.js', 'js/wall-street-figures.js'],
+  ['js/format.js', 'js/market.js', 'js/valuation.js', 'js/wall-street-figures.js'],
   ['MaxMarket', 'MaxValuation', 'MaxWallStreetFigures'],
   { localStorage: {}, fetch: null },
 );

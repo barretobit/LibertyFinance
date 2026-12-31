@@ -16,45 +16,61 @@
  */
 
 const MaxWallStreetFigures = (() => {
+  const { translate } = MaxLanguage;
   const PERIODS = [
-    { key: '1d', label: '1D', name: 'since the day before' },
-    { key: '1w', label: '1W', name: 'over 1 week' },
-    { key: '1m', label: '1M', name: 'over 1 month' },
-    { key: '3m', label: '3M', name: 'over 3 months' },
-    { key: 'ytd', label: 'YTD', name: 'since 1 January' },
-    { key: '1y', label: '1Y', name: 'over 1 year' },
-    { key: '5y', label: '5Y', name: 'over 5 years' },
-    { key: '10y', label: '10Y', name: 'over 10 years' },
+    { key: '1d', label: translate('1D'), name: translate('since the day before') },
+    { key: '1w', label: translate('1W'), name: translate('over 1 week') },
+    { key: '1m', label: translate('1M'), name: translate('over 1 month') },
+    { key: '3m', label: translate('3M'), name: translate('over 3 months') },
+    { key: 'ytd', label: translate('YTD'), name: translate('since 1 January') },
+    { key: '1y', label: translate('1Y'), name: translate('over 1 year') },
+    { key: '5y', label: translate('5Y'), name: translate('over 5 years') },
+    { key: '10y', label: translate('10Y'), name: translate('over 10 years') },
   ];
   // Every period an asset's RETURNS lists (the overview has all of them).
-  const RETURN_PERIODS = ['1d', '1w', '1m', '3m', '6m', 'ytd', '1y', '3y', '5y', '10y'];
+  const RETURN_PERIODS = [
+    { key: '1d', label: translate('1D') },
+    { key: '1w', label: translate('1W') },
+    { key: '1m', label: translate('1M') },
+    { key: '3m', label: translate('3M') },
+    { key: '6m', label: translate('6M') },
+    { key: 'ytd', label: translate('YTD') },
+    { key: '1y', label: translate('1Y') },
+    { key: '3y', label: translate('3Y') },
+    { key: '5y', label: translate('5Y') },
+    { key: '10y', label: translate('10Y') },
+  ];
   // The chart of one asset: calendar days back, YTD from last 31 December, MAX all of it.
   const CHART_PERIODS = [
-    { key: '1m', label: '1M', days: 30 },
-    { key: '3m', label: '3M', days: 91 },
-    { key: 'ytd', label: 'YTD' },
-    { key: '1y', label: '1Y', days: 365 },
-    { key: '5y', label: '5Y', days: 1826 },
-    { key: 'max', label: 'Max' },
+    { key: '1m', label: translate('1M'), days: 30 },
+    { key: '3m', label: translate('3M'), days: 91 },
+    { key: 'ytd', label: translate('YTD') },
+    { key: '1y', label: translate('1Y'), days: 365 },
+    { key: '5y', label: translate('5Y'), days: 1826 },
+    { key: 'max', label: translate('Max') },
   ];
   // The changes a row of the desktop table shows; another period picked takes the place of the
   // one closest to it.
   const TABLE_PERIODS = ['1d', '1m', 'ytd', '1y'];
   const TABLE_PERIOD_REPLACED = { '1w': '1m', '3m': '1m', '5y': '1y', '10y': '1y' };
-  const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const CLASSES = [
-    { key: 'index', label: 'Indexes', one: 'Index' },
-    { key: 'stock', label: 'Stocks', one: 'Stock' },
-    { key: 'etf', label: 'ETFs', one: 'ETF' },
-    { key: 'metal', label: 'Commodities', one: 'Commodity' },
-    { key: 'crypto', label: 'Crypto', one: 'Crypto' },
-    { key: 'fx', label: 'FX', one: 'FX' },
+    { key: 'index', label: translate('Indexes'), one: translate('Index') },
+    { key: 'stock', label: translate('Stocks'), one: translate('Stock') },
+    { key: 'etf', label: translate('ETFs'), one: translate('ETF') },
+    { key: 'metal', label: translate('Commodities'), one: translate('Commodity') },
+    { key: 'crypto', label: translate('Crypto'), one: translate('Crypto') },
+    { key: 'fx', label: translate('FX'), one: translate('FX') },
   ];
   // The classes priced in money: converted to the currency picked.
   const MONEY_CLASSES = ['stock', 'etf', 'metal', 'crypto'];
   // The PULSE cards, in this order (the ones Randata tracks).
   const PULSE_SYMBOLS = ['^GSPC', '^IXIC', '^SSMI', '^STOXX50E', 'GC=F', 'BTC-USD'];
-  const PULSE_NAMES = { '^GSPC': 'S&P 500', '^IXIC': 'Nasdaq', '^SSMI': 'SMI', '^STOXX50E': 'Euro Stoxx 50', 'GC=F': 'Gold', 'BTC-USD': 'Bitcoin' };
+  const PULSE_NAMES = { '^GSPC': 'S&P 500', '^IXIC': 'Nasdaq', '^SSMI': 'SMI', '^STOXX50E': 'Euro Stoxx 50', 'BTC-USD': 'Bitcoin' };
+  // The commodities Randata tracks; the names of companies and funds are the same in every language.
+  const COMMODITY_NAMES = {
+    'GC=F': translate('Gold'), 'SI=F': translate('Silver'), 'PL=F': translate('Platinum'), 'PA=F': translate('Palladium'),
+    'HG=F': translate('Copper'), 'CL=F': translate('Crude Oil (WTI)'),
+  };
   const FEAR_GAUGE_SYMBOL = '^VIX';
   // Stablecoins hold their dollar: never movers.
   const STABLECOINS = ['USDT-USD', 'USDC-USD'];
@@ -98,9 +114,32 @@ const MaxWallStreetFigures = (() => {
     return MONEY_CLASSES.includes(asset.type);
   }
 
+  // The name of a region or a currency in the language of the page, as the browser knows it; null in
+  // English, where Randata's names stay, and for one it does not know.
+  function browserName(type, code) {
+    if (MaxLanguage.isEnglish()) return null;
+    try {
+      const name = new Intl.DisplayNames([MaxLanguage.locale()], { type, fallback: 'none' }).of(code);
+      return name ? MaxLanguage.capitalized(name) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function regionName(region) {
+    return browserName('region', region) || REGION_NAMES[region] || region;
+  }
+
+  // "Euro / US Dollar" in the language of the page.
+  function currencyPairName(asset) {
+    const pair = asset.type === 'fx' ? /^([A-Z]{3})([A-Z]{3})=X$/.exec(asset.symbol) : null;
+    const names = pair ? [browserName('currency', pair[1]), browserName('currency', pair[2])] : [];
+    return names.length && names.every(Boolean) ? names.join(' / ') : null;
+  }
+
   // Its name; Randata's `display` is a short code (BTC, XAU), not a name.
   function nameOf(asset) {
-    return PULSE_NAMES[asset.symbol] || asset.name || asset.display || asset.symbol;
+    return PULSE_NAMES[asset.symbol] || COMMODITY_NAMES[asset.symbol] || currencyPairName(asset) || asset.name || asset.display || asset.symbol;
   }
 
   // What a commodity's price is for, from Randata's unit ("USD per troy ounce"): 'troy ounce',
@@ -246,10 +285,10 @@ const MaxWallStreetFigures = (() => {
   // The VIX level as a mood.
   function fearZone(level) {
     if (level == null || !(level >= 0)) return null;
-    if (level < 15) return { label: 'Calm', tone: 'calm' };
-    if (level < 20) return { label: 'Normal', tone: 'normal' };
-    if (level < 30) return { label: 'Nervous', tone: 'nervous' };
-    return { label: 'Fearful', tone: 'fearful' };
+    if (level < 15) return { label: translate('Calm'), tone: 'calm' };
+    if (level < 20) return { label: translate('Normal'), tone: 'normal' };
+    if (level < 30) return { label: translate('Nervous'), tone: 'nervous' };
+    return { label: translate('Fearful'), tone: 'fearful' };
   }
 
   // Where today's price sits in its 52-week range: 0 (the low) to 1 (the high), or null.
@@ -406,7 +445,7 @@ const MaxWallStreetFigures = (() => {
     if (days <= 45) {
       const step = Math.ceil(points.length / maximumCount);
       return points
-        .map((point, index) => ({ index, label: Number(point.date.substring(8, 10)) + ' ' + MONTH_LABELS[monthOf(point) - 1] }))
+        .map((point, index) => ({ index, label: translate('{day} {month}', { day: Number(point.date.substring(8, 10)), month: MaxFormat.shortMonthName(monthOf(point)) }) }))
         .filter((tick) => tick.index % step === 0);
     }
     const byYear = days > 800;
@@ -415,7 +454,7 @@ const MaxWallStreetFigures = (() => {
     const step = (byYear ? [1, 2, 5, 10] : [1, 2, 3, 6, 12]).find((candidate) => starts.filter((start) => start.number % candidate === 0).length <= maximumCount);
     return starts
       .filter((start) => step && start.number % step === 0)
-      .map(({ index, number }) => ({ index, label: byYear || number % 12 === 0 ? String(yearOf(points[index])) : MONTH_LABELS[number % 12] }));
+      .map(({ index, number }) => ({ index, label: byYear || number % 12 === 0 ? String(yearOf(points[index])) : MaxFormat.shortMonthName((number % 12) + 1) }));
   }
 
   return {
@@ -426,7 +465,7 @@ const MaxWallStreetFigures = (() => {
     PULSE_SYMBOLS,
     FEAR_GAUGE_SYMBOL,
     GRAMS_PER_TROY_OUNCE,
-    REGION_NAMES,
+    regionName,
     regionOf,
     priceCurrencyOf,
     isMoney,

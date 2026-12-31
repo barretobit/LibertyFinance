@@ -6,6 +6,7 @@
  */
 
 const MaxForms = (() => {
+  const { translate } = MaxLanguage;
   // Larger numbers do not fit the API's fields.
   const LARGEST_AMOUNT = 1e15;
 
@@ -149,7 +150,9 @@ const MaxForms = (() => {
     const { decimal } = numberSigns();
     const value = parseNumber(input.value, decimals);
     const hasDecimals = value < 1000;
-    hint.textContent = 'Read as ' + MaxFormat.number(value, hasDecimals ? { minimumFractionDigits: 3 } : {}) + (hasDecimals ? '.' : '. For decimals, type ' + (decimal === ',' ? 'a comma' : 'a point') + '.');
+    const number = MaxFormat.number(value, hasDecimals ? { minimumFractionDigits: 3 } : {});
+    if (hasDecimals) hint.textContent = translate('Read as {number}.', { number });
+    else hint.textContent = decimal === ',' ? translate('Read as {number}. For decimals, type a comma.', { number }) : translate('Read as {number}. For decimals, type a point.', { number });
   }
 
   if (typeof document !== 'undefined') {
@@ -162,9 +165,9 @@ const MaxForms = (() => {
   function setPasswordVisible(button, visible) {
     const input = button.parentElement.querySelector('input');
     input.type = visible ? 'text' : 'password';
-    button.textContent = visible ? 'Hide' : 'Show';
+    button.textContent = visible ? translate('Hide') : translate('Show');
     button.setAttribute('aria-pressed', String(visible));
-    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    button.setAttribute('aria-label', visible ? translate('Hide password') : translate('Show password'));
   }
 
   function connectPasswordReveals(form) {

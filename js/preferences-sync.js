@@ -8,12 +8,17 @@
  *     without a connection, or when the page is left too soon, the next page saves it.
  *   - Something waiting here goes before what the login has.
  *   - Choices from before version 2.35 were never in a login: the first device that has some saves them.
+ *   - The language is one of the account's choices. The one of the login goes before what this browser
+ *     had (js/language.js), except one that was picked in this visit, or before creating the account.
  *
  * Nothing here is worth a message: whatever fails, the page has the look this browser kept.
  */
 
 const MaxPreferencesSync = (() => {
-  const PATH = document.documentElement.dataset.app === 'game' ? '/game/style' : '/style';
+  const isGame = document.documentElement.dataset.app === 'game';
+  const PATH = isGame ? '/game/style' : '/style';
+  // There js/app.js calls signedIn().
+  const isSignInPage = Boolean(document.getElementById('form-login'));
   // Somebody trying out looks makes many changes: the last one is saved.
   const SAVE_AFTER = 800;
   // Signing in waits this long for the look, not longer.
@@ -38,7 +43,21 @@ const MaxPreferencesSync = (() => {
     return queue;
   }
 
-  async function load() {
+  // The page in the language of the login. isNewLogin: it was created a moment ago.
+  async function matchLanguage(isNewLogin) {
+    if (isGame) return;
+    const { language } = MaxPreferences.current();
+    const pickedHere = MaxLanguage.picked();
+    if (pickedHere && pickedHere !== language && (isNewLogin || MaxLanguage.isWaiting())) {
+      MaxPreferences.change({ language: pickedHere });
+      await save();
+    } else if (language && (await MaxLanguage.follow(language)) && !isSignInPage) {
+      location.reload();
+    }
+    MaxLanguage.markSaved();
+  }
+
+  async function load(isNewLogin = false) {
     if (!ApiClient.hasSession()) return;
     if (MaxPreferences.isWaiting()) return save();
     try {
@@ -46,8 +65,9 @@ const MaxPreferencesSync = (() => {
       // Changed here while the answer was on its way.
       if (MaxPreferences.isWaiting()) return;
       const isNew = Object.keys(style || {}).length === 0;
-      if (isNew && MaxPreferences.markNeverSaved()) return save();
-      MaxPreferences.takeOver(style);
+      if (isNew && MaxPreferences.markNeverSaved()) await save();
+      else MaxPreferences.takeOver(style);
+      await matchLanguage(isNewLogin);
     } catch (error) {
       // as this browser kept it
     }
@@ -55,9 +75,9 @@ const MaxPreferencesSync = (() => {
 
   // Right after signing in: with the look of this login to the next page. What the login before
   // left waiting in this browser is not for this one.
-  function signedIn() {
+  function signedIn(isNewLogin) {
     MaxPreferences.dropWaiting();
-    return Promise.race([load(), new Promise((resolve) => setTimeout(resolve, SIGN_IN_WAITS))]);
+    return Promise.race([load(isNewLogin), new Promise((resolve) => setTimeout(resolve, SIGN_IN_WAITS))]);
   }
 
   MaxPreferences.onChange((preferences, isOwnChange) => {
@@ -70,8 +90,7 @@ const MaxPreferencesSync = (() => {
   });
   window.addEventListener('online', save);
 
-  // On the sign in page js/app.js calls signedIn().
-  if (!document.getElementById('form-login')) load();
+  if (!isSignInPage) load();
 
   return { save, signedIn };
 })();

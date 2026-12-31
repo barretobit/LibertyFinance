@@ -19,14 +19,15 @@
  */
 
 const MaxAssets = (() => {
+  const { translate } = MaxLanguage;
   const REAL_ESTATE = 'Real Estate';
   // What a year does to the value: the choices of the form.
   const YEARLY_CHANGES = [
-    ['same', 'Stays the same'],
-    ['loses', 'Loses'],
-    ['gains', 'Gains'],
+    ['same', translate('Stays the same')],
+    ['loses', translate('Loses')],
+    ['gains', translate('Gains')],
   ];
-  const ENTRY_NAMES = { value: 'Value', mortgage: 'Balance', sale: 'Sale' };
+  const ENTRY_NAMES = { value: translate('Value'), mortgage: translate('Balance') };
 
   // ----- What is there -----
 
@@ -113,27 +114,27 @@ const MaxAssets = (() => {
     const fieldErrors = {};
     const { name, purchaseDate, purchaseValue, buyingCosts, yearlyPercent, ownership } = input;
 
-    if (!name) fieldErrors.name = 'Enter a name for the asset.';
-    if (!(purchaseValue > 0)) fieldErrors.purchasevalue = 'Enter the full price, above 0, for example 25000.';
+    if (!name) fieldErrors.name = translate('Enter a name for the asset.');
+    if (!(purchaseValue > 0)) fieldErrors.purchasevalue = translate('Enter the full price, above 0, for example 25000.');
 
     // Those it was bought with move with the purchase.
     const moving = existing ? balancesAtPurchase(existing, entries) : [];
     const staying = entries.filter((entry) => !moving.includes(entry));
     const firstEntryDate = staying.reduce((first, entry) => (!first || entry.date < first ? entry.date : first), null);
-    if (!purchaseDate) fieldErrors.purchasedate = 'Pick the day it was bought.';
+    if (!purchaseDate) fieldErrors.purchasedate = translate('Pick the day it was bought.');
     else if (!existing || existing.purchaseDate !== purchaseDate) {
-      if (purchaseDate > today) fieldErrors.purchasedate = 'Pick today or an earlier day.';
-      else if (existing && existing.saleDate && purchaseDate > existing.saleDate) fieldErrors.purchasedate = 'It was sold on ' + day(existing.saleDate) + '. Pick that day or an earlier one.';
-      else if (firstEntryDate && purchaseDate > firstEntryDate) fieldErrors.purchasedate = 'Its history starts on ' + day(firstEntryDate) + '. Pick that day or an earlier one.';
+      if (purchaseDate > today) fieldErrors.purchasedate = translate('Pick today or an earlier day.');
+      else if (existing && existing.saleDate && purchaseDate > existing.saleDate) fieldErrors.purchasedate = translate('It was sold on {day}. Pick that day or an earlier one.', { day: day(existing.saleDate) });
+      else if (firstEntryDate && purchaseDate > firstEntryDate) fieldErrors.purchasedate = translate('Its history starts on {day}. Pick that day or an earlier one.', { day: day(firstEntryDate) });
       else if (moving.some((balance) => staying.some((entry) => entry.kind === 'mortgage' && entry.loanId === balance.loanId && entry.date === purchaseDate))) {
-        fieldErrors.purchasedate = 'A mortgage has another balance on that day. Pick an earlier day.';
+        fieldErrors.purchasedate = translate('A mortgage has another balance on that day. Pick an earlier day.');
       }
     }
 
-    if (Number.isNaN(buyingCosts)) fieldErrors.buyingcosts = 'Enter the costs from 0 up, or leave it empty.';
+    if (Number.isNaN(buyingCosts)) fieldErrors.buyingcosts = translate('Enter the costs from 0 up, or leave it empty.');
     const changes = input.yearlyChange !== 'same';
-    if (changes && !(yearlyPercent > 0 && yearlyPercent <= 100)) fieldErrors.yearlypercent = 'Enter a percent above 0, at most 100, or pick “Stays the same”.';
-    if (!(ownership > 0 && ownership <= 100)) fieldErrors.ownership = 'Enter your share as a percent above 0, at most 100.';
+    if (changes && !(yearlyPercent > 0 && yearlyPercent <= 100)) fieldErrors.yearlypercent = translate('Enter a percent above 0, at most 100, or pick “Stays the same”.');
+    if (!(ownership > 0 && ownership <= 100)) fieldErrors.ownership = translate('Enter your share as a percent above 0, at most 100.');
     if (Object.keys(fieldErrors).length) return { fieldErrors };
 
     return {
@@ -155,10 +156,10 @@ const MaxAssets = (() => {
 
   // What is wrong with the first balance's date, a value's or the sale's: a message, or null.
   function dateError(asset, kind, date, { today, day }) {
-    if (!date) return 'Pick a day.';
-    if (date > today) return 'Pick today or an earlier day.';
-    if (date < asset.purchaseDate) return 'It was bought on ' + day(asset.purchaseDate) + '. Pick that day or a later one.';
-    if (kind !== 'sale' && asset.saleDate && date >= asset.saleDate) return 'It was sold on ' + day(asset.saleDate) + '. Pick an earlier day.';
+    if (!date) return translate('Pick a day.');
+    if (date > today) return translate('Pick today or an earlier day.');
+    if (date < asset.purchaseDate) return translate('It was bought on {day}. Pick that day or a later one.', { day: day(asset.purchaseDate) });
+    if (kind !== 'sale' && asset.saleDate && date >= asset.saleDate) return translate('It was sold on {day}. Pick an earlier day.', { day: day(asset.saleDate) });
     return null;
   }
 
@@ -169,17 +170,17 @@ const MaxAssets = (() => {
   function buildLoan(asset, input, { existing = null, owed = 0, today, day = String }) {
     const fieldErrors = {};
     const { name, amount, date, goesDown, ratePercent, monthlyPayment } = input;
-    if (!name) fieldErrors.name = 'Enter a name for the mortgage.';
+    if (!name) fieldErrors.name = translate('Enter a name for the mortgage.');
     if (!existing) {
-      if (!(amount > 0)) fieldErrors.amount = 'Enter what is owed, above 0, for example 500000.';
+      if (!(amount > 0)) fieldErrors.amount = translate('Enter what is owed, above 0, for example 500000.');
       const wrongDate = dateError(asset, 'mortgage', date, { today, day });
       if (wrongDate) fieldErrors.date = wrongDate;
     }
     if (goesDown) {
-      if (!(ratePercent >= 0 && ratePercent <= 100) || ratePercent == null) fieldErrors.rate = 'Enter the rate of a year, from 0 to 100, for example 1.8.';
-      if (!(monthlyPayment > 0)) fieldErrors.payment = 'Enter what you pay a month, above 0.';
+      if (!(ratePercent >= 0 && ratePercent <= 100) || ratePercent == null) fieldErrors.rate = translate('Enter the rate of a year, from 0 to 100, for example 1.8.');
+      if (!(monthlyPayment > 0)) fieldErrors.payment = translate('Enter what you pay a month, above 0.');
       else if (!fieldErrors.rate && monthlyPayment <= ((existing ? owed : amount || 0) * ratePercent) / 1200) {
-        fieldErrors.payment = 'This only covers the interest, so the debt would not go down. Enter the whole payment, or pick No above.';
+        fieldErrors.payment = translate('This only covers the interest, so the debt would not go down. Enter the whole payment, or pick No above.');
       }
     }
     if (Object.keys(fieldErrors).length) return { fieldErrors };
@@ -197,11 +198,11 @@ const MaxAssets = (() => {
     const fieldErrors = {};
     const { date, amount, loanId = null } = input;
     const isSameLine = (entry) => entry.kind === kind && (kind !== 'mortgage' || (entry.loanId || null) === loanId);
-    if (amount == null || Number.isNaN(amount)) fieldErrors.amount = 'Enter an amount from 0 up, for example 25000.';
+    if (amount == null || Number.isNaN(amount)) fieldErrors.amount = translate('Enter an amount from 0 up, for example 25000.');
     const wrongDate = date && existing && existing.date === date ? null : dateError(asset, kind, date, { today, day });
     if (wrongDate) fieldErrors.date = wrongDate;
     else if (kind !== 'sale' && entries.some((entry) => isSameLine(entry) && entry.date === date && !(existing && existing.id === entry.id))) {
-      fieldErrors.date = 'There is a ' + ENTRY_NAMES[kind].toLowerCase() + ' on that day already. Change that one, or pick another day.';
+      fieldErrors.date = kind === 'value' ? translate('There is a value on that day already. Change that one, or pick another day.') : translate('There is a balance on that day already. Change that one, or pick another day.');
     }
     return Object.keys(fieldErrors).length ? { fieldErrors } : { date, amount };
   }

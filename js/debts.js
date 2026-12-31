@@ -13,6 +13,7 @@
  */
 
 (() => {
+  const { translate } = MaxLanguage;
   const SIGN_IN_PAGE = 'sign-in.html';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
   const ANNOUNCEMENT_SECONDS = 4;
@@ -72,7 +73,7 @@
 
   function showRefreshError(error) {
     const message = document.getElementById('refresh-error');
-    message.textContent = error ? 'Could not refresh: ' + error.message : '';
+    message.textContent = error ? translate('Could not refresh: {reason}', { reason: error.message }) : '';
     message.hidden = !error;
   }
 
@@ -106,7 +107,7 @@
     if (!data) return;
     const mainCurrency = data.user.mainCurrency;
     MaxNavigation.showUser(data);
-    document.title = 'Debts · Liberty Finance';
+    document.title = translate('Debts') + ' · Liberty Finance';
 
     missingRates.clear();
     let owe = 0;
@@ -134,9 +135,9 @@
       side.style.flexGrow = String(amount / (owe + owed || 1));
     });
     const items = [
-      ['I owe', money(owe, mainCurrency, withoutCents), owe > 0 ? 'amount-out' : ''],
-      ['Owed to me', money(owed, mainCurrency, withoutCents), owed > 0 ? 'amount-in' : ''],
-      ['Balance', signedMoney(balance, mainCurrency, withoutCents), balance > 0 ? 'amount-in' : balance < 0 ? 'amount-out' : ''],
+      [translate('I owe'), money(owe, mainCurrency, withoutCents), owe > 0 ? 'amount-out' : ''],
+      [translate('Owed to me'), money(owed, mainCurrency, withoutCents), owed > 0 ? 'amount-in' : ''],
+      [translate('Balance'), signedMoney(balance, mainCurrency, withoutCents), balance > 0 ? 'amount-in' : balance < 0 ? 'amount-out' : ''],
     ];
     figures.replaceChildren(
       ...items.map(([label, value, className]) => {
@@ -153,9 +154,9 @@
     let message = '';
     const needsRates = data.debts.some((debt) => debt.currency !== data.user.mainCurrency);
     if (needsRates) {
-      if (ratesState === 'loading' && !rates) message = 'Loading exchange rates… Other currencies count 1:1 until then.';
-      else if (!rates) message = 'Exchange rates could not be loaded: other currencies count 1:1.';
-      else if (missingRates.size) message = 'No rate for ' + [...missingRates].join(', ') + ': counted 1:1.';
+      if (ratesState === 'loading' && !rates) message = translate('Loading exchange rates… Other currencies count 1:1 until then.');
+      else if (!rates) message = translate('Exchange rates could not be loaded: other currencies count 1:1.');
+      else if (missingRates.size) message = translate('No rate for {currencies}: counted 1:1.', { currencies: [...missingRates].join(', ') });
     }
     ratesStatus.textContent = message;
     ratesStatus.hidden = !message;
@@ -195,8 +196,8 @@
     const owe = data.debts.filter((debt) => !isOwedToMe(debt)).sort(latestFirst);
     const owed = data.debts.filter(isOwedToMe).sort(latestFirst);
     const groups = [];
-    if (owe.length) groups.push(group('I owe', owe));
-    if (owed.length) groups.push(group('Owed to me', owed));
+    if (owe.length) groups.push(group(translate('I owe'), owe));
+    if (owed.length) groups.push(group(translate('Owed to me'), owed));
     list.replaceChildren(...groups);
     listEmpty.hidden = data.debts.length > 0;
   }
@@ -217,8 +218,8 @@
     editing = debt || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = debt ? 'Edit Debt' : 'New Debt';
-    form.querySelector('[type="submit"]').textContent = debt ? 'Save' : 'Add';
+    form.querySelector('.profile-form-title').textContent = debt ? translate('Edit Debt') : translate('New Debt');
+    form.querySelector('[type="submit"]').textContent = debt ? translate('Save') : translate('Add');
     form.querySelector('[data-delete]').hidden = !debt;
     const fields = form.elements;
     fields.namedItem('direction').value = debt ? (isOwedToMe(debt) ? 'owed' : 'owe') : 'owe';
@@ -251,9 +252,9 @@
     const description = fields.namedItem('description').value.trim();
     const amount = parseAmount(fields.namedItem('amount').value);
     const date = fields.namedItem('date').value;
-    if (!description) fieldErrors.description = 'Enter what the debt is for.';
-    if (amount === null) fieldErrors.amount = 'Enter an amount above 0, for example 1250.50.';
-    if (!date) fieldErrors.date = 'Pick the date of the debt.';
+    if (!description) fieldErrors.description = translate('Enter what the debt is for.');
+    if (amount === null) fieldErrors.amount = translate('Enter an amount above 0, for example 1250.50.');
+    if (!date) fieldErrors.date = translate('Pick the date of the debt.');
     if (Object.keys(fieldErrors).length) return { fieldErrors };
     return {
       debt: {
@@ -273,21 +274,21 @@
     clearErrors(form);
     const { debt, fieldErrors } = debtFromForm();
     if (fieldErrors) {
-      showErrors(form, { message: 'Please check the highlighted fields.', fieldErrors });
+      showErrors(form, { message: translate('Please check the highlighted fields.'), fieldErrors });
       form.elements.namedItem(Object.keys(fieldErrors)[0]).focus();
       return;
     }
 
     const changed = editing;
     changing = true;
-    setBusy(form, true, 'Saving…');
+    setBusy(form, true, translate('Saving…'));
     try {
       const saved = changed ? await ApiClient.updateDebt(changed.id, debt) : await ApiClient.createDebt(debt);
       const index = changed ? data.debts.findIndex((existing) => existing.id === changed.id) : -1;
       if (index >= 0) data.debts[index] = saved;
       else data.debts.push(saved);
       closeForm();
-      announce((changed ? 'Saved: ' : 'Added: ') + debt.description + '.');
+      announce(changed ? translate('Saved: {name}.', { name: debt.description }) : translate('Added: {name}.', { name: debt.description }));
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       showErrors(form, error);
@@ -300,13 +301,13 @@
   async function remove() {
     const debt = editing;
     if (changing || !debt) return;
-    if (!confirm('Delete the debt "' + debt.description + '"?\n\nThis cannot be undone.')) return;
+    if (!confirm(translate('Delete the debt "{name}"?', { name: debt.description }) + '\n\n' + translate('This cannot be undone.'))) return;
 
     const deleteButton = form.querySelector('[data-delete]');
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'Deleting…';
+    deleteButton.textContent = translate('Deleting…');
     try {
       await ApiClient.deleteDebt(debt.id);
       forget(debt);
@@ -325,7 +326,7 @@
   function forget(debt) {
     data.debts = data.debts.filter((existing) => existing.id !== debt.id);
     closeForm();
-    announce('Deleted: ' + debt.description + '.');
+    announce(translate('Deleted: {name}.', { name: debt.description }));
   }
 
   // ==================== Loading ====================

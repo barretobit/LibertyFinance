@@ -28,6 +28,7 @@
  */
 
 (() => {
+  const { translate, translateCount } = MaxLanguage;
   const SIGN_IN_PAGE = 'sign-in.html';
   const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'JPY'];
   // The expense form offers the years from this many before the current one to the next one.
@@ -36,11 +37,11 @@
   // Amounts are stored with 4 decimals at most.
   const AMOUNT_DECIMALS = 4;
   const PAYMENT_MONTH_HINTS = {
-    yearly: 'Spread: a twelfth counts every month.',
-    once: 'Paid a single time. Copy to the next year leaves it out.',
+    yearly: translate('Spread: a twelfth counts every month.'),
+    once: translate('Paid a single time. Copy to the next year leaves it out.'),
   };
 
-  const { localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, monthName } = MaxFormat;
+  const { localToday, smallestShown, money, signedMoney, percent, signedPercent, dayLabel, monthTitle, shortMonthName, shortMonthTitle, monthOfYear } = MaxFormat;
   const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, numberText } = MaxForms;
 
   // 'incomes' or 'expenses': the page this is, and the API collection it shows.
@@ -137,7 +138,7 @@
   // error: why a refresh failed, or null to hide the message.
   function showRefreshError(error) {
     const message = document.getElementById('refresh-error');
-    message.textContent = error ? 'Could not refresh: ' + error.message : '';
+    message.textContent = error ? translate('Could not refresh: {reason}', { reason: error.message }) : '';
     message.hidden = !error;
   }
 
@@ -177,7 +178,7 @@
     if (!data) return;
     const mainCurrency = data.user.mainCurrency;
     MaxNavigation.showUser(data);
-    document.title = (isIncomes ? 'Incomes' : 'Expenses') + ' · Liberty Finance';
+    document.title = (isIncomes ? translate('Incomes') : translate('Expenses')) + ' · Liberty Finance';
 
     const range = yearRange();
     yearLabel.textContent = String(year);
@@ -189,7 +190,7 @@
     renderMonths(result, mainCurrency);
     renderRatesStatus(result);
 
-    listHeading.textContent = (isIncomes ? 'Incomes ' : 'Expenses ') + year;
+    listHeading.textContent = isIncomes ? translate('Incomes {year}', { year }) : translate('Expenses {year}', { year });
     newButton.setAttribute('aria-expanded', String(formOpen && !editing));
     if (isIncomes) renderIncomes(result);
     else renderExpenses(result);
@@ -205,15 +206,15 @@
   function renderFigures(result, mainCurrency) {
     const withoutCents = { cents: false };
     const previousYear = year - 1;
-    let compared = 'vs ' + previousYear;
+    let comparedWith = String(previousYear);
     if (isIncomes && result.comparedMonths < 12) {
-      const lastMonth = monthName(result.comparedMonths).substring(0, 3);
-      compared = 'vs ' + (result.comparedMonths === 1 ? lastMonth : 'Jan–' + lastMonth) + ' ' + previousYear;
+      const lastMonth = shortMonthName(result.comparedMonths);
+      comparedWith = (result.comparedMonths === 1 ? lastMonth : shortMonthName(1) + '–' + lastMonth) + ' ' + previousYear;
     }
     const figures = isIncomes
-      ? [['Total', money(result.total, mainCurrency, withoutCents)], ['A Month', money(result.perMonth, mainCurrency, withoutCents), 'On average, over the months with an income']]
-      : [['A Year', money(result.total, mainCurrency, withoutCents)], ['A Month', money(result.perMonth, mainCurrency, withoutCents), 'On average: the year ÷ 12']];
-    figures.push([compared, changeText(result.change, mainCurrency)]);
+      ? [[translate('Total'), money(result.total, mainCurrency, withoutCents)], [translate('A Month'), money(result.perMonth, mainCurrency, withoutCents), translate('On average, over the months with an income')]]
+      : [[translate('A Year'), money(result.total, mainCurrency, withoutCents)], [translate('A Month'), money(result.perMonth, mainCurrency, withoutCents), translate('On average: the year ÷ 12')]];
+    figures.push([translate('vs {period}', { period: comparedWith }), changeText(result.change, mainCurrency)]);
 
     yearFigures.replaceChildren(
       ...figures.map(([label, value, hint], index) => {
@@ -237,8 +238,8 @@
     monthAmounts = result.byMonth;
     document.getElementById('year-months').hidden = !(Math.max(...monthAmounts) > 0);
     const monthsPast = year < currentYear() ? 12 : year > currentYear() ? 0 : currentMonthNumber();
-    const texts = monthAmounts.map((amount, index) => monthName(index + 1) + ' ' + money(amount, mainCurrency, { cents: false }));
-    yearChart.draw(monthAmounts, monthsPast, (isIncomes ? 'Incomes ' : 'Expenses ') + year + ' by month: ' + texts.join(', '));
+    const months = monthAmounts.map((amount, index) => MaxFormat.monthName(index + 1) + ' ' + money(amount, mainCurrency, { cents: false })).join(', ');
+    yearChart.draw(monthAmounts, monthsPast, isIncomes ? translate('Incomes {year} by month: {months}', { year, months }) : translate('Expenses {year} by month: {months}', { year, months }));
     showMonth(null);
   }
 
@@ -246,7 +247,7 @@
   function showMonth(index) {
     if (!data || !monthAmounts.length) return;
     const shown = index === null ? monthAmounts.indexOf(Math.max(...monthAmounts)) : index;
-    document.getElementById('year-months-name').textContent = (index === null ? 'Highest: ' : '') + monthName(shown + 1);
+    document.getElementById('year-months-name').textContent = index === null ? translate('Highest: {month}', { month: monthTitle(shown + 1) }) : monthTitle(shown + 1);
     document.getElementById('year-months-amount').textContent = money(monthAmounts[shown], data.user.mainCurrency, { cents: false });
   }
 
@@ -254,9 +255,9 @@
   function renderRatesStatus(result) {
     let message = '';
     if (result.needsRates) {
-      if (ratesState === 'loading' && !rates) message = 'Loading exchange rates… Other currencies count 1:1 until then.';
-      else if (!rates) message = 'Exchange rates could not be loaded: other currencies count 1:1.';
-      else if (result.missingRates.length) message = 'No rate for ' + result.missingRates.join(', ') + ': counted 1:1.';
+      if (ratesState === 'loading' && !rates) message = translate('Loading exchange rates… Other currencies count 1:1 until then.');
+      else if (!rates) message = translate('Exchange rates could not be loaded: other currencies count 1:1.');
+      else if (result.missingRates.length) message = translate('No rate for {currencies}: counted 1:1.', { currencies: result.missingRates.join(', ') });
     }
     ratesStatus.textContent = message;
     ratesStatus.hidden = !message;
@@ -276,12 +277,6 @@
     return row;
   }
 
-  // 'YYYY-MM' as in a sentence: "December 2026".
-  function monthInText(month) {
-    const name = monthName(Number(month.substring(5, 7)));
-    return name + ' ' + month.substring(0, 4);
-  }
-
   function withNotes(meta, notes) {
     return notes ? meta + ' · ' + notes : meta;
   }
@@ -290,9 +285,9 @@
     list.replaceChildren(
       ...result.months.map((month) => {
         const group = element('li', 'income-month');
-        const fullName = monthName(Number(month.month.substring(5, 7)));
-        const name = element('h3', 'income-month-name', fullName.substring(0, 3));
-        name.setAttribute('aria-label', fullName);
+        const monthNumber = Number(month.month.substring(5, 7));
+        const name = element('h3', 'income-month-name', shortMonthTitle(monthNumber));
+        name.setAttribute('aria-label', monthTitle(monthNumber));
         const rows = element('ul', 'income-rows');
         rows.append(
           ...month.incomes.map((income) => {
@@ -306,29 +301,29 @@
         // The total says something new only with several incomes, or one in another currency.
         if (month.incomes.length > 1 || month.incomes[0].currency !== result.mainCurrency) {
           const total = element('li', 'income-total');
-          total.append(element('span', '', 'Total'), element('span', '', money(month.total, result.mainCurrency)));
+          total.append(element('span', '', translate('Total')), element('span', '', money(month.total, result.mainCurrency)));
           rows.append(total);
         }
         group.append(name, rows);
         return group;
       }),
     );
-    listEmpty.textContent = 'No income recorded in ' + year + '.';
+    listEmpty.textContent = translate('No income recorded in {year}.', { year });
     listEmpty.hidden = result.months.length > 0;
   }
 
   function renderExpenses(result) {
     list.replaceChildren(
       ...result.expenses.map((expense) => {
-        const paidIn = expense.paymentMonth ? monthName(expense.paymentMonth) : 'Spread';
-        const when = expense.frequency === 'monthly' ? 'Monthly' : (isRecurring(expense) ? 'Yearly · ' : 'Once · ') + paidIn;
+        const paidIn = expense.paymentMonth ? monthTitle(expense.paymentMonth) : translate('Spread');
+        const when = expense.frequency === 'monthly' ? translate('Monthly') : (isRecurring(expense) ? translate('Yearly') : translate('Once')) + ' · ' + paidIn;
         const text = element('span', 'money-row-text');
         text.append(element('span', 'money-row-name', expense.description), element('span', 'money-row-meta', withNotes(when, expense.notes)));
         // The amount, and how much of the year's plan it is; a line under them is as long.
         const amount = element('span', 'money-row-amount', money(expense.amount, expense.currency));
         const partOfYear = result.total > 0 ? expense.yearlyCost / result.total : 0;
         const share = element('span', 'money-row-share', percent(partOfYear * 100));
-        share.title = 'Of the year';
+        share.title = translate('Of the year');
         if (partOfYear > 0) amount.append(share);
         const row = itemRow(expense, 'money-row money-row-shared', text, amount);
         row.firstChild.style.setProperty('--share', String(partOfYear));
@@ -336,10 +331,10 @@
       }),
     );
     const standInYear = standInYearOf(year);
-    listEmpty.textContent = 'No expense planned for ' + year + (standInYear ? ' yet: those of ' + standInYear + ' count until you add one.' : '.');
+    listEmpty.textContent = standInYear ? translate('No expense planned for {year} yet: those of {planYear} count until you add one.', { year, planYear: standInYear }) : translate('No expense planned for {year}.', { year });
     listEmpty.hidden = result.expenses.length > 0;
     copyButton.hidden = !standInYear && !result.expenses.some(isRecurring);
-    if (!changing) copyButton.textContent = standInYear ? 'Copy from ' + standInYear : 'Copy to ' + (year + 1);
+    if (!changing) copyButton.textContent = standInYear ? translate('Copy from {year}', { year: standInYear }) : translate('Copy to {year}', { year: year + 1 });
   }
 
   // The year whose monthly and yearly expenses count for `someYear` while it has none of its own,
@@ -370,8 +365,8 @@
     frequencyButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.frequency === value)));
     paymentMonthField.hidden = value === 'monthly';
     const months = [];
-    for (let monthNumber = 1; monthNumber <= 12; monthNumber++) months.push([String(monthNumber), monthName(monthNumber)]);
-    fillSelect(paymentMonthSelect, value === 'yearly' ? [['', 'Spread over the year'], ...months] : months);
+    for (let monthNumber = 1; monthNumber <= 12; monthNumber++) months.push([String(monthNumber), monthTitle(monthNumber)]);
+    fillSelect(paymentMonthSelect, value === 'yearly' ? [['', translate('Spread over the year')], ...months] : months);
     paymentMonthSelect.value = picked || (value === 'once' ? String(currentMonthNumber()) : '');
     paymentMonthHint.textContent = PAYMENT_MONTH_HINTS[value] || '';
   }
@@ -399,8 +394,9 @@
     editing = item || null;
     clearErrors(form);
     showListError('');
-    form.querySelector('.profile-form-title').textContent = (item ? 'Edit ' : 'New ') + (isIncomes ? 'Income' : 'Expense');
-    form.querySelector('[type="submit"]').textContent = item ? 'Save' : 'Add';
+    if (isIncomes) form.querySelector('.profile-form-title').textContent = item ? translate('Edit Income') : translate('New Income');
+    else form.querySelector('.profile-form-title').textContent = item ? translate('Edit Expense') : translate('New Expense');
+    form.querySelector('[type="submit"]').textContent = item ? translate('Save') : translate('Add');
     form.querySelector('[data-delete]').hidden = !item;
     const fields = form.elements;
     setCurrency(fields.namedItem('currency'), item ? item.currency : data.user.mainCurrency);
@@ -414,7 +410,7 @@
       // Luc can record an income for a month without its day: it keeps its month until a day is picked.
       const hint = document.getElementById('income-date-hint');
       hint.hidden = !(item && !item.date);
-      if (item && !item.date) hint.textContent = 'No day was recorded: it counts in ' + monthInText(item.month) + ' while the date stays empty.';
+      if (item && !item.date) hint.textContent = translate('No day was recorded: it counts in {month} while the date stays empty.', { month: monthOfYear(item.month) });
     } else {
       fields.namedItem('description').value = item ? item.description : '';
       setFrequency(item ? item.frequency : 'monthly', item ? item.paymentMonth : null);
@@ -447,7 +443,7 @@
 
   // Shows the field messages and puts the cursor in the first field that has one.
   function refuse(fieldErrors) {
-    showErrors(form, { message: 'Please check the highlighted fields.', fieldErrors });
+    showErrors(form, { message: translate('Please check the highlighted fields.'), fieldErrors });
     const first = Object.keys(fieldErrors)[0];
     form.elements.namedItem(first).focus();
   }
@@ -458,9 +454,9 @@
     const fieldErrors = {};
     const source = fields.namedItem('source').value.trim();
     const amount = parseAmount(fields.namedItem('amount').value);
-    if (!source) fieldErrors.source = 'Enter where the income comes from.';
-    if (amount === null) fieldErrors.amount = 'Enter an amount above 0, for example 1250.50.';
-    if (!date && !(editing && !editing.date)) fieldErrors.date = 'Pick the day the income came in.';
+    if (!source) fieldErrors.source = translate('Enter where the income comes from.');
+    if (amount === null) fieldErrors.amount = translate('Enter an amount above 0, for example 1250.50.');
+    if (!date && !(editing && !editing.date)) fieldErrors.date = translate('Pick the day the income came in.');
     if (Object.keys(fieldErrors).length) return { fieldErrors };
     const income = {
       month: date ? date.substring(0, 7) : editing.month,
@@ -479,9 +475,9 @@
     const description = fields.namedItem('description').value.trim();
     const amount = parseAmount(fields.namedItem('amount').value);
     const paymentMonth = frequency === 'monthly' ? null : Number(fields.namedItem('paymentmonth').value) || null;
-    if (!description) fieldErrors.description = 'Enter what the expense is for.';
-    if (amount === null) fieldErrors.amount = 'Enter an amount above 0, for example 1250.50.';
-    if (frequency === 'once' && !paymentMonth) fieldErrors.paymentmonth = 'Pick the month it is paid in.';
+    if (!description) fieldErrors.description = translate('Enter what the expense is for.');
+    if (amount === null) fieldErrors.amount = translate('Enter an amount above 0, for example 1250.50.');
+    if (frequency === 'once' && !paymentMonth) fieldErrors.paymentmonth = translate('Pick the month it is paid in.');
     if (Object.keys(fieldErrors).length) return { fieldErrors };
     const expense = {
       year: Number(fields.namedItem('year').value),
@@ -508,10 +504,12 @@
     const copiesToo =
       recurring.length > 0 &&
       confirm(
-        'Copy the ' + expensesText(recurring.length) + ' of ' + standInYear + ' to ' + item.year + ' too?\n\n' + item.year + ' has no plan yet, so those of ' + standInYear + ' count for it. Once you add "' + name + '", only what is planned for ' + item.year + ' does.',
+        translateCount(recurring.length, 'Copy the expense of {planYear} to {year} too?', 'Copy the {count} expenses of {planYear} to {year} too?', { planYear: standInYear, year: item.year }) +
+          '\n\n' +
+          translate('{year} has no plan yet, so those of {planYear} count for it. Once you add "{name}", only what is planned for {year} does.', { planYear: standInYear, year: item.year, name }),
       );
     changing = true;
-    setBusy(form, true, 'Saving…');
+    setBusy(form, true, translate('Saving…'));
     try {
       let saved;
       if (copiesToo) await addCopies(recurring, item.year);
@@ -526,7 +524,7 @@
         saveAddress();
       }
       closeForm();
-      announce((changed ? 'Saved: ' : 'Added: ') + name + '.');
+      announce(changed ? translate('Saved: {name}.', { name }) : translate('Added: {name}.', { name }));
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       showErrors(form, error);
@@ -539,16 +537,16 @@
   async function remove() {
     const item = editing;
     if (changing || !item) return;
-    const what = isIncomes
-      ? 'the income "' + item.source + '" of ' + (item.date ? dayLabel(item.date, localToday()) : monthInText(item.month))
-      : 'the expense "' + item.description + '" of ' + item.year;
-    if (!confirm('Delete ' + what + '?\n\nThis cannot be undone.')) return;
+    const question = isIncomes
+      ? translate('Delete the income "{name}" of {time}?', { name: item.source, time: item.date ? dayLabel(item.date, localToday()) : monthOfYear(item.month) })
+      : translate('Delete the expense "{name}" of {time}?', { name: item.description, time: item.year });
+    if (!confirm(question + '\n\n' + translate('This cannot be undone.'))) return;
 
     const deleteButton = form.querySelector('[data-delete]');
     const idleText = deleteButton.textContent;
     changing = true;
     deleteButton.disabled = true;
-    deleteButton.textContent = 'Deleting…';
+    deleteButton.textContent = translate('Deleting…');
     try {
       await (isIncomes ? ApiClient.deleteIncome(item.id) : ApiClient.deleteExpense(item.id));
       forget(item.id);
@@ -569,11 +567,7 @@
     const name = index >= 0 ? (isIncomes ? data.items[index].source : data.items[index].description) : '';
     if (index >= 0) data.items.splice(index, 1);
     closeForm();
-    announce('Deleted: ' + name + '.');
-  }
-
-  function expensesText(count) {
-    return count + (count === 1 ? ' expense' : ' expenses');
+    announce(translate('Deleted: {name}.', { name }));
   }
 
   // Adds a copy of each of these expenses to a year. An error says how many were copied before it.
@@ -585,7 +579,7 @@
         copied += 1;
       }
     } catch (error) {
-      error.message = 'Copied ' + copied + ' of ' + expenses.length + ': ' + error.message;
+      error.message = translate('Copied {count} of {total}: {reason}', { count: copied, total: expenses.length, reason: error.message });
       throw error;
     }
   }
@@ -602,20 +596,20 @@
     const toCopy = ofYear.filter(isRecurring);
     const oneOffCount = ofYear.length - toCopy.length;
     const already = data.items.filter((expense) => expense.year === targetYear).length;
-    let question = 'Copy the ' + expensesText(toCopy.length) + ' of ' + sourceYear + ' to ' + targetYear + '?';
-    if (oneOffCount) question += '\n\n' + (oneOffCount === 1 ? 'The one-off expense is' : 'The ' + oneOffCount + ' one-off expenses are') + ' not copied.';
-    if (already) question += '\n\n' + targetYear + ' already has ' + expensesText(already) + ': the copies are added next to them.';
+    let question = translateCount(toCopy.length, 'Copy the expense of {planYear} to {year}?', 'Copy the {count} expenses of {planYear} to {year}?', { planYear: sourceYear, year: targetYear });
+    if (oneOffCount) question += '\n\n' + translateCount(oneOffCount, 'The one-off expense is not copied.', 'The {count} one-off expenses are not copied.');
+    if (already) question += '\n\n' + translateCount(already, '{year} already has 1 expense: the copies are added next to it.', '{year} already has {count} expenses: the copies are added next to them.', { year: targetYear });
     if (!toCopy.length || !confirm(question)) return;
 
     changing = true;
     showListError('');
     copyButton.disabled = true;
-    copyButton.textContent = 'Copying…';
+    copyButton.textContent = translate('Copying…');
     try {
       await addCopies(toCopy, targetYear);
       year = targetYear;
       saveAddress();
-      announce(expensesText(toCopy.length) + ' copied to ' + targetYear + '.');
+      announce(translateCount(toCopy.length, '1 expense copied to {year}.', '{count} expenses copied to {year}.', { year: targetYear }));
     } catch (error) {
       if (error.status === 401) return goToSignIn();
       showListError(error.message);

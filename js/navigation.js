@@ -12,6 +12,7 @@
  */
 
 const MaxNavigation = (() => {
+  const { translate } = MaxLanguage;
   const LOGIN_ADDRESS = 'settings.html#login';
   const SIGN_IN_PAGE = 'sign-in.html';
 
@@ -34,16 +35,16 @@ const MaxNavigation = (() => {
 
   // isTab: in the bar of a phone too, which has room for four besides More.
   const PLACES = [
-    { id: 'dashboard', name: 'Dashboard', isTab: true },
-    { id: 'portfolios', name: 'Portfolios', isTab: true },
-    { id: 'wall-street', name: 'Wall Street', isTab: true },
-    { id: 'incomes', name: 'Incomes' },
-    { id: 'expenses', name: 'Expenses' },
-    { id: 'goals', name: 'Goals', isTab: true },
-    { id: 'debts', name: 'Debts' },
-    // The game: a page of its own, without this navigation.
-    { id: 'game', name: 'Vaulty' },
-    { id: 'settings', name: 'Settings' },
+    { id: 'dashboard', name: translate('Dashboard', { context: 'menu' }), isTab: true },
+    { id: 'portfolios', name: translate('Portfolios'), isTab: true },
+    { id: 'wall-street', name: translate('Wall Street'), isTab: true },
+    { id: 'incomes', name: translate('Incomes') },
+    { id: 'expenses', name: translate('Expenses') },
+    { id: 'goals', name: translate('Goals'), isTab: true },
+    { id: 'debts', name: translate('Debts') },
+    // The game: a page of its own, without this navigation, and always in English. title: says so.
+    { id: 'game', name: 'Vaulty', title: MaxLanguage.isEnglish() ? null : translate('Vaulty, in English') },
+    { id: 'settings', name: translate('Settings') },
   ].map((place) => ({ ...place, address: place.id + '.html' }));
 
   const currentPlace = location.pathname.split('/').pop().replace(/\.html$/, '');
@@ -84,6 +85,7 @@ const MaxNavigation = (() => {
     const link = element('a', className);
     link.href = place.address;
     if (place.id === currentPlace) link.setAttribute('aria-current', 'page');
+    if (place.title) link.title = place.title;
     link.append(icon(place.id), element('span', 'place-name', place.name));
     return link;
   }
@@ -123,13 +125,13 @@ const MaxNavigation = (() => {
   function userLink(className) {
     const link = element('a', className);
     link.href = LOGIN_ADDRESS;
-    link.setAttribute('aria-label', 'Your login');
+    link.setAttribute('aria-label', translate('Your login'));
     link.append(element('span', 'nav-user-initial'), element('span', 'nav-user-name'));
     return link;
   }
 
   function fillUserLinks() {
-    const name = user ? user.name : 'Your Login';
+    const name = user ? user.name : translate('Your Login');
     document.querySelectorAll('.nav-user-initial').forEach((node) => {
       if (user) node.textContent = (Array.from(name.trim())[0] || '?').toUpperCase();
       else node.replaceChildren(icon('user'));
@@ -142,11 +144,11 @@ const MaxNavigation = (() => {
   let sheet = null;
   function openSheet() {
     if (!sheet) {
-      sheet = createWindow('nav-sheet', 'All places');
+      sheet = createWindow('nav-sheet', translate('All places'));
       const places = element('div', 'nav-sheet-places');
       places.append(...PLACES.map((place) => placeLink('nav-sheet-place', place)));
       const foot = element('div', 'nav-sheet-foot');
-      foot.append(userLink('nav-user'), button('header-tool', 'theme', 'Dark or Light', toggleTheme), button('header-tool nav-sign-out', 'sign-out', 'Sign Out', signOut));
+      foot.append(userLink('nav-user'), button('header-tool', 'theme', translate('Dark or Light'), toggleTheme), button('header-tool nav-sign-out', 'sign-out', translate('Sign Out'), signOut));
       sheet.append(places, foot);
       fillUserLinks();
     }
@@ -163,17 +165,17 @@ const MaxNavigation = (() => {
   class Navigation extends HTMLElement {
     connectedCallback() {
       const rail = element('nav', 'nav-rail');
-      rail.setAttribute('aria-label', 'Places');
+      rail.setAttribute('aria-label', translate('Places'));
       const places = element('div', 'nav-places');
       places.append(...PLACES.map((place) => placeLink('nav-place', place)));
-      const signOutButton = button('nav-place nav-sign-out', 'sign-out', 'Sign Out', signOut);
-      signOutButton.append(element('span', 'place-name', 'Sign Out'));
+      const signOutButton = button('nav-place nav-sign-out', 'sign-out', translate('Sign Out'), signOut);
+      signOutButton.append(element('span', 'place-name', translate('Sign Out')));
       rail.append(userLink('nav-user'), places, signOutButton);
 
       const tabs = element('nav', 'nav-tabs');
-      tabs.setAttribute('aria-label', 'Places');
-      const more = button('nav-tab', 'more', 'All places', openSheet);
-      more.append(element('span', 'place-name', 'More'));
+      tabs.setAttribute('aria-label', translate('Places'));
+      const more = button('nav-tab', 'more', translate('All places'), openSheet);
+      more.append(element('span', 'place-name', translate('More')));
       // The page shown is one of those under More.
       if (PLACES.some((place) => place.id === currentPlace && !place.isTab)) more.classList.add('is-current');
       tabs.append(...PLACES.filter((place) => place.isTab).map((place) => placeLink('nav-tab', place)), more);

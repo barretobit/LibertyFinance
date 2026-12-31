@@ -1,13 +1,13 @@
 // Max Wall Street figures: js/wall-street-figures.js
 const { loadScripts, test, assert, assertNear } = require('./helpers');
 
-const { MaxWallStreetFigures: Figures } = loadScripts(['js/wall-street-figures.js'], ['MaxWallStreetFigures'], {});
+const { MaxWallStreetFigures: Figures } = loadScripts(['js/format.js', 'js/wall-street-figures.js'], ['MaxWallStreetFigures'], {});
 const { MaxValuation } = loadScripts(['js/valuation.js'], ['MaxValuation'], {});
 
 // An overview asset as Randata sends it: every base the same unless given.
 function asset(symbol, type, close, base, extra = {}) {
   const bases = {};
-  Figures.RETURN_PERIODS.forEach((key) => {
+  Figures.RETURN_PERIODS.forEach(({ key }) => {
     bases[key] = typeof base === 'object' ? (base[key] !== undefined ? base[key] : null) : base;
   });
   return { symbol, name: symbol, type, close, base: bases, ...extra };

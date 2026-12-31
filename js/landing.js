@@ -33,8 +33,13 @@
 
   // ==================== The questions ====================
 
-  // On a small phone a question has one line: 26 letters at most.
-  const QUESTIONS = ['What am I really worth?', 'When can I buy that house?', 'Did I do better this year?', 'Where will I be in a year?'];
+  // On a small phone a question has one line: 26 letters at most, in every language.
+  const QUESTIONS = [
+    MaxLanguage.translate('What am I really worth?'),
+    MaxLanguage.translate('When can I buy that house?'),
+    MaxLanguage.translate('Did I do better this year?'),
+    MaxLanguage.translate('Where will I be in a year?'),
+  ];
   const TYPING_MILLISECONDS = 48;
   const ERASING_MILLISECONDS = 18;
   const READING_MILLISECONDS = 2600;

@@ -664,6 +664,11 @@
 }
 
 @media (min-width: 560px) {
+  /* The periods are at most 460px wide: on a tablet they would fit next to the currency and squeeze
+     the name. With its own width the name sends them to the row under it, unless there is room. */
+  .wall-street-header .dashboard-heading {
+    min-width: max-content;
+  }
   .pulse-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
