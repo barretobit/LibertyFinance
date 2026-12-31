@@ -153,7 +153,7 @@ const MaxPreferenceChoices = (() => {
     const line = element('div', 'choice-line');
     const name = element('p', 'choice-note');
     name.setAttribute('role', 'status');
-    line.append(name, button('home-panel-action', () => MaxPreferences.surprise(), 'Surprise Me'));
+    line.append(name, button('home-panel-action', () => MaxPreferences.surprise(), 'Surprise me'));
     return { node: line, show: (preferences) => { name.textContent = 'Now: ' + MaxPreferences.nameOf(preferences); } };
   }
 
@@ -162,7 +162,7 @@ const MaxPreferenceChoices = (() => {
     const input = element('input');
     input.type = 'color';
     input.addEventListener('input', () => MaxPreferences.change({ accent: input.value }));
-    label.append(input, element('span', null, 'A Color of Your Own'));
+    label.append(input, element('span', null, 'A color of your own'));
     return {
       node: label,
       show: ({ accent }) => {

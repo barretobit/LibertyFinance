@@ -2393,7 +2393,7 @@
 
 /* ----- Labels in capitals (data-letters, as in css/app.css) -----
  *
- * Every label is written in Title Case; .game-label is one inside other text. */
+ * Every label is written in Title Case or in normal case; .game-label is one inside other text. */
 
 :root[data-letters="capitals"] :is(
   .game-label, .game-panel-title, .game-subtitle, .game-field-label, .game-button, .game-link, .game-pick, .game-side,

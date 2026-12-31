@@ -2,12 +2,14 @@
  *
  * What ASSETS opens under a Real Estate or Tangible Asset account on the portfolios page:
  *   - the assets, those still owned first, each with the user's share of its value today. Tap one
- *     to open it (one at a time; the only one opens by itself): its full value, mortgage, price
- *     and yearly change, its history, and its buttons.
- *   - + VALUE and + MORTGAGE record a dated amount; tap one in the history to change or delete it.
+ *     to open it (one at a time; the only one opens by itself): its full value, what is owed, price,
+ *     gain and yearly change, its mortgages, its history, and its buttons.
+ *   - + VALUE and + BALANCE (what is still owed of a mortgage) record a dated amount; tap one in the
+ *     history to change or delete it.
+ *   - + MORTGAGE adds a mortgage; tap one to change it or delete it with its balances.
  *   - SELL records the sale (the asset is worth nothing in the account from that day on);
  *     EDIT SALE changes it or takes it back.
- *   - EDIT opens the asset's form, which also deletes it with its history. + ADD beside ASSETS
+ *   - EDIT opens the asset's form, which also deletes it with its mortgages and its history. + ADD beside ASSETS
  *     opens the same form for a new one. The forms open above the list.
  * The rules: MaxAssets (js/assets.js). Server calls go through ApiClient, form messages through
  * MaxForms. Text that comes from the user or the server is written with textContent only.
@@ -28,7 +30,7 @@ const MaxAssetPanel = (() => {
   const ANNOUNCEMENT_SECONDS = 4;
 
   function create(page) {
-    const { localToday, money, percent, dayLabel } = MaxFormat;
+    const { localToday, money, signedMoney, percent, signedPercent, dayLabel } = MaxFormat;
     const { clearErrors, showErrors, clearFieldErrorOnInput, setBusy, parseNumber, parsePercent, numberText } = MaxForms;
     const withoutCents = { cents: false };
 
@@ -38,7 +40,12 @@ const MaxAssetPanel = (() => {
     const empty = document.getElementById('assets-empty');
     const assetForm = document.getElementById('asset-form');
     const entryForm = document.getElementById('asset-entry-form');
-    const mortgageField = document.getElementById('asset-mortgage-field');
+    const loanForm = document.getElementById('asset-loan-form');
+    const realEstateFields = document.getElementById('asset-real-estate-fields');
+    const loanFirstBalance = document.getElementById('asset-loan-first-balance');
+    const loanTerms = document.getElementById('asset-loan-terms');
+    const loanChangeHint = document.getElementById('asset-loan-change-hint');
+    const entryLoanField = document.getElementById('asset-entry-loan-field');
     const percentField = document.getElementById('asset-yearly-percent-field');
     const valueToday = document.getElementById('asset-value-today');
 
@@ -49,7 +56,10 @@ const MaxAssetPanel = (() => {
     // The asset form: open or not, and the asset it changes (null: a new one).
     let assetFormOpen = false;
     let editingAsset = null;
-    // The value, mortgage or sale form: null (closed) or { assetId, kind, existing }, existing the
+    // The mortgage form: null (closed) or { assetId, existing }, existing the loan it changes, null for
+    // a new one.
+    let loanEdit = null;
+    // The value, balance or sale form: null (closed) or { assetId, kind, existing }, existing the
     // history entry it changes (or the sale, { date, amount }), null for a new one.
     let entry = null;
     let announcementTimer = null;
@@ -84,6 +94,10 @@ const MaxAssetPanel = (() => {
       return MaxAssets.entriesOf(page.data().assetHistory, assetId);
     }
 
+    function loansOf(assetId) {
+      return MaxAssets.loansOf(page.data().loans, assetId);
+    }
+
     function announce(message) {
       clearTimeout(announcementTimer);
       status.textContent = message;
@@ -109,13 +123,14 @@ const MaxAssetPanel = (() => {
       list.replaceChildren(...assets.map((asset) => assetItem(asset, today)));
       empty.hidden = assets.length > 0 || assetFormOpen;
       assetForm.hidden = !assetFormOpen;
+      loanForm.hidden = !loanEdit;
       entryForm.hidden = !entry;
     }
 
     function assetItem(asset, today) {
       const entries = entriesOf(asset.id);
       const isSold = MaxAssets.isSold(asset, today);
-      const worth = MaxAssets.worth(asset, entries, today);
+      const worth = MaxAssets.worth(asset, entries, today, loansOf(asset.id));
       const isOpen = asset.id === openAssetId;
 
       const item = element('li', 'asset-item');
@@ -140,7 +155,8 @@ const MaxAssetPanel = (() => {
 
     function assetDetails(asset, entries, worth, isSold) {
       const details = element('div', 'asset-details');
-      const takesMortgage = MaxAssets.takesMortgage(account, asset, entries);
+      const loans = loansOf(asset.id);
+      const takesMortgage = loans.length > 0 || MaxAssets.takesMortgage(account, asset, entries);
       const change = MaxAssets.yearlyChange(asset.depreciationPercent);
 
       const figures = element('dl', 'dashboard-figures');
@@ -151,12 +167,21 @@ const MaxAssetPanel = (() => {
       };
       if (!isSold) {
         figure('Full Value', money(worth.fullValue, asset.currency, withoutCents));
-        if (takesMortgage) figure('Mortgage', money(worth.mortgage, asset.currency, withoutCents));
+        if (takesMortgage) figure(loans.length > 1 ? 'Mortgages' : 'Mortgage', money(worth.mortgage, asset.currency, withoutCents));
         figure('Yours (' + percent(asset.ownershipPercent) + ')', money(worth.ownedValue, asset.currency, withoutCents));
       }
       figure('Price ' + day(asset.purchaseDate), money(asset.purchaseValue, asset.currency, withoutCents));
+      if (asset.buyingCosts > 0) figure('Buying Costs', money(asset.buyingCosts, asset.currency, withoutCents));
       if (isSold) figure('Sold ' + day(asset.saleDate), money(asset.saleValue, asset.currency, withoutCents));
-      else if (change.choice !== 'same') figure('Each Year', (change.choice === 'loses' ? '-' : '+') + percent(change.percent));
+      if (account.type === 'Real Estate') {
+        const gain = MaxAssets.gain(asset, isSold ? asset.saleValue : worth.fullValue);
+        // Of the whole home, as its value and its price.
+        const label = 'Gain Since Purchase' + (asset.ownershipPercent < 100 ? ' (100%)' : '');
+        figure(label, signedMoney(gain.amount, asset.currency, withoutCents) + ' (' + signedPercent(gain.percent) + ')');
+        const loanToValue = MaxAssets.loanToValue(worth);
+        if (loanToValue !== null) figure('Loan to Value', percent(loanToValue));
+      }
+      if (!isSold && change.choice !== 'same') figure('Each Year', (change.choice === 'loses' ? '-' : '+') + percent(change.percent));
 
       const actions = element('div', 'asset-actions');
       const add = (text, name, onClick) => {
@@ -165,13 +190,21 @@ const MaxAssetPanel = (() => {
         actions.append(action);
       };
       if (!isSold) {
-        add('+ Value', 'New Value', () => openEntryForm(asset, 'value', null));
-        if (takesMortgage) add('+ Mortgage', 'New Mortgage', () => openEntryForm(asset, 'mortgage', null));
+        add('+ Value', 'New value', () => openEntryForm(asset, 'value', null));
+        if (loans.length) add('+ Balance', 'New balance of a mortgage', () => openEntryForm(asset, 'mortgage', null));
+        if (takesMortgage) add('+ Mortgage', 'New mortgage', () => openLoanForm(asset, null));
       }
-      if (asset.saleDate) add('Edit Sale', 'Edit the Sale', () => openEntryForm(asset, 'sale', { date: asset.saleDate, amount: asset.saleValue }));
+      if (asset.saleDate) add('Edit Sale', 'Edit the sale', () => openEntryForm(asset, 'sale', { date: asset.saleDate, amount: asset.saleValue }));
       else add('Sell', 'Sell', () => openEntryForm(asset, 'sale', null));
-      add('Edit', 'Edit the Asset', () => openAssetForm(asset));
+      add('Edit', 'Edit the asset', () => openAssetForm(asset));
       details.append(figures, actions);
+
+      if (loans.length && !isSold) {
+        const rows = element('ul', 'money-rows');
+        rows.setAttribute('aria-label', 'Mortgages of ' + asset.name);
+        rows.append(...loans.map((loan) => loanRow(asset, loan, entries)));
+        details.append(element('h4', 'dashboard-label asset-history-title', 'Mortgages'), rows);
+      }
 
       if (entries.length) {
         const rows = element('ul', 'money-rows');
@@ -191,14 +224,29 @@ const MaxAssetPanel = (() => {
       return details;
     }
 
-    // A dated value or mortgage: a button that opens it in the form.
+    // A mortgage and what is owed of it today: a button that opens it in the form.
+    function loanRow(asset, loan, entries) {
+      const item = element('li');
+      const row = button('money-row', undefined, () => openLoanForm(asset, loan));
+      row.setAttribute('aria-controls', loanForm.id);
+      row.setAttribute('aria-expanded', String(Boolean(loanEdit && loanEdit.existing && loanEdit.existing.id === loan.id)));
+      const terms = loan.goesDown ? percent(loan.ratePercent) + ' · ' + money(loan.monthlyPayment, asset.currency) + ' a month' : 'Does not go down';
+      const text = element('span', 'money-row-text');
+      text.append(element('span', 'money-row-name', loan.name), element('span', 'money-row-meta', terms));
+      row.append(text, element('span', 'money-row-amount', money(MaxValuation.loanOwed(loan, entries, localToday()), asset.currency, withoutCents)));
+      item.append(row);
+      return item;
+    }
+
+    // A dated value, or balance of a mortgage: a button that opens it in the form.
     function entryRow(asset, existing) {
       const item = element('li');
       const row = button('money-row', undefined, () => openEntryForm(asset, existing.kind, existing));
       row.setAttribute('aria-controls', entryForm.id);
       row.setAttribute('aria-expanded', String(Boolean(entry && entry.existing && entry.kind !== 'sale' && entry.existing.id === existing.id)));
       const text = element('span', 'money-row-text');
-      text.append(element('span', 'money-row-name', MaxAssets.ENTRY_NAMES[existing.kind]), element('span', 'money-row-meta', day(existing.date)));
+      const loan = existing.kind === 'mortgage' ? loansOf(asset.id).find((other) => other.id === existing.loanId) : null;
+      text.append(element('span', 'money-row-name', loan ? loan.name : MaxAssets.ENTRY_NAMES[existing.kind]), element('span', 'money-row-meta', day(existing.date)));
       row.append(text, element('span', 'money-row-amount', money(existing.amount, asset.currency)));
       item.append(row);
       return item;
@@ -229,8 +277,8 @@ const MaxAssetPanel = (() => {
       fields.namedItem('purchasedate').max = localToday();
       fields.namedItem('purchasedate').value = asset ? asset.purchaseDate : localToday();
       fields.namedItem('purchasevalue').value = asset ? numberText(asset.purchaseValue) : '';
-      fields.namedItem('mortgage').value = asset ? numberText(asset.mortgageAtPurchase) : '';
-      mortgageField.hidden = !MaxAssets.takesMortgage(account, asset);
+      fields.namedItem('buyingcosts').value = asset && asset.buyingCosts ? numberText(asset.buyingCosts) : '';
+      realEstateFields.hidden = !isRealEstate;
       const change = asset ? MaxAssets.yearlyChange(asset.depreciationPercent) : { choice: isRealEstate ? 'same' : 'loses', percent: 0 };
       fields.namedItem('yearlychange').value = change.choice;
       fields.namedItem('yearlypercent').value = change.percent ? numberText(change.percent) : '';
@@ -252,7 +300,7 @@ const MaxAssetPanel = (() => {
         currency: text('currency'),
         purchaseDate: text('purchasedate'),
         purchaseValue: parseNumber(text('purchasevalue'), AMOUNT_DECIMALS),
-        mortgage: parseNumber(text('mortgage'), AMOUNT_DECIMALS),
+        buyingCosts: parseNumber(text('buyingcosts'), AMOUNT_DECIMALS),
         yearlyChange: text('yearlychange'),
         yearlyPercent: parsePercent(text('yearlypercent'), PERCENT_DECIMALS),
         ownership: parsePercent(text('ownership'), PERCENT_DECIMALS),
@@ -267,7 +315,7 @@ const MaxAssetPanel = (() => {
       const isWorthSomething = Boolean(asset) && !MaxAssets.isSold(asset, localToday());
       if (isWorthSomething) {
         const id = editingAsset ? editingAsset.id : 0;
-        const { ownedValue } = MaxAssets.worth({ ...asset, id }, entriesOf(id), localToday());
+        const { ownedValue } = MaxAssets.worth({ ...asset, id }, entriesOf(id), localToday(), loansOf(id));
         valueToday.textContent = 'Yours Today ' + money(ownedValue, asset.currency, withoutCents);
       }
       valueToday.hidden = !isWorthSomething;
@@ -281,10 +329,18 @@ const MaxAssetPanel = (() => {
       const changed = editingAsset;
       await submitting(assetForm, async () => {
         const saved = changed ? await ApiClient.updateAsset(changed.id, asset) : await ApiClient.createAsset(asset);
+        const moved = [];
+        if (changed && changed.purchaseDate !== saved.purchaseDate) {
+          for (const balance of MaxAssets.balancesAtPurchase(changed, entriesOf(changed.id))) {
+            moved.push(await ApiClient.updateAssetHistory(balance.id, { ...balance, date: saved.purchaseDate }));
+          }
+        }
         openAssetId = saved.id;
         entriesShown = ENTRIES_SHOWN;
         closeForms();
-        page.apply({ assets: [...page.data().assets.filter((existing) => existing.id !== saved.id), saved] });
+        const { assets, assetHistory } = page.data();
+        const wasMoved = (entry) => moved.some((other) => other.id === entry.id);
+        page.apply({ assets: [...assets.filter((existing) => existing.id !== saved.id), saved], assetHistory: [...assetHistory.filter((entry) => !wasMoved(entry)), ...moved] });
         announce((changed ? 'Saved: ' : 'Added: ') + saved.name + '.');
       });
     }
@@ -292,23 +348,117 @@ const MaxAssetPanel = (() => {
     async function deleteAsset() {
       const asset = editingAsset;
       if (page.isChanging() || !asset) return;
-      const withHistory = entriesOf(asset.id).length ? ' with its history' : '';
+      const withHistory = loansOf(asset.id).length ? ' with its mortgages and its history' : entriesOf(asset.id).length ? ' with its history' : '';
       if (!confirm('Delete "' + asset.name + '"' + withHistory + '?\n\nThis cannot be undone. If you sold it, use Sell instead: it keeps the past values.')) return;
       await deleting(assetForm, async () => {
         await ignoringMissing(ApiClient.deleteAsset(asset.id));
         openAssetId = null;
         closeForms();
-        const { assets, assetHistory } = page.data();
-        page.apply({ assets: assets.filter((existing) => existing.id !== asset.id), assetHistory: assetHistory.filter((existing) => existing.assetId !== asset.id) });
+        const { assets, assetHistory, loans } = page.data();
+        const isOfAnother = (existing) => existing.assetId !== asset.id;
+        page.apply({ assets: assets.filter((existing) => existing.id !== asset.id), assetHistory: assetHistory.filter(isOfAnother), loans: loans.filter(isOfAnother) });
         announce('Deleted: ' + asset.name + '.');
       });
     }
 
-    // ==================== The form of a value, a mortgage or a sale ====================
+    // ==================== The mortgage form ====================
+
+    // loan: the one to change, or null for a new one, which also asks for its first balance.
+    function openLoanForm(asset, loan) {
+      page.closeOtherForms();
+      closeForms();
+      loanEdit = { assetId: asset.id, existing: loan };
+      clearErrors(loanForm);
+      const fields = loanForm.elements;
+      loanForm.querySelector('.profile-form-title').textContent = (loan ? 'Edit Mortgage · ' : 'New Mortgage · ') + asset.name;
+      loanForm.querySelector('[type="submit"]').textContent = loan ? 'Save' : 'Add';
+      loanForm.querySelector('[data-delete]').hidden = !loan;
+      document.getElementById('asset-loan-amount-label').textContent = 'Amount Owed (' + asset.currency + ')';
+      document.getElementById('asset-loan-payment-label').textContent = 'Monthly Payment (' + asset.currency + ')';
+      fields.namedItem('name').value = loan ? loan.name : loansOf(asset.id).length ? '' : 'Mortgage';
+      fields.namedItem('amount').value = '';
+      fields.namedItem('date').min = asset.purchaseDate;
+      fields.namedItem('date').max = localToday();
+      fields.namedItem('date').value = asset.purchaseDate;
+      loanFirstBalance.hidden = Boolean(loan);
+      fields.namedItem('goesdown').value = loan && loan.goesDown ? 'yes' : 'no';
+      fields.namedItem('rate').value = loan && loan.goesDown ? numberText(loan.ratePercent) : '';
+      fields.namedItem('payment').value = loan && loan.goesDown ? numberText(loan.monthlyPayment) : '';
+      updateLoanFields();
+
+      page.render();
+      loanForm.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (!loan) fields.namedItem(fields.namedItem('name').value ? 'amount' : 'name').focus({ preventScroll: true });
+    }
+
+    // The rate and the payment only for a debt that goes down.
+    function updateLoanFields() {
+      const goesDown = loanForm.elements.namedItem('goesdown').value === 'yes';
+      loanTerms.hidden = !goesDown;
+      loanChangeHint.hidden = !(goesDown && loanEdit && loanEdit.existing && loanEdit.existing.goesDown);
+    }
+
+    async function saveLoan() {
+      if (page.isChanging()) return;
+      clearErrors(loanForm);
+      const { assetId, existing } = loanEdit;
+      const text = (name) => loanForm.elements.namedItem(name).value;
+      const input = {
+        name: text('name').trim(),
+        amount: parseNumber(text('amount'), AMOUNT_DECIMALS),
+        date: text('date'),
+        goesDown: text('goesdown') === 'yes',
+        ratePercent: parsePercent(text('rate'), PERCENT_DECIMALS),
+        monthlyPayment: parseNumber(text('payment'), AMOUNT_DECIMALS),
+      };
+      const owed = existing ? MaxValuation.loanOwed(existing, entriesOf(assetId), localToday()) : 0;
+      const { loan, balance, fieldErrors } = MaxAssets.buildLoan(assetOf(assetId), input, { existing, owed, today: localToday(), day });
+      if (fieldErrors) return refuse(loanForm, fieldErrors);
+      await submitting(loanForm, async () => {
+        const saved = existing ? await ApiClient.updateLoan(existing.id, loan) : await ApiClient.createLoan(loan);
+        const newEntries = balance ? [await createFirstBalance(saved, balance)] : [];
+        closeForms();
+        const { loans, assetHistory } = page.data();
+        page.apply({ loans: [...loans.filter((other) => other.id !== saved.id), saved], assetHistory: [...assetHistory, ...newEntries] });
+        announce((existing ? 'Saved: ' : 'Added: ') + saved.name + '.');
+      });
+    }
+
+    // Without its first balance a loan would owe nothing: it goes again when that cannot be saved.
+    async function createFirstBalance(loan, balance) {
+      try {
+        return await ApiClient.createAssetHistory({ assetId: loan.assetId, kind: 'mortgage', loanId: loan.id, ...balance });
+      } catch (error) {
+        await ApiClient.deleteLoan(loan.id).catch(() => {});
+        throw error;
+      }
+    }
+
+    async function deleteLoan() {
+      if (page.isChanging() || !loanEdit || !loanEdit.existing) return;
+      const loan = loanEdit.existing;
+      if (!confirm('Delete "' + loan.name + '" with all its balances?\n\nThis cannot be undone, and past net worth changes too. If you paid it off, add a balance of 0 instead: it keeps the past values.')) return;
+      await deleting(loanForm, async () => {
+        await ignoringMissing(ApiClient.deleteLoan(loan.id));
+        closeForms();
+        const { assets, loans, assetHistory } = page.data();
+        const loansLeft = loans.filter((other) => other.id !== loan.id);
+        // With its last loan the asset owes nothing: the API then clears the mortgage from before the loans.
+        const isLast = !loansLeft.some((other) => other.assetId === loan.assetId);
+        page.apply({
+          assets: isLast ? assets.map((asset) => (asset.id === loan.assetId ? { ...asset, mortgageAtPurchase: null } : asset)) : assets,
+          loans: loansLeft,
+          assetHistory: assetHistory.filter((existing) => existing.loanId !== loan.id),
+        });
+        announce('Deleted: ' + loan.name + '.');
+      });
+    }
+
+    // ==================== The form of a value, a balance or a sale ====================
 
     const ENTRY_HINTS = {
       value: 'What the whole asset (100%) is worth that day, before any mortgage. It counts from that day on, and any yearly change goes on from it.',
-      mortgage: 'The whole mortgage still owed that day. It counts from that day on.',
+      mortgage: 'What is still owed of this mortgage that day (100%), as the bank says. It counts from that day on.',
       sale: 'The whole price (100%). From that day on the asset is worth nothing here: add what you received as a deposit to the account it went to.',
     };
 
@@ -322,9 +472,13 @@ const MaxAssetPanel = (() => {
       entryForm.querySelector('[type="submit"]').textContent = existing ? 'Save' : kind === 'sale' ? 'Sell' : 'Add';
       const deleteButton = entryForm.querySelector('[data-delete]');
       deleteButton.hidden = !existing;
-      deleteButton.textContent = kind === 'sale' ? 'Not Sold: Take the Sale Back' : 'Delete ' + MaxAssets.ENTRY_NAMES[kind];
+      deleteButton.textContent = kind === 'sale' ? 'Not sold: take the sale back' : 'Delete ' + MaxAssets.ENTRY_NAMES[kind];
       document.getElementById('asset-entry-amount-label').textContent = (kind === 'sale' ? 'Price' : MaxAssets.ENTRY_NAMES[kind]) + ' (' + asset.currency + ')';
       document.getElementById('asset-entry-hint').textContent = ENTRY_HINTS[kind];
+      const loans = kind === 'mortgage' ? loansOf(asset.id) : [];
+      fields.namedItem('loan').replaceChildren(...loans.map((loan) => new Option(loan.name, String(loan.id))));
+      if (existing && existing.loanId) fields.namedItem('loan').value = String(existing.loanId);
+      entryLoanField.hidden = loans.length < 2;
       fields.namedItem('date').min = asset.purchaseDate;
       fields.namedItem('date').max = localToday();
       fields.namedItem('date').value = existing ? existing.date : localToday();
@@ -340,7 +494,8 @@ const MaxAssetPanel = (() => {
       clearErrors(entryForm);
       const { assetId, kind, existing } = entry;
       const asset = assetOf(assetId);
-      const input = { date: entryForm.elements.namedItem('date').value, amount: parseNumber(entryForm.elements.namedItem('amount').value, AMOUNT_DECIMALS) };
+      const loanId = kind === 'mortgage' ? Number(entryForm.elements.namedItem('loan').value) || null : null;
+      const input = { date: entryForm.elements.namedItem('date').value, amount: parseNumber(entryForm.elements.namedItem('amount').value, AMOUNT_DECIMALS), loanId };
       const { date, amount, fieldErrors } = MaxAssets.buildEntry(asset, kind, input, { existing, entries: entriesOf(assetId), today: localToday(), day });
       if (fieldErrors) return refuse(entryForm, fieldErrors);
       await submitting(entryForm, async () => {
@@ -349,7 +504,7 @@ const MaxAssetPanel = (() => {
           announce('Sold: ' + asset.name + '.');
           return;
         }
-        const details = { assetId, kind, date, amount };
+        const details = { assetId, kind, loanId, date, amount };
         const saved = existing ? await ApiClient.updateAssetHistory(existing.id, details) : await ApiClient.createAssetHistory(details);
         closeForms();
         page.apply({ assetHistory: [...page.data().assetHistory.filter((other) => other.id !== saved.id), saved] });
@@ -376,7 +531,7 @@ const MaxAssetPanel = (() => {
         });
         return;
       }
-      if (!confirm('Delete the ' + kind + ' of ' + day(existing.date) + ' (' + money(existing.amount, asset.currency) + ')?\n\nThis cannot be undone.')) return;
+      if (!confirm('Delete the ' + MaxAssets.ENTRY_NAMES[kind].toLowerCase() + ' of ' + day(existing.date) + ' (' + money(existing.amount, asset.currency) + ')?\n\nThis cannot be undone.')) return;
       await deleting(entryForm, async () => {
         await ignoringMissing(ApiClient.deleteAssetHistory(existing.id));
         closeForms();
@@ -416,7 +571,7 @@ const MaxAssetPanel = (() => {
       const idleText = deleteButton.textContent;
       page.setChanging(true);
       deleteButton.disabled = true;
-      deleteButton.textContent = 'One Moment…';
+      deleteButton.textContent = 'One moment…';
       try {
         await work();
       } catch (error) {
@@ -434,6 +589,7 @@ const MaxAssetPanel = (() => {
     function closeForms() {
       assetFormOpen = false;
       editingAsset = null;
+      loanEdit = null;
       entry = null;
     }
 
@@ -452,6 +608,8 @@ const MaxAssetPanel = (() => {
         editingAsset = assetOf(editingAsset.id);
         if (!editingAsset) assetFormOpen = false;
       }
+      if (loanEdit && loanEdit.existing) loanEdit.existing = page.data().loans.find((loan) => loan.id === loanEdit.existing.id) || null;
+      if (loanEdit && (!assetOf(loanEdit.assetId) || (!loanEdit.existing && loanFirstBalance.hidden))) loanEdit = null;
       if (!entry) return;
       const asset = assetOf(entry.assetId);
       if (!asset) entry = null;
@@ -476,6 +634,14 @@ const MaxAssetPanel = (() => {
     });
     assetForm.querySelector('[data-cancel]').addEventListener('click', cancel);
     assetForm.querySelector('[data-delete]').addEventListener('click', deleteAsset);
+    clearFieldErrorOnInput(loanForm);
+    loanForm.addEventListener('input', updateLoanFields);
+    loanForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      saveLoan();
+    });
+    loanForm.querySelector('[data-cancel]').addEventListener('click', cancel);
+    loanForm.querySelector('[data-delete]').addEventListener('click', deleteLoan);
     clearFieldErrorOnInput(entryForm);
     entryForm.addEventListener('submit', (event) => {
       event.preventDefault();

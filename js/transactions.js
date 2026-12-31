@@ -29,7 +29,7 @@ const MaxTransactions = (() => {
   const MONEY_TYPES = ['deposit', 'withdrawal', 'valuation'];
   const TRADE_TYPES = ['buy', 'sell'];
   // How the user got metal, the first one picked.
-  const ORIGINS = { bought: 'I Bought It', gift: 'It Was a Gift', unknown: 'I Don’t Remember the Price' };
+  const ORIGINS = { bought: 'I bought it', gift: 'It was a gift', unknown: 'I don’t remember the price' };
   const ASSET_ACCOUNT_TYPES = ['Real Estate', 'Tangible Asset'];
   // Amounts are stored with 4 decimals, grams with 6: less than this is no difference.
   const AMOUNT_FACTOR = 10000;

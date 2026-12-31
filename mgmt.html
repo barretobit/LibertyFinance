@@ -35,12 +35,12 @@
     <!-- The look picked in the settings (js/preferences.js), on before anything is drawn. -->
     <script src="js/colors.js?v=1"></script>
     <script src="js/wallpapers.js?v=1"></script>
-    <script src="js/appearance-options.js?v=4"></script>
+    <script src="js/appearance-options.js?v=5"></script>
     <script src="js/appearance.js?v=2"></script>
-    <script src="js/preferences.js?v=4"></script>
-    <link rel="stylesheet" href="css/app.css?v=67" />
+    <script src="js/preferences.js?v=5"></script>
+    <link rel="stylesheet" href="css/app.css?v=68" />
     <link rel="stylesheet" href="css/navigation.css?v=4" />
-    <script src="js/navigation.js?v=4"></script>
+    <script src="js/navigation.js?v=5"></script>
     <link rel="stylesheet" href="css/mgmt.css?v=2" />
     <link rel="stylesheet" href="css/status.css?v=5" />
     <link rel="stylesheet" href="css/stats.css?v=3" />
@@ -49,7 +49,7 @@
     <max-navigation></max-navigation>
     <div class="home-shell">
       <header class="home-header money-header">
-        <a class="money-back is-shown" href="settings.html" aria-label="Back to the Settings">
+        <a class="money-back is-shown" href="settings.html" aria-label="Back to the settings">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" /></svg>
         </a>
         <div class="dashboard-heading">
@@ -84,9 +84,9 @@
                 <div class="status-foot">
                   <p class="status-checked" id="status-checked"></p>
                   <div class="period-picker" role="group" aria-label="Period">
-                    <button type="button" class="period-pick" data-days="7" aria-pressed="true" aria-label="Last 7 Days">7D</button>
-                    <button type="button" class="period-pick" data-days="30" aria-pressed="false" aria-label="Last 30 Days">30D</button>
-                    <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 Days, All That Is Kept">90D</button>
+                    <button type="button" class="period-pick" data-days="7" aria-pressed="true" aria-label="Last 7 days">7D</button>
+                    <button type="button" class="period-pick" data-days="30" aria-pressed="false" aria-label="Last 30 days">30D</button>
+                    <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 days, all that is kept">90D</button>
                   </div>
                 </div>
               </section>
@@ -136,7 +136,7 @@
                 <dl class="status-facts" id="status-facts"></dl>
               </section>
               <section class="home-panel" aria-labelledby="status-days-heading">
-                <h2 class="home-panel-title" id="status-days-heading">Days With Errors or Wrong Passwords</h2>
+                <h2 class="home-panel-title" id="status-days-heading">Days with errors or wrong passwords</h2>
                 <ul class="status-messages" id="status-days"></ul>
                 <p class="setting-value" id="status-days-empty">None.</p>
               </section>
@@ -163,9 +163,9 @@
                     <p class="stats-online" id="online-now"></p>
                   </div>
                   <div class="period-picker" role="group" aria-label="Period">
-                    <button type="button" class="period-pick" data-days="7" aria-pressed="false" aria-label="Last 7 Days">7D</button>
-                    <button type="button" class="period-pick" data-days="30" aria-pressed="true" aria-label="Last 30 Days">30D</button>
-                    <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 Days, All That Is Kept">90D</button>
+                    <button type="button" class="period-pick" data-days="7" aria-pressed="false" aria-label="Last 7 days">7D</button>
+                    <button type="button" class="period-pick" data-days="30" aria-pressed="true" aria-label="Last 30 days">30D</button>
+                    <button type="button" class="period-pick" data-days="90" aria-pressed="false" aria-label="Last 90 days, all that is kept">90D</button>
                   </div>
                 </div>
                 <dl class="stats-figures" id="figures"></dl>
@@ -176,9 +176,9 @@
                   <div class="stats-map">
                     <canvas id="map" tabindex="0" role="application" aria-label="World map of the visits. Plus and minus zoom, the arrow keys move it, 0 shows the whole world. The list of places below has the same figures."></canvas>
                     <div class="stats-zoom" role="group" aria-label="Zoom">
-                      <button type="button" id="zoom-in" aria-label="Zoom In" title="Zoom In"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></button>
-                      <button type="button" id="zoom-out" aria-label="Zoom Out" title="Zoom Out" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg></button>
-                      <button type="button" id="zoom-world" aria-label="Whole World" title="Whole World" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" /></svg></button>
+                      <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg></button>
+                      <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg></button>
+                      <button type="button" id="zoom-world" aria-label="Whole world" title="Whole world" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" /></svg></button>
                     </div>
                     <div class="stats-tip" id="map-tip" hidden></div>
                   </div>
@@ -186,10 +186,10 @@
 
                 <div class="stats-legend">
                   <span><i class="stats-sign stats-sign-visits"></i>Visits</span>
-                  <span><i class="stats-sign stats-sign-others"></i>Only Programs and Bots</span>
-                  <span id="inexact-legend" hidden><i class="stats-sign stats-sign-inexact"></i>Only the Country Is Known</span>
+                  <span><i class="stats-sign stats-sign-others"></i>Only programs and bots</span>
+                  <span id="inexact-legend" hidden><i class="stats-sign stats-sign-inexact"></i>Only the country is known</span>
                   <span><i class="stats-sign stats-sign-server"></i>Server</span>
-                  <span class="stats-legend-night">Faded: Night Now</span>
+                  <span class="stats-legend-night">Faded: night now</span>
                   <time class="stats-clock" id="clock"></time>
                 </div>
               </div>
@@ -228,7 +228,7 @@
               </section>
 
               <section class="home-panel" aria-labelledby="areas-heading">
-                <h2 class="home-panel-title" id="areas-heading">What Is Used</h2>
+                <h2 class="home-panel-title" id="areas-heading">What is used</h2>
                 <ul class="stats-shares" id="areas"></ul>
               </section>
 
@@ -272,7 +272,7 @@
                   <button type="button" class="home-panel-action" id="run-button">Run Now</button>
                 </div>
                 <p class="status-note" id="run-note" role="status"></p>
-                <ol class="status-nights" id="nights" aria-label="The Last 7 Nights"></ol>
+                <ol class="status-nights" id="nights" aria-label="The last 7 nights"></ol>
                 <p class="status-legend" id="nights-legend"></p>
                 <dl class="status-facts" id="run-facts"></dl>
               </section>
@@ -285,7 +285,7 @@
                 </div>
                 <p class="setting-value" id="histories-count"></p>
                 <p class="status-note" id="histories-note" role="status"></p>
-                <input class="auth-input status-search" id="history-words" type="search" placeholder="Search an Asset" aria-label="Search an Asset" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+                <input class="auth-input status-search" id="history-words" type="search" placeholder="Search an asset" aria-label="Search an asset" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
                 <ul class="status-messages" id="histories"></ul>
                 <p class="setting-value" id="histories-empty"></p>
                 <p class="setting-value" id="histories-more"></p>
@@ -295,7 +295,7 @@
                 <h2 class="home-panel-title" id="asset-heading">Add an Asset</h2>
                 <form class="status-asset" id="asset-form" novalidate>
                   <div class="status-asset-line">
-                    <input class="auth-input" id="asset-symbol" name="symbol" type="text" placeholder="Yahoo Symbol, as NESN.SW" aria-label="Yahoo Symbol" aria-describedby="asset-note" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="20" />
+                    <input class="auth-input" id="asset-symbol" name="symbol" type="text" placeholder="Yahoo symbol, as NESN.SW" aria-label="Yahoo symbol" aria-describedby="asset-note" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="20" />
                     <button type="submit" class="form-button" id="asset-find">Look Up</button>
                   </div>
                   <p class="status-note" id="asset-note" role="status"></p>
@@ -319,7 +319,7 @@
               <!-- ===== Who asks Randata, in 7 days ===== -->
               <section class="home-panel" id="consumers-panel" aria-labelledby="consumers-heading">
                 <div class="home-panel-header">
-                  <h2 class="home-panel-title" id="consumers-heading">Who Uses It, 7 Days</h2>
+                  <h2 class="home-panel-title" id="consumers-heading">Who uses it, 7 days</h2>
                   <p class="setting-value" id="consumers-total"></p>
                 </div>
                 <ol class="status-messages" id="consumers"></ol>
@@ -327,7 +327,7 @@
               </section>
 
               <section class="home-panel" id="questions-panel" aria-labelledby="questions-heading">
-                <h2 class="home-panel-title" id="questions-heading">What Is Asked, Latest 1,000 Requests</h2>
+                <h2 class="home-panel-title" id="questions-heading">What is asked, latest 1,000 requests</h2>
                 <ol class="status-messages" id="questions"></ol>
                 <p class="setting-value" id="questions-empty">Nothing.</p>
               </section>
@@ -361,19 +361,19 @@
       </footer>
     </div>
 
-    <script src="js/api-client.js?v=18"></script>
+    <script src="js/api-client.js?v=19"></script>
     <script src="js/preferences-sync.js?v=2"></script>
     <script src="js/pull-refresh.js?v=2"></script>
     <script src="js/format.js?v=4"></script>
-    <script src="js/mgmt-view.js?v=1"></script>
+    <script src="js/mgmt-view.js?v=2"></script>
     <script src="js/status-report.js?v=4"></script>
     <script src="js/status.js?v=7"></script>
     <script src="js/world-map.js?v=2"></script>
     <script src="js/stats-report.js?v=3"></script>
     <script src="js/stats-map.js?v=2"></script>
-    <script src="js/stats.js?v=6"></script>
+    <script src="js/stats.js?v=7"></script>
     <script src="js/randata-report.js?v=1"></script>
-    <script src="js/randata.js?v=1"></script>
+    <script src="js/randata.js?v=2"></script>
     <script src="js/mgmt.js?v=3"></script>
     <script src="js/version.js?v=3"></script>
   </body>

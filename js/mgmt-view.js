@@ -6,7 +6,7 @@
  */
 
 const MaxManagementView = (() => {
-  const TITLES = { good: 'All Good', attention: 'Needs a Look', problem: 'Problem' };
+  const TITLES = { good: 'All good', attention: 'Needs a look', problem: 'Problem' };
   const DAY_MS = 86400000;
 
   const byId = (id) => document.getElementById(id);

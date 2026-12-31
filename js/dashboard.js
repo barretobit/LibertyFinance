@@ -33,7 +33,7 @@
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'goals'];
+  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'loans', 'incomes', 'expenses', 'goals'];
   // The portfolio charts always cover the year so far, whatever period the period card shows.
   const PORTFOLIO_PERIOD = 'ytd';
   // Portfolio chart drawing area, in SVG units; CSS sets its size on screen (same proportions).
@@ -223,7 +223,7 @@
     // Without a history there is no period to pick.
     document.querySelector('.dashboard-wealth .period-picker').hidden = !history;
     document.querySelectorAll('[data-wealth-period]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.wealthPeriod === wealthPeriod)));
-    const label = history ? 'Net Worth: ' + money(history.startValue, currency, withoutCents) + ' on ' + dayLabel(history.points[0].date, today) + ', ' + money(netWorth, currency, withoutCents) + ' today' : '';
+    const label = history ? 'Net worth: ' + money(history.startValue, currency, withoutCents) + ' on ' + dayLabel(history.points[0].date, today) + ', ' + money(netWorth, currency, withoutCents) + ' today' : '';
     wealthChart.draw(history ? history.points : [], label);
     showRatesLoading(document.getElementById('wealth-chart'), priceHistory.isLoading());
     showWealthDay(null);
@@ -1016,7 +1016,7 @@
         { name: 'surplus', values: valuesOf('surplus'), dots: withDots },
       ],
       extraValues: [0],
-      label: 'Surplus and Saved, ' + monthLabel(months[0].month) + ' to ' + monthLabel(months[months.length - 1].month),
+      label: 'Surplus and saved, ' + monthLabel(months[0].month) + ' to ' + monthLabel(months[months.length - 1].month),
       decorate: (svg, x, y, topY, bottomY) => {
         if (frame.hasAxes) svg.append(...areaToZero('surplus', valuesOf('surplus'), x, y));
         else svg.append(svgElement('line', { class: 'sparkline-start', x1: frame.left, x2: frame.width - frame.right, y1: y(0), y2: y(0) }));
@@ -1083,7 +1083,7 @@
     document.querySelectorAll('[data-forecast-range]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.forecastRange === forecast.range)));
     const maxButton = document.querySelector('[data-forecast-range="max"]');
     maxButton.hidden = forecast.maxMonths <= 12;
-    maxButton.setAttribute('aria-label', 'Next ' + forecast.maxMonths + ' Months');
+    maxButton.setAttribute('aria-label', 'Next ' + forecast.maxMonths + ' months');
     forecast.ratesDays.forEach((day) => loadPastRatesOf(day, today));
     showForecastRates(forecast);
     document.getElementById('forecast-content').hidden = !forecast.hasForecast;
@@ -1103,7 +1103,7 @@
       months: columns.map((column) => column.month),
       frame,
       series: ['history', 'pessimistic', 'optimistic', 'neutral'].map((name) => ({ name, values: valuesOf(name) })),
-      label: (forecastScope === 'netWorth' ? 'Net Worth ' : 'Liquid Net Worth ') + money(forecast.currentValue, currency, withoutCents) + ' today, ' + money(forecast.projectedValue, currency, withoutCents) + ' projected for ' + monthLabel(projected.month),
+      label: (forecastScope === 'netWorth' ? 'Net worth ' : 'Liquid net worth ') + money(forecast.currentValue, currency, withoutCents) + ' today, ' + money(forecast.projectedValue, currency, withoutCents) + ' projected for ' + monthLabel(projected.month),
       decorate: (svg, x, y, topY, bottomY) => {
         const upper = columns.map((column, index) => (column.optimistic == null ? null : { x: x(index), y: y(column.optimistic) })).filter(Boolean);
         const lower = columns.map((column, index) => (column.pessimistic == null ? null : { x: x(index), y: y(column.pessimistic) })).filter(Boolean);

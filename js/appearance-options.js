@@ -106,7 +106,7 @@ const MaxAppearanceOptions = (() => {
     { id: 'small', name: 'S', title: 'Small', scale: 0.92 },
     { id: 'medium', name: 'M', title: 'Medium', scale: 1 },
     { id: 'large', name: 'L', title: 'Large', scale: 1.1 },
-    { id: 'extra-large', name: 'XL', title: 'Extra Large', scale: 1.2 },
+    { id: 'extra-large', name: 'XL', title: 'Extra large', scale: 1.2 },
   ];
 
   // Drawn by js/wallpapers.js. glass: how opaque a glass panel is over it. Shapes and lines behind
@@ -139,7 +139,7 @@ const MaxAppearanceOptions = (() => {
   ];
 
   const SCAN_LINES = [{ id: 'on', name: 'On' }, { id: 'off', name: 'Off' }];
-  const MENUS = [{ id: 'top', name: 'On Top' }, { id: 'side', name: 'At the Side' }];
+  const MENUS = [{ id: 'top', name: 'On top' }, { id: 'side', name: 'At the side' }];
   // Where the game has its order ticket.
   const TICKETS = [{ id: 'right', name: 'Right' }, { id: 'left', name: 'Left' }];
   // In pixels at the medium text size.

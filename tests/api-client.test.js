@@ -256,7 +256,7 @@ test("the user's data comes in one call, and only known collections are asked fo
   await assert.rejects(ApiClient.loadData(['accounts', '../auth/me']), /Unknown data/);
   assert.strictEqual(calls.length, 1);
   await ApiClient.loadAllData();
-  assert.strictEqual(calls[1].url, 'https://libertyfinance.runasp.net/data?collections=custodians,portfolios,accounts,transactions,assets,asset-history,incomes,expenses,debts,goals');
+  assert.strictEqual(calls[1].url, 'https://libertyfinance.runasp.net/data?collections=custodians,portfolios,accounts,transactions,assets,asset-history,loans,incomes,expenses,debts,goals');
 });
 
 test('incomes and expenses: create, update and delete send only the stored fields', async () => {
@@ -411,7 +411,7 @@ test('assets and their history: create, update and delete send only the stored f
   const { fetch, calls } = fakeFetch(200, {});
   const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-15' }));
   const asset = { accountId: 4, name: 'Flat', currency: 'CHF', purchaseDate: '2020-01-01', purchaseValue: 800000, depreciationPercent: 0, ownershipPercent: 50 };
-  const entry = { assetId: 9, kind: 'mortgage', date: '2026-12-01', amount: 500000 };
+  const entry = { assetId: 9, kind: 'mortgage', loanId: 3, date: '2026-12-01', amount: 500000 };
 
   await ApiClient.createAsset(asset);
   await ApiClient.updateAsset(9, { ...asset, id: 9, mortgageAtPurchase: 0, saleDate: '2026-12-02', saleValue: 0, createdAt: 'ignored' });
@@ -424,7 +424,21 @@ test('assets and their history: create, update and delete send only the stored f
     calls.map((call) => call.options.method + ' ' + call.url.replace('https://libertyfinance.runasp.net', '')),
     ['POST /assets', 'PUT /assets/9', 'DELETE /assets/9', 'POST /asset-history', 'PUT /asset-history/7', 'DELETE /asset-history/7'],
   );
-  assert.deepStrictEqual(JSON.parse(calls[0].options.body), { ...asset, mortgageAtPurchase: null, saleDate: null, saleValue: null });
-  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { ...asset, mortgageAtPurchase: 0, saleDate: '2026-12-02', saleValue: 0 });
+  assert.deepStrictEqual(JSON.parse(calls[0].options.body), { ...asset, mortgageAtPurchase: null, buyingCosts: null, saleDate: null, saleValue: null });
+  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { ...asset, mortgageAtPurchase: 0, buyingCosts: null, saleDate: '2026-12-02', saleValue: 0 });
   assert.deepStrictEqual(JSON.parse(calls[4].options.body), entry);
+});
+
+test('loans: create, update and delete; the rate and the payment only for one that goes down', async () => {
+  const { fetch, calls } = fakeFetch(200, {});
+  const ApiClient = loadClient(fetch, fakeLocalStorage({ [SESSION_KEY_STORAGE]: 'key-15' }));
+  const loan = { assetId: 9, name: 'Fixed', goesDown: true, ratePercent: 0, monthlyPayment: 900 };
+
+  await ApiClient.createLoan(loan);
+  await ApiClient.updateLoan(3, { ...loan, id: 3, goesDown: false, createdAt: 'ignored' });
+  await ApiClient.deleteLoan(3);
+
+  assert.deepStrictEqual(calls.map((call) => call.options.method + ' ' + call.url.replace('https://libertyfinance.runasp.net', '')), ['POST /loans', 'PUT /loans/3', 'DELETE /loans/3']);
+  assert.deepStrictEqual(JSON.parse(calls[0].options.body), loan);
+  assert.deepStrictEqual(JSON.parse(calls[1].options.body), { ...loan, goesDown: false, ratePercent: null, monthlyPayment: null });
 });

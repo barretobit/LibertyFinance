@@ -206,6 +206,53 @@ test('an asset: owned share of its depreciated value minus the mortgage, none on
   assert.strictEqual(MaxValuation.assetOwnedValue(flat, history, '2024-01-01'), (900000 - 600000) * 0.5);
 });
 
+test('a loan: nothing before its first balance, then the latest one', () => {
+  const loan = { id: 1, assetId: 2, goesDown: false };
+  const history = [
+    { id: 1, kind: 'mortgage', loanId: 1, date: '2025-01-15', amount: 300000 },
+    { id: 2, kind: 'mortgage', loanId: 1, date: '2026-06-15', amount: 280000 },
+    { id: 3, kind: 'mortgage', loanId: 9, date: '2025-01-15', amount: 7 },
+    { id: 4, kind: 'value', date: '2025-01-15', amount: 900000 },
+  ];
+  assert.strictEqual(MaxValuation.loanOwed(loan, history, '2025-01-14'), 0);
+  assert.strictEqual(MaxValuation.loanOwed(loan, history, '2026-06-14'), 300000, 'it stays the same in between');
+  assert.strictEqual(MaxValuation.loanOwed(loan, history, '2036-06-15'), 280000, 'and for good after the last one');
+});
+
+test('a loan that goes down: by its rate and payment every month, by the bank when there is a balance', () => {
+  // 200000 over 20 years at 3%: the annuity of a bank.
+  const payment = (200000 * 0.0025) / (1 - Math.pow(1.0025, -240));
+  const loan = { id: 1, assetId: 2, goesDown: true, ratePercent: 3, monthlyPayment: payment };
+  const first = { id: 1, kind: 'mortgage', loanId: 1, date: '2020-01-31', amount: 200000 };
+  const owed = (date, history = [first], changed = loan) => MaxValuation.loanOwed(changed, history, date);
+  assert.strictEqual(owed('2020-02-28'), 200000, 'no payment yet');
+  assertNear(owed('2020-02-29'), 200000 * 1.0025 - payment, 'the last day of a shorter month');
+  assertNear(owed('2020-03-30'), owed('2020-02-29'), 'the day before the second payment');
+  assert.ok(Math.abs(owed('2040-01-31')) < 0.01, 'paid off after 20 years');
+  assert.strictEqual(owed('2050-01-31'), 0, 'and never below 0');
+  assertNear(owed('2021-01-31', [first], { ...loan, ratePercent: 0, monthlyPayment: 1000 }), 188000, 'without interest');
+  assert.strictEqual(owed('2030-01-31', [first], { ...loan, monthlyPayment: 100 }), 200000, 'a payment below the interest makes no debt grow');
+
+  // Two balances: a straight line between them whatever the terms, the terms after the second.
+  const history = [first, { id: 2, kind: 'mortgage', loanId: 1, date: '2022-01-31', amount: 180000 }];
+  assertNear(owed('2021-01-31', history), 200000 - 20000 * (366 / 731));
+  assert.strictEqual(owed('2021-01-31', history), owed('2021-01-31', history, { ...loan, ratePercent: 9, monthlyPayment: 5000 }));
+  assertNear(owed('2022-02-28', history), 180000 * 1.0025 - payment);
+  assert.strictEqual(owed('2021-01-31', [first, { ...history[1], amount: 250000 }]), 200000, 'one that was raised stays until then');
+});
+
+test('a home with several loans: all count, also in net worth and its forecast', () => {
+  const property = account({ type: 'Real Estate', currency: 'CHF' });
+  const flat = { id: 5, accountId: property.id, currency: 'CHF', purchaseDate: '2024-01-01', purchaseValue: 900000, mortgageAtPurchase: 600000, depreciationPercent: 0, ownershipPercent: 50, saleDate: null };
+  const loans = [{ id: 1, assetId: 5, goesDown: false }, { id: 2, assetId: 5, goesDown: true, ratePercent: 0, monthlyPayment: 1000 }];
+  const assetHistory = [
+    { id: 1, assetId: 5, kind: 'mortgage', loanId: 1, date: '2024-01-01', amount: 400000 },
+    { id: 2, assetId: 5, kind: 'mortgage', loanId: 2, date: '2026-12-01', amount: 100000 },
+  ];
+  assert.strictEqual(dashboardOf({ accounts: [property], assets: [flat], assetHistory, loans }).netWorth, (900000 - 500000) * 0.5);
+  assert.strictEqual(dashboardOf({ accounts: [property], assets: [flat], assetHistory: [], loans: [] }).netWorth, (900000 - 600000) * 0.5, 'without loans: the mortgage from before them');
+});
+
 test('net worth and liquid net worth follow the account flags; disabled accounts are left out', () => {
   const cash = account({ openingValue: 1000 });
   const pension = account({ type: 'Retirement Fund', openingValue: 5000, includeInLiquidNetWorth: false });
@@ -1225,6 +1272,12 @@ test('forecast of net worth: property by its yearly percent, the mortgage and th
   const flat = MaxValuation.buildForecast({ user: CHF_USER, ...data }, rates, new Map(), TODAY, 'netWorth');
   assert.ok(Math.abs(flat.totals.property) < 1, 'without entries the mortgage stays: +2000 of the home, -2000 of the car');
   assert.strictEqual(flat.totals.pensions, 0, 'an empty pension does not change');
+
+  // With loans, their own terms count: 12 payments of 500 to the end of December 2027, half of them the user's.
+  data.assetHistory = [{ id: 1, assetId: 1, kind: 'mortgage', loanId: 7, date: '2025-12-17', amount: 150000 }, { id: 2, assetId: 1, kind: 'mortgage', loanId: 7, date: TODAY, amount: 144000 }];
+  const withLoan = (terms) => MaxValuation.buildForecast({ user: CHF_USER, ...data, loans: [{ id: 7, assetId: 1, ...terms }] }, rates, new Map(), TODAY, 'netWorth').totals.property;
+  assert.ok(Math.abs(withLoan({ goesDown: false })) < 1, 'one that stays the same, whatever it did before');
+  assert.ok(Math.abs(withLoan({ goesDown: true, ratePercent: 0, monthlyPayment: 500 }) - 3000) < 1);
 });
 
 test('forecast of net worth: money moved to a pension or a home counts as saved, in liquid it is gone', () => {

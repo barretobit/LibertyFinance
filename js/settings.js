@@ -494,7 +494,7 @@
     });
   });
 
-  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'Signing Out…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
+  otherDevicesButton.addEventListener('click', () => runWith(otherDevicesButton, 'Signing out…', loginStatus, async () => devicesText((await ApiClient.endOtherSessions()).endedCount)));
   exportButton.addEventListener('click', () => runWith(exportButton, 'Exporting…', dataStatus, exportEverything));
 
   newButton.addEventListener('click', () => {
@@ -525,7 +525,7 @@
   // Signs out even when the server cannot be reached (see ApiClient.logout).
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
-    logoutButton.textContent = 'Signing Out…';
+    logoutButton.textContent = 'Signing out…';
     await MaxPreferencesSync.save();
     await ApiClient.logout();
     goToSignIn();

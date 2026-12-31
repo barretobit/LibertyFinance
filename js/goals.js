@@ -20,7 +20,7 @@
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'goals'];
+  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'loans', 'goals'];
   const ANNOUNCEMENT_SECONDS = 4;
   const AMOUNT_DECIMALS = 4;
   const SHARE_DECIMALS = 4;
@@ -45,7 +45,7 @@
   const addAccountButton = document.getElementById('add-account');
   const targetHint = document.getElementById('goal-target-hint');
 
-  // { user, portfolios, accounts, transactions, assets, assetHistory, goals } as the API
+  // { user, portfolios, accounts, transactions, assets, assetHistory, loans, goals } as the API
   // answered; goals kept up to date after each change.
   let data = null;
   let rates = null;
@@ -310,7 +310,7 @@
 
     const remove = element('button', 'goal-allocation-remove');
     remove.type = 'button';
-    remove.setAttribute('aria-label', 'Remove This Account from the Goal');
+    remove.setAttribute('aria-label', 'Remove this account from the goal');
     remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>';
     remove.addEventListener('click', () => {
       row.remove();

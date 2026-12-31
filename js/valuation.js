@@ -32,7 +32,7 @@
  *   before it, the account was not tracked yet. They are what the user already had: the starting
  *   point, never a gain, money saved or a rise in net worth (see openingWorth(), startedWith()).
  *   - Real Estate, Tangible Asset: the assets not sold yet, each its owned share of
- *     its value net of the mortgage still owed (see assetOwnedValue()).
+ *     its value net of the mortgages still owed (see assetOwnedValue()).
  * A disabled account (DisabledOn reached) is left out everywhere.
  *
  * Amounts in other currencies are converted at today's rate (MaxMarket). A currency
@@ -164,21 +164,60 @@ const MaxValuation = (() => {
       .reduce((latest, entry) => (!latest || entry.date > latest.date || (entry.date === latest.date && entry.id > latest.id) ? entry : latest), null);
   }
 
+  // The monthly payments made from `startDate` to `date`: one each month, on the day of startDate
+  // (on the last day of a month without it).
+  function paymentsBetween(startDate, date) {
+    const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
+    const [year, month, day] = date.split('-').map(Number);
+    const paymentDay = Math.min(startDay, new Date(Date.UTC(year, month, 0)).getUTCDate());
+    return Math.max(0, (year - startYear) * 12 + month - startMonth - (day < paymentDay ? 1 : 0));
+  }
+
+  // What is left of `amount` after some monthly payments, each of them the interest (ratePercent a
+  // year) and a part of the loan. Never below 0, and never more than before: a payment smaller than
+  // the interest leaves it as it is.
+  function owedAfter(amount, ratePercent, monthlyPayment, payments) {
+    const monthlyRate = (ratePercent || 0) / 1200;
+    const growth = Math.pow(1 + monthlyRate, payments);
+    const paid = monthlyRate > 0 ? (monthlyPayment * (growth - 1)) / monthlyRate : monthlyPayment * payments;
+    return Math.min(amount, Math.max(0, amount * growth - paid));
+  }
+
+  // What is owed of one loan on `date`, from its asset's history: nothing before its first balance,
+  // then the latest balance. A loan that goes down (goesDown) does so by itself after its latest
+  // balance, by its rate and payment, and in a straight line between two balances, so that a new
+  // rate or payment changes nothing before the latest one.
+  function loanOwed(loan, history, date) {
+    const balances = history.filter((entry) => entry.kind === 'mortgage' && entry.loanId === loan.id);
+    const latest = latestHistory(balances, 'mortgage', date);
+    if (!latest) return 0;
+    if (!loan.goesDown) return latest.amount;
+    const next = balances.filter((entry) => entry.date > date).reduce((first, entry) => (!first || entry.date < first.date ? entry : first), null);
+    if (!next) return owedAfter(latest.amount, loan.ratePercent, loan.monthlyPayment, paymentsBetween(latest.date, date));
+    if (next.amount >= latest.amount) return latest.amount;
+    return latest.amount - (latest.amount - next.amount) * (yearsBetween(latest.date, date) / yearsBetween(latest.date, next.date));
+  }
+
+  // What is owed of all the loans of an asset. One without loans can still have a mortgage from
+  // before there were any: the latest dated one, else the mortgage at purchase.
+  function mortgageOwed(asset, history, date, loans) {
+    if (loans.length > 0) return sumOf(loans.map((loan) => loanOwed(loan, history, date)));
+    const mortgageEntry = latestHistory(history, 'mortgage', date);
+    return mortgageEntry ? mortgageEntry.amount : asset.mortgageAtPurchase || 0;
+  }
+
   // Owned value of an asset on `date`, in the asset's currency: the owned share of its full
-  // value minus the mortgage still owed. Zero before the purchase and from the sale on.
+  // value minus the mortgages still owed (mortgageOwed(); loans: the asset's own). Zero before the purchase and from the sale on.
   // The full value starts from the latest dated value (else the purchase value, on the
   // purchase date) and moves by DepreciationPercent a year, straight line, never below zero
-  // (a negative percent is a rise in value). The mortgage is the latest dated one, else the
-  // mortgage at purchase.
-  function assetOwnedValue(asset, history, date) {
+  // (a negative percent is a rise in value).
+  function assetOwnedValue(asset, history, date, loans = []) {
     if (asset.purchaseDate > date || (asset.saleDate && asset.saleDate <= date)) return 0;
     const valuation = latestHistory(history, 'value', date);
     const startValue = valuation ? valuation.amount : asset.purchaseValue || 0;
     const startDate = valuation ? valuation.date : asset.purchaseDate;
     const fullValue = startValue * Math.max(0, 1 - ((asset.depreciationPercent || 0) / 100) * yearsBetween(startDate, date));
-    const mortgageEntry = latestHistory(history, 'mortgage', date);
-    const mortgage = mortgageEntry ? mortgageEntry.amount : asset.mortgageAtPurchase || 0;
-    return (fullValue - mortgage) * ((asset.ownershipPercent == null ? 100 : asset.ownershipPercent) / 100);
+    return (fullValue - mortgageOwed(asset, history, date, loans)) * ((asset.ownershipPercent == null ? 100 : asset.ownershipPercent) / 100);
   }
 
   // ==================== Valuing with one set of rates ====================
@@ -194,6 +233,12 @@ const MaxValuation = (() => {
     const transactionsByAccount = groupBy(data.transactions || [], 'accountId');
     const assetsByAccount = groupBy(data.assets || [], 'accountId');
     const historyByAsset = groupBy(data.assetHistory || [], 'assetId');
+    const loansByAsset = groupBy(data.loans || [], 'assetId');
+
+    // The owned value of an asset on `date`, in its own currency.
+    function assetValue(asset, date) {
+      return assetOwnedValue(asset, historyByAsset.get(asset.id) || [], date, loansByAsset.get(asset.id) || []);
+    }
 
     function convert(amount, fromCurrency, toCurrency) {
       if (fromCurrency === toCurrency) return amount;
@@ -222,7 +267,7 @@ const MaxValuation = (() => {
       const transactions = transactionsByAccount.get(account.id) || [];
       if (isAssetAccount(account)) {
         return (assetsByAccount.get(account.id) || []).reduce(
-          (sum, asset) => sum + convert(assetOwnedValue(asset, historyByAsset.get(asset.id) || [], date), asset.currency, account.currency),
+          (sum, asset) => sum + convert(assetValue(asset, date), asset.currency, account.currency),
           0,
         );
       }
@@ -271,12 +316,12 @@ const MaxValuation = (() => {
     return {
       convert,
       accountValue,
+      assetValue,
       sharePrice,
       moneyMoved,
       moneySaved,
       openingWorth,
       assetsOf: (accountId) => assetsByAccount.get(accountId) || [],
-      historyOf: (assetId) => historyByAsset.get(assetId) || [],
       transactionsOf: (accountId) => transactionsByAccount.get(accountId) || [],
       missingRates: () => [...missingRates].sort(),
       missingMetalPrice: () => Boolean(rates) && missingMetalPrice,
@@ -296,7 +341,7 @@ const MaxValuation = (() => {
       return valuer
         .assetsOf(account.id)
         .filter((asset) => inRange(asset.purchaseDate) && firstDay && asset.purchaseDate < firstDay && !(asset.saleDate && asset.saleDate <= endDate))
-        .reduce((assetSum, asset) => assetSum + valuer.convert(assetOwnedValue(asset, valuer.historyOf(asset.id), asset.purchaseDate), asset.currency, mainCurrency), sum);
+        .reduce((assetSum, asset) => assetSum + valuer.convert(valuer.assetValue(asset, asset.purchaseDate), asset.currency, mainCurrency), sum);
     }, 0);
   }
 
@@ -308,7 +353,7 @@ const MaxValuation = (() => {
 
   // ==================== Dashboard ====================
 
-  // data: { user, portfolios, accounts, transactions, assets, assetHistory, incomes, expenses }
+  // data: { user, portfolios, accounts, transactions, assets, assetHistory, loans, incomes, expenses }
   // as the API sends them; rates: MaxMarket.createRates() or null while they load;
   // today: 'YYYY-MM-DD' (the user's day).
   function buildDashboard(data, rates, today) {
@@ -1087,7 +1132,6 @@ const MaxValuation = (() => {
     }
     const toMain = (amount, currency) => valuerOn(today).convert(amount, currency, mainCurrency);
     const assetsByAccount = groupBy(data.assets || [], 'accountId');
-    const historyByAsset = groupBy(data.assetHistory || [], 'assetId');
     // Past days need rates of their own only when something is in another currency or is priced by
     // the market.
     const needsDayRates =
@@ -1148,9 +1192,8 @@ const MaxValuation = (() => {
           });
         if (!isAssetAccount(account)) return;
         (assetsByAccount.get(account.id) || []).forEach((asset) => {
-          const history = historyByAsset.get(asset.id) || [];
-          if (inRange(asset.purchaseDate)) addFlow(asset.purchaseDate, inMain(assetOwnedValue(asset, history, asset.purchaseDate), asset.currency));
-          if (inRange(asset.saleDate)) addFlow(asset.saleDate, -inMain(assetOwnedValue(asset, history, dayBefore(asset.saleDate)), asset.currency));
+          if (inRange(asset.purchaseDate)) addFlow(asset.purchaseDate, inMain(endValuer.assetValue(asset, asset.purchaseDate), asset.currency));
+          if (inRange(asset.saleDate)) addFlow(asset.saleDate, -inMain(endValuer.assetValue(asset, dayBefore(asset.saleDate)), asset.currency));
         });
       });
       const flows = [...flowsByDay.keys()].sort().map((day) => ({ day, amount: flowsByDay.get(day) }));
@@ -1500,10 +1543,12 @@ const MaxValuation = (() => {
   }
 
   // What an asset owned today will be worth on a later `date`, in its own currency: its value goes
-  // on changing by its yearly percent. Its mortgage goes down as it did on average between the
-  // purchase and the latest amount entered (3 months later at least), else it stays as it is.
-  function projectedAssetValue(asset, history, today, date) {
+  // on changing by its yearly percent, and what is owed of its loans as loanOwed(). A mortgage from
+  // before the loans goes down as it did on average between the purchase and the latest amount
+  // entered (3 months later at least), else it stays as it is.
+  function projectedAssetValue(asset, history, loans, today, date) {
     const known = history.filter((entry) => entry.date <= today);
+    if (loans.length > 0) return assetOwnedValue({ ...asset, saleDate: null }, known, date, loans);
     const latest = latestHistory(known, 'mortgage', today);
     const months = latest ? yearsBetween(asset.purchaseDate, latest.date) * MONTHS_IN_YEAR : 0;
     if (months >= TREND_MONTHS_NEEDED) {
@@ -1683,7 +1728,9 @@ const MaxValuation = (() => {
     const openIds = new Set(openAccounts.map((account) => account.id));
     const ownedAssets = countedData.assets.filter((asset) => openIds.has(asset.accountId) && asset.purchaseDate <= today && !(asset.saleDate && asset.saleDate <= today));
     const historyByAsset = groupBy(data.assetHistory || [], 'assetId');
-    const propertyOn = (date) => sumOf(ownedAssets.map((asset) => toMain(projectedAssetValue(asset, historyByAsset.get(asset.id) || [], today, date), asset.currency)));
+    const loansByAsset = groupBy(data.loans || [], 'assetId');
+    const propertyOn = (date) =>
+      sumOf(ownedAssets.map((asset) => toMain(projectedAssetValue(asset, historyByAsset.get(asset.id) || [], loansByAsset.get(asset.id) || [], today, date), asset.currency)));
     const propertyToday = propertyOn(today);
     const trendAccounts = openAccounts.filter(isTrendAccount);
     const pensionsPerMonth = sumOf(trendAccounts.map((account) => toMain(trendPerMonth(account, valuer, today), account.currency)));
@@ -1764,7 +1811,7 @@ const MaxValuation = (() => {
 
   // ==================== Goals ====================
 
-  // data: { user, accounts, transactions, assets, assetHistory, goals } as the API sends
+  // data: { user, accounts, transactions, assets, assetHistory, loans, goals } as the API sends
   // them. Goals are funded in priority order (1 first; the same priority: the oldest first),
   // as in Luc: each goal takes its share of each of its accounts, in the order of its
   // allocations, from what the goals before it left, until its target is met. An account's
@@ -1970,6 +2017,9 @@ const MaxValuation = (() => {
     recordedBalance,
     metalGrams,
     sharesCountFrom,
+    owedAfter,
+    loanOwed,
+    mortgageOwed,
     assetOwnedValue,
     periodStart,
     periodStartDay,

@@ -28,7 +28,7 @@
  */
 
 const CACHE_PREFIX = 'liberty-finance-max-';
-const CACHE = CACHE_PREFIX + 'v47';
+const CACHE = CACHE_PREFIX + 'v48';
 const FILES = [
   './',
   'index.html',

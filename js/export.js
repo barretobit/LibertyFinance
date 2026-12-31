@@ -40,6 +40,7 @@ const MaxExport = (() => {
     const { name, email, username, mainCurrency } = data.user;
     const nameIn = (items, id) => (items.find((item) => item.id === id) || {}).name;
     const withAccount = (row) => withName(row, 'accountId', 'accountName', nameIn(data.accounts, row.accountId));
+    const withAsset = (row) => withName(row, 'assetId', 'assetName', nameIn(data.assets, row.assetId));
     const lists = {
       portfolios: data.portfolios,
       custodians: data.custodians,
@@ -48,7 +49,8 @@ const MaxExport = (() => {
         .map((account) => withName(account, 'custodianId', 'custodianName', nameIn(data.custodians, account.custodianId))),
       transactions: data.transactions.map(withAccount),
       assets: data.assets.map(withAccount),
-      'asset-history': data.assetHistory.map((entry) => withName(entry, 'assetId', 'assetName', nameIn(data.assets, entry.assetId))),
+      loans: data.loans.map(withAsset),
+      'asset-history': data.assetHistory.map(withAsset).map((entry) => withName(entry, 'loanId', 'loanName', nameIn(data.loans, entry.loanId))),
       incomes: data.incomes,
       expenses: data.expenses,
       debts: data.debts,

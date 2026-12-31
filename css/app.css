@@ -3761,6 +3761,12 @@ button.max-version::before {
   padding-bottom: var(--account-pad);
 }
 
+/* Fields of a form that come and go together, spaced as the form's others. */
+.form-fields {
+  display: grid;
+  gap: 18px;
+}
+
 /* Type and date: one under the other on a phone (a date needs the width), else side by side
    with the date's message under both. */
 .transaction-pair {
@@ -4223,7 +4229,7 @@ button.max-version::before {
 
 /* ===== Labels in capitals: the classic look (data-letters, js/preferences.js) =====
  *
- * Every label is written in Title Case and is put in capitals here, so that no other rule has
+ * Every label is written in Title Case or in normal case and is put in capitals here, so that no other rule has
  * to know about it. What somebody typed stays as it is, but for the names that are titles. */
 
 :root[data-letters="capitals"] :is(

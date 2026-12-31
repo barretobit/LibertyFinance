@@ -123,7 +123,7 @@ const MaxNavigation = (() => {
   function userLink(className) {
     const link = element('a', className);
     link.href = LOGIN_ADDRESS;
-    link.setAttribute('aria-label', 'Your Login');
+    link.setAttribute('aria-label', 'Your login');
     link.append(element('span', 'nav-user-initial'), element('span', 'nav-user-name'));
     return link;
   }
@@ -142,7 +142,7 @@ const MaxNavigation = (() => {
   let sheet = null;
   function openSheet() {
     if (!sheet) {
-      sheet = createWindow('nav-sheet', 'All Places');
+      sheet = createWindow('nav-sheet', 'All places');
       const places = element('div', 'nav-sheet-places');
       places.append(...PLACES.map((place) => placeLink('nav-sheet-place', place)));
       const foot = element('div', 'nav-sheet-foot');
@@ -172,7 +172,7 @@ const MaxNavigation = (() => {
 
       const tabs = element('nav', 'nav-tabs');
       tabs.setAttribute('aria-label', 'Places');
-      const more = button('nav-tab', 'more', 'All Places', openSheet);
+      const more = button('nav-tab', 'more', 'All places', openSheet);
       more.append(element('span', 'place-name', 'More'));
       // The page shown is one of those under More.
       if (PLACES.some((place) => place.id === currentPlace && !place.isTab)) more.classList.add('is-current');

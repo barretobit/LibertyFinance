@@ -4,7 +4,7 @@ const { loadScripts, test, assert } = require('./helpers');
 
 const { MaxExport } = loadScripts(['js/export.js'], ['MaxExport'], { TextEncoder });
 
-const emptyLists = { portfolios: [], custodians: [], accounts: [], transactions: [], assets: [], assetHistory: [], incomes: [], expenses: [], debts: [], goals: [] };
+const emptyLists = { portfolios: [], custodians: [], accounts: [], transactions: [], assets: [], assetHistory: [], loans: [], incomes: [], expenses: [], debts: [], goals: [] };
 const ANA = { id: 1, name: 'Ana', email: 'ana@example.com', username: 'ana', mainCurrency: 'CHF' };
 
 test('export: a CSV has every field as a column, and quotes what needs it', () => {
@@ -31,6 +31,19 @@ test('export: a file per list with something in it, names beside the ids', () =>
   assert.strictEqual(textOf('transactions.csv'), 'id,accountId,accountName,type,amount\r\n9,7,Shares,buy,100\r\n');
   assert.strictEqual(textOf('goals.csv'), 'id,name,target\r\n3,Car,9000\r\n');
   assert.strictEqual(textOf('goal-allocations.csv'), 'goalId,goalName,accountId,accountName,sharePercent\r\n3,Car,7,Shares,50\r\n');
+});
+
+test('export: mortgages and their balances name their home, and a balance its mortgage', () => {
+  const files = MaxExport.filesOf({
+    user: ANA,
+    ...emptyLists,
+    assets: [{ id: 5, accountId: 7, name: 'Flat' }],
+    loans: [{ id: 2, assetId: 5, name: 'SARON', goesDown: false }],
+    assetHistory: [{ id: 1, assetId: 5, kind: 'value', loanId: null, amount: 9 }, { id: 3, assetId: 5, kind: 'mortgage', loanId: 2, amount: 4 }],
+  });
+  const textOf = (name) => files.find((file) => file.name === name).text;
+  assert.strictEqual(textOf('loans.csv'), 'id,assetId,assetName,name,goesDown\r\n2,5,Flat,SARON,false\r\n');
+  assert.strictEqual(textOf('asset-history.csv'), 'id,assetId,assetName,kind,loanId,loanName,amount\r\n1,5,Flat,value,,,9\r\n3,5,Flat,mortgage,2,SARON,4\r\n');
 });
 
 test('export: the zip lists each file with its place, size and checksum', () => {

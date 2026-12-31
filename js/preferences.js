@@ -35,22 +35,22 @@ const MaxPreferences = (() => {
 
   // One id of each list is kept. A dark and a light background, so that the theme can follow the device.
   const BOTH = {
-    theme: [{ id: 'system', name: 'Auto', title: 'As This Device' }, { id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }],
+    theme: [{ id: 'system', name: 'Auto', title: 'As this device' }, { id: 'light', name: 'Light' }, { id: 'dark', name: 'Dark' }],
     darkSurface: surfacesOf('dark'),
     lightSurface: surfacesOf('light'),
     ...Object.fromEntries([...LOOK_LISTS, 'scanLines', 'menu'].map((key) => [key, LISTS[key]])),
     letters: [{ id: 'sentence', name: 'Net Worth' }, { id: 'capitals', name: 'NET WORTH' }],
-    motion: [{ id: 'system', name: 'As This Device' }, { id: 'calm', name: 'Still' }],
+    motion: [{ id: 'system', name: 'As this device' }, { id: 'calm', name: 'Still' }],
     numbers: [
       { id: 'comma', name: '1,234.56', group: ',', decimal: '.' },
       { id: 'apostrophe', name: '1’234.56', group: '’', decimal: '.' },
       { id: 'point', name: '1.234,56', group: '.', decimal: ',' },
       { id: 'space', name: '1 234,56', group: '\u202f', decimal: ',' },
     ],
-    cents: [{ id: 'lists', name: 'In Lists', title: 'Totals are always rounded' }, { id: 'never', name: 'Never' }],
+    cents: [{ id: 'lists', name: 'In lists', title: 'Totals are always rounded' }, { id: 'never', name: 'Never' }],
   };
   const ACCOUNT_ONLY = {
-    period: [{ id: 'ytd', name: 'YTD', title: 'This Year' }, { id: '3m', name: '3M', title: 'Last 3 Months' }, { id: '6m', name: '6M', title: 'Last 6 Months' }, { id: '1y', name: '1Y', title: 'Last 12 Months' }],
+    period: [{ id: 'ytd', name: 'YTD', title: 'This year' }, { id: '3m', name: '3M', title: 'Last 3 months' }, { id: '6m', name: '6M', title: 'Last 6 months' }, { id: '1y', name: '1Y', title: 'Last 12 months' }],
   };
   const GAME_ONLY = { ticket: LISTS.ticket };
   const CHOICES = { ...BOTH, ...(isGame ? GAME_ONLY : ACCOUNT_ONLY) };

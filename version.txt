@@ -1,3 +1,11 @@
+v2.55 — 31 Dec 2026
+- Portfolios: a home can have several mortgages, each with its own name and balances
+- Portfolios: a mortgage can go down by itself every month, by its rate and payment. One that stays the same, such as a SARON with indirect amortization, does not
+- Portfolios: a home shows its Gain Since Purchase and its Loan to Value. Its Buying Costs count in the gain
+- The net worth forecast uses the rate and payment of each mortgage, no longer the average of the past
+- The export has your mortgages too
+- Easier to read: answers, questions and longer labels are in normal case, such as "I bought it". Names keep their capitals, such as "Net Worth"
+
 v2.54 — 30 Dec 2026
 - Liberty Finance can no longer be used from some countries. Whoever is in one of them sees a page that says so
 - The privacy policy says it too

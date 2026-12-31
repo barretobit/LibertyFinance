@@ -266,10 +266,10 @@ const MaxStatsTab = (() => {
   function drawServer({ totals }) {
     const hasRequests = totals.requests > 0;
     drawFacts('server-facts', [
-      ['Answers In', hasRequests ? timeText(totals.medianMs) : 'no requests'],
-      ['95 Of 100 Within', hasRequests ? timeText(totals.slowMs) : 'no requests'],
+      ['Answers in', hasRequests ? timeText(totals.medianMs) : 'no requests'],
+      ['95 of 100 within', hasRequests ? timeText(totals.slowMs) : 'no requests'],
       ['Errors', totals.errors ? numberText(totals.errors) : 'none'],
-      ['Stopped for Too Many Requests', totals.refused ? numberText(totals.refused) : 'none'],
+      ['Stopped for too many requests', totals.refused ? numberText(totals.refused) : 'none'],
     ]);
   }
 

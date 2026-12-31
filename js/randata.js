@@ -158,7 +158,7 @@ const MaxRandataTab = (() => {
       words.append(element('p', 'setting-name', history.symbol), element('p', 'setting-value', history.name + ' · ' + historyText(history)));
       const button = element('button', 'home-panel-action', 'Download');
       button.type = 'button';
-      button.setAttribute('aria-label', 'Download the History of ' + history.symbol);
+      button.setAttribute('aria-label', 'Download the history of ' + history.symbol);
       button.addEventListener('click', () => downloadHistory(history.symbol, button));
       item.append(words, button);
       return item;

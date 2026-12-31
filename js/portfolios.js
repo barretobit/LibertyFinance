@@ -59,7 +59,7 @@
 
 (() => {
   const SIGN_IN_PAGE = 'sign-in.html';
-  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'custodians'];
+  const COLLECTIONS = ['portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'loans', 'custodians'];
   // The list's gain is always since 1 January; the portfolio's chart has its own period.
   const LIST_PERIOD = 'ytd';
   // Chart drawing area, in SVG units; CSS sets its width on screen (same proportions).
@@ -681,7 +681,7 @@
     if (account.valueOnly) flags.push('Value Only');
     if (account.automaticValues) flags.push('Automatic Value');
     flags.forEach((flag) => notes.append(element('span', 'account-flag', flag)));
-    if (account.fees > 0) notes.append(element('span', 'account-fees', 'Fees Paid ' + money(account.fees, account.currency)));
+    if (account.fees > 0) notes.append(element('span', 'account-fees', 'Fees paid ' + money(account.fees, account.currency)));
 
     // The band on top of the account's box: where the account starts.
     const top = element('div', 'account-top');
@@ -739,7 +739,7 @@
     const isOpen = account.id === openAccountId && (hasAssets ? assetPanel.isAdding() : transactionFormOpen && !editingTransaction);
     const button = element('button', 'home-panel-action account-add', hasAssets ? '+ Add Asset' : '+ Add Transaction');
     button.type = 'button';
-    button.setAttribute('aria-label', (hasAssets ? 'Add Asset to ' : 'Add Transaction to ') + account.name);
+    button.setAttribute('aria-label', (hasAssets ? 'Add asset to ' : 'Add transaction to ') + account.name);
     button.setAttribute('aria-controls', hasAssets ? 'asset-form' : transactionForm.id);
     button.setAttribute('aria-expanded', String(isOpen));
     button.addEventListener('click', () => {
@@ -759,7 +759,7 @@
   // account with automatic values, what they are worth and gained since they were bought.
   function holdingsList(account) {
     const list = element('ul', 'holding-list');
-    list.setAttribute('aria-label', 'Shares Held in ' + account.name);
+    list.setAttribute('aria-label', 'Shares held in ' + account.name);
     account.holdings.forEach((holding) => {
       const row = element('li', 'holding-row');
       const text = element('span', 'holding-text');
@@ -1105,7 +1105,7 @@
   function automaticHint() {
     const isAutomatic = isAutomaticInForm();
     const what = isAutomatic
-      ? 'You enter what you buy and sell, also what you bought years ago. Liberty Finance works out its value every day from the market prices, so it cannot be typed in. Cash in the account does not count. You don’t know what is in it? Pick I Update It Myself.'
+      ? 'You enter what you buy and sell, also what you bought years ago. Liberty Finance works out its value every day from the market prices, so it cannot be typed in. Cash in the account does not count. You don’t know what is in it? Pick “I update it myself”.'
       : 'You enter the money you put in and take out, and from time to time what it is worth. The rest is its gain or loss.';
     if (!editingAccount || editingAccount.type !== 'Investment Account' || isAutomatic === Boolean(editingAccount.automaticValues)) return what;
     const { id, currency } = editingAccount;
@@ -1148,16 +1148,16 @@
     const type = fields.namedItem('type').value;
     const isMetal = type === 'Precious Metal';
     const date = fields.namedItem('openingdate').value;
-    const day = !date || date === localToday() ? 'Today' : 'on ' + dayLabel(date, localToday());
+    const day = !date || date === localToday() ? 'today' : 'on ' + dayLabel(date, localToday());
     const grams = isMetal ? parseNumber(fields.namedItem('openingquantity').value, QUANTITY_DECIMALS) : null;
     const isBought = fields.namedItem('origin').value === 'bought';
     document.getElementById('account-opening-value-field').hidden = isMetal;
     setText('account-opening-value-label', (type === 'Cash Account' ? 'Balance ' : 'Worth ') + day);
     document.getElementById('account-opening-quantity-field').hidden = !isMetal;
-    setText('account-opening-quantity-label', day === 'Today' ? 'Grams You Have' : 'Grams You Had ' + day);
+    setText('account-opening-quantity-label', day === 'today' ? 'Grams you have' : 'Grams you had ' + day);
     document.getElementById('account-origin-field').hidden = !(grams > 0);
     document.getElementById('account-cost-basis-field').hidden = isMetal ? !(grams > 0 && isBought) : !COST_BASIS_TYPES.includes(type);
-    setText('account-cost-basis-label', isMetal ? 'What It Cost' : 'Own Money in It');
+    setText('account-cost-basis-label', isMetal ? 'What it cost' : 'Own money in it');
     document.getElementById('account-cost-basis-hint').hidden = isMetal;
 
     const worth = document.getElementById('account-metal-worth');
@@ -1284,7 +1284,7 @@
     if (Number.isNaN(openingValue)) fieldErrors.openingvalue = 'Enter an amount from 0 up, for example 1250.50, or leave it empty.';
     if (Number.isNaN(openingQuantity)) fieldErrors.openingquantity = 'Enter the grams from 0 up, for example 31.1, or leave it empty.';
     if (origin === 'bought') {
-      if (!(openingCostBasis > 0)) fieldErrors.openingcostbasis = 'Enter what it cost, or pick It Was a Gift or I Don’t Remember the Price above.';
+      if (!(openingCostBasis > 0)) fieldErrors.openingcostbasis = 'Enter what it cost, or pick “It was a gift” or “I don’t remember the price” above.';
     } else if (Number.isNaN(openingCostBasis)) fieldErrors.openingcostbasis = 'Enter an amount from 0 up, or leave it empty.';
     else if (openingCostBasis != null && openingCostBasis > (openingValue || 0)) fieldErrors.openingcostbasis = 'Your own money cannot be more than the value then.';
     if (Object.keys(fieldErrors).length) return { fieldErrors };
@@ -1544,7 +1544,7 @@
     const hint = document.getElementById('transaction-hint');
     if (type === 'valuation') hint.textContent = 'What the whole account is worth that day. The change counts as a gain or a loss, not as money put in.';
     else if (isTrade && isPaidInTotal) hint.textContent = 'What you buy counts as money put into the account, what you sell as money taken out. Its value follows the market.';
-    else if (!isTrade && account.type === 'Investment Account' && !MaxTransactions.takesTrades(account, data.transactions)) hint.textContent = 'To enter the stocks or funds you buy, set Its Value to From Its Stocks and Funds, with the pencil of the account.';
+    else if (!isTrade && account.type === 'Investment Account' && !MaxTransactions.takesTrades(account, data.transactions)) hint.textContent = 'To enter the stocks or funds you buy, set “Its value” to “From its stocks and funds”, with the pencil of the account.';
     else if (isTrade && !isMetal) hint.textContent = 'Shares are bought and sold with money already in the account, so its value stays the same. A valuation updates it.';
     else hint.textContent = '';
     hint.hidden = !hint.textContent;

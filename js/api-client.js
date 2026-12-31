@@ -191,7 +191,7 @@ const ApiClient = (() => {
   // ==================== The user's data ====================
 
   // What a user has, one list per collection.
-  const COLLECTIONS = new Set(['custodians', 'portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'incomes', 'expenses', 'debts', 'goals']);
+  const COLLECTIONS = new Set(['custodians', 'portfolios', 'accounts', 'transactions', 'assets', 'asset-history', 'loans', 'incomes', 'expenses', 'debts', 'goals']);
 
   // Everything the user has.
   const loadAllData = () => loadData([...COLLECTIONS]);
@@ -274,7 +274,8 @@ const ApiClient = (() => {
     };
   }
 
-  // An asset, sold when saleDate and saleValue are set.
+  // An asset, sold when saleDate and saleValue are set. mortgageAtPurchase: from before the loans.
+  // buyingCosts: tax, notary, agent; the API keeps what it has when it gets null.
   // depreciationPercent: what it loses a year, negative when it gains.
   function assetBody(asset) {
     const given = (value) => (value == null ? null : value);
@@ -285,6 +286,7 @@ const ApiClient = (() => {
       purchaseDate: asset.purchaseDate,
       purchaseValue: asset.purchaseValue,
       mortgageAtPurchase: given(asset.mortgageAtPurchase),
+      buyingCosts: given(asset.buyingCosts),
       depreciationPercent: asset.depreciationPercent,
       ownershipPercent: asset.ownershipPercent,
       saleDate: asset.saleDate || null,
@@ -292,9 +294,17 @@ const ApiClient = (() => {
     };
   }
 
-  // kind: 'value' or 'mortgage'; one of each per asset and day.
+  // kind: 'value', one per asset and day, or 'mortgage', what is owed of the loan loanId, one per
+  // loan and day.
   function assetHistoryBody(entry) {
-    return { assetId: entry.assetId, kind: entry.kind, date: entry.date, amount: entry.amount };
+    return { assetId: entry.assetId, kind: entry.kind, loanId: entry.loanId || null, date: entry.date, amount: entry.amount };
+  }
+
+  // A mortgage of an asset. goesDown: by itself every month, by ratePercent (a year) and
+  // monthlyPayment; without it both are null. What is owed is in the asset's history.
+  function loanBody(loan) {
+    const terms = loan.goesDown ? { ratePercent: loan.ratePercent, monthlyPayment: loan.monthlyPayment } : { ratePercent: null, monthlyPayment: null };
+    return { assetId: loan.assetId, name: loan.name, goesDown: Boolean(loan.goesDown), ...terms };
   }
 
   // A transaction: { accountId, type: 'deposit', 'withdrawal', 'valuation', 'buy' or 'sell', date:
@@ -380,11 +390,15 @@ const ApiClient = (() => {
     deleteTransaction: (id) => request('DELETE', itemPath('transactions', id)),
     createAsset: (asset) => request('POST', itemPath('assets'), assetBody(asset)),
     updateAsset: (id, asset) => request('PUT', itemPath('assets', id), assetBody(asset)),
-    // Deletes its history too.
+    // Deletes its loans and its history too.
     deleteAsset: (id) => request('DELETE', itemPath('assets', id)),
     createAssetHistory: (entry) => request('POST', itemPath('asset-history'), assetHistoryBody(entry)),
     updateAssetHistory: (id, entry) => request('PUT', itemPath('asset-history', id), assetHistoryBody(entry)),
     deleteAssetHistory: (id) => request('DELETE', itemPath('asset-history', id)),
+    createLoan: (loan) => request('POST', itemPath('loans'), loanBody(loan)),
+    updateLoan: (id, loan) => request('PUT', itemPath('loans', id), loanBody(loan)),
+    // Deletes its balances too.
+    deleteLoan: (id) => request('DELETE', itemPath('loans', id)),
     login: (login, password) => startSession('/auth/login', { login, password }),
     register: (details) =>
       startSession('/auth/register', {
