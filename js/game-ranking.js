@@ -23,7 +23,7 @@ const GameRanking = (() => {
     const numbers = 'game-cell-number';
     swap(box,
       table([{ label: '#', class: 'game-cell-rank' }, { label: 'Player' }, { label: isReturn ? 'Return' : 'Freedom Won', class: numbers }, { label: 'Freedom', class: numbers }, { label: 'Days', class: numbers + ' game-wide-only' },
-        { label: 'Starts', class: numbers + ' game-wide-only', title: 'How often this player started the level' }, { label: 'Shows Off With', class: 'game-wide-only' }],
+        { label: 'Starts', class: numbers + ' game-wide-only', title: 'How often this player started the level' }, { label: 'Shows off with', class: 'game-wide-only' }],
       board.entries.map((entry) => ({
         class: entry.isYou ? 'game-row-you' : null,
         cells: [

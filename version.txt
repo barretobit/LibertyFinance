@@ -1,3 +1,6 @@
+v2.56 — 31 Dec 2026
+- Portfolios: the portfolio you are working in stays open after a save, also when another one becomes the largest
+
 v2.55 — 31 Dec 2026
 - Portfolios: a home can have several mortgages, each with its own name and balances
 - Portfolios: a mortgage can go down by itself every month, by its rate and payment. One that stays the same, such as a SARON with indirect amortization, does not

@@ -185,7 +185,7 @@ const GameStart = (() => {
         panel('2. Level', {}, note('More money at the start comes with a more expensive life, higher fees and a levy on wealth. Every level has a ranking of its own.'), levelBox),
         panel('3. City and Currency', {}, note('Low taxes usually come with high rents. The figures are for a normal life; your level changes them.'),
           make('div', { class: 'game-city-tools' }, make('label', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'Your Currency' }), currency),
-            make('div', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'Order By' }), picker('Order by', Object.entries(SORTS).map(([value, sort]) => ({ value, label: sort.label })), chosen.sort, (value) => {
+            make('div', { class: 'game-field' }, make('span', { class: 'game-field-label', text: 'Order by' }), picker('Order by', Object.entries(SORTS).map(([value, sort]) => ({ value, label: sort.label })), chosen.sort, (value) => {
               chosen.sort = value;
               drawCities();
             }))),

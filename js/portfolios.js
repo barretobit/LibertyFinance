@@ -1881,6 +1881,14 @@
   // The installed app has no browser pull to refresh: pulling the page down fetches the data again.
   MaxPullRefresh.enable({ refresh: start, isBusy: () => loading || changing });
 
+  // Using the portfolio a computer shows first picks it, as its row in the list does: a save that
+  // makes another one the largest then does not put that one in its place. Before the click does its work.
+  detailView.addEventListener('click', () => {
+    if (selectedId || !shownPortfolioId) return;
+    selectedId = shownPortfolioId;
+    history.replaceState(null, '', addressFor(selectedId));
+  }, true);
+
   // On a phone showing one portfolio, back goes to the list.
   backLink.addEventListener('click', (event) => {
     if (WIDE_SCREEN.matches || !selectedId) return;

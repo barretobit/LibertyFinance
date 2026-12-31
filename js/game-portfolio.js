@@ -182,7 +182,7 @@ const GamePortfolio = (() => {
       panel('Open Orders', {}, boxes.orders, make('h3', { class: 'game-subtitle', text: 'Savings Plans' }), boxes.plans),
       panel(null, { 'aria-label': 'Taxes' }, boxes.taxes)),
       make('div', { class: 'game-board-column' }, panel(null, { 'aria-label': 'Broker account' }, boxes.account),
-        panel('What You Own', {}, boxes.parts, make('h3', { class: 'game-subtitle', text: 'At the Broker, by Currency' }), boxes.currencies),
+        panel('What you own', {}, boxes.parts, make('h3', { class: 'game-subtitle', text: 'At the broker, by currency' }), boxes.currencies),
         panel(null, { 'aria-label': 'Cash' }, boxes.cash))));
     chart = GameChart.create(chartBox, 'Your game since the start');
   }
